@@ -254,9 +254,18 @@ public final class Genomes {
         if (kit.isCaster()) {
             return kit.caster(id, name, Side.PARTY, origin, base);
         }
-        Loadout loadout = new Loadout(catalog.weaponByName(g.weaponName()), g.twoHanded(),
+        return kit.martial(id, name, Side.PARTY, origin, base, loadout(g, catalog));
+    }
+
+    /** The Fighting Styles in effect for the hero of a genome; only for a class that fights with its own weapon. */
+    public static Set<FightingStyle> stylesInUse(Genome genome, MartialCatalog catalog) {
+        Genome g = repair(genome, catalog);
+        return catalog.kitFor(g.classSlug()).stylesInUse(abilitiesFrom(g.abilityAssignment()), loadout(g, catalog));
+    }
+
+    private static Loadout loadout(Genome g, MartialCatalog catalog) {
+        return new Loadout(catalog.weaponByName(g.weaponName()), g.twoHanded(),
                 g.armorName() == null ? null : catalog.armorByName(g.armorName()), g.shield(), g.fightingStyle());
-        return kit.martial(id, name, Side.PARTY, origin, base, loadout);
     }
 
     /** A stable string key for a genome (for caching and de-duplication). */

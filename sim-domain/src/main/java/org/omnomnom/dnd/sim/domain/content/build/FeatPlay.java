@@ -29,10 +29,10 @@ public record FeatPlay(SpellGrade grade, String text) {
     public static FeatPlay listed(Feat feat) {
         return switch (feat) {
             case ALERT -> full("Alert: the Proficiency Bonus counts for Initiative, and the hero trades places with the ally who has"
-                    + " the better opening, unless you choose otherwise.");
+                    + " the better opening, if there is one, unless you choose otherwise.");
             case MAGIC_INITIATE -> new FeatPlay(SpellGrade.NOT_PLAYED, "Magic Initiate: its cantrips and its spell are not cast yet.");
             case SAVAGE_ATTACKER -> full("Savage Attacker: the first hit with a weapon in a turn rolls its dice twice and keeps the"
-                    + " better roll; Unarmed Strikes and a Beast's attacks do not count.");
+                    + " better roll; Unarmed Strikes, which are nearly all a monk attacks with, and a Beast's attacks do not count.");
             case SKILLED -> new FeatPlay(SpellGrade.NO_EFFECT, "Skilled: skills are not used in a fight.");
             case ABILITY_SCORE_IMPROVEMENT -> full("Ability Score Improvement: two points for ability scores.");
             case GRAPPLER -> partial("Grappler: only the +1 to Strength or Dexterity is played, not the grabbing.");
@@ -57,7 +57,7 @@ public record FeatPlay(SpellGrade grade, String text) {
         FeatPlay listed = listed(feat);
         if (feat == Feat.ALERT) {
             return full("Alert: the Proficiency Bonus counts for Initiative, and the hero " + (swaps
-                    ? "trades places with the ally who has the better opening."
+                    ? "trades places with the ally who has the better opening, if there is one."
                     : "never trades places, as you chose."));
         }
         boolean helps = feat.style()

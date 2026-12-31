@@ -129,7 +129,9 @@ final class HeroGear {
 
     /** From the Champion's second style on every style that helps is had, whichever is named: nothing to refuse. */
     private static void checkStyle(List<FieldError> errors, GenomeInput given, Genome played, ClassKit kit, WeaponInfo weapon, String scope) {
+        // A named style that a named feat gives too is refused as a feat taken twice, not as gear that does nothing.
         if (given.fightingStyle() == null || given.fightingStyle() == played.fightingStyle()
+                || kit.featStyles().contains(given.fightingStyle())
                 || kit.settledStyle(weapon, played.twoHanded(), played.armorName() != null).isPresent()) {
             return;
         }

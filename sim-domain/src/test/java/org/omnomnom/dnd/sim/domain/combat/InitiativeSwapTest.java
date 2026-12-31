@@ -131,11 +131,19 @@ class InitiativeSwapTest {
 
     @ParameterizedTest
     @CsvSource({
-        "CONTROLLER, BLASTER", "BLASTER, FIGHTER", "FIGHTER, HEALER", "FIGHTER, PALADIN", "CONTROLLER, FIGHTER"})
+        "CONTROLLER, BLASTER", "CONTROLLER, FIGHTER", "CONTROLLER, PALADIN", "BLASTER, FIGHTER", "BLASTER, HEALER"})
     void whoeverRanksHigherGoesBeforeWhoeverRanksLower(Kind higher, Kind lower) {
         assertThat(ids(roll(hero("first", lower, FIRST, alert()), hero("second", higher, SECOND))))
                 .containsExactly("second", "first");
         assertThat(ids(roll(hero("first", higher, FIRST, alert()), hero("second", lower, SECOND))))
+                .containsExactly("first", "second");
+    }
+
+    /** Neither stops enemies nor damages an area: whoever of the two has the feat, the one who rolled better stays ahead. */
+    @ParameterizedTest
+    @CsvSource({"FIGHTER, HEALER", "HEALER, FIGHTER", "FIGHTER, PALADIN", "PALADIN, FIGHTER", "HEALER, PALADIN"})
+    void twoWithoutAnOpeningNeverTrade(Kind faster, Kind slower) {
+        assertThat(ids(roll(hero("first", faster, FIRST, alert()), hero("second", slower, SECOND, alert()))))
                 .containsExactly("first", "second");
     }
 
@@ -165,12 +173,15 @@ class InitiativeSwapTest {
                 .containsExactly("wizard", "fighter", "sorcerer");
     }
 
-    /** Two owners swap one after the other, in the order in which they rolled. */
+    /**
+     * Two owners swap one after the other, in the order in which they rolled: the other way round would end as sorcerer,
+     * wizard, two, one. Nobody here is as slow as the foe, so that its place cannot come in between.
+     */
     @Test
     void everyOwnerSwapsInItsTurn() {
         assertThat(ids(roll(
-                hero("one", Kind.FIGHTER, FIRST, alert()), hero("two", Kind.FIGHTER, SECOND, alert()),
-                hero("wizard", Kind.CONTROLLER, THIRD), hero("sorcerer", Kind.BLASTER, LAST))))
+                hero("one", Kind.FIGHTER, FIRST + 60, alert()), hero("two", Kind.FIGHTER, FIRST, alert()),
+                hero("wizard", Kind.CONTROLLER, SECOND), hero("sorcerer", Kind.BLASTER, THIRD))))
                 .containsExactly("wizard", "sorcerer", "one", "two");
     }
 

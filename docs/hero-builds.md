@@ -428,25 +428,27 @@ none, and their heroes are unchanged.
 | Feat | Played |
 | --- | --- |
 | Alert | in full: the Proficiency Bonus counts for Initiative, and after the roll the hero may trade places with one ally (`swap`: `never` keeps them where they are) |
-| Savage Attacker | in full: once in a turn the weapon's damage dice of a hit are rolled twice and the better roll is used; not for Unarmed Strikes or a Beast's attacks |
+| Savage Attacker | in full: once in a turn the weapon's damage dice of a hit are rolled twice and the better roll is used; not for Unarmed Strikes, which are nearly all a monk attacks with, or a Beast's attacks |
 | Ability Score Improvement | in full: the raise |
-| Archery, Defense, Great Weapon Fighting | in full where the hero's gear lets them do something, else no effect |
+| Archery, Defense, Great Weapon Fighting | in full where the hero's gear lets them do something, else no effect; a note says so where the class gives the hero the same style without the feat |
 | Grappler, the seven boons | the raise only |
 | Skilled | no effect: skills are not used in a fight |
 | Magic Initiate, Two-Weapon Fighting | nothing |
 
-A hero with Alert trades places once, after all have rolled, with an ally who gains by acting sooner. From most to
-least it is worth that these act early: who has a spell that stops enemies, who has a spell that damages an area, who
-has no spells, and everybody else. The hero takes the ally for whom the difference in this rank, times the difference in
-places, is largest and above zero; neither of the two may be Incapacitated. It draws nothing from any stream. The
-initiative entry of the log shows the order as it is after the trade.
+A hero with Alert trades places once, after all have rolled, with an ally who gains by acting sooner. Who has a spell
+that stops enemies gains most, then who has a spell that damages an area. Everybody else is equal, so two of them never
+trade places. The hero takes the ally for whom the difference in this rank, times the difference in places, is largest
+and above zero; neither of the two may be Incapacitated. The trade draws nothing from any stream. The initiative entry
+of the log shows the order as it is after the trade.
 
 **What Alert is worth**, measured on party fights at level 5 (the twelve reference builds, one hero with Alert among
-reference fillers, 4,320 paired fights): +.064 in win rate (standard error .006), from +.025 for a paladin to +.114 for
-a fighter.
+reference fillers, 4,320 paired fights): +.071 in win rate (standard error .006), from +.025 for a paladin to +.119 for
+a fighter. The worth depends on the party. With the fillers tank, healer and burst no ally ever had a better opening
+than a barbarian, fighter, monk or cleric with Alert, so nobody traded places, and over 12,000 paired fights the bonus
+to Initiative alone won nothing on average.
 
-Naming any feat or a background also moves how the rules break ties when they spend the feat levels left open, so two
-heroes can differ in a score although the named feat does nothing.
+Acting sooner is not always better. A hero who fights in melee can run ahead of the others and lose by that: a barbarian
+with those three fillers against four ettins won .50 of its fights with Alert and `never`, and .57 without Alert.
 
 ### Picking spells
 

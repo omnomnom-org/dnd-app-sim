@@ -1377,14 +1377,15 @@ components:
         Strength), `role-incomplete` (with every `role`: feats, items and species are not chosen yet),
         `role-same-hero` (the class plays several roles with one build) or `mage-armor` (Mage Armor was cast before the
         fight and is in the Armor Class, for one level 1 slot). A hero whose member named a background or feats may also
-        have `increase-lost` (a raise fell on a score at its maximum), `feat-unexplained` (a feat from `other`) and
-        `no-background`. `field` names the field of `hero` it is about, or `role`.
+        have `increase-lost` (a raise fell on a score at its maximum), `feat-unexplained` (a feat from `other`),
+        `no-background` and `style-already-held` (the class gives the Fighting Style of a named feat without it).
+        `field` names the field of `hero` it is about, or `role`.
       required: [field, code, text]
       properties:
         field: { type: string }
         code:
           type: string
-          enum: [settled, unusual, role-incomplete, role-same-hero, mage-armor, increase-lost, feat-unexplained, no-background]
+          enum: [settled, unusual, role-incomplete, role-same-hero, mage-armor, increase-lost, feat-unexplained, no-background, style-already-held]
         text: { type: string }
     HeroFidelity:
       type: object

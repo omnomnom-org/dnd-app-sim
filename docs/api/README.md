@@ -344,9 +344,10 @@ A build with `level` may carry `background` and `feats`:
 - The answer's `hero.feats` holds the feats the hero has, `hero.background` the background, and `hero.fidelity` says of
   each feat from the background, from `other` or named for the class how much is played. A feat the simulator does not
   play may be named; the hero has its raise and nothing else.
-- What cannot be played as it stands is refused with `422`, every fault of the party at once (at most 10), each with
-  its path. A value of the wrong type is `400 malformed-json`, a list too long or a text over 40 characters
-  `400 invalid-request`. The codes are in [api/openapi.yaml](openapi.yaml).
+- What cannot be played as it stands is refused with `422`: every fault of the backgrounds and feats of the party at
+  once, and with them what is wrong with the gear of its heroes (at most 10 in all), each with its path. A value of the
+  wrong type is `400 malformed-json`, a list too long or a text over 40 characters `400 invalid-request`. The codes are
+  in [api/openapi.yaml](openapi.yaml).
 
 Naming a feat or a background changes the scores a hero has, and with them other things a fight reads. How the rules
 spend what was not named is in [hero-builds.md](../hero-builds.md#picking-feats). A request without `background` and

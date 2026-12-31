@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Stream;
+import org.assertj.core.groups.Tuple;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -23,6 +24,7 @@ import org.omnomnom.dnd.sim.application.error.SimException.FieldError;
 import org.omnomnom.dnd.sim.application.error.UnprocessableException;
 import org.omnomnom.dnd.sim.application.evaluation.GenomeInput;
 import org.omnomnom.dnd.sim.application.execution.SimulationExecutor;
+import org.omnomnom.dnd.sim.domain.content.build.FightingStyle;
 import org.omnomnom.dnd.sim.domain.content.build.Role;
 import org.omnomnom.dnd.sim.domain.content.build.SpellPicks;
 import org.omnomnom.dnd.sim.domain.core.Ability;
@@ -196,6 +198,74 @@ class HeroFeatsTest {
                 .last()
                 .extracting(FieldError::field)
                 .isEqualTo("party[1].feats[3].feat");
+    }
+
+    static Stream<Arguments> severalFaults() {
+        BuildClass fighter = BuildClass.FIGHTER;
+        String raise = "party[0].feats[0].choices.raise";
+        String swap = "party[0].feats[0].choices.swap";
+        return Stream.of(
+                Arguments.of(hero(5, fighter, new PartyMemberSpec.FeatPick("defense", "other", null, null, List.of("str"), "x", "y")),
+                        List.of(tuple("feat-choice", raise), tuple("feat-choice", swap),
+                                tuple("feat-choice", "party[0].feats[0].choices.list"))),
+                Arguments.of(hero(5, fighter, new PartyMemberSpec.FeatPick(ALERT, "gift", null, null, List.of("luck"), "maybe", null)),
+                        List.of(tuple("feat-source", "party[0].feats[0].from"), tuple("feat-choice", raise),
+                                tuple("feat-choice", swap))),
+                Arguments.of(hero(5, fighter, chosen("alrt", "maybe", null)),
+                        List.of(tuple("unknown-feat", "party[0].feats[0].feat"), tuple("feat-choice", swap))),
+                Arguments.of(hero(5, fighter, named("ability-score-improvement", "class", "wizard"),
+                                named("ability-score-improvement", "class", "wizard")),
+                        List.of(tuple("class-not-of-hero", "party[0].feats[0].class"),
+                                tuple("class-not-of-hero", "party[0].feats[1].class"),
+                                tuple("slot-taken", "party[0].feats[1]"))),
+                Arguments.of(hero(5, fighter, background("criminal", "luck", "dex", "con"), other(ALERT)),
+                        List.of(tuple("background-scores", "party[0].background.raise"),
+                                tuple("feat-twice", "party[0].feats[0].feat"))));
+    }
+
+    @ParameterizedTest
+    @MethodSource("severalFaults")
+    void aNameThatCannotBeReadHidesNoOtherFault(PartyMemberSpec.Hero spec, List<Tuple> faults) {
+        assertThat(refusal(spec))
+                .extracting(FieldError::code, FieldError::field)
+                .containsExactlyElementsOf(faults);
+    }
+
+    @Test
+    void aGearFaultIsNamedInTheSameRefusalAsAFeatFault() {
+        PartyMemberSpec.Hero armed = new PartyMemberSpec.Hero(null, null, 5, null, null,
+                new GenomeInput(BuildClass.FIGHTER, null, "Greatsword", null, true, null, null), List.of(), null,
+                List.of(other(ALERT), other(ALERT)));
+        PartyMemberSpec.Hero monk = new PartyMemberSpec.Hero(null, null, 5, null, null,
+                new GenomeInput(BuildClass.MONK, null, "Greatsword", null, null, null, null));
+
+        assertThat(refusal(armed, monk))
+                .extracting(FieldError::code, FieldError::field)
+                .containsExactly(tuple("feat-twice", "party[0].feats[1].feat"),
+                        tuple("gear-does-not-fit", "party[0].genome.shield"),
+                        tuple("gear-not-used", "party[1].genome.weaponName"));
+    }
+
+    @Test
+    void aStyleNamedAsGearAndAsAFeatIsATwiceTakenFeatAndNothingElse() {
+        PartyMemberSpec.Hero twice = new PartyMemberSpec.Hero(null, null, 5, null, null,
+                new GenomeInput(BuildClass.FIGHTER, null, null, null, null, null, FightingStyle.DEFENSE), List.of(), null,
+                List.of(other("defense")));
+
+        assertThat(refusal(twice)).extracting(FieldError::code).containsExactly("feat-twice");
+    }
+
+    @Test
+    void aSecondGrapplerIsRefusedForBeingTwiceAndNotForItsOwnPoint() {
+        // A wizard with Strength 12 and Dexterity 10: the first Grappler's point takes the Strength to 13.
+        PartyMemberSpec.Hero wizard = new PartyMemberSpec.Hero(null, null, 5, null, null,
+                new GenomeInput(BuildClass.WIZARD, List.of(3, 4, 1, 0, 2, 5), null, null, null, null, null), List.of(), null,
+                List.of(other(GRAPPLER, "str"), other(GRAPPLER, "str")));
+
+        assertThat(refusal(wizard))
+                .extracting(FieldError::code, FieldError::field)
+                .containsExactly(tuple("feat-prerequisite", "party[0].feats[0].feat"),
+                        tuple("feat-twice", "party[0].feats[1].feat"));
     }
 
     @Test
@@ -436,6 +506,43 @@ class HeroFeatsTest {
                 .extracting(HeroView.Note::text)
                 .isEqualTo("Ability Score Improvement: 2 points were not added, because the score is already at 20.");
         assertThat(view(hero(5, BuildClass.FIGHTER)).notes()).isEmpty();
+    }
+
+    @Test
+    void theNoteOfASheetWithNoBackgroundPromisesNoScores() {
+        HeroView view = view(onASheet(5, BuildClass.FIGHTER, AbilityScores.of(16, 13, 14, 10, 10, 10), other(SKILLED)));
+
+        assertThat(view.notes())
+                .filteredOn(note -> "no-background".equals(note.code()))
+                .extracting(HeroView.Note::text)
+                .containsExactly("No background was named, so the hero has no background feat.");
+    }
+
+    static Stream<Arguments> stylesHeld() {
+        String inPlace = ": the hero's class gives this Fighting Style already, so the class takes Defense in its place.";
+        String nothing = ": the hero's class gives this Fighting Style already, so the feat changes no number.";
+        return Stream.of(
+                Arguments.of(BuildClass.PALADIN, 5, List.of("defense"), List.of("Defense" + nothing)),
+                Arguments.of(BuildClass.FIGHTER, 5, List.of("great-weapon-fighting"),
+                        List.of("Great Weapon Fighting" + inPlace)),
+                Arguments.of(BuildClass.FIGHTER, 7, List.of("defense"), List.of("Defense" + nothing)),
+                Arguments.of(BuildClass.FIGHTER, 5, List.of("great-weapon-fighting", "defense"),
+                        List.of("Great Weapon Fighting" + inPlace, "Defense" + nothing)),
+                // The greatsword leaves Archery nothing to do, and the class did not give Defense.
+                Arguments.of(BuildClass.FIGHTER, 5, List.of("archery"), List.of()),
+                Arguments.of(BuildClass.FIGHTER, 5, List.of("defense"), List.of()),
+                Arguments.of(BuildClass.RANGER, 5, List.of("defense"), List.of()));
+    }
+
+    @ParameterizedTest
+    @MethodSource("stylesHeld")
+    void aStyleFeatForAStyleTheClassGivesAnywayHasANote(BuildClass c, int level, List<String> feats, List<String> notes) {
+        PartyMemberSpec.FeatPick[] picks = feats.stream().map(feat -> other(feat)).toArray(PartyMemberSpec.FeatPick[]::new);
+
+        assertThat(view(hero(level, c, picks)).notes())
+                .filteredOn(note -> "style-already-held".equals(note.code()))
+                .extracting(HeroView.Note::text)
+                .containsExactlyElementsOf(notes);
     }
 
     @Test
