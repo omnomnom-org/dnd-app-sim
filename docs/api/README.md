@@ -280,14 +280,37 @@ of `genome`: subclass (from level 3), scores, gear, Fighting Style, Hit Points, 
 - `notes` (`{field, code, text}`): `settled` (a Champion of fighter 7 or higher has every style that helps, whichever
   was named), `unusual` (a score above 20 below level 19, or armor too heavy for the Strength), `role-incomplete` and
   `role-same-hero`;
-- `fidelity.entries`: what of the hero the simulator does not play. Today it lists the Ranger's spell slots.
+- `fidelity.entries`: what of the hero the simulator does not play, or not wholly: the Ranger's spell slots, and for a
+  hero whose spells were chosen an entry for them as a whole and one for each spell.
 
 **Refused, never dropped.** A member of this endpoint, its `genome` and its `abilityScores` hold no field the service
 does not read: `422 unknown-field`, also on a member without `level`. The names `species`, `background`, `feats`,
-`items`, `spells`, `classes`, `subclass`, `effects`, `equipment` and `notPlayed` are kept for what is not built yet and
+`items`, `classes`, `subclass`, `effects`, `equipment` and `notPlayed` are kept for what is not built yet and
 are `422 not-built-yet` with the field's path (`null` and `[]` count as left out). `eval`, `campaign` and `optimize`
 refuse the same names in the same way (`optimize` has a `classes` field of its own) and go on ignoring every other
-unknown field, as this endpoint does outside its members.
+unknown field, as this endpoint does outside its members. They refuse `spells` too.
+
+### Chosen spells
+
+A build with `level` may carry `spells`, one entry a class (`class` may be left out while the hero has one):
+
+```json
+{"type": "build", "level": 5, "genome": {"classSlug": "wizard"},
+ "spells": [{"cantrips": ["fire-bolt"], "prepared": ["fireball", "shield", "mage-armor", "scorching-ray"]}]}
+```
+
+- `cantrips`, `prepared` (level 1 and higher) and, for a College of Lore bard from level 6, `magicalDiscoveries` each
+  stand by itself. A named list is the whole list and is not topped up, `[]` means none, a list left out is the
+  standard one. A request without `spells` is answered as it was.
+- `GET /api/v1/content/spells?class=wizard&level=5` lists what a request may name (slug, level, class lists, which of
+  the three lists it may stand in, grade and text), how many, and the standard lists.
+- The answer's `hero.spells` holds the lists as they stand, `alwaysPrepared`, `allowed` and `from`, and
+  `hero.fidelity` says of the whole and of each spell how much is played (`full`, `partial`, `not-played`,
+  `no-effect`). A spell the simulator does not play may be named; it takes its place and is not cast.
+- What cannot be played as it stands is refused with `422`, every fault of the party at once (at most 10), each with
+  its path. A value of the wrong type is `400 malformed-json`, a list too long `400 invalid-request`.
+
+What picking changes, and what is left out of it, is in [hero-builds.md](../hero-builds.md#picking-spells).
 
 ## Genome input
 
@@ -355,7 +378,9 @@ virtual threads would not help). Both limits above and the pool size are configu
 RFC 9457 `application/problem+json`. Stable `code` values include `unknown-monster`,
 `monster-has-no-attacks`, `over-capacity`, `unsupported-context` (party-context optimize), `unknown-role`,
 `invalid-seed`, `unknown-field`, `not-built-yet`, `level-required`, `two-ability-scores`, `gear-does-not-fit`,
-`gear-not-used`, `role-not-offered`, `too-expensive`, `payload-too-large`. `errors[]` carries field-level validation
+`gear-not-used`, `role-not-offered`, `too-expensive`, `payload-too-large`, and for chosen spells `unknown-spell`,
+`spell-not-on-list`, `wrong-spell-level`, `spell-level-too-high`, `too-many-spells`, `duplicate-spell`,
+`discoveries-not-available`, `class-has-no-spells`, `class-not-of-hero`, `duplicate-class`. `errors[]` carries field-level validation
 detail. `400` is malformed input, `422` well-formed but invalid, `409` cancelling a finished job, `413` a body too
 large, `429` queue full.
 
