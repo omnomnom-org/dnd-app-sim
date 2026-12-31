@@ -4,6 +4,7 @@ import java.util.function.IntUnaryOperator;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
+import org.omnomnom.dnd.sim.domain.core.Size;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.grid.Area;
 
@@ -201,6 +202,8 @@ public sealed interface SpellKind {
      *     hangs on this one; a creature immune to it is unaffected; may be null
      * @param endsOnDamage the effect ends for a creature that takes any damage (Hypnotic Pattern)
      * @param speedZero a creature under the effect has a Speed of 0 (Hypnotic Pattern)
+     * @param holds the spell itself holds whom it takes: they get free with an action and a Strength check, not by a save or by
+     *     getting away, and whoever casts it is not caught (Entangle)
      */
     record Control(
             Ability save,
@@ -211,14 +214,15 @@ public sealed interface SpellKind {
             String onlyType,
             Condition carrier,
             boolean endsOnDamage,
-            boolean speedZero)
+            boolean speedZero,
+            boolean holds)
             implements SpellKind {
 
         /** A control effect that damage does not end and that leaves the creature's Speed as its condition has it. */
         public Control(
                 Ability save, Condition condition, int rounds, boolean repeatSaveEndsEffect, Area area, String onlyType,
                 Condition carrier) {
-            this(save, condition, rounds, repeatSaveEndsEffect, area, onlyType, carrier, false, false);
+            this(save, condition, rounds, repeatSaveEndsEffect, area, onlyType, carrier, false, false, false);
         }
 
         /** A control effect delivered through its own condition. */
@@ -229,12 +233,17 @@ public sealed interface SpellKind {
 
         /** The same effect, ended for a creature by any damage it takes. */
         public Control endingOnDamage() {
-            return new Control(save, condition, rounds, repeatSaveEndsEffect, area, onlyType, carrier, true, speedZero);
+            return new Control(save, condition, rounds, repeatSaveEndsEffect, area, onlyType, carrier, true, speedZero, holds);
         }
 
         /** The same effect, holding the Speed of a creature under it at 0. */
         public Control withSpeedZero() {
-            return new Control(save, condition, rounds, repeatSaveEndsEffect, area, onlyType, carrier, endsOnDamage, true);
+            return new Control(save, condition, rounds, repeatSaveEndsEffect, area, onlyType, carrier, endsOnDamage, true, holds);
+        }
+
+        /** The same effect as the hold of a spell ({@code holds}). */
+        public Control holding() {
+            return new Control(save, condition, rounds, repeatSaveEndsEffect, area, onlyType, carrier, endsOnDamage, speedZero, true);
         }
     }
 
@@ -291,4 +300,16 @@ public sealed interface SpellKind {
      * @param acBonus bonus to Armor Class
      */
     record Ward(int acBonus) implements SpellKind {}
+
+    /**
+     * A spell cast for a Bonus Action as a weapon hit of the caster's lands, on the creature hit (Ensnaring Strike): that one saves,
+     * and on a failure has the condition, held by the spell. No policy casts it as it casts other spells: the feature that comes
+     * with it does.
+     *
+     * @param rounds duration in rounds (a minute is 10 rounds)
+     * @param advantageFrom creatures of this size and larger save with Advantage
+     * @param ongoing what the creature held takes at the start of each of its turns
+     */
+    record Strike(Ability save, Condition condition, int rounds, Size advantageFrom, DamageScaling ongoing, DamageType ongoingType)
+            implements SpellKind {}
 }

@@ -128,13 +128,14 @@ final class Rolls {
 
     /**
      * {@code creature} tries to break free of a grip: d20 plus the better of its Strength and Dexterity modifiers
-     * against the escape DC. It is an ability check, so a Poisoned creature has Disadvantage on it, and a Frightened
+     * against the escape DC, or plus its Strength alone where a spell holds it. It is an ability check, so a Poisoned creature has Disadvantage on it, and a Frightened
      * one while what it fears is not dead; one whose Strength alone is hindered uses whichever of the two then gives it the better
      * chance. No proficiency is added: the simulator does not model skills.
      *
      * @param atDisadvantage the grip itself makes escaping harder (the mimic's)
+     * @param strengthOnly the check is one of Strength and no other
      */
-    boolean escapes(Combatant creature, int escapeDc, boolean atDisadvantage) {
+    boolean escapes(Combatant creature, int escapeDc, boolean atDisadvantage, boolean strengthOnly) {
         boolean hindered = atDisadvantage
                 || creature.hasCondition(Condition.POISONED)
                 || Conditions.fears(creature, ctx.roster()::isThere);
@@ -142,7 +143,7 @@ final class Rolls {
         int dexterity = creature.abilityMod(Ability.DEX);
         Advantage withStrength = Circumstances.disadvantageIf(hindered || creature.effects().hindersStrength()).net();
         Advantage withDexterity = Circumstances.disadvantageIf(hindered).net();
-        boolean byStrength = Dice.chanceToHit(escapeDc - strength, withStrength) >= Dice.chanceToHit(escapeDc - dexterity, withDexterity);
+        boolean byStrength = strengthOnly || Dice.chanceToHit(escapeDc - strength, withStrength) >= Dice.chanceToHit(escapeDc - dexterity, withDexterity);
         int off = rolled(creature, "less-check", "escape", creature.effects().lesseningAttacksAndChecks(), Limits.Penalties::attacksAndChecks);
         int d20 = Dice.rollD20(ctx.rng().stream(creature.id() + ":escape"), byStrength ? withStrength : withDexterity);
         return d20 + (byStrength ? strength : dexterity) - off >= escapeDc;
@@ -172,7 +173,7 @@ final class Rolls {
     }
 
     /** @param also what this save has beside what the creature's conditions and features bring to it */
-    private SaveResult save(String streamLabel, Combatant saver, SavingThrow save, String buffTag, Circumstances also) {
+    SaveResult save(String streamLabel, Combatant saver, SavingThrow save, String buffTag, Circumstances also) {
         if (save.magical() && saver.isProofAgainstMagic()) {
             return SaveResult.SUCCEEDED_WITHOUT_A_ROLL;
         }

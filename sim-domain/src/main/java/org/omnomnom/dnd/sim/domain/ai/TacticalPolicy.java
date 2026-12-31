@@ -72,6 +72,8 @@ public final class TacticalPolicy {
      * failed save does with it too.
      */
     static final double ROUNDS_DENIED = 2;
+    /** What the hold of a spell takes from a creature, in turns a round: it is Restrained, and fights on from where it stands. */
+    private static final double TURNS_A_HOLD_DENIES = 0.35;
     /** A creature below this fraction of its HP is worth a heal. */
     private static final double BADLY_HURT_FRACTION = 0.4;
     /** Rounds a buff is assumed to go on helping, when it is weighed against what the action would otherwise do. */
@@ -286,6 +288,7 @@ public final class TacticalPolicy {
             case SpellKind.Buff buff -> 0;
             case SpellKind.Mark mark -> 0;
             case SpellKind.Ward ward -> 0;
+            case SpellKind.Strike strike -> 0;
         };
     }
 
@@ -661,6 +664,7 @@ public final class TacticalPolicy {
             case SpellKind.Buff buff -> only(target, 0);
             case SpellKind.Mark mark -> only(target, 0);
             case SpellKind.Ward ward -> only(target, 0); // the engine casts it, when a hit comes
+            case SpellKind.Strike strike -> only(target, 0); // a feature casts it, on a hit of its own
         };
     }
 
@@ -848,10 +852,15 @@ public final class TacticalPolicy {
     /**
      * Control valued as damage prevented: a locked creature loses its turns ({@link #worthOfATurn(Outlook, Combatant)}) for the rounds it
      * stays locked, weighted by the chance that it takes hold ({@link SpellReach#chanceToTakeHold}). Locking down one that the effect
-     * cannot take hold of, or that is held already, is worth nothing.
+     * cannot take hold of, or that is held already, is worth nothing. A spell that only holds ({@link SpellKind.Control#holds}) takes
+     * {@link #TURNS_A_HOLD_DENIES} of those turns.
      */
     private static double controlValue(Outlook outlook, SpellKind.Control ctl, Combatant t) {
-        return SpellReach.holds(ctl, t) ? worthOfATurn(outlook, t) * ROUNDS_DENIED * SpellReach.chanceToTakeHold(outlook, ctl, t) : 0;
+        if (!SpellReach.holds(ctl, t) || ctl.holds() && t.hasCondition(ctl.condition())) {
+            return 0;
+        }
+        double worth = worthOfATurn(outlook, t) * ROUNDS_DENIED * SpellReach.chanceToTakeHold(outlook, ctl, t);
+        return ctl.holds() ? worth * TURNS_A_HOLD_DENIES : worth;
     }
 
     /**
@@ -938,7 +947,7 @@ public final class TacticalPolicy {
     private static boolean isForTheAction(Spell spell, boolean concentrating) {
         return spell.action() != Spell.CastingTime.REACTION
                 && !(concentrating && spell.concentration())
-                && !spell.targetsAllies() && !(spell.kind() instanceof SpellKind.Mark);
+                && !spell.targetsAllies() && !(spell.kind() instanceof SpellKind.Mark) && !(spell.kind() instanceof SpellKind.Strike);
     }
 
     /** What the best cantrip the creature knows is worth, cast from where it stands; 0 when none carries to its target or hurts it. */

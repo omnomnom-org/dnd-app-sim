@@ -95,11 +95,13 @@ public record EffectSpec(
     }
 
     /**
-     * What a creature that is immune to these conditions takes of the effect ({@link Burden#against}); empty for nothing. A hold is
-     * nothing to a creature that cannot be Grappled: all it does lasts only as long as the grapple.
+     * What a creature that is immune to these conditions takes of the effect ({@link Burden#against}); empty for nothing. A grip is
+     * nothing to a creature that cannot be Grappled, and the hold of a spell nothing to one that cannot be Restrained: all either does
+     * lasts only as long as the hold.
      */
     Optional<EffectSpec> against(Predicate<Condition> immune) {
-        if (limits.hold() != null && immune.test(Condition.GRAPPLED)) {
+        Limits.Hold hold = limits.hold();
+        if (hold != null && immune.test(hold.bySpell() ? Condition.RESTRAINED : Condition.GRAPPLED)) {
             return Optional.empty();
         }
         return burden().against(immune).map(left -> left.conditions().equals(conditions)
