@@ -237,15 +237,17 @@ public final class ClassKit {
 
     /**
      * The scores of a hero of this class at this level, from the scores it was created with; those of its sheet, whatever
-     * it was created with, for a hero a person gave a sheet ({@link HeroChoices}).
+     * it was created with, for a hero a person gave a sheet ({@link HeroChoices}). A person's own scores at creation
+     * take the place of {@code base}.
      */
     public AbilityScores scores(AbilityScores base) {
         if (choices.sheetScores() != null) {
             return choices.sheetScores();
         }
+        AbilityScores start = choices.startingFrom(base);
         AbilityScores grown = FeatChoices.NONE.equals(choices.feats())
-                ? AbilityProgression.at(base, classInfo.featLevels(), level)
-                : AbilityProgression.walk(base, choices.feats(), classInfo, level).scores();
+                ? AbilityProgression.at(start, classInfo.featLevels(), level)
+                : AbilityProgression.walk(start, choices.feats(), classInfo, level).scores();
         return AbilityProgression.withClassFeatures(grown, classInfo, level);
     }
 

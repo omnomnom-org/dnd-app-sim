@@ -101,7 +101,8 @@ final class HeroFeatCheck {
                 at.add(j);
             }
         }
-        HeroChoices choices = new HeroChoices(hero.abilityScores(), null, new FeatChoices(background, known));
+        HeroChoices choices =
+                new HeroChoices(hero.abilityScores(), null, new FeatChoices(background, known), hero.baseScores());
         List<Integer> assignment = hero.genome().abilityAssignment() != null
                 ? hero.genome().abilityAssignment()
                 : HeroResolver.buildFor(own, hero.role(), scope).abilityAssignment();
@@ -110,11 +111,15 @@ final class HeroFeatCheck {
                 .forEach(problem -> add(problem.code(), path(scope, problem, at), problem.text()));
     }
 
-    /** Whether the hero has a build to take scores from: a role its class offers, and an assignment that is one. */
+    /**
+     * Whether the hero has a build and one set of scores to start from: a role its class offers, an assignment that is
+     * one, and no scores of its own creation beside other scores.
+     */
     private static boolean buildable(PartyMemberSpec.Hero hero, BuildClass own) {
         List<Integer> assignment = hero.genome().abilityAssignment();
         boolean assigns = assignment == null || assignment.stream().distinct().count() == Ability.values().length;
-        return assigns && (hero.role() == null || HeroKits.forRole(own, hero.role()).isPresent());
+        boolean twice = hero.baseScores() != null && (hero.abilityScores() != null || assignment != null);
+        return assigns && !twice && (hero.role() == null || HeroKits.forRole(own, hero.role()).isPresent());
     }
 
     private static String path(String scope, FeatProblem problem, List<Integer> at) {

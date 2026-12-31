@@ -26,13 +26,21 @@ public sealed interface PartyMemberSpec {
      * @param spells the spells chosen, class by class; empty for the standard ones
      * @param background the background named, or null
      * @param feats the feats named; empty for none
+     * @param baseScores the scores the hero was created with, in the place of the array of its build, or null
      */
     record Hero(String id, String name, int level, Role role, AbilityScores abilityScores, GenomeInput genome,
-            List<SpellsChoice> spells, BackgroundPick background, List<FeatPick> feats) implements PartyMemberSpec {
+            List<SpellsChoice> spells, BackgroundPick background, List<FeatPick> feats, AbilityScores baseScores)
+            implements PartyMemberSpec {
 
         public Hero {
             spells = spells == null ? List.of() : List.copyOf(spells);
             feats = feats == null ? List.of() : List.copyOf(feats);
+        }
+
+        /** A hero who names no scores of its own creation. */
+        public Hero(String id, String name, int level, Role role, AbilityScores abilityScores, GenomeInput genome,
+                List<SpellsChoice> spells, BackgroundPick background, List<FeatPick> feats) {
+            this(id, name, level, role, abilityScores, genome, spells, background, feats, null);
         }
 
         /** A hero who names no background and no feats. */
