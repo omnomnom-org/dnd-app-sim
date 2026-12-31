@@ -25,7 +25,7 @@ class MonsterMechanicsTest {
             new Effect(Set.of(Condition.POISONED), Rider.Until.MINUTE, null, false, null, Limits.NONE, false);
 
     private static final SaveAction FIRE_BREATH =
-            new SaveAction("action", "Fire Breath", Shape.CONE, 30, 0, 0, true, List.of(), false, false, List.of(), List.of(), null);
+            new SaveAction("action", "Fire Breath", Shape.CONE, 30, 0, 0, true, List.of(), false, false, List.of(), List.of(), null, false);
 
     @Test
     void aStatBlockWithNothingTranscribedHasNoSaveActions() {
@@ -47,7 +47,7 @@ class MonsterMechanicsTest {
     @Test
     void carriesItsSaveActionsInOrder() {
         SaveAction tail = new SaveAction(
-                "bonus-action", "Tail Sweep", Shape.SINGLE, 0, 0, 10, false, List.of(), false, false, List.of(), List.of("prone"), null);
+                "bonus-action", "Tail Sweep", Shape.SINGLE, 0, 0, 10, false, List.of(), false, false, List.of(), List.of("prone"), null, false);
         MonsterMechanics mechanics = new MonsterMechanics(
                 List.of(), List.of(), 0, List.of(), Map.of(), Map.of(), Map.of(), Map.of(), null, List.of(), List.of(FIRE_BREATH, tail));
 
@@ -67,7 +67,7 @@ class MonsterMechanicsTest {
         List<Integer> positions = new ArrayList<>(List.of(1));
         List<String> labels = new ArrayList<>(List.of("prone"));
         List<Effect> effects = new ArrayList<>(List.of(POISONED));
-        SaveAction swallow = new SaveAction("action", "Swallow", null, 0, 0, 0, false, positions, false, false, effects, labels, "grappled");
+        SaveAction swallow = new SaveAction("action", "Swallow", null, 0, 0, 0, false, positions, false, false, effects, labels, "grappled", false);
         OnHit bite = new OnHit(effects, labels);
         positions.clear();
         labels.clear();

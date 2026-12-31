@@ -10,6 +10,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.omnomnom.dnd.sim.domain.combat.Rider.Until;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent.ConditionChange;
@@ -230,7 +232,7 @@ class RidersTest {
         assertThat(heroes).extracting(Combatant::hp).containsOnly(35);
 
         // A limb that lets go is free for the next.
-        skirmish.applier().applySpellDamage(beast, heroes.get(0), 35);
+        skirmish.applier().deal(beast, heroes.get(0), Damage.of(DamageType.FORCE, 35));
         turn.attack(heroes.get(2), pincer);
         assertThat(heroes.get(2).isHeld()).isTrue();
     }
@@ -311,7 +313,7 @@ class RidersTest {
 
         assertThat(skirmish.turnOf(beast, SPEED).useSaveAction(roar, beast.position())).hasValue(0);
 
-        assertThat(roar.averageDamage()).isZero();
+        assertThat(roar.averageDamageTo(fails)).isZero();
         assertThat(fails.hp() + saves.hp()).isEqualTo(80);
         assertThat(skirmish.events()).containsExactly(
                 new CombatEvent.AbilityUse(BEAST, ROAR, "action", 2, 0), gained("fails", Condition.FRIGHTENED, ROAR));
@@ -324,5 +326,34 @@ class RidersTest {
         assertThatThrownBy(() -> roar(null, withASave)).isInstanceOf(IllegalArgumentException.class);
         Set<Condition> none = Set.of();
         assertThatThrownBy(() -> new Rider(none, Until.OPEN, null, Limits.NONE, null, false)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    // ---- what ends with the power to act -------------------------------------------------------------
+
+    /** Counts how often its owner's features are told that it cannot act any more. */
+    private static final class Told implements Feature {
+        private int times;
+
+        @Override
+        public String id() {
+            return "told";
+        }
+
+        @Override
+        public void onIncapacitated(Combatant self) {
+            times++;
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({"STUNNED, 5, true", "PARALYZED, 5, true", "RESTRAINED, 5, false", "RESTRAINED, 40, true"})
+    void aFeatureIsToldWhenItsOwnerCannotActAnyMore(Condition condition, int damage, boolean isTold) {
+        Told told = new Told();
+        Combatant hero = new Combatant(Skirmish.spec(HERO, Side.PARTY, 40, at(5, 5)).features(List.of(() -> told)).build());
+        AttackProfile bite = AttackProfile.builder(BITE, AttackKind.MELEE, 20, Dice.of(0, 1, damage), DamageType.PIERCING)
+                .onHit(Rider.of(condition, Until.OPEN)).build();
+        Combatant beast = beast(bite);
+        assertThat(Skirmish.on(OPEN, hero, beast).turnOf(beast, SPEED).attack(hero, bite)).hasValue(damage);
+        assertThat(told.times > 0).isEqualTo(isTold);
     }
 }

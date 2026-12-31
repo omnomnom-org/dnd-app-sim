@@ -112,4 +112,12 @@ public record Limits(
     public boolean doSomething() {
         return !equals(NONE) && !equals(NONE.endingOnDamage());
     }
+
+    /**
+     * Whether any of it limits what the bearer may do on its turns: its Speed, its action, its Reaction, its healing, or a grip.
+     * What waits for one attack roll does not.
+     */
+    boolean limitTurns() {
+        return doSomething() && nextAttack == NextAttack.NOTHING;
+    }
 }

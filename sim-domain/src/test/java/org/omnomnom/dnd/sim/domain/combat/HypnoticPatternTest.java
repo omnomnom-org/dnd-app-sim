@@ -109,7 +109,7 @@ class HypnoticPatternTest {
     void onePointOfDamageFreesTheCreatureThatTakesItAndNoOther() {
         Scene scene = patterned();
 
-        scene.applier().applySpellDamage(scene.wizard(), scene.first(), 1);
+        scene.applier().deal(scene.wizard(), scene.first(), Damage.of(DamageType.FORCE, 1));
 
         assertThat(Conditions.canAct(scene.first())).isTrue();
         assertThat(scene.first().hasCondition(Condition.INCAPACITATED)).isFalse();
@@ -133,7 +133,7 @@ class HypnoticPatternTest {
         Scene scene = patterned();
         scene.first().grantTempHp(10);
 
-        scene.applier().applySpellDamage(scene.wizard(), scene.first(), 4);
+        scene.applier().deal(scene.wizard(), scene.first(), Damage.of(DamageType.FORCE, 4));
 
         assertThat(scene.first().hp()).isEqualTo(scene.first().maxHp());
         assertThat(Conditions.canAct(scene.first())).isTrue();
@@ -149,7 +149,7 @@ class HypnoticPatternTest {
         // The condition alone does not stop a creature's movement: the spell says so of itself.
         assertThat(Conditions.effectiveSpeedFt(incapacitatedOnly)).isEqualTo(SPEED);
 
-        scene.applier().applySpellDamage(scene.wizard(), scene.first(), 1);
+        scene.applier().deal(scene.wizard(), scene.first(), Damage.of(DamageType.FORCE, 1));
 
         assertThat(Conditions.effectiveSpeedFt(scene.first())).isEqualTo(SPEED);
     }
@@ -158,8 +158,8 @@ class HypnoticPatternTest {
     void whenDamageFreesTheLastCreatureThePatternHeldItsCasterIsNoLongerConcentrating() {
         Scene scene = patterned();
 
-        scene.applier().applySpellDamage(scene.wizard(), scene.first(), 1);
-        scene.applier().applySpellDamage(scene.wizard(), scene.second(), 1);
+        scene.applier().deal(scene.wizard(), scene.first(), Damage.of(DamageType.FORCE, 1));
+        scene.applier().deal(scene.wizard(), scene.second(), Damage.of(DamageType.FORCE, 1));
 
         assertThat(scene.wizard().concentratingOn()).isNull();
         assertThat(scene.skirmish().of(CombatEvent.ConcentrationBroken.class)).isEmpty();
@@ -173,7 +173,7 @@ class HypnoticPatternTest {
         skirmish.turnOf(wizard, SPEED).castSpell(SpellCatalog.HOLD_PERSON, held);
         assertThat(held.hasCondition(Condition.PARALYZED)).isTrue();
 
-        skirmish.applier().applySpellDamage(wizard, held, 5);
+        skirmish.applier().deal(wizard, held, Damage.of(DamageType.FORCE, 5));
 
         assertThat(held.hasCondition(Condition.PARALYZED)).isTrue();
         assertThat(held.heldUntilDamaged()).isFalse();

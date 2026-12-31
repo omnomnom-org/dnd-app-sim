@@ -8,7 +8,7 @@ import java.util.Set;
  * used and comes back at the start of the creature's own turn, whether or not the creature can act on that turn. One
  * of these serves a whole fight.
  *
- * <p>Only an opportunity attack spends a reaction today. A creature with more than one a round (the hydra's Reactive
+ * <p>An opportunity attack and a {@link Parry} spend one, whichever comes first. A creature with more than one a round (the hydra's Reactive
  * Heads) would need a count for each creature here in place of the set.
  */
 final class Reactions {

@@ -41,12 +41,14 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
             Rolls rolls = new Rolls(ctx);
             Effects effects = new Effects(ctx, rolls);
             Concentration concentration = new Concentration(ctx, rolls, effects);
-            DamageApplier applier = new DamageApplier(ctx, concentration, effects);
+            DamageApplier applier = new DamageApplier(ctx, rolls, concentration, effects);
             Riders riders = new Riders(rolls, effects, concentration);
+            SaveActionResolver saveActions = new SaveActionResolver(ctx, rolls, applier, riders);
+            applier.atDeath(saveActions::useAtDeath);
             WeaponAttackResolver weapons = new WeaponAttackResolver(ctx, rolls, applier, riders);
             return new Resolvers(ctx, weapons, new MovementResolver(ctx, weapons, effects),
                     new SpellResolver(ctx, rolls, applier, riders, effects),
-                    new SaveActionResolver(ctx, rolls, applier, riders), effects, concentration);
+                    saveActions, effects, concentration);
         }
     }
 
@@ -121,7 +123,7 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
 
     /**
      * Spend the action to break free of whatever holds the creature. It is logged as the use of an ability, whether or
-     * not it comes off; when it does, the creature has its movement back as far as it has not spent it.
+     * not it comes off.
      */
     @Override
     public boolean escape() {
@@ -131,10 +133,16 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
         resources.spendAction();
         resolvers.ctx().log(new CombatEvent.AbilityUse(self.id(), ESCAPE, SaveAction.Cost.ACTION.code(), 0, 0));
         boolean free = resolvers.effects().escapes(self);
-        if (free) {
-            resources.workOutMovementAfresh(Conditions.effectiveSpeedFt(self));
-        }
+        mayWalkAgain();
         return free;
+    }
+
+    /**
+     * What the creature just did may have ended what gave it a Speed of 0: it broke free, killed whoever held it, or broke
+     * the concentration of whoever did. It then has the movement of its Speed, less what it has spent.
+     */
+    private void mayWalkAgain() {
+        resources.speedIs(Conditions.effectiveSpeedFt(self));
     }
 
     /**
@@ -176,6 +184,7 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
         OptionalInt dealt = resolvers.weapons().resolve(self, target, profile, WeaponAttackResolver.Source.ACTION, resources);
         if (dealt.isPresent()) {
             pay(funding);
+            mayWalkAgain();
         }
         return dealt;
     }
@@ -221,7 +230,9 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
         if (!canAct()) {
             return OptionalInt.empty();
         }
-        return resolvers.spells().cast(self, spell, target, slotLevel, resources, quickened, thenAt);
+        OptionalInt dealt = resolvers.spells().cast(self, spell, target, slotLevel, resources, quickened, thenAt);
+        mayWalkAgain();
+        return dealt;
     }
 
     /**
@@ -245,6 +256,15 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
         resources.spendBonus();
         resolvers.ctx().log(new CombatEvent.Heal(self.id(), target.id(), healed));
         return OptionalInt.of(healed);
+    }
+
+    @Override
+    public boolean startLastingFeature() {
+        if (!canAct() || !resources.bonus || self.features().stream().noneMatch(f -> f.startAsBonusAction(self))) {
+            return false;
+        }
+        resources.spendBonus();
+        return true;
     }
 
     @Override
@@ -273,6 +293,8 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
         if (!canAct()) {
             return OptionalInt.empty();
         }
-        return resolvers.saveActions().useOnTurn(self, action, aim, resources);
+        OptionalInt dealt = resolvers.saveActions().useOnTurn(self, action, aim, resources);
+        mayWalkAgain();
+        return dealt;
     }
 }

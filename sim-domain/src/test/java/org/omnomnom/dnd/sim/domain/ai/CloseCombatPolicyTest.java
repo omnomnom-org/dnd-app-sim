@@ -10,6 +10,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.omnomnom.dnd.sim.domain.combat.ActiveForm;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
@@ -213,6 +214,59 @@ class CloseCombatPolicyTest {
 
         assertThat(deeds(log)).containsExactly("Bow at far");
         assertThat(log.of(CombatEvent.Move.class)).isEmpty();
+    }
+
+    // ---- heroes, and what is not weighed -------------------------------------------------------
+
+    private static Combatant monster(String id, int x, int hp, AttackProfile attack) {
+        return new Combatant(spec(id, Side.ENEMY, at(x), hp).attacks(List.of(attack)).build());
+    }
+
+    /** A hero weighs it as a monster does, its weapons and its cantrips. */
+    @ParameterizedTest
+    @CsvSource({"6, Blade at ogre, Blade at ogre", "10, Bow at ogre, Bolt"})
+    void aHeroWeighsItToo(int x, String ofTwoWeapons, String ofABladeAndACantrip) {
+        Combatant ranger = new Combatant(spec(ACTOR, Side.PARTY, at(5), 100).attacks(List.of(aBow(), aBlade(9))).build());
+        Combatant wizard = new Combatant(spec(ACTOR, Side.PARTY, at(5), 100).attacks(List.of(aBlade(9)))
+                .spellcasting(new SpellcastingSpec(Ability.INT, List.of(), List.of(aBolt(0, 120)), List.of(), false)).build());
+
+        assertThat(deeds(ranger, monster("ogre", x, 100, aBlade(5)))).containsExactly(ofTwoWeapons);
+        assertThat(deeds(wizard, monster("ogre", x, 100, aBlade(5)))).containsExactly(ofABladeAndACantrip);
+    }
+
+    /** The archer beside the hero shoots at Disadvantage and is the greater threat all the same: 10 against a blade of 8, not 6. */
+    @Test
+    void howDangerousAnArcherIsDoesNotHangOnWhoStandsBesideIt() {
+        Combatant hero = new Combatant(spec(ACTOR, Side.PARTY, at(5), 100).attacks(List.of(aBlade(9))).build());
+
+        assertThat(deeds(hero, monster("swordsman", 6, 100, aBlade(8)), monster("archer", 4, 100, aBow()))).containsExactly("Blade at archer");
+    }
+
+    /** It is expected to deal 6 with its bow, enough for the far one's last 6 Hit Points, though a shot at Disadvantage is worth 3.6. */
+    @ParameterizedTest
+    @CsvSource({"6, Bow at far", "7, Bow at near"})
+    void whomItCanFinishDoesNotHangOnWhoStandsBesideIt(int hp, String deed) {
+        Combatant hero = new Combatant(spec(ACTOR, Side.PARTY, at(5), 100).attacks(List.of(aBow())).build());
+
+        assertThat(deeds(hero, monster(NEAR, 6, 100, aBlade(20)), monster(FAR, 10, hp, aBlade(1)))).containsExactly(deed);
+    }
+
+    /** A strike at it on its way takes the last of the beast's Hit Points, and the druid that arrives has the mace in hand. */
+    @ParameterizedTest
+    @CsvSource({"1, Blade at far", "2, Bite at far"})
+    void aDruidWhoseBeastFormEndsOnTheWayStrikesWithItsOwnWeapon(int beastHp, String deed) {
+        Combatant druid = new Combatant(spec(ACTOR, Side.PARTY, at(5), 100).attacks(List.of(aBlade(5))).build());
+        druid.grantTempHp(beastHp);
+        druid.enterForm(new ActiveForm(1, AttackProfile.builder("Bite", AttackKind.MELEE, 20, flat(12), DamageType.PIERCING).reachFt(5).build()));
+        Combatant guard = monster("guard", 4, 100, aBlade(1));
+        // the far one is the one worth attacking: it is nearly dead
+        Combatant wounded = monster(FAR, 9, 100, aBlade(30));
+        wounded.takeDamage(97);
+
+        EventLog log = log(0.6, druid, guard, wounded);
+
+        assertThat(log.of(CombatEvent.Opportunity.class)).extracting(CombatEvent.Opportunity::damage).containsExactly(1);
+        assertThat(deeds(log)).containsExactly(deed);
     }
 
     // ---- weapons and spells --------------------------------------------------------------------

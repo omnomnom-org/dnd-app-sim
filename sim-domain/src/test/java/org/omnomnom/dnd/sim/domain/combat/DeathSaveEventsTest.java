@@ -97,7 +97,7 @@ class DeathSaveEventsTest {
         Skirmish skirmish = Skirmish.on(OPEN, dragon, down);
         DamageApplier applier = skirmish.applier();
 
-        applier.settle(dragon, down, false, new DamageOutcome(0, 0, false, false, failures), 7);
+        applier.settle(dragon, down, new DamageApplier.Landed(false, new DamageOutcome(0, 0, false, false, failures), 7, 0));
 
         assertThat(skirmish.events()).isEqualTo(Collections.nCopies(failures, CombatEvent.DeathSave.failedByDamage(DOWN)));
     }

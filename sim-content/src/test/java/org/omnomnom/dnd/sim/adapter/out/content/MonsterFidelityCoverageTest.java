@@ -14,20 +14,22 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
+import org.omnomnom.dnd.sim.domain.combat.AttackWhen;
 import org.omnomnom.dnd.sim.domain.combat.ExtraDamage;
 import org.omnomnom.dnd.sim.domain.combat.LegendaryOption;
 import org.omnomnom.dnd.sim.domain.combat.Limits;
+import org.omnomnom.dnd.sim.domain.combat.Parry;
 import org.omnomnom.dnd.sim.domain.combat.Rider;
+import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction.Cost;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction.Usage;
-import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics;
-import org.omnomnom.dnd.sim.domain.content.MonsterSource.ActionRow;
 import org.omnomnom.dnd.sim.domain.content.MonsterSource;
+import org.omnomnom.dnd.sim.domain.content.MonsterSource.ActionRow;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCatalog;
+import org.omnomnom.dnd.sim.domain.content.monster.MonsterFidelity;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterFidelity.Gap;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterFidelity.Tier;
-import org.omnomnom.dnd.sim.domain.content.monster.MonsterFidelity;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterTemplate;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
@@ -105,7 +107,23 @@ class MonsterFidelityCoverageTest {
         if (kind.equals(MonsterMechanics.REGENERATION)) {
             return t.features().isEmpty() ? null : "trait";
         }
+        String played = featureOf(row, src);
+        if (played != null) {
+            return t.features().stream().anyMatch(f -> f.create().id().equals(played)) ? section : null;
+        }
         return kind.equals(MonsterMechanics.NON_COMBAT) ? kind : null;
+    }
+
+    /** The id of the feature that a trait or reaction the transcription recognized is played as; null for any other row. */
+    private static String featureOf(ActionRow row, MonsterSource src) {
+        boolean bursts = src.mechanics().saveActions().stream().anyMatch(s -> s.onDeath() && s.name().equals(row.actionName()));
+        if (bursts) {
+            return "death-burst";
+        }
+        return src.mechanics().rows().stream()
+                .filter(r -> r.name().equals(row.actionName()) && r.trait() != null)
+                .map(r -> r.kind().startsWith("bloodied") ? "bloodied" : r.kind())
+                .findFirst().orElse(null);
     }
 
     @Test
@@ -128,7 +146,9 @@ class MonsterFidelityCoverageTest {
         assertThat(rows).isEqualTo(1392);
         assertThat(dropped).as("stat-block rows the compiler neither plays, sets aside as non-combat, nor lists as a gap").isEmpty();
         // The rows played as save actions are on the template (86 actions, 3 bonus actions) or among its legendary options.
-        assertThat(accounted).containsEntry(SAVE_ACTION, 89).containsEntry(LEGENDARY_SAVE_OPTION, 18);
+        assertThat(accounted).containsEntry(SAVE_ACTION, 89).containsEntry(LEGENDARY_SAVE_OPTION, 18)
+                // 34 + 34 + 1 + 20 + 3 + 1 + 1 + 2 + 2 + 4 of the traits by their kinds, six bursts, four that regenerate.
+                .containsEntry(MonsterFidelity.SECTION_TRAIT, 112).containsEntry(MonsterFidelity.SECTION_REACTION, 8);
     }
 
     // ---- actions that force a saving throw for damage ------------------------------------------
@@ -234,8 +254,8 @@ class MonsterFidelityCoverageTest {
         // A ratchet. Modelling more of the stat blocks moves monsters up a tier: update the numbers when it does. A
         // change in the other direction means something that was played no longer is.
         assertThat(counts).as("monsters by how completely they are modelled")
-                .containsEntry(Tier.FULL, 92L)
-                .containsEntry(Tier.PARTIAL, 133L)
+                .containsEntry(Tier.FULL, 127L)
+                .containsEntry(Tier.PARTIAL, 98L)
                 .containsEntry(Tier.MINIMAL, 116L);
         assertThat(catalog.all().stream().filter(t -> !t.attacks().isEmpty())).hasSize(337);
         assertThat(catalog.all().stream().filter(t -> t.attacks().isEmpty()).map(MonsterTemplate::slug))
@@ -247,16 +267,16 @@ class MonsterFidelityCoverageTest {
         Map<String, Long> bySection = catalog.all().stream()
                 .flatMap(t -> t.fidelity().gaps().stream())
                 .collect(Collectors.groupingBy(Gap::section, Collectors.counting()));
-        // A ratchet like the tiers, and the table in docs/monster-fidelity.md: 533 gaps. Playing more of a stat block
+        // A ratchet like the tiers, and the table in docs/monster-fidelity.md: 396 gaps. Playing more of a stat block
         // takes gaps away or moves them to a secondary section (on-hit, on-fail); update the numbers when it does.
         assertThat(bySection).containsOnly(
                 Map.entry(MonsterFidelity.SECTION_ACTION, 119L),
                 Map.entry(MonsterFidelity.SECTION_MULTIATTACK, 22L),
                 Map.entry(MonsterFidelity.SECTION_BONUS_ACTION, 58L),
                 Map.entry(MonsterFidelity.SECTION_LEGENDARY_ACTION, 42L),
-                Map.entry(MonsterFidelity.SECTION_REACTION, 20L),
-                Map.entry(MonsterFidelity.SECTION_TRAIT, 171L),
-                Map.entry(MonsterFidelity.SECTION_ON_HIT, 84L),
+                Map.entry(MonsterFidelity.SECTION_REACTION, 12L),
+                Map.entry(MonsterFidelity.SECTION_TRAIT, 63L),
+                Map.entry(MonsterFidelity.SECTION_ON_HIT, 63L),
                 Map.entry(MonsterFidelity.SECTION_ON_FAIL, 17L));
     }
 
@@ -285,9 +305,7 @@ class MonsterFidelityCoverageTest {
         assertThat(hezrou.creatureType()).isEqualTo("fiend");
         assertThat(hezrou.conditionImmunities()).containsExactly(Condition.POISONED);
         assertThat(hezrou.fidelity().tier()).isEqualTo(Tier.PARTIAL);
-        assertThat(hezrou.fidelity().gaps()).containsExactly(
-                gap(MonsterFidelity.SECTION_TRAIT, "Magic Resistance"),
-                gap(MonsterFidelity.SECTION_TRAIT, "Stench"));
+        assertThat(hezrou.fidelity().gaps()).containsExactly(gap(MonsterFidelity.SECTION_TRAIT, "Stench"));
     }
 
     @Test
@@ -299,8 +317,52 @@ class MonsterFidelityCoverageTest {
                 gap(MonsterFidelity.SECTION_TRAIT, "Loathsome Limbs"), gap(MonsterFidelity.SECTION_BONUS_ACTION, "Charge"));
         // With its Regeneration played, nothing of the shield guardian that matters in a fight is missing.
         assertThat(catalog.require("shield-guardian").fidelity().tier()).isEqualTo(Tier.FULL);
-        assertThat(catalog.all().stream().filter(t -> !t.features().isEmpty()).map(MonsterTemplate::slug))
-                .containsExactlyInAnyOrder("oni", "shield-guardian", "troll", "troll-limb");
+        assertThat(havingFeature("regeneration")).containsExactlyInAnyOrder("oni", "shield-guardian", "troll", "troll-limb");
+    }
+
+    private static List<String> havingFeature(String id) {
+        return catalog.all().stream().filter(t -> t.features().stream().anyMatch(f -> f.create().id().equals(id)))
+                .map(MonsterTemplate::slug).toList();
+    }
+
+    @Test
+    void theTraitsOfAMonsterBecomeItsFeatures() {
+        assertThat(catalog.require("balor").features()).extracting(f -> f.create().id())
+                .containsExactly("legendary-resistance", "magic-resistance", "death-burst");
+        assertThat(havingFeature("death-burst")).containsExactlyInAnyOrder(
+                "balor", "dust-mephit", "ice-mephit", "magma-mephit", "magmin", "steam-mephit");
+        assertThat(havingFeature("undead-fortitude")).containsExactlyInAnyOrder("ogre-zombie", "zombie");
+        assertThat(havingFeature("absorption")).containsExactlyInAnyOrder("clay-golem", "flesh-golem", "iron-golem", "shambling-mound");
+        // Every creature has its own: two dragons of one template do not share their uses.
+        MonsterTemplate dragon = catalog.require("adult-white-dragon");
+        assertThat(dragon.features()).hasSize(1).allSatisfy(f -> assertThat(f.create()).isNotSameAs(f.create()));
+    }
+
+    /** "The pirate adds 3 to its AC ... On a miss, the pirate makes one Rapier attack against the triggering creature". */
+    @Test
+    void aRiposteAnswersWithTheRapierOfTheStatBlock() {
+        MonsterTemplate pirate = catalog.require("pirate-captain");
+        AttackProfile rapier = pirate.attacks().stream().filter(a -> a.name().equals("Rapier")).findFirst().orElseThrow();
+        assertThat(pirate.features()).extracting(f -> f.create().parry().orElseThrow()).containsExactly(new Parry("Riposte", 3, rapier));
+        assertThat(catalog.require("knight").features()).extracting(f -> f.create().parry().orElseThrow())
+                .containsExactly(new Parry("Parry", 2, null));
+    }
+
+    /** What an attack does only at certain times is on its profile, and its average does not count it. */
+    @Test
+    void theGoblinTheBugbearAndTheMimicStrikeHarderWhenTheTimeIsRight() {
+        AttackProfile scimitar = catalog.require("goblin-warrior").attacks().getFirst();
+        assertThat(scimitar.conditionalDamage()).containsExactly(new AttackProfile.Conditional(
+                new ExtraDamage(Dice.of(1, 4, 0), DamageType.SLASHING), AttackWhen.ADVANTAGE, false));
+        assertThat(scimitar.averageDamage()).isEqualTo(5.5);
+        AttackProfile bite = catalog.require("mimic").attacks().stream().filter(a -> a.name().equals("Bite")).findFirst().orElseThrow();
+        assertThat(bite.advantageWhen()).isEqualTo(AttackWhen.TARGET_HELD);
+        assertThat(bite.conditionalDamage()).containsExactly(new AttackProfile.Conditional(
+                new ExtraDamage(Dice.of(2, 8, 3), DamageType.PIERCING), AttackWhen.TARGET_HELD, true));
+        assertThat(bite.extraDamage()).containsExactly(new ExtraDamage(Dice.of(1, 8, 0), DamageType.ACID));
+        // The hammer can be swung or thrown, and has its Advantage either way.
+        assertThat(catalog.require("bugbear-warrior").attacks().stream().filter(a -> a.name().equals("Light Hammer")))
+                .hasSize(2).allSatisfy(hammer -> assertThat(hammer.advantageWhen()).isEqualTo(AttackWhen.TARGET_HELD));
     }
 
     private static Rider grip(int escapeDc, int reachFt, String sparedFrom, Condition... conditions) {
@@ -364,7 +426,6 @@ class MonsterFidelityCoverageTest {
         assertThat(adult.fidelity().gaps()).containsExactly(
                 gap(MonsterFidelity.SECTION_LEGENDARY_ACTION, "Commanding Presence"),
                 gap(MonsterFidelity.SECTION_LEGENDARY_ACTION, "Fiery Rays"),
-                gap(MonsterFidelity.SECTION_TRAIT, "Legendary Resistance"),
                 gap(MonsterFidelity.SECTION_ACTION, "Spellcasting"));
         assertThat(adult.fidelity().tier()).isEqualTo(Tier.MINIMAL);
     }
@@ -398,7 +459,6 @@ class MonsterFidelityCoverageTest {
         assertThat(black.fidelity().gaps()).containsExactly(
                 gap(MonsterFidelity.SECTION_LEGENDARY_ACTION, "Frightful Presence"),
                 gap(MonsterFidelity.SECTION_ON_FAIL, "Cloud of Insects"),
-                gap(MonsterFidelity.SECTION_TRAIT, "Legendary Resistance"),
                 gap(MonsterFidelity.SECTION_ACTION, "Spellcasting"));
     }
 
@@ -511,9 +571,7 @@ class MonsterFidelityCoverageTest {
                 FIRE_BREATH, Cost.ACTION, new Area.Cone(15), Ability.DEX, 15, Dice.of(7, 8, 0), DamageType.FIRE, List.of(),
                 true, false, new Usage.Recharge(5), List.of()));
         assertThat(routine(chimera, 0)).containsExactly(List.of("Ram"), List.of("Bite"), List.of("Claw"));
-        assertThat(chimera.fidelity().gaps()).containsExactly(
-                gap(MonsterFidelity.SECTION_MULTIATTACK, FIRE_BREATH),
-                gap(MonsterFidelity.SECTION_ON_HIT, "Bite"));
+        assertThat(chimera.fidelity().gaps()).containsExactly(gap(MonsterFidelity.SECTION_MULTIATTACK, FIRE_BREATH));
         assertThat(chimera.fidelity().tier()).isEqualTo(Tier.MINIMAL);
 
         // "The behir makes one Bite attack and uses Constrict.": Constrict is played, but not as part of the Multiattack.

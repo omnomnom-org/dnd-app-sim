@@ -6,12 +6,16 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.util.List;
 import java.util.OptionalInt;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
+import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
+import org.omnomnom.dnd.sim.domain.dice.Advantage;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
@@ -78,6 +82,22 @@ class EncounterTest {
         var init = log.of(CombatEvent.Initiative.class).get(0);
         for (int i = 1; i < init.order().size(); i++) {
             assertThat(init.order().get(i - 1).total()).isGreaterThanOrEqualTo(init.order().get(i).total());
+        }
+    }
+
+    /** Disadvantage for every condition that makes a creature Incapacitated, and for no other. */
+    @ParameterizedTest
+    @EnumSource(value = Condition.class, names = {"INCAPACITATED", "PARALYZED", "PETRIFIED", "STUNNED", "UNCONSCIOUS", "POISONED"})
+    void whoeverIsIncapacitatedRollsInitiativeWithDisadvantage(Condition condition) {
+        Advantage expected = condition == Condition.POISONED ? Advantage.NORMAL : Advantage.DISADVANTAGE;
+        for (long seed = 0; seed < 20; seed++) {
+            Combatant hero = hero();
+            hero.addCondition(condition);
+            EventLog log = new EventLog();
+            enc(Grid.open(10, 10), List.of(hero, dummy()), seed).sink(log).build().rollInitiative();
+            int rolled = Dice.rollD20(new LabeledRandom(seed).stream("initiative:hero"), expected);
+            assertThat(log.of(CombatEvent.Initiative.class).get(0).order())
+                    .contains(new CombatEvent.Initiative.Entry("hero", rolled + hero.abilityMod(Ability.DEX)));
         }
     }
 

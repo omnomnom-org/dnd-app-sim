@@ -12,7 +12,7 @@ import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
 
 /**
  * Rolling initiative: d20 + Dex modifier, advantage if Invisible, disadvantage if Incapacitated when rolling (the
- * surprise rule). Ordered high to low; ties break by Dex modifier, then party before enemy, then id.
+ * surprise rule), by whatever condition. Ordered high to low; ties break by Dex modifier, then party before enemy, then id.
  */
 final class Initiative {
 
@@ -40,7 +40,7 @@ final class Initiative {
 
     /** Incapacitated outranks Invisible: a creature that is both rolls with disadvantage. */
     private static Advantage advantageFor(Combatant c) {
-        if (c.hasCondition(Condition.INCAPACITATED)) {
+        if (Conditions.isIncapacitated(c)) {
             return Advantage.DISADVANTAGE;
         }
         return c.hasCondition(Condition.INVISIBLE) ? Advantage.ADVANTAGE : Advantage.NORMAL;

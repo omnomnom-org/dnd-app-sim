@@ -2,6 +2,7 @@ package org.omnomnom.dnd.sim.domain.ai;
 
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
+import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
 
 /**
@@ -16,19 +17,25 @@ import org.omnomnom.dnd.sim.domain.combat.TurnApi;
  *
  * @param beset the creature's ranged attacks have Disadvantage where it stands
  * @param shareAtDisadvantage what is left of the worth of an attack that has it
+ * @param target whom the attacks would go at: damage of a type that cannot hurt it is worth nothing. Null while that is open
  */
-record Footing(boolean beset, double shareAtDisadvantage) {
+record Footing(boolean beset, double shareAtDisadvantage, Combatant target) {
 
     /** Nobody at arm's length: every attack is worth what it usually is. */
-    static final Footing FREE = new Footing(false, 1);
+    static final Footing FREE = new Footing(false, 1, null);
 
     static Footing of(TurnApi api, TacticsWeights weights) {
-        return new Footing(api.isBeset(), weights.assumedHitChance());
+        return new Footing(api.isBeset(), weights.assumedHitChance(), null);
+    }
+
+    /** The same footing, for attacks at {@code victim}. */
+    Footing against(Combatant victim) {
+        return new Footing(beset, shareAtDisadvantage, victim);
     }
 
     /** What one hit with the weapon is worth from here: its average damage, riders included, or the share of it. */
     double worth(AttackProfile weapon) {
-        double usual = TacticalPolicy.weaponAverageDamage(weapon);
+        double usual = target == null ? TacticalPolicy.weaponAverageDamage(weapon) : weapon.averageDamageTo(target);
         return weapon.kind() == AttackKind.RANGED ? ranged(usual) : usual;
     }
 

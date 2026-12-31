@@ -177,7 +177,7 @@ final class SaveActionTactics {
 
     /** What one creature caught is worth: the damage expected of it, but no more than it has left, and the rest. */
     private static double worth(SaveAction action, Combatant victim) {
-        return Math.min(perTarget(action), victim.hp()) + worthBeyondDamage(action, victim);
+        return Math.min(expectedDamage(action, victim), victim.hp()) + worthBeyondDamage(action, victim);
     }
 
     /**
@@ -212,10 +212,10 @@ final class SaveActionTactics {
         return Collections.disjoint(rider.conditions(), HINDERING) ? 0 : SHARE_HINDERED;
     }
 
-    /** The damage one creature in the area is expected to take, at the policy's assumed chance of a failed save. */
-    private static double perTarget(SaveAction action) {
+    /** The damage a creature in the area is expected to take, at the policy's assumed chance of a failed save. */
+    private static double expectedDamage(SaveAction action, Combatant victim) {
         double onSuccess = action.halfOnSuccess() ? 0.5 : 0;
-        return action.averageDamage()
+        return action.averageDamageTo(victim)
                 * (TacticalPolicy.ASSUMED_SAVE_FAIL + (1 - TacticalPolicy.ASSUMED_SAVE_FAIL) * onSuccess);
     }
 }

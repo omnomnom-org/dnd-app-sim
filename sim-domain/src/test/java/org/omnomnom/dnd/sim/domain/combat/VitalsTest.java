@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 class VitalsTest {
 
     private static Vitals vitals() {
-        return new Vitals(40);
+        return new Vitals(40, false);
     }
 
     @Test
@@ -160,7 +160,7 @@ class VitalsTest {
 
     @Test
     void aNaturalTwentyIsOnlyASuccessForACreatureThatCannotRegainHitPoints() {
-        Vitals v = new Vitals(20);
+        Vitals v = new Vitals(20, false);
         v.takeDamage(20, false);
         DeathSaveOutcome out = v.rollDeathSave(ScriptedRng.faces(20), false);
         assertThat(out.success()).isTrue();

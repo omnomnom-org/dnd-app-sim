@@ -25,7 +25,7 @@ final class SteadyAim {
         EffectSpec untilTheTurnEnds = EffectSpec.of(self.id(), NAME, Ending.END_OF_THIS_TURN);
         effects.apply(self, untilTheTurnEnds.limiting(Limits.NONE.withNextAttack(Limits.NextAttack.OWN_WITH_ADVANTAGE)));
         effects.apply(self, untilTheTurnEnds.limiting(Limits.NONE.withSpeed(Limits.Speed.ZERO)));
-        turn.workOutMovementAfresh(0);
+        turn.spendMovement(turn.movementFt());
         return true;
     }
 }

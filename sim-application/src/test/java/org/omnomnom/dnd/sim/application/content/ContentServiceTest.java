@@ -63,7 +63,7 @@ class ContentServiceTest {
         List<ContentService.MonsterView> all = content.monsters(null, null, null, 400, null).items();
         assertThat(all).allMatch(m -> m.creatureType() != null && m.fidelity() != null);
         assertThat(all).filteredOn(m -> !m.hasAttack()).allMatch(m -> m.attacksPerTurn() == 0 && m.fidelity().tier().equals("minimal"));
-        assertThat(all).filteredOn(m -> m.fidelity().tier().equals("full")).allMatch(m -> m.fidelity().gaps().isEmpty()).hasSize(92);
+        assertThat(all).filteredOn(m -> m.fidelity().tier().equals("full")).allMatch(m -> m.fidelity().gaps().isEmpty()).hasSize(127);
     }
 
     @Test

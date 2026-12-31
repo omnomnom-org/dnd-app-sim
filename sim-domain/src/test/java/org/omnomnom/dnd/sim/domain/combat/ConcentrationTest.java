@@ -17,6 +17,7 @@ import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.content.feature.StunningStrikeFeature;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
+import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
@@ -113,7 +114,7 @@ class ConcentrationTest {
         Skirmish skirmish = Skirmish.on(OPEN, wizard, held, striker);
         skirmish.turnOf(wizard, SPEED).castSpell(SpellCatalog.HOLD_PERSON, held);
 
-        skirmish.applier().applySpellDamage(striker, wizard, 60);
+        skirmish.applier().deal(striker, wizard, Damage.of(DamageType.FORCE, 60));
 
         assertThat(wizard.isDying()).isTrue();
         assertThat(wizard.concentratingOn()).isNull();
@@ -133,7 +134,7 @@ class ConcentrationTest {
         Skirmish skirmish = Skirmish.on(OPEN, sturdy, held);
         skirmish.turnOf(sturdy, SPEED).castSpell(SpellCatalog.HOLD_PERSON, held);
 
-        skirmish.applier().applySpellDamage(held, sturdy, 10);
+        skirmish.applier().deal(held, sturdy, Damage.of(DamageType.FORCE, 10));
 
         assertThat(sturdy.concentratingOn()).isEqualTo(HOLD);
         assertThat(Conditions.canAct(held)).isFalse();
@@ -352,7 +353,7 @@ class ConcentrationTest {
         Skirmish skirmish = Skirmish.on(OPEN, wizard, held);
         skirmish.turnOf(wizard, SPEED).castSpell(SpellCatalog.HOLD_PERSON, held);
 
-        skirmish.applier().applySpellDamage(wizard, held, 1000);
+        skirmish.applier().deal(wizard, held, Damage.of(DamageType.FORCE, 1000));
 
         assertThat(held.dead()).isTrue();
         assertThat(wizard.concentratingOn()).isNull();

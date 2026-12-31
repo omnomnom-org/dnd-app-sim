@@ -7,9 +7,10 @@ import org.omnomnom.dnd.sim.domain.combat.Feature;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 
 /**
- * Wild Shape (Druid). At the start of a turn while it has a use, the druid assumes a beast form: it gains the form's
- * Hit Points as temporary HP and takes on the form's Armor Class and natural attack until that pool is gone, then
- * re-forms if a use remains.
+ * Wild Shape (Druid). As a Bonus Action, while it has a use, the druid assumes a beast form: it gains the form's Hit Points
+ * as temporary HP and takes on the form's Armor Class and natural attack until that pool is gone, then re-forms if a
+ * use remains. It leaves the form as well when it is Incapacitated (the seed: "You stay in that form ... until you use
+ * Wild Shape again, have the Incapacitated condition, or die"), and keeps the temporary HP that are left.
  *
  * <p>Documented simplifications (as upstream): one representative form rather than the beast catalog, and
  * spellcasting is not suppressed while shaped.
@@ -31,13 +32,17 @@ public final class WildShapeFeature implements Feature {
     }
 
     @Override
-    public void onTurnStart(Combatant self) {
-        if (self.tempHp() > 0) {
-            return; // still in a form with HP to spare
+    public boolean startAsBonusAction(Combatant self) {
+        if (self.activeForm() != null || !self.spendResource(ResourceIds.WILD_SHAPE, 1)) {
+            return false;
         }
-        if (self.spendResource(ResourceIds.WILD_SHAPE, 1)) {
-            self.grantTempHp(form.hp());
-            self.enterForm(new ActiveForm(form.ac(), form.attack()));
-        }
+        self.grantTempHp(form.hp());
+        self.enterForm(new ActiveForm(form.ac(), form.attack()));
+        return true;
+    }
+
+    @Override
+    public void onIncapacitated(Combatant self) {
+        self.clearForm();
     }
 }

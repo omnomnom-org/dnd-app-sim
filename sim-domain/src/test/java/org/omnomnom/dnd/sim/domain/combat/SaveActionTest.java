@@ -413,7 +413,8 @@ class SaveActionTest {
         Combatant wardedSaves = new Combatant(heroSpec("warded-saves", EAST, SAVES).damageResponses(wards).build());
         EventLog log = fight(1, api -> api.useSaveAction(breath, EAST), dragon(breath), plain, wardedFails, wardedSaves);
 
-        assertThat(breath.averageDamage()).isEqualTo(39.0);
+        assertThat(breath.averageDamageTo(plain)).isEqualTo(39.0);
+        assertThat(breath.averageDamageTo(wardedFails)).as("without the Cold it is immune to").isEqualTo(28.0);
         assertThat(plain.hp()).isEqualTo(HERO_HP - (21 + 11 + 7));
         // Fire halved by resistance (10), Cold stopped, Lightning doubled (14).
         assertThat(wardedFails.hp()).isEqualTo(HERO_HP - (10 + 0 + 14));

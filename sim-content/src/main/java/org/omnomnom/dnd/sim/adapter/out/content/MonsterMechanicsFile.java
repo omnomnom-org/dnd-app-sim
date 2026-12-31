@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.omnomnom.dnd.sim.domain.combat.AttackWhen;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import tools.jackson.core.StreamReadFeature;
@@ -19,7 +20,7 @@ import tools.jackson.databind.json.JsonMapper;
  * action as one row; this file adds the sentences (Multiattack, legendary actions), says how each attack's damage rows
  * relate to its text and what a hit does beyond damage ({@link EffectsReader}), says where each action that forces a
  * saving throw lands and what a failure and a success do ({@link SaveActionsReader}), and gives a kind to every other
- * row.
+ * row, among them the traits and reactions the engine plays ({@link TraitsReader}).
  */
 final class MonsterMechanicsFile {
 
@@ -66,8 +67,8 @@ final class MonsterMechanicsFile {
         Map<String, MonsterMechanics.FlatDamage> flat = new LinkedHashMap<>();
         m.path("flatDamage").properties().forEach(e -> flat.put(e.getKey(), new MonsterMechanics.FlatDamage(
                 e.getValue().path("amount").asInt(), DamageType.fromCode(e.getValue().path("type").asString()))));
-        Map<String, List<Integer>> conditional = new LinkedHashMap<>();
-        m.path("conditionalDamage").properties().forEach(e -> conditional.put(e.getKey(), list(e.getValue(), JsonNode::asInt)));
+        Map<String, List<MonsterMechanics.ConditionalDamage>> conditional = new LinkedHashMap<>();
+        m.path("conditionalDamage").properties().forEach(e -> conditional.put(e.getKey(), list(e.getValue(), MonsterMechanicsFile::conditional)));
         Map<String, String> limited = new LinkedHashMap<>();
         m.path("limitedUse").properties().forEach(e -> limited.put(e.getKey(), e.getValue().asString()));
         return new MonsterMechanics(
@@ -75,8 +76,14 @@ final class MonsterMechanicsFile {
                 list(multiattack.path("replacements"), MonsterMechanicsFile::replacement),
                 legendary.path("uses").asInt(0),
                 list(legendary.path("options"), MonsterMechanicsFile::legendaryOption),
-                flat, conditional, limited, EffectsReader.onHit(slug, m.path("effects")), regeneration(m.path("regeneration")), rows(m),
+                flat, conditional, limited, EffectsReader.onHit(slug, m.path("effects")), regeneration(m.path("regeneration")), rows(slug, m),
                 SaveActionsReader.read(slug, m.path("saves")));
+    }
+
+    /** Damage a hit deals only at certain times: the seed's damage row, and, for a condition the engine plays, when. */
+    private static MonsterMechanics.ConditionalDamage conditional(JsonNode damage) {
+        AttackWhen when = damage.has("when") ? AttackWhen.fromCode(damage.get("when").asString("")) : null;
+        return new MonsterMechanics.ConditionalDamage(damage.get("row").asInt(), when, damage.path("instead").asBoolean(false));
     }
 
     private static MonsterMechanics.Regeneration regeneration(JsonNode r) {
@@ -112,11 +119,11 @@ final class MonsterMechanicsFile {
         return list(abilities, a -> a.has("use") ? a.get("use").asString() : "Spellcasting");
     }
 
-    private static List<MonsterMechanics.Row> rows(JsonNode m) {
+    private static List<MonsterMechanics.Row> rows(String slug, JsonNode m) {
         List<MonsterMechanics.Row> out = new ArrayList<>();
         for (String property : List.of("traits", "actions", "bonusActions", "reactions")) {
             m.path(property).properties().forEach(e -> out.add(
-                    new MonsterMechanics.Row(LISTED_SECTIONS.get(property), e.getKey(), e.getValue().asString())));
+                    TraitsReader.row(slug, LISTED_SECTIONS.get(property), e.getKey(), e.getValue())));
         }
         return out;
     }

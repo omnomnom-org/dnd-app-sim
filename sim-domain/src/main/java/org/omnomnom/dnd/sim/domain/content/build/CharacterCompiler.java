@@ -193,7 +193,8 @@ public final class CharacterCompiler {
                 weapon.name(), kind, reach,
                 melee ? null : weapon.rangeNormalFt(),
                 melee ? null : weapon.rangeLongFt(),
-                toHit, damage, weapon.damageType(), List.of(), critRange, weapon.has(WeaponProperty.FINESSE), List.of());
+                toHit, damage, weapon.damageType(), List.of(), critRange, weapon.has(WeaponProperty.FINESSE), List.of(),
+                null, List.of());
     }
 
     /**
@@ -247,7 +248,8 @@ public final class CharacterCompiler {
         if (p.rageUses() > 0) {
             granted.resources.add(new ResourceSpec(ResourceIds.RAGE, p.rageUses(), Recharge.of(1), Recharge.FULL));
             int bonus = p.rageDamageBonus();
-            granted.features.add(() -> new RageFeature(bonus));
+            boolean persistent = spec.level() >= 15; // Persistent Rage
+            granted.features.add(() -> new RageFeature(bonus, persistent));
         }
         if (spec.level() >= 2) {
             granted.features.add(RecklessAttackFeature::new); // Reckless Attack at level 2

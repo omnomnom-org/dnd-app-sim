@@ -16,8 +16,8 @@ import org.omnomnom.dnd.sim.domain.core.Picks;
 import org.omnomnom.dnd.sim.domain.grid.Approach;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
-import org.omnomnom.dnd.sim.domain.grid.Passage;
 import org.omnomnom.dnd.sim.domain.grid.GridMath;
+import org.omnomnom.dnd.sim.domain.grid.Passage;
 import org.omnomnom.dnd.sim.domain.grid.Reachable;
 import org.omnomnom.dnd.sim.domain.grid.Route;
 import org.omnomnom.dnd.sim.domain.grid.Zone;
@@ -157,13 +157,14 @@ final class MovementTactics {
 
     /**
      * The damage a creature expects from walking {@code route}: for each of {@code threats}, in order, whose reach
-     * the walk leaves at least once, its weapon's average damage at the assumed chance to hit; summed left to right.
+     * the walk leaves at least once, its weapon's average damage to the creature at the assumed chance to hit; summed left
+     * to right.
      */
-    static double exposure(Route route, List<Threat> threats, Grid grid, TacticsWeights weights) {
+    static double exposure(Combatant walker, Route route, List<Threat> threats, Grid grid, TacticsWeights weights) {
         double expected = 0;
         for (Threat threat : threats) {
             if (leaves(route, threat.zone(), grid)) {
-                expected += weights.assumedHitChance() * threat.weapon().averageDamage();
+                expected += weights.assumedHitChance() * threat.weapon().averageDamageTo(walker);
             }
         }
         return expected;
@@ -187,7 +188,7 @@ final class MovementTactics {
         if (approach.exits() == 0 || approach.route().isEmpty()) {
             return true;
         }
-        double expected = exposure(approach.route().get(), threats, api.grid(), weights);
+        double expected = exposure(api.self(), approach.route().get(), threats, api.grid(), weights);
         return expected <= weights.provokeTolerance() * api.self().hp();
     }
 
@@ -433,7 +434,7 @@ final class MovementTactics {
         Optional<Route> route = plan(ally, rangeFt, false)
                 .filter(walk -> walk.arrives() || !onlyIfItArrives)
                 .flatMap(Approach::route)
-                .filter(steps -> exposure(steps, ground().threats, api.grid(), weights) < worth);
+                .filter(steps -> exposure(api.self(), steps, ground().threats, api.grid(), weights) < worth);
         if (route.isEmpty()) {
             return false;
         }

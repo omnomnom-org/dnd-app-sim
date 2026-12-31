@@ -81,6 +81,11 @@ public record Rider(
         return new EffectSpec(source.id(), name, conditions, ending, repeatSave, limits, null);
     }
 
+    /** Whether it does more to its bearer than spoil or favour one attack roll: it gives a condition or limits its turns. */
+    boolean weighsMoreThanARoll() {
+        return !conditions.isEmpty() || limits.limitTurns();
+    }
+
     /** Whether it gives conditions and none of them is new to {@code creature}, which has it or is immune to it. */
     public boolean isNothingNewTo(Combatant creature) {
         return !conditions.isEmpty() && conditions.stream().allMatch(c -> creature.isImmuneTo(c) || creature.hasCondition(c));

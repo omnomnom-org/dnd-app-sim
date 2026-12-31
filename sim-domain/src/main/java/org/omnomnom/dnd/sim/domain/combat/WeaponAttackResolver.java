@@ -1,17 +1,12 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
 import org.omnomnom.dnd.sim.domain.combat.AttackResolver.AttackParams;
 import org.omnomnom.dnd.sim.domain.combat.AttackResolver.AttackResult;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
-import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.dice.Advantage;
 import org.omnomnom.dnd.sim.domain.dice.Circumstances;
-import org.omnomnom.dnd.sim.domain.dice.Dice;
-import org.omnomnom.dnd.sim.domain.rng.Rng;
 
 /**
  * Resolves one weapon attack: range or reach, condition- and feature-derived advantage, the roll, auto-crit against
@@ -31,15 +26,7 @@ final class WeaponAttackResolver {
         LEGENDARY
     }
 
-    /**
-     * One attack that hit, as its riders need to know it.
-     *
-     * @param adv the advantage state the attack roll was made with
-     */
-    private record Hit(
-            Combatant self, Combatant target, AttackProfile profile, boolean crit, Advantage adv, Source source, TurnResources turn) {}
-
-    /** What the attacker's and target's features bring to an attack roll, and a flat to-hit bonus. */
+    /** What the attacker's features and the attack itself bring to an attack roll, and a flat to-hit bonus. */
     private record FeatureMods(Circumstances circumstances, int toHit) {}
 
     private final FightContext ctx;
@@ -72,7 +59,8 @@ final class WeaponAttackResolver {
         }
 
         boolean within5 = dist <= 5;
-        FeatureMods mods = featureMods(self, target, profile);
+        AttackSituation situation = situation(self, target);
+        FeatureMods mods = featureMods(self, target, profile, situation);
         // Every source of Advantage and Disadvantage is in before the two are netted, once.
         Advantage adv = rolls.attackCircumstances(self, target).and(range.get()).and(mods.circumstances()).net();
 
@@ -82,7 +70,7 @@ final class WeaponAttackResolver {
                 new AttackParams(profile.attackBonus() + mods.toHit() + buffToHit, target.effectiveAc(), adv,
                         profile.critRangeOrDefault()));
 
-        if (!result.hit()) {
+        if (!result.hit() || parries(target, self, profile, result)) {
             if (source == Source.ACTION) {
                 ctx.log(new CombatEvent.Attack(self.id(), target.id(), profile.name(), result.d20(), false, false, 0));
             }
@@ -90,18 +78,39 @@ final class WeaponAttackResolver {
         }
 
         boolean crit = result.crit() || Conditions.isAutoCritTarget(target, within5);
-        Hit hit = new Hit(self, target, profile, crit, adv, source, turn);
-        int dealt = rollDamage(hit);
-
-        boolean wasConscious = target.isConscious();
-        DamageOutcome outcome = target.takeDamage(dealt, crit);
+        WeaponHit hit = new WeaponHit(self, target, profile, crit, adv, situation, source, turn);
+        DamageApplier.Landed landed = damage.land(target, hit.rollDamage(ctx));
         if (source == Source.ACTION) {
-            ctx.log(new CombatEvent.Attack(self.id(), target.id(), profile.name(), result.d20(), true, crit, dealt));
+            ctx.log(new CombatEvent.Attack(self.id(), target.id(), profile.name(), result.d20(), true, crit, landed.dealt()));
         }
-        damage.settle(self, target, wasConscious, outcome, dealt);
+        damage.settle(self, target, landed);
 
         applyOnHitEffects(hit);
-        return OptionalInt.of(dealt);
+        return OptionalInt.of(landed.dealt());
+    }
+
+    /**
+     * Whether the target turns the hit into a miss with its Reaction. It parries the first hit that the bonus can turn, and
+     * so has no opportunity attack until its next turn; for one that the bonus would not turn it keeps the Reaction. A
+     * d20 in the attacker's critical range hits whatever the Armor Class. The use is logged before the attack is, with what
+     * the counterattack dealt. That is made as an opportunity attack is, outside the creature's turn.
+     */
+    private boolean parries(Combatant target, Combatant attacker, AttackProfile profile, AttackResult result) {
+        if (result.crit() || profile.kind() != AttackKind.MELEE || !Conditions.canReact(target) || !ctx.reactions().available(target)) {
+            return false;
+        }
+        Optional<Parry> parry = target.features().stream().map(Feature::parry).flatMap(Optional::stream)
+                .filter(p -> result.total() < target.effectiveAc() + p.acBonus())
+                .findFirst();
+        parry.ifPresent(p -> {
+            ctx.reactions().spend(target);
+            OptionalInt countered = p.counter() == null
+                    ? OptionalInt.empty()
+                    : resolve(target, attacker, p.counter(), Source.OPPORTUNITY);
+            ctx.log(new CombatEvent.AbilityUse(
+                    target.id(), p.name(), CombatEvent.AbilityUse.REACTION, countered.isPresent() ? 1 : 0, countered.orElse(0)));
+        });
+        return parry.isPresent();
     }
 
     /**
@@ -120,82 +129,39 @@ final class WeaponAttackResolver {
         return Optional.of(Circumstances.disadvantageIf(dist > normal).and(rolls.rangedInCloseCombat(self)));
     }
 
+    private AttackSituation situation(Combatant self, Combatant target) {
+        return new AttackSituation(ctx.roster().hasAdjacentAlly(self, target), target.isHeldBy(self), ctx.round());
+    }
+
     /**
-     * Feature-driven modifiers: the attacker's own features (Reckless Attack), the target's features that expose it
-     * (Reckless grants attackers advantage), and any flat to-hit bonus.
+     * What the attack brings of itself ("with Advantage if the target doesn't have all its Hit Points"), what the
+     * attacker's features do (Reckless Attack, Pack Tactics), and any flat to-hit bonus.
      */
-    private static FeatureMods featureMods(Combatant self, Combatant target, AttackProfile profile) {
-        boolean hasAdvantage = false;
+    private static FeatureMods featureMods(Combatant self, Combatant target, AttackProfile profile, AttackSituation situation) {
+        boolean hasAdvantage = profile.advantageWhen() != null && profile.advantageWhen().holds(self, target, situation, Advantage.NORMAL);
         boolean hasDisadvantage = false;
         int toHit = 0;
         for (Feature f : self.features()) {
-            OutgoingAttackMods mods = f.outgoingAttack(self, target, profile);
+            OutgoingAttackMods mods = f.outgoingAttack(self, target, profile, situation);
             hasAdvantage |= mods.advantage();
             hasDisadvantage |= mods.disadvantage();
             toHit += mods.toHit();
         }
-        hasAdvantage |= target.features().stream().anyMatch(f -> f.grantsAttackersAdvantage(target));
         return new FeatureMods(new Circumstances(hasAdvantage, hasDisadvantage), toHit);
-    }
-
-    /**
-     * Primary damage, then each extra rider (the profile's, then the attacker's mark on the target, then those its features
-     * add on a hit), each mitigated by its own type. A crit doubles the dice of every component but never the flat bonuses. A feature of
-     * the attacker may set a lowest face for the weapon's own dice (Great Weapon Fighting); the riders roll as they are.
-     */
-    private int rollDamage(Hit hit) {
-        Combatant self = hit.self();
-        Combatant target = hit.target();
-        AttackProfile profile = hit.profile();
-        boolean crit = hit.crit();
-        var dmgStream = ctx.rng().stream(self.id() + ":" + profile.name() + ":" + target.id() + ":dmg");
-        List<ExtraDamage> components = new ArrayList<>(profile.extraDamage());
-        Marks.extraDamage(self, target).ifPresent(components::add);
-        OnHitContext onHit = onHitContext(hit);
-        for (Feature f : self.features()) {
-            components.addAll(f.onHit(onHit));
-        }
-
-        int minimumFace = 1;
-        for (Feature f : self.features()) {
-            minimumFace = Math.max(minimumFace, f.minimumWeaponDamageDie(self, profile));
-        }
-        int dealt = rollMitigated(profile.damage(), minimumFace, profile.damageType(), crit, dmgStream, target);
-        for (ExtraDamage extra : components) {
-            dealt += rollMitigated(extra.damage(), 1, extra.type(), crit, dmgStream, target);
-        }
-        return dealt;
-    }
-
-    private static int rollMitigated(Dice dice, int minimumFace, DamageType type, boolean crit, Rng stream, Combatant target) {
-        int raw = dice.roll(stream, minimumFace);
-        if (crit) {
-            raw += dice.withoutBonus().roll(stream, minimumFace);
-        }
-        int dealt = DamageMitigation.applyResponse(raw, target.damageResponseFor(type));
-        target.noteDamage(type, dealt);
-        return dealt;
     }
 
     /**
      * What a hit does beyond damage, whatever the attack was made as: the attacker's features that trigger (Stunning
      * Strike), on a target that is still up, then what its stat block gives the attack.
      */
-    private void applyOnHitEffects(Hit hit) {
+    private void applyOnHitEffects(WeaponHit hit) {
         Combatant self = hit.self();
         Combatant target = hit.target();
         if (target.isConscious()) {
             for (Feature f : self.features()) {
-                f.onHitEffect(onHitContext(hit)).ifPresent(effect -> riders.onHit(self, target, f, effect));
+                f.onHitEffect(hit.context(ctx)).ifPresent(effect -> riders.onHit(self, target, f, effect));
             }
         }
         riders.onHit(self, target, hit.profile());
-    }
-
-    /** What a feature is told about the hit; who stands beside the target is looked up at the moment of asking. */
-    private OnHitContext onHitContext(Hit hit) {
-        return new OnHitContext(
-                hit.self(), hit.target(), hit.profile(), hit.crit(), hit.adv(),
-                ctx.roster().hasAdjacentAlly(hit.self(), hit.target()), hit.source() == Source.OPPORTUNITY, hit.turn());
     }
 }

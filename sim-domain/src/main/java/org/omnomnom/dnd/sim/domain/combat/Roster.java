@@ -58,8 +58,8 @@ final class Roster {
         return combatants.stream()
                 .anyMatch(c -> c != attacker
                         && c.side() == attacker.side()
-                        && Conditions.canAct(c)
-                        && GridMath.distanceFt(c.position(), target.position(), cellFt) <= ADJACENT_FT);
+                        && GridMath.distanceFt(c.position(), target.position(), cellFt) <= ADJACENT_FT
+                        && Conditions.canAct(c));
     }
 
     /** An opponent of {@code creature} that is conscious, not Incapacitated and not Blinded is within 5 ft of it. */

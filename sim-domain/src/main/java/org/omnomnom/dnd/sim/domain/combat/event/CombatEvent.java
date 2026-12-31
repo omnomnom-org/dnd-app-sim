@@ -109,7 +109,13 @@ public sealed interface CombatEvent {
      * @param targets how many conscious creatures had to save
      * @param damage the Hit Points the damage took from all of them together
      */
-    record AbilityUse(String source, String ability, String cost, int targets, int damage) implements CombatEvent {}
+    record AbilityUse(String source, String ability, String cost, int targets, int damage) implements CombatEvent {
+
+        /** The {@code cost} of what a creature pays for with its Reaction. */
+        public static final String REACTION = "reaction";
+        /** The {@code cost} of what costs a creature nothing of its turn. */
+        public static final String NO_COST = "none";
+    }
 
     /**
      * A creature rolled at the start of its turn to get a spent Recharge action back.

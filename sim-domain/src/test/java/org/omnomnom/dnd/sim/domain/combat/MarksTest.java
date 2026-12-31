@@ -386,7 +386,7 @@ class MarksTest {
         Skirmish skirmish = Skirmish.on(OPEN, ranger, prey);
         marks(ranger, theMark ? MARK : HEX, prey);
 
-        skirmish.applier().applySpellDamage(prey, ranger, 10);
+        skirmish.applier().deal(prey, ranger, Damage.of(DamageType.FORCE, 10));
 
         assertThat(ranger.markedTarget()).isEqualTo(keepsIt ? PREY : null);
         assertThat(skirmish.ctx().nextConcentrationSeq()).as("saves rolled").isEqualTo(keepsIt ? 0 : 1);
@@ -399,7 +399,7 @@ class MarksTest {
         Skirmish skirmish = Skirmish.on(OPEN, ranger, prey);
         marks(ranger, MARK, prey);
 
-        skirmish.applier().applySpellDamage(prey, ranger, ranger.hp());
+        skirmish.applier().deal(prey, ranger, Damage.of(DamageType.FORCE, ranger.hp()));
 
         assertThat(ranger.markedTarget()).isNull();
         assertThat(skirmish.of(CombatEvent.ConcentrationBroken.class)).hasSize(1);

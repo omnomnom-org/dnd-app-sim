@@ -28,8 +28,9 @@ import tools.jackson.databind.node.ObjectNode;
  * anything after it.
  *
  * <p>The simulator's heroes are Medium Humanoids in an open, dry arena without loose objects. So a limit such a creature
- * always meets ("If the target is a Large or smaller creature") is no condition, and three sentences say nothing here:
- * what being underwater does not do, what happens to objects, and a thrown weapon that comes back by itself. The
+ * always meets ("If the target is a Large or smaller creature") is no condition, and four sentences say nothing here:
+ * what being underwater does not do, what happens to objects, a thrown weapon that comes back by itself, and the balor's
+ * new body in the Abyss. The
  * ghoul's exception for elves is such a limit as well: the engine does not know a hero's species.
  */
 final class EffectGrammar {
@@ -122,6 +123,8 @@ final class EffectGrammar {
         rule(monster, "the @ has Advantage on the next attack roll it makes before the end of this turn",
                 (m, g) -> g.add().put(EffectsReader.UNTIL, "end-of-this-turn").put(EffectsReader.OWN_NEXT_ATTACK, "advantage"));
         rule(monster, "Being underwater doesn't grant Resistance to this [A-Z][a-z]+ damage", (m, g) -> { });
+        rule(monster, "If the @ dies outside the Abyss, it gains a new body instantly, reviving with all its Hit Points somewhere in the Abyss",
+                (m, g) -> { });
         rule(monster, "If the target is a flammable object that isn't being worn or carried, it starts burning", (m, g) -> { });
         rule(monster, "Hit or Miss: The [a-z]+ magically returns to the @'s hand(?: or hovers within \\d+ feet of the @)? immediately after a ranged attack",
                 (m, g) -> { });

@@ -70,17 +70,24 @@ class MonsterMechanicsGeneratorTest {
                 .isEqualTo("{'onHit':[{'conditions':['grappled','restrained'],'escapeDc':17,'sparedFrom':'Tail'}]}");
     }
 
+    /** The goblin's scimitar does nothing beyond damage; what a charge adds is not read. */
     @Test
-    void damageDealtOnlyUnderAConditionIsLabelled() {
+    void damageDealtOnlyUnderAConditionIsReadOrLabelled() {
         assertThat(beyondDamage("Melee Attack Roll: +4, reach 5 ft. Hit: 5 (1d6 + 2) Slashing damage, "
                         + "plus 2 (1d4) Slashing damage if the attack roll had Advantage."))
+                .isEqualTo("{}");
+        assertThat(beyondDamage("Melee Attack Roll: +4, reach 5 ft. Hit: 9 (2d6 + 2) Bludgeoning damage, or 11 (2d8 + 2) Bludgeoning "
+                        + "damage if the seahorse moved 20+ feet straight toward the target immediately before the hit."))
                 .isEqualTo("{'unread':['extra-damage']}");
+        assertThat(beyondDamage("Melee Attack Roll: +4, reach 5 ft. Hit: 20 (4d8 + 2) Necrotic damage, or 11 (2d8 + 2) Necrotic damage if the "
+                        + "tyrannosaurus is Bloodied. If the target is a Medium or smaller creature, it has the Prone condition."))
+                .isEqualTo("{'onHit':[{'conditions':['prone']}]}");
     }
 
     @Test
-    void aConditionOnTheAttackRollIsLabelledBesideWhatTheHitDoes() {
+    void aConditionOnTheAttackRollIsReadBesideWhatTheHitDoes() {
         assertThat(beyondDamage("Melee or Ranged Attack Roll: +4 (with Advantage if the target is Grappled by "
-                        + "the bugbear), reach 10 ft. or range 20/60 ft. Hit: 9 (3d4 + 2) Bludgeoning damage."))
+                        + "the ankheg), reach 10 ft. or range 20/60 ft. Hit: 9 (3d4 + 2) Bludgeoning damage."))
                 .isEqualTo("{'unread':['conditional-advantage']}");
         assertThat(beyondDamage("Melee Attack Roll: +5 (with Advantage if the target is Grappled by the ankheg), reach 5 ft. Hit: 10 (2d6 + 3) "
                         + "Slashing damage plus 3 (1d6) Acid damage. If the target is a Large or smaller creature, it has the Grappled condition "

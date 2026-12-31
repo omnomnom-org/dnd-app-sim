@@ -166,7 +166,7 @@ class ContentApiTest {
         assertThat(hezrou.get("fidelity").get("tier").asString()).isEqualTo("partial");
         List<String> gaps = new ArrayList<>();
         hezrou.get("fidelity").get("gaps").forEach(g -> gaps.add(g.get("section").asString() + ": " + g.get("name").asString()));
-        assertThat(gaps).containsExactly("trait: Magic Resistance", "trait: Stench");
+        assertThat(gaps).containsExactly("trait: Stench");
 
         JsonNode scout = fetch("/api/v1/content/monsters?q=scout").get("items").get(0);
         assertThat(scout.get("fidelity").get("tier").asString()).isEqualTo("full");

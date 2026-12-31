@@ -388,11 +388,19 @@ class SaveActionGrammarTest {
         assertThat(unsupported(seed("gelatinous-cube", "Engulf"))).isEqualTo(OWN_SPACE);
     }
 
+    /** "The mephit explodes when it dies." Those very words, of a trait, and of the monster itself. */
+    @Test
+    void whatHappensWhenTheMonsterDiesIsPlayed() {
+        assertThat(seed("magma-mephit", "Death Burst")).hasToString(json(
+                "{'section':'trait','shape':'emanation','sizeFt':5,'onSuccess':'half','onDeath':true}"));
+        String burst = " Constitution Saving Throw: DC 17, each creature in a 10-foot Emanation originating from the dragon. " + FIRE;
+        assertThat(invented("trait", "The dragon explodes when it dies." + burst, FIRE_10).path("onDeath").asBoolean()).isTrue();
+        assertThat(unsupported(invented("trait", "The dragon's egg cracks when it dies." + burst, FIRE_10))).isEqualTo(TRIGGER);
+        assertThat(unsupported(invented("action", "The dragon explodes when it dies." + burst, FIRE_10))).isEqualTo(TRIGGER);
+    }
+
     @Test
     void anActionSetOffBySomethingIsNotPlayed() {
-        // "The mephit explodes when it dies."
-        assertThat(seed("magma-mephit", "Death Burst")).hasToString(json(
-                "{'section':'trait','shape':'emanation','sizeFt':5,'onSuccess':'half','unsupported':'trigger'}"));
         // "Trigger: The giant is hit by a ranged attack roll ..."
         assertThat(seed("stone-giant", "Deflect Missile")).hasToString(json(
                 "{'section':'reaction','shape':'single','rangeFt':60,'onSuccess':'none','unsupported':'trigger'}"));
@@ -710,7 +718,8 @@ class SaveActionGrammarTest {
         // "Failure or Success: The target's Hit Point maximum decreases by an amount equal to the damage taken."
         assertThat(unread(seed("succubus", "Draining Kiss"))).containsExactly("max-hp");
         // "Failure or Success: If the balor dies outside the Abyss, it gains a new body instantly, ..."
-        assertThat(unread(seed("balor", "Death Throes"))).containsExactly("other");
+        // which is no part of a fight in this arena.
+        assertThat(unread(seed("balor", "Death Throes"))).isEmpty();
     }
 
     @Test

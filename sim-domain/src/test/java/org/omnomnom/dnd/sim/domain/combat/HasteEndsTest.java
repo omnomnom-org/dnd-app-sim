@@ -16,6 +16,7 @@ import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
+import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
@@ -83,7 +84,7 @@ class HasteEndsTest {
         Combatant ogre = ogre();
         Skirmish skirmish = hasted(bard, fighter, ogre);
 
-        skirmish.applier().applySpellDamage(ogre, bard, 1);
+        skirmish.applier().deal(ogre, bard, Damage.of(DamageType.FORCE, 1));
 
         assertLethargic(fighter);
         assertThat(skirmish.of(ConditionChange.class)).containsExactly(ConditionChange.gained(FIGHTER, Condition.INCAPACITATED, BARD, "Haste"));
@@ -98,7 +99,7 @@ class HasteEndsTest {
         Combatant ogre = ogre();
         Skirmish skirmish = hasted(bard, fighter, ogre);
 
-        skirmish.applier().applySpellDamage(ogre, bard, 40);
+        skirmish.applier().deal(ogre, bard, Damage.of(DamageType.FORCE, 40));
 
         assertThat(bard.isDying()).isTrue();
         assertLethargic(fighter);
@@ -228,7 +229,7 @@ class HasteEndsTest {
         Combatant fighter = aFighter();
         Combatant ogre = ogre();
         Skirmish skirmish = hasted(bard, fighter, ogre);
-        skirmish.applier().applySpellDamage(ogre, fighter, 1000);
+        skirmish.applier().deal(ogre, fighter, Damage.of(DamageType.FORCE, 1000));
         assertThat(fighter.dead()).isTrue();
         skirmish.resolvers().concentration().end(bard);
         assertThat(skirmish.of(ConditionChange.class)).isEmpty();
@@ -249,7 +250,7 @@ class HasteEndsTest {
         Combatant fighter = aFighter();
         Combatant ogre = ogre();
         Skirmish skirmish = hasted(bard, fighter, ogre);
-        skirmish.applier().applySpellDamage(ogre, fighter, 40);
+        skirmish.applier().deal(ogre, fighter, Damage.of(DamageType.FORCE, 40));
         skirmish.resolvers().concentration().end(bard);
         skirmish.effects().heal(fighter, 5);
         assertThat(fighter.isConscious()).isTrue();

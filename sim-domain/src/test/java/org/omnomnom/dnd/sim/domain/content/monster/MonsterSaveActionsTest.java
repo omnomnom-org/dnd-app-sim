@@ -96,6 +96,7 @@ class MonsterSaveActionsTest {
         private List<Effect> onFail = List.of();
         private List<String> unread = List.of();
         private String unsupported;
+        private boolean onDeath;
 
         Prose row(String section, String name) {
             this.section = section;
@@ -146,9 +147,14 @@ class MonsterSaveActionsTest {
             return this;
         }
 
+        Prose onDeath() {
+            this.onDeath = true;
+            return this;
+        }
+
         MonsterMechanics.SaveAction build() {
             return new MonsterMechanics.SaveAction(section, name, shape, sizeFt, widthFt, rangeFt, halfOnSuccess,
-                    conditionalDamage, oncePerRound, immuneOnSuccess, onFail, unread, unsupported);
+                    conditionalDamage, oncePerRound, immuneOnSuccess, onFail, unread, unsupported, onDeath);
         }
     }
 
@@ -286,7 +292,8 @@ class MonsterSaveActionsTest {
         assertThat(a.extraDamage()).containsExactly(
                 new ExtraDamage(Dice.of(3, 8, 0), DamageType.FIRE), new ExtraDamage(Dice.of(0, 1, 9), DamageType.COLD));
         // The Bite's damage row is not the breath's.
-        assertThat(a.averageDamage()).isEqualTo(11.0 + 13.5 + 9.0);
+        Combatant anybody = MonsterCompiler.spawn(compile(BREATH_ROW, prose()), new Placement("d", Side.ENEMY, new Cell(0, 0)));
+        assertThat(a.averageDamageTo(anybody)).isEqualTo(11.0 + 13.5 + 9.0);
     }
 
     @Test
@@ -357,6 +364,25 @@ class MonsterSaveActionsTest {
     void anActionTheTranscriptionCannotPlayIsNotPlayed() {
         assertNotPlayed(compile(BREATH_ROW, prose().unsupported("grappled")));
         assertNotPlayed(compile(BREATH_ROW, prose().unsupported("no-damage")));
+    }
+
+    /** "The mephit explodes when it dies." No action of its turn: a feature that goes off then. */
+    @Test
+    void whatHappensWhenTheMonsterDiesIsAFeatureAndNoActionOfItsTurn() {
+        String trait = MonsterFidelity.SECTION_TRAIT;
+        ActionRow row = saveRow(BREATH_ID, trait, BREATH, DEX, 17, null, null);
+        MonsterTemplate t = compile(row, prose().row(trait, BREATH).area(Shape.EMANATION, 5, 0, 0).onDeath());
+        assertThat(t.saveActions()).isEmpty();
+        assertThat(t.features()).hasSize(1);
+        assertThat(t.features().get(0).create().onDeath()).hasValueSatisfying(burst -> {
+            assertThat(burst.cost()).isEqualTo(SaveAction.Cost.ON_DEATH);
+            assertThat(burst.dc()).isEqualTo(17);
+        });
+        assertThat(t.fidelity().gaps()).isEmpty();
+        // Part of what it does was not read: played, and listed beside the damage.
+        MonsterTemplate more = compile(row, prose().row(trait, BREATH).area(Shape.EMANATION, 5, 0, 0).onDeath().unread("other"));
+        assertThat(more.features()).hasSize(1);
+        assertThat(more.fidelity().gaps()).containsExactly(new Gap(MonsterFidelity.SECTION_ON_FAIL, BREATH));
     }
 
     @Test
