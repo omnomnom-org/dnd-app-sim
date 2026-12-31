@@ -408,9 +408,9 @@ scores of a sheet are final: no background, increase or capstone is added to the
 
 Such a member may name its spells (the request is in [api/README.md](api/README.md#chosen-spells)). They replace lists
 of the class's package or, for paladin and ranger, of its spellcasting; the optimizer, the fillers and the reference
-builds keep the standard ones, and naming the standard lists gives the standard hero's fight. The one exception is a
-cleric from level 3: the Life domain always prepares Bless, which the standard package does not hold, and a cleric
-who names their prepared spells has it too.
+builds keep the standard ones, and naming the standard lists gives the standard hero's fight. There are two
+exceptions. From level 3 the Life domain always prepares Bless, and from level 17 the Oath of Devotion always prepares
+Flame Strike. The standard lists do not hold them, and a cleric or paladin who names their prepared spells has them too.
 
 - **Counts** are the class table's (`cantripsKnown`, `preparedSpells`), with two corrections where the seed differs
   from the SRD 5.2.1: a wizard prepares 18, 19, 21, 22, 23, 24 and 25 spells at levels 14 to 20, and a druid knows 3
@@ -423,8 +423,9 @@ who names their prepared spells has it too.
 - **What is played** is read from the hero that is built. A spell the engine does not play may be named; the answer
   says so, and the hero does without it. **For a paladin and a ranger, picking changes little yet**: few of their
   spells are played, and the ranger's spell slots are not, so of a ranger's picks nothing is cast. Today's picks
-  make a difference for wizard and sorcerer (10 spells played, and Mage Armor), bard, cleric and druid (6 each) and
-  warlock (5).
+  make a difference for sorcerer (20 spells and cantrips played, and Mage Armor), wizard (19, and Mage Armor), druid
+  (10), cleric (9), bard and warlock (6 each). The bard casts most damage spells of level 4 and higher only through
+  Magical Secrets and Magical Discoveries.
 
 **What the choice does to fights**, measured on a prototype of the feature over the solo and party scenarios (changes
 in win rate; it was not measured again on the code as built, and the ranger was not measured):
