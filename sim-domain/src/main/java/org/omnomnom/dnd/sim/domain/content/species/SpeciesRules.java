@@ -30,10 +30,17 @@ public record SpeciesRules(String classSlug, int level, boolean caster) {
     private static final String RESISTANCE_TO = "They have Resistance to %s damage.";
     private static final String ADVANTAGE_AGAINST = "They have Advantage on saving throws to avoid or end the %s condition.";
     private static final String NOT_CAST = "%s %s not cast here.";
+    /** When a teleport of a Bonus Action is made. */
+    private static final String STEPS = " on a turn on which they would attack with a weapon and could reach nobody by walking, to"
+            + " where they then can, walking on from there if they need to. They never use it to get away from anybody.";
     /** What is said of each spell of a lineage or a legacy that is cast. */
-    private static final Map<String, String> CAST = Map.of("Hellish Rebuke",
+    private static final Map<String, String> CAST = Map.of(
+            "Hellish Rebuke",
             "Once between Long Rests they cast Hellish Rebuke, never with a spell slot, at the first damage from a creature that"
-                    + " they see within 60 feet and that Fire hurts.");
+                    + " they see within 60 feet and that Fire hurts.",
+            "Misty Step",
+            "Once between Long Rests they cast Misty Step, never with a spell slot: with their Bonus Action they teleport up to 30"
+                    + " feet" + STEPS);
 
     /** A spell that a lineage or a legacy brings from a level on. */
     private record Gift(int fromLevel, String spell) {}
@@ -127,9 +134,21 @@ public record SpeciesRules(String classSlug, int level, boolean caster) {
                     ? full(name, "Their Speed is 35 feet.")
                     : partial(name, "Their Speed of 35 feet is played. " + named(spells) + " " + verb(spells) + " not.");
         }
-        return spells.isEmpty()
-                ? noEffect(name, "Their lineage only makes light, and every fight is in bright light.")
-                : notPlayed(name, NOT_CAST.formatted(named(spells), verb(spells)));
+        if (spells.isEmpty()) {
+            return noEffect(name, "Their lineage only makes light, and every fight is in bright light.");
+        }
+        String said = castAndNot(spells);
+        return spells.stream().anyMatch(CAST::containsKey) ? partial(name, said) : notPlayed(name, said);
+    }
+
+    /** A sentence for each of the spells that is cast, and one that names those that are not. */
+    private static String castAndNot(List<String> spells) {
+        List<String> said = new ArrayList<>(spells.stream().filter(CAST::containsKey).map(CAST::get).toList());
+        List<String> not = spells.stream().filter(spell -> !CAST.containsKey(spell)).toList();
+        if (!not.isEmpty()) {
+            said.add(NOT_CAST.formatted(named(not), verb(not)));
+        }
+        return String.join(" ", said);
     }
 
     private List<SpeciesTrait> gnome(SpeciesOption lineage) {
@@ -151,7 +170,7 @@ public record SpeciesRules(String classSlug, int level, boolean caster) {
         return switch (gift) {
             case FIRES_BURN -> full(name, ("At their first hits of the day, with a weapon, an Unarmed Strike or a spell that attacks,"
                     + " they deal 1d10 Fire damage more, %s.").formatted(timesADay()));
-            case CLOUDS_JAUNT -> notPlayed(name, "They do not teleport here.");
+            case CLOUDS_JAUNT -> partial(name, "With their Bonus Action they teleport up to 30 feet, " + timesADay() + "," + STEPS);
             case FROSTS_CHILL -> full(name, ("At their first hits of the day, with a weapon, an Unarmed Strike or a spell that attacks,"
                     + " they deal 1d6 Cold damage more and slow the creature by 10 feet until their next turn, %s.")
                     .formatted(timesADay()));
@@ -191,7 +210,10 @@ public record SpeciesRules(String classSlug, int level, boolean caster) {
 
     private List<SpeciesTrait> orc() {
         return List.of(
-                notPlayed("Adrenaline Rush", "This trait gives them no Dash and no Temporary Hit Points here."),
+                full("Adrenaline Rush", ("With their Bonus Action they Dash and gain %d Temporary Hit Points, %d times between Short or"
+                        + " Long Rests: to reach somebody to attack when no friend of theirs stands, and else at the end of a turn"
+                        + " whose Bonus Action is still free, while they have no Temporary Hit Points.")
+                        .formatted(CoreRules.proficiencyBonus(level), CoreRules.proficiencyBonus(level))),
                 darkvision(),
                 full("Relentless Endurance", "Once between Long Rests, they drop to 1 Hit Point instead of 0, unless the damage kills"
                         + " them outright."));
@@ -208,13 +230,9 @@ public record SpeciesRules(String classSlug, int level, boolean caster) {
     private SpeciesTrait fiendishLegacy(SpeciesOption legacy) {
         String name = "Fiendish Legacy: " + legacy.title();
         List<String> spells = spellsOf(legacy);
-        List<String> not = spells.stream().filter(spell -> !CAST.containsKey(spell)).toList();
-        StringBuilder text = new StringBuilder("Their Resistance to " + damageOf(legacy) + " damage is played.");
-        spells.stream().filter(CAST::containsKey).forEach(spell -> text.append(' ').append(CAST.get(spell)));
-        if (not.isEmpty()) {
-            return full(name, text.toString());
-        }
-        return partial(name, text.append(' ').append(NOT_CAST.formatted(named(not), verb(not))).toString());
+        String resisted = "Their Resistance to " + damageOf(legacy) + " damage is played.";
+        String text = spells.isEmpty() ? resisted : resisted + " " + castAndNot(spells);
+        return CAST.keySet().containsAll(spells) ? full(name, text) : partial(name, text);
     }
 
     /** The spells a lineage or a legacy has brought by the hero's level. */

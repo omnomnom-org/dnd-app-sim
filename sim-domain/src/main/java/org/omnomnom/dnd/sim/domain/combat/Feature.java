@@ -201,6 +201,30 @@ public interface Feature {
         return false;
     }
 
+    /** The same of an owner whose uses of it run out (Adrenaline Rush). */
+    default boolean dashesForABonusAction(Combatant self) {
+        return dashesForABonusAction();
+    }
+
+    /** Whether such a Dash gives the owner something beside the movement, so that it is worth taking by one that goes nowhere. */
+    default boolean gainsByADash(Combatant self) {
+        return false;
+    }
+
+    /**
+     * The owner has taken the Dash action as a Bonus Action. What comes with it is given and paid for here.
+     *
+     * @return the name to log what it used under; empty when nothing was used
+     */
+    default Optional<String> onDashForABonusAction(Combatant self) {
+        return Optional.empty();
+    }
+
+    /** Whether the owner casts no spell as it now is (a Rage). */
+    default boolean forbidsCasting() {
+        return false;
+    }
+
     /** Whether the owner rolls a d20 again that shows a 1, and uses the new roll (Luck). */
     default boolean rerollsOnes() {
         return false;

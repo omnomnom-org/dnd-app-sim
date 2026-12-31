@@ -27,7 +27,7 @@ row for each case. The sentences of an answer are built in `SpeciesRules`, the o
 | dwarf | Dwarven Toughness | 1 more Hit Point for each level | `full` | |
 | dwarf | Stonecunning | nothing | `no-effect` | every fight is in the open and in sight |
 | elf | Elven Lineage: Drow | nothing | `not-played` from level 3 | Faerie Fire and Darkness are not cast; at levels 1 and 2 the lineage only makes light (`no-effect`) |
-| elf | Elven Lineage: High Elf | nothing | `not-played` | the Wizard cantrip, Detect Magic (level 3) and Misty Step (5) are not cast |
+| elf | Elven Lineage: High Elf | from level 5, once between Long Rests and never with a slot, Misty Step as a Bonus Action; [when](hero-play.md#jumping-to-an-enemy) | `partial` from level 5 | the Wizard cantrip and Detect Magic (level 3) are not cast; below level 5 the cantrip is all there is (`not-played`) |
 | elf | Elven Lineage: Wood Elf | Speed 35 ft | `full` below level 3, then `partial` | Longstrider (level 3) and Pass without Trace (5) are not cast |
 | elf | Fey Ancestry | Advantage on saving throws to avoid or end Charmed | `full` | |
 | elf | Keen Senses | nothing | `no-effect` | there are no skills in a fight |
@@ -39,7 +39,7 @@ row for each case. The sentences of an answer are built in `SpeciesRules`, the o
 | goliath | Giant Ancestry: Hill's Tumble | a Large or smaller creature falls Prone on a hit of a melee weapon or an Unarmed Strike that can be followed up, as many times a day | `full` | |
 | goliath | Giant Ancestry: Stone's Endurance | a Reaction to damage of any kind takes 1d12 plus the Constitution modifier off it, when the damage is at least 6 plus that modifier or would drop the goliath, as many times a day | `full` | |
 | goliath | Giant Ancestry: Storm's Thunder | a Reaction deals 1d8 Thunder damage to a creature within 60 ft that has hurt the goliath, at the first such damage in a round for which the Reaction is free, as many times a day | `full` | |
-| goliath | Giant Ancestry: Cloud's Jaunt | nothing | `not-played` | a teleport to choose as a Bonus Action |
+| goliath | Giant Ancestry: Cloud's Jaunt | a Bonus Action teleports up to 30 ft, as many times a day as the Proficiency Bonus; [when](hero-play.md#jumping-to-an-enemy) | `partial` | a hero does not teleport away from anybody, nor out of a hold that leaves it somebody to attack |
 | goliath | Large Form (level 5) | nothing | `not-played` | a Bonus Action, and a larger creature on the map |
 | goliath | Powerful Build | Advantage on checks to end the Grappled condition | `full` | carrying has no place in a fight |
 | halfling | Brave | Advantage on saving throws to avoid or end Frightened | `full` | |
@@ -49,7 +49,7 @@ row for each case. The sentences of an answer are built in `SpeciesRules`, the o
 | human | Resourceful | after each Long Rest one new roll with Heroic Inspiration: of a failed saving throw, or from the second round of a weapon attack that misses as the last of their turn | `full`, for a hero built as a caster `partial` | an attack with a spell is not rolled again, nor a die of damage |
 | human | Skillful | nothing | `no-effect` | there are no skills in a fight |
 | human | Versatile | the Origin feat that the person names, `from: "species"` | `full` with one, else `not-played` | no feat is chosen for them |
-| orc | Adrenaline Rush | nothing | `not-played` | a Bonus Action to choose |
+| orc | Adrenaline Rush | the Dash as a Bonus Action, with as many Temporary Hit Points as the Proficiency Bonus, that many times between Short or Long Rests; [when](hero-play.md#adrenaline-rush) | `full` | |
 | orc | Relentless Endurance | once between Long Rests, 1 Hit Point instead of 0, unless the damage kills outright | `full` | |
 | tiefling | Fiendish Legacy | Resistance to Poison (Abyssal), Necrotic (Chthonic) or Fire (Infernal) damage; the infernal tiefling's Hellish Rebuke from level 3, once a day, as a Reaction | `partial` | the other spells of the legacy are not cast |
 | tiefling | Otherworldly Presence | nothing | `no-effect` | Thaumaturgy does nothing in a fight |

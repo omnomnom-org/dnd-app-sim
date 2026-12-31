@@ -114,6 +114,7 @@ public final class TacticalPolicy {
         @Override
         public void act(TurnApi api) {
             TacticalPolicy.act(api, weights);
+            finish(api);
         }
 
         /** A Rage that ends the fright begins the turn, as it does any other ({@link TacticalPolicy#act}); for nothing else is there time. */
@@ -1721,6 +1722,18 @@ public final class TacticalPolicy {
     }
 
     // ---- the turn ------------------------------------------------------------------------------
+
+    /**
+     * The last step of a turn, however it ended. A Bonus Action that is still free goes to a Dash that gives something beside its
+     * movement (Adrenaline Rush's Temporary Hit Points), by a creature that has none of them while an enemy is still there.
+     */
+    private static void finish(TurnApi api) {
+        Combatant self = api.self();
+        if (self.features().stream().anyMatch(f -> f.gainsByADash(self)) && api.resources().bonus() && self.tempHp() == 0
+                && !api.enemies().isEmpty()) {
+            api.dashForBonusAction();
+        }
+    }
 
     private static void act(TurnApi turn, TacticsWeights weights) {
         // Every step up to the action goes through this: no Bonus Action may cost a creature its action.

@@ -16,6 +16,7 @@ import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Feature;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
+import org.omnomnom.dnd.sim.domain.combat.SpecialMove;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.content.feature.HellishRebukeFeature;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCatalog;
@@ -214,6 +215,20 @@ class ClassKitSpeciesTest {
         assertThat(standard("barbarian", level, chosen(Species.ORC)).resourceCount(ResourceIds.GIANT_ANCESTRY)).isZero();
     }
 
+    @Test
+    void aCloudGoliathAndAHighElfFromLevel5AloneHaveATeleport() {
+        assertThat(standard("fighter", 1, chosen(SpeciesOption.CLOUDS_JAUNT)).spec().specialMoves())
+                .extracting(SpecialMove::name, SpecialMove::isASpell)
+                .containsExactly(tuple("Cloud's Jaunt", false));
+        assertThat(standard("fighter", 5, chosen(SpeciesOption.HIGH_ELF)).spec().specialMoves())
+                .extracting(SpecialMove::name, SpecialMove::isASpell)
+                .containsExactly(tuple("Misty Step", true));
+        assertThat(standard("fighter", 5, chosen(SpeciesOption.HIGH_ELF)).resourceCount(ResourceIds.MISTY_STEP)).isEqualTo(1);
+        assertThat(standard("fighter", 4, chosen(SpeciesOption.HIGH_ELF)).spec().specialMoves()).isEmpty();
+        assertThat(standard("fighter", 5, chosen(SpeciesOption.WOOD_ELF)).spec().specialMoves()).isEmpty();
+        assertThat(standard("fighter", 5, chosen(SpeciesOption.STONES_ENDURANCE)).spec().specialMoves()).isEmpty();
+    }
+
     @ParameterizedTest
     @CsvSource({"fighter", "monk", "ranger", "cleric"})
     void nothingElseOfTheHeroMoves(String classSlug) {
@@ -222,8 +237,13 @@ class ClassKitSpeciesTest {
 
         assertThat(orc.spec()).usingRecursiveComparison().ignoringFields("features", "resources").isEqualTo(plain.spec());
         assertThat(features(orc))
-                .containsExactlyElementsOf(Stream.concat(features(plain).stream(), Stream.of("relentless-endurance")).toList());
+                .containsExactlyElementsOf(
+                        Stream.concat(features(plain).stream(), Stream.of("adrenaline-rush", "relentless-endurance")).toList());
         assertThat(orc.spec().resources()).containsAll(plain.spec().resources());
+        assertThat(orc.resourceCount(ResourceIds.ADRENALINE_RUSH)).isEqualTo(3);
+        assertThat(orc.spendResource(ResourceIds.ADRENALINE_RUSH, 3)).isTrue();
+        orc.shortRest();
+        assertThat(orc.resourceCount(ResourceIds.ADRENALINE_RUSH)).isEqualTo(3);
         assertThat(orc.resourceCount(ResourceIds.RELENTLESS_ENDURANCE)).isEqualTo(1);
     }
 

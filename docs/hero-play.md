@@ -32,11 +32,12 @@ On its turn a creature goes through these steps in order; most do nothing for mo
 | Steady Aim | whether a rogue stays where it is and aims (since rules version 6) | Bonus Action, its movement |
 | Mark | whether Hunter's Mark or Hex is cast, or moved to another creature | Bonus Action; to cast it a free use or a slot |
 | Wild Shape | whether a druid that has no slot left takes the form of a Beast for its attacks, or leaves it (since rules version 10) | Bonus Action; to take a form a use |
-| Action | a spell, a weapon or routine, a monster's save action, or in place of one attack or of a cantrip a dragonborn's [Breath Weapon](#breath-weapon); it closes in for it (a monster also with a charge or a teleport, or takes hold with a Bonus Action first, since rules version 9), falls back on what reaches, or Dashes | action; for a sorcerer's levelled spell the Bonus Action and Sorcery Points, and the action for its cantrip |
+| Action | a spell, a weapon or routine, a monster's save action, or in place of one attack or of a cantrip a dragonborn's [Breath Weapon](#breath-weapon); it closes in for it (a monster also with a charge or a teleport, a hero with a [teleport of its species](#jumping-to-an-enemy), or takes hold with a Bonus Action first, since rules version 9), falls back on what reaches, or Dashes | action; for a sorcerer's levelled spell the Bonus Action and Sorcery Points, and the action for its cantrip |
 | Break free | a creature that is held and has used its action for nothing tries to escape, and then closes in | action |
 | Rampage | a monster that has hurt a Bloodied creature walks on and attacks once more (since rules version 9) | Bonus Action, a use |
 | Quickened cantrip | a sorcerer's second spell of a turn whose action was a cantrip or a weapon | Bonus Action, Sorcery Points |
 | Bonus save action | a monster's save action that costs a Bonus Action | Bonus Action |
+| Last Bonus Action | an orc whose Bonus Action is still free takes its [Adrenaline Rush](#adrenaline-rush) | Bonus Action, a use |
 
 A turn whose action went to a heal, a buff or a sleeper ends there.
 
@@ -300,6 +301,21 @@ best-scored enemy that one carries to). The best is done, weighed as the first c
 next turn. When nothing reaches from where it stands but something would from where its plain move ends, it makes that
 move and does it from there. It walks on without acting, or Dashes, only when neither is so. A caster with an opponent
 beside it no longer Dashes away to bring a spell that starts from itself to bear on a far target.
+
+### Jumping to an enemy
+
+A goliath's Cloud's Jaunt and a high elf's Misty Step are used as a monster's teleport is, on a turn on which the creature
+would attack with a weapon and no walk it accepts brings it to anybody. Unlike a monster, the hero also jumps to a cell
+from which it still has to walk, as far as its movement then takes it; it jumps to the nearest cell from which it gets
+there. It never jumps away from anybody, and a use is not spent where no cell would do. Misty Step is a spell: it is
+logged as one, a raging barbarian does not cast it, and it takes no spell slot.
+
+### Adrenaline Rush
+
+An orc takes its Dash for a Bonus Action in two places. It is one of the creatures that hurry: with no friend standing,
+it Dashes to reach somebody it could not otherwise attack this turn. And at the end of a turn whose Bonus Action nothing
+took, it Dashes for the Temporary Hit Points, while it has none left and an enemy still stands, even if the movement goes
+unused or its Speed is 0. A rogue's or a monk's own Dash for a Bonus Action is a Rush while a use is left.
 
 ## The Attack action
 

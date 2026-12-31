@@ -65,15 +65,24 @@ class SpeciesRulesTest {
         assertThat(FIGHTER.listed(Species.HUMAN, null)).extracting(SpeciesTrait::grade).containsExactly(
                 SpellGrade.FULL, SpellGrade.NO_EFFECT, SpellGrade.NOT_PLAYED);
         assertThat(FIGHTER.listed(Species.ORC, null)).extracting(SpeciesTrait::grade).containsExactly(
-                SpellGrade.NOT_PLAYED, SpellGrade.NO_EFFECT, SpellGrade.FULL);
+                SpellGrade.FULL, SpellGrade.NO_EFFECT, SpellGrade.FULL);
     }
 
     @Test
-    void oneGiftOfTheGiantsIsNotPlayed() {
+    void cloudsJauntIsPlayedInPartBecauseItNeverLeadsAway() {
         SpeciesTrait ancestry = trait(FIGHTER, SpeciesOption.CLOUDS_JAUNT, "Giant Ancestry");
 
-        assertThat(ancestry.grade()).isEqualTo(SpellGrade.NOT_PLAYED);
-        assertThat(ancestry.text()).endsWith("here.");
+        assertThat(ancestry.grade()).isEqualTo(SpellGrade.PARTIAL);
+        assertThat(ancestry.text())
+                .contains("teleport up to 30 feet, 3 times a day", "could reach nobody by walking", "never use it to get away");
+    }
+
+    @Test
+    void anOrcIsToldTheTemporaryHitPointsAndTheRushesOfItsLevel() {
+        SpeciesTrait rush = trait(new SpeciesRules("fighter", 9, false), Species.ORC, "Adrenaline Rush");
+
+        assertThat(rush.grade()).isEqualTo(SpellGrade.FULL);
+        assertThat(rush.text()).contains("gain 4 Temporary Hit Points, 4 times between Short or Long Rests");
     }
 
     @ParameterizedTest
@@ -141,7 +150,11 @@ class SpeciesRulesTest {
         "DROW, 3, NOT_PLAYED, Faerie Fire is not cast here.",
         "DROW, 5, NOT_PLAYED, Faerie Fire and Darkness are not cast here.",
         "HIGH_ELF, 1, NOT_PLAYED, Their Wizard cantrip is not cast here.",
-        "HIGH_ELF, 5, NOT_PLAYED, 'Their Wizard cantrip, Detect Magic and Misty Step are not cast here.'"})
+        "HIGH_ELF, 5, PARTIAL, 'Once between Long Rests they cast Misty Step, never with a spell slot: with their Bonus Action"
+                + " they teleport up to 30 feet on a turn on which they would attack with a weapon and could reach nobody by"
+                + " walking, to where they then can, walking on from there if they need to. They never use it to get away from"
+                + " anybody. Their Wizard cantrip and Detect Magic"
+                + " are not cast here.'"})
     void aDrowAndAHighElfByTheirSpells(SpeciesOption option, int level, SpellGrade grade, String text) {
         SpeciesTrait lineage = trait(new SpeciesRules("fighter", level, false), option, "Elven Lineage");
 

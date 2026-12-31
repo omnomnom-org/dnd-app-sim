@@ -10,9 +10,12 @@ import java.util.Set;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
 import org.omnomnom.dnd.sim.domain.combat.Feature;
 import org.omnomnom.dnd.sim.domain.combat.FeatureFactory;
+import org.omnomnom.dnd.sim.domain.combat.Recharge;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 import org.omnomnom.dnd.sim.domain.combat.ResourceSpec;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
+import org.omnomnom.dnd.sim.domain.combat.SpecialMove;
+import org.omnomnom.dnd.sim.domain.content.feature.AdrenalineRushFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.GiftOfAHit;
 import org.omnomnom.dnd.sim.domain.content.feature.HellishRebukeFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.HeroicInspirationFeature;
@@ -44,6 +47,10 @@ import org.omnomnom.dnd.sim.domain.grid.Area;
 final class SpeciesLayer {
 
     private static final int HELLISH_REBUKE_LEVEL = 3;
+    private static final int MISTY_STEP_LEVEL = 5;
+    private static final int MISTY_STEP_SPELL_LEVEL = 2;
+    /** How far Misty Step and Cloud's Jaunt go. */
+    private static final int STEP_FT = 30;
     private static final int BREATH_CONE_FT = 15;
     private static final int BREATH_LINE_FT = 30;
     private static final int BREATH_LINE_WIDTH_FT = 5;
@@ -53,7 +60,9 @@ final class SpeciesLayer {
     static CombatantSpec lay(CombatantSpec hero, SpeciesChoice choice) {
         List<FeatureFactory> features = new ArrayList<>();
         List<ResourceSpec> pools = new ArrayList<>(hero.resources());
+        List<SpecialMove> moves = new ArrayList<>(hero.specialMoves());
         traits(choice, hero, features, pools);
+        steps(choice, hero, moves, pools);
         List<FeatureFactory> all = new ArrayList<>(hero.features());
         all.addAll(features);
         return hero.toBuilder()
@@ -63,6 +72,7 @@ final class SpeciesLayer {
                 .features(all)
                 .resources(pools)
                 .inPlaceOfAnAttack(breaths(hero, choice))
+                .specialMoves(moves)
                 .build();
     }
 
@@ -96,6 +106,9 @@ final class SpeciesLayer {
                 pools.add(ResourceSpec.longRest(ResourceIds.HEROIC_INSPIRATION, 1));
             }
             case ORC -> {
+                int proficiency = CoreRules.proficiencyBonus(hero.level());
+                features.add(shared(new AdrenalineRushFeature(proficiency)));
+                pools.add(new ResourceSpec(ResourceIds.ADRENALINE_RUSH, proficiency, Recharge.FULL, Recharge.FULL));
                 features.add(shared(new RelentlessEnduranceFeature()));
                 pools.add(ResourceSpec.longRest(ResourceIds.RELENTLESS_ENDURANCE, 1));
             }
@@ -106,6 +119,20 @@ final class SpeciesLayer {
                 }
             }
             case DRAGONBORN -> pools.add(ResourceSpec.longRest(ResourceIds.BREATH_WEAPON, CoreRules.proficiencyBonus(hero.level())));
+        }
+    }
+
+    /** The teleports that a species gives for a Bonus Action: Cloud's Jaunt, and a high elf's Misty Step. */
+    private static void steps(SpeciesChoice choice, CombatantSpec hero, List<SpecialMove> moves, List<ResourceSpec> pools) {
+        if (choice.species() == Species.GOLIATH && choice.picked() == SpeciesOption.CLOUDS_JAUNT) {
+            moves.add(new SpecialMove.Teleport("Cloud's Jaunt", SaveAction.Cost.BONUS_ACTION, STEP_FT,
+                    new SaveAction.Usage.Pool(ResourceIds.GIANT_ANCESTRY), 0, true));
+            pools.add(ResourceSpec.longRest(ResourceIds.GIANT_ANCESTRY, CoreRules.proficiencyBonus(hero.level())));
+        }
+        if (choice.species() == Species.ELF && choice.picked() == SpeciesOption.HIGH_ELF && hero.level() >= MISTY_STEP_LEVEL) {
+            moves.add(new SpecialMove.Teleport("Misty Step", SaveAction.Cost.BONUS_ACTION, STEP_FT,
+                    new SaveAction.Usage.Pool(ResourceIds.MISTY_STEP), MISTY_STEP_SPELL_LEVEL, true));
+            pools.add(ResourceSpec.longRest(ResourceIds.MISTY_STEP, 1));
         }
     }
 

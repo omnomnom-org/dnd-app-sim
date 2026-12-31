@@ -53,6 +53,12 @@ public final class ResourceIds {
     /** A dragonborn's breaths of a day, the Cone's and the Line's alike. */
     public static final String BREATH_WEAPON = "breath-weapon";
 
+    /** An orc's Adrenaline Rushes between Short or Long Rests. */
+    public static final String ADRENALINE_RUSH = "adrenaline-rush";
+
+    /** The one Misty Step a day that a high elf casts without a spell slot. */
+    public static final String MISTY_STEP = "misty-step";
+
     /** The Heroic Inspiration a human gains when it finishes a Long Rest. */
     public static final String HEROIC_INSPIRATION = "heroic-inspiration";
 

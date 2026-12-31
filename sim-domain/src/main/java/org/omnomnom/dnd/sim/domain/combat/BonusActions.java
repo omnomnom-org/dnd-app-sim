@@ -103,15 +103,21 @@ final class BonusActions {
         return true;
     }
 
-    /** The Dash action for a Bonus Action. The extra movement is the creature's Speed after its conditions, as with the action. */
+    /**
+     * The Dash action for a Bonus Action. The extra movement is the creature's Speed after its conditions, as with the action. One
+     * that would gain no movement by it takes it only for what else it gives.
+     */
     static boolean dash(Combatant self, TurnResources turn, FightContext ctx) {
-        int speedFt = Conditions.effectiveSpeedFt(self);
-        if (!turn.bonus || speedFt == 0 || !turn.mayGoFarther() || self.features().stream().noneMatch(Feature::dashesForABonusAction)) {
+        int speedFt = turn.mayGoFarther() ? Conditions.effectiveSpeedFt(self) : 0;
+        boolean worthless = speedFt == 0 && self.features().stream().noneMatch(f -> f.gainsByADash(self));
+        if (!turn.bonus || worthless || self.features().stream().noneMatch(f -> f.dashesForABonusAction(self))) {
             return false;
         }
         turn.spendBonus();
         turn.movementFt += speedFt;
         ctx.log(new CombatEvent.Dash(self.id(), SaveAction.Cost.BONUS_ACTION.code()));
+        self.features().forEach(f -> f.onDashForABonusAction(self).ifPresent(used -> ctx.log(
+                CombatEvent.AbilityUse.harmless(self.id(), used, CombatEvent.AbilityUse.NO_COST))));
         return true;
     }
 
