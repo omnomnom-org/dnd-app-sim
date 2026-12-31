@@ -180,19 +180,19 @@ class HeroPartyApiTest {
     // ---- reserved and unknown fields --------------------------------------------------------------
 
     @Test
-    void theContractsExampleWithAFeatIsRefused() throws Exception {
-        JsonNode problem = send(ENCOUNTER, EXAMPLE.formatted(",\"feats\":[{\"feat\":\"alert\"}]"), 422);
+    void theContractsExampleWithASpeciesIsRefused() throws Exception {
+        JsonNode problem = send(ENCOUNTER, EXAMPLE.formatted(",\"species\":\"elf\""), 422);
 
         assertThat(problem).isEqualTo(mapper.readTree("""
                 {"type":"urn:dnd-app-sim:problem:not-built-yet","title":"Unprocessable request","status":422,
-                 "code":"not-built-yet","detail":"feats are not played yet; leave the field out",
-                 "errors":[{"field":"party[1].feats","message":"feats are not played yet; leave the field out",
+                 "code":"not-built-yet","detail":"species is not played yet; leave the field out",
+                 "errors":[{"field":"party[1].species","message":"species is not played yet; leave the field out",
                             "code":"not-built-yet"}]}"""));
     }
 
     @ParameterizedTest
     @ValueSource(strings = {
-        "species", "background", "feats", "items", "classes", "subclass", "effects", "equipment", "notPlayed"})
+        "species", "items", "classes", "subclass", "effects", "equipment", "notPlayed"})
     void eachReservedNameIsRefusedOnAMemberAndInItsGenome(String name) throws Exception {
         assertRefusal(encounter(hero(",\"" + name + "\":\"x\""), 422), "not-built-yet", "party[0]." + name);
         assertRefusal(encounter("{\"type\":\"filler\",\"level\":5,\"role\":\"tank\",\"" + name + "\":[1]}", 422),
@@ -214,6 +214,17 @@ class HeroPartyApiTest {
                 "not-built-yet", "party[0].genome.spells");
         encounter(hero(",\"spells\":null"), 200);
         encounter(hero(",\"spells\":[]"), 200);
+    }
+
+    /** A background and feats are read on a member; a genome and a filler hold neither. */
+    @Test
+    void aBackgroundAndFeatsStayRefusedInAGenomeAndOnAFiller() throws Exception {
+        for (String name : new String[] {"background", "feats"}) {
+            assertRefusal(encounter("{\"type\":\"build\",\"level\":5,\"genome\":{\"classSlug\":\"fighter\",\"" + name + "\":{}}}",
+                    422), "not-built-yet", "party[0].genome." + name);
+        }
+        assertRefusal(encounter("{\"type\":\"filler\",\"level\":5,\"role\":\"tank\",\"feats\":[{\"feat\":\"alert\"}]}", 422),
+                "not-built-yet", "party[0].feats");
     }
 
     @ParameterizedTest
@@ -238,7 +249,7 @@ class HeroPartyApiTest {
 
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
-        "encounter|{\"party\":[{\"type\":\"build\",\"level\":99,\"name\":\"<b>\",\"feats\":[1]}],\"runs\":0}|party[0].feats",
+        "encounter|{\"party\":[{\"type\":\"build\",\"level\":99,\"name\":\"<b>\",\"items\":[1]}],\"runs\":0}|party[0].items",
         "encounter|{\"party\":[null,{\"type\":\"build\",\"classes\":[1],\"genome\":{}}]}|party[1].classes",
         "eval|{\"level\":4,\"feats\":[1]}|feats",
         "campaign|{\"genome\":{\"subclass\":\"x\"},\"days\":0}|genome.subclass",
@@ -307,12 +318,12 @@ class HeroPartyApiTest {
 
     @Test
     void aReservedFieldIsRefusedBeforeAnUnknownOne() throws Exception {
-        assertRefusal(encounter(hero(",\"feets\":1,\"feats\":[1]"), 422), "not-built-yet", "party[0].feats");
+        assertRefusal(encounter(hero(",\"feets\":1,\"items\":[1]"), 422), "not-built-yet", "party[0].items");
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"", "\"type\":null,", "\"type\":\"robot\",", "\"type\":\"Build\",", "\"type\":\"\",",
-        "\"tpye\":\"build\",", "\"junk\":1,", "\"feats\":[1],"})
+        "\"tpye\":\"build\",", "\"junk\":1,", "\"items\":[1],"})
     void aTypeThatIsMissingOrUnknownIsWhatTheAnswerNames(String type) throws Exception {
         String member = "{" + type + "\"genome\":{\"classSlug\":\"fighter\"}}";
 

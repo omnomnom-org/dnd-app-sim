@@ -24,7 +24,8 @@ record WeaponHit(
      * What the attack deals only at certain times comes last, or in place of its own damage.
      */
     Damage rollDamage(FightContext ctx) {
-        Rng stream = ctx.rng().stream(self.id() + ":" + profile.name() + ":" + target.id() + ":dmg");
+        String tag = self.id() + ":" + profile.name() + ":" + target.id();
+        Rng stream = ctx.rng().stream(tag + ":dmg");
         List<ExtraDamage> extras = new ArrayList<>(profile.extraDamage());
         Marks.extraDamage(self, target).ifPresent(extras::add);
         OnHitContext onHit = context(ctx);
@@ -47,7 +48,12 @@ record WeaponHit(
             }
         }
         List<Damage.Component> rolled = new ArrayList<>();
-        rolled.add(new Damage.Component(own.type(), roll(own.damage(), minimumFace, stream)));
+        int ownRoll = roll(own.damage(), minimumFace, stream);
+        if (self.features().stream().anyMatch(f -> f.rollsWeaponDiceTwice(onHit))) {
+            // The second roll has a stream of its own, so that no other die of the fight moves.
+            ownRoll = Math.max(ownRoll, roll(own.damage(), minimumFace, ctx.rng().stream(tag + ":dmg-again")));
+        }
+        rolled.add(new Damage.Component(own.type(), ownRoll));
         for (ExtraDamage extra : extras) {
             rolled.add(new Damage.Component(extra.type(), roll(extra.damage(), 1, stream)));
         }

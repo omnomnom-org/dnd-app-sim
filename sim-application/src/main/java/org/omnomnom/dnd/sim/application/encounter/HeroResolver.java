@@ -2,12 +2,15 @@ package org.omnomnom.dnd.sim.application.encounter;
 
 import java.util.List;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import org.omnomnom.dnd.sim.application.error.UnprocessableException;
 import org.omnomnom.dnd.sim.application.evaluation.GenomeInput;
 import org.omnomnom.dnd.sim.application.evaluation.GenomeResolver;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
+import org.omnomnom.dnd.sim.domain.content.build.FeatChoices;
 import org.omnomnom.dnd.sim.domain.content.build.HeroChoices;
+import org.omnomnom.dnd.sim.domain.content.build.HeroFidelity;
 import org.omnomnom.dnd.sim.domain.content.build.Role;
 import org.omnomnom.dnd.sim.domain.content.build.SpellPicks;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
@@ -22,7 +25,8 @@ import org.omnomnom.dnd.sim.domain.opt.genome.MartialCatalog;
  * build of the class; armor is chosen by the rule for the hero's own scores. Nothing is drawn at random, and what was
  * named is played as named or the request is refused.
  *
- * <p>What is laid on a hero is laid on in one order, which whatever is added here keeps. Not all of it exists yet.
+ * <p>What is laid on a hero is laid on in one order, which whatever is added here keeps. Of it, several classes, items
+ * and species do not exist yet.
  * <ol>
  * <li>class and level (later several classes);
  * <li>each field left empty: the person's, else the role's, else the standard build's;
@@ -45,12 +49,32 @@ final class HeroResolver {
     /** A hero ready to be put on the map any number of times, and what the answer says of it. */
     record Resolved(Function<Cell, Combatant> make, HeroView view) {}
 
+    /** What a hero is played as, and the catalog it is built from. */
+    record Played(Genome genome, MartialCatalog catalog) {}
+
     /**
      * @param id the id the hero fights under
      * @param scope the request path of the party member
      * @param level the catalog of the hero's own level
      */
     static Resolved resolve(PartyMemberSpec.Hero spec, String id, String scope, MartialCatalog level) {
+        Played hero = played(spec, scope, level, () -> HeroFeatCheck.choicesOf(spec));
+        Genome played = hero.genome();
+        MartialCatalog own = hero.catalog();
+        HeroView view = view(spec, played, own, Genomes.build(played, own, id));
+        return new Resolved(position -> {
+            Combatant built = Genomes.build(played, own, id);
+            built.setPosition(position);
+            return built;
+        }, view);
+    }
+
+    /**
+     * What the hero is played as, or the refusal of what it names beside its background and feats.
+     *
+     * @param feats its background and feats, asked only for a hero whose class is known
+     */
+    static Played played(PartyMemberSpec.Hero spec, String scope, MartialCatalog level, Supplier<FeatChoices> feats) {
         GenomeInput given = spec.genome();
         String genomeScope = scope + ".genome";
         if (given.classSlug() == null) {
@@ -63,23 +87,24 @@ final class HeroResolver {
                     "give abilityScores or genome.abilityAssignment, not both", scope + ".abilityScores");
         }
         GenomeResolver.validate(given, level, genomeScope);
-        MartialCatalog own = catalogOf(spec, level);
+        MartialCatalog own = catalogOf(spec, level, feats.get());
         Genome played = Genomes.repair(HeroGear.wanted(given, build), own);
         HeroGear.requireAsGiven(given, played, own, genomeScope);
-        HeroView view = view(spec, played, own, Genomes.build(played, own, id));
-        return new Resolved(position -> {
-            Combatant hero = Genomes.build(played, own, id);
-            hero.setPosition(position);
-            return hero;
-        }, view);
+        return new Played(played, own);
     }
 
     private static HeroView view(PartyMemberSpec.Hero spec, Genome played, MartialCatalog own, Combatant hero) {
         HeroView view = HeroViews.of(spec, played, own, hero);
+        HeroFidelity features = HeroViews.features(spec, played.classSlug(), own);
+        FidelityReport.Feats feats = FidelityReport.Feats.NONE;
+        if (spec.namesFeats()) {
+            FeatReport.Told told = FeatReport.of(spec, played, own, view);
+            feats = told.fidelity();
+            view = view.withFeats(told.background(), told.feats(), told.notes(), FidelityReport.of(features, feats));
+        }
         return spec.spells().isEmpty()
                 ? view
-                : SpellReport.of(view, own.kitFor(played.classSlug()), hero, picksOf(spec),
-                        HeroViews.features(spec, played.classSlug(), own));
+                : SpellReport.of(view, own.kitFor(played.classSlug()), hero, picksOf(spec), features, feats);
     }
 
     /** What was chosen for the hero's class; {@link HeroSpellCheck} has seen that no entry names another. */
@@ -91,19 +116,20 @@ final class HeroResolver {
     }
 
     /**
-     * The catalog the hero is built from: its level's, with its own sheet and spells in the kit of its class if it has
-     * either.
+     * The catalog the hero is built from: its level's, with its own sheet, spells, background and feats in the kit of its
+     * class if it has any of them.
      */
-    private static MartialCatalog catalogOf(PartyMemberSpec.Hero spec, MartialCatalog level) {
+    private static MartialCatalog catalogOf(PartyMemberSpec.Hero spec, MartialCatalog level, FeatChoices feats) {
         SpellPicks picks = picksOf(spec);
-        if (spec.abilityScores() == null && picks == null) {
+        if (spec.abilityScores() == null && picks == null && !spec.namesFeats()) {
             return level;
         }
         BuildClass c = spec.genome().classSlug();
-        return level.with(c, level.kitFor(c).with(new HeroChoices(spec.abilityScores(), picks)));
+        HeroChoices choices = new HeroChoices(spec.abilityScores(), picks, feats);
+        return level.with(c, level.kitFor(c).with(choices));
     }
 
-    private static Genome buildFor(BuildClass c, Role role, String scope) {
+    static Genome buildFor(BuildClass c, Role role, String scope) {
         if (role == null) {
             return HeroKits.standard(c);
         }

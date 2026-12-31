@@ -3,6 +3,7 @@ package org.omnomnom.dnd.sim.domain.opt.genome;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.content.ClassTraining;
 import org.omnomnom.dnd.sim.domain.content.build.ClassKit;
@@ -164,7 +165,8 @@ public final class Genomes {
      * The genome's style if its class has the feature and the style does something for the build; else Defense (the
      * style the seed recommends, which helps any build in armor), or failing that the first style that does something.
      * Where the style a build names no longer changes the hero (a Champion with its second style), the genome takes
-     * the one style such builds are recorded with ({@link ClassKit#settledStyle}): one hero, one key.
+     * the one style such builds are recorded with ({@link ClassKit#settledStyle}): one hero, one key. A style the hero
+     * already has from a feat is passed over; if none is left that helps, the genome has none.
      */
     private static FightingStyle legalStyle(Genome g, WeaponInfo weapon, boolean twoHanded, boolean armored, MartialCatalog catalog) {
         if (!hasFightingStyle(g.classSlug(), catalog)) {
@@ -175,13 +177,16 @@ public final class Genomes {
             return settled.get();
         }
         FightingStyle pick = g.fightingStyle();
-        if (pick != null && pick.doesSomethingFor(weapon, twoHanded, armored)) {
+        Set<FightingStyle> held = catalog.kitFor(g.classSlug()).featStyles();
+        if (pick != null && !held.contains(pick) && pick.doesSomethingFor(weapon, twoHanded, armored)) {
             return pick;
         }
-        if (FightingStyle.DEFENSE.doesSomethingFor(weapon, twoHanded, armored)) {
+        if (!held.contains(FightingStyle.DEFENSE) && FightingStyle.DEFENSE.doesSomethingFor(weapon, twoHanded, armored)) {
             return FightingStyle.DEFENSE;
         }
-        return SELECTABLE_STYLES.stream().filter(style -> style.doesSomethingFor(weapon, twoHanded, armored)).findFirst().orElse(null);
+        return SELECTABLE_STYLES.stream()
+                .filter(style -> !held.contains(style) && style.doesSomethingFor(weapon, twoHanded, armored))
+                .findFirst().orElse(null);
     }
 
     /** The class pool a random pick draws from: the restriction if there is one, else every class. */
@@ -249,9 +254,18 @@ public final class Genomes {
         if (kit.isCaster()) {
             return kit.caster(id, name, Side.PARTY, origin, base);
         }
-        Loadout loadout = new Loadout(catalog.weaponByName(g.weaponName()), g.twoHanded(),
+        return kit.martial(id, name, Side.PARTY, origin, base, loadout(g, catalog));
+    }
+
+    /** The Fighting Styles in effect for the hero of a genome; only for a class that fights with its own weapon. */
+    public static Set<FightingStyle> stylesInUse(Genome genome, MartialCatalog catalog) {
+        Genome g = repair(genome, catalog);
+        return catalog.kitFor(g.classSlug()).stylesInUse(abilitiesFrom(g.abilityAssignment()), loadout(g, catalog));
+    }
+
+    private static Loadout loadout(Genome g, MartialCatalog catalog) {
+        return new Loadout(catalog.weaponByName(g.weaponName()), g.twoHanded(),
                 g.armorName() == null ? null : catalog.armorByName(g.armorName()), g.shield(), g.fightingStyle());
-        return kit.martial(id, name, Side.PARTY, origin, base, loadout);
     }
 
     /** A stable string key for a genome (for caching and de-duplication). */

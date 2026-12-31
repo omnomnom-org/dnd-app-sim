@@ -21,7 +21,8 @@ held.
 Four things are not in the seed and are marked so in the code:
 
 - **The background.** +2 to the highest score and +1 to the second highest is an assumption of the simulator: a
-  background chosen to fit the class. It is not a rule read from the seed. The seed has four backgrounds, each with
+  background chosen to fit the class. It is not a rule read from the seed, and a hero whose member names a background
+  has that one instead ([Picking feats](#picking-feats)). The seed has four backgrounds, each with
   three abilities to raise (Acolyte: Intelligence, Wisdom, Charisma; Criminal: Dexterity, Constitution, Intelligence;
   Sage: Constitution, Intelligence, Wisdom; Soldier: Strength, Dexterity, Constitution), and they cannot supply every
   pair: none offers Strength with Charisma (a Strength paladin), Dexterity with Wisdom (a monk), Constitution or
@@ -83,8 +84,8 @@ The feat levels are read from the seed: 4, 8, 12, 16 and 19 for every class, wit
 10 for the rogue. Level 19 is the Epic Boon, which is not modelled and counts as one more increase.
 
 **The allocation is a fixed function of the scores and the level, not a gene.** A hero always raises what it is best
-at. It becomes a choice when feats are built: until then "no feats" means that every feat a class grants is spent on
-Ability Score Improvement.
+at. A person who puts a hero together may choose instead ([Picking feats](#picking-feats)); for every other hero, and
+for every feat level such a person leaves open, every feat a class grants is spent on Ability Score Improvement.
 
 Everything derived from a score follows the raised scores: weapon attack and damage, spell save DC and spell attack,
 Armor Class from Dexterity (with the armor's cap), Hit Points from Constitution for every level, saving throws,
@@ -406,6 +407,49 @@ fields come from `HeroKits` (the role's build, else the standard build of the cl
 the libraries are measured with); no build names armor, which the armor rule chooses at the hero's own scores. The
 scores of a sheet are final: no background, increase or capstone is added to them.
 
+### Picking feats
+
+Such a member may name its background and its feats (the request is in
+[api/README.md](api/README.md#chosen-feats-and-background)). The optimizer, the fillers and the reference builds name
+none, and their heroes are unchanged.
+
+- **Scores.** The array of the build comes first, then the background's three points, then every feat level in order:
+  the feat that was named for it, else an Ability Score Improvement by the rule above. A named feat that raises less,
+  or nothing, leaves the hero with less than the rules would have given. So a feat that is not played can make a hero
+  weaker than leaving its place open. A raise on a score at its maximum is lost, and the answer says so.
+- **Feats from elsewhere** (`from`: `other`) fill no place. Their prerequisites are read at the hero's level.
+- **Once only.** A feat that is not repeatable is had once: naming the background's feat again, or the feat of the
+  Fighting Style that the member names, is refused. A style that the rules would pick gives way to a named style feat.
+  Magic Initiate is taken again only with another spell list.
+- **The rules of a feat** are the seed's, except where the SRD 5.2.1 says more: a Fighting Style feat asks for the
+  Fighting Style feature, Irresistible Offense raises only Strength or Dexterity, and Spell Recall raises only
+  Intelligence, Wisdom or Charisma and asks for the Spellcasting feature.
+
+| Feat | Played |
+| --- | --- |
+| Alert | in full: the Proficiency Bonus counts for Initiative, and after the roll the hero may trade places with one ally (`swap`: `never` keeps them where they are) |
+| Savage Attacker | in full: once in a turn the weapon's damage dice of a hit are rolled twice and the better roll is used; not for Unarmed Strikes, which are nearly all a monk attacks with, or a Beast's attacks |
+| Ability Score Improvement | in full: the raise |
+| Archery, Defense, Great Weapon Fighting | in full where the hero's gear lets them do something, else no effect; a note says so where the class gives the hero the same style without the feat |
+| Grappler, the seven boons | the raise only |
+| Skilled | no effect: skills are not used in a fight |
+| Magic Initiate, Two-Weapon Fighting | nothing |
+
+A hero with Alert trades places once, after all have rolled, with an ally who gains by acting sooner. Who has a spell
+that stops enemies gains most, then who has a spell that damages an area. Everybody else is equal, so two of them never
+trade places. The hero takes the ally for whom the difference in this rank, times the difference in places, is largest
+and above zero; neither of the two may be Incapacitated. The trade draws nothing from any stream. The initiative entry
+of the log shows the order as it is after the trade.
+
+**What Alert is worth**, measured on party fights at level 5 (the twelve reference builds, one hero with Alert among
+reference fillers, 4,320 paired fights): +.071 in win rate (standard error .006), from +.025 for a paladin to +.119 for
+a fighter. The worth depends on the party. With the fillers tank, healer and burst no ally ever had a better opening
+than a barbarian, fighter, monk or cleric with Alert, so nobody traded places, and over 12,000 paired fights the bonus
+to Initiative alone won nothing on average.
+
+Acting sooner is not always better. A hero who fights in melee can run ahead of the others and lose by that: a barbarian
+with those three fillers against four ettins won .50 of its fights with Alert and `never`, and .57 without Alert.
+
 ### Picking spells
 
 Such a member may name its spells (the request is in [api/README.md](api/README.md#chosen-spells)). They replace lists
@@ -456,7 +500,11 @@ place when named as prepared. The wizard's spellbook is not asked for.
 
 ## Known gaps
 
-- **Feats.** Every feat level is an Ability Score Improvement, the Epic Boon included.
+- **Feats.** A feat level that no person names is an Ability Score Improvement, the Epic Boon included. Magic Initiate
+  and Two-Weapon Fighting do nothing, Grappler and the boons only raise a score, and only the four backgrounds of the
+  SRD are there.
+- **Archery and a bow carried beside another weapon.** The style goes by the main weapon, so it gives nothing to a bow
+  that a hero with a melee main weapon also carries. The answer says so (`no-effect`).
 - **Dueling** is absent because the content lacks it. If the seed gains it, it is built then.
 - **Fighting with two weapons** does not exist, so Two-Weapon Fighting is never chosen. The second weapon of a hero is carried and
   not wielded beside the first.

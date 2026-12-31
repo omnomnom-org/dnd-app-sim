@@ -40,15 +40,26 @@ class ContentController {
         return content.classes(level);
     }
 
-    /** The class is checked here and not by annotation: the refusal then names {@code class}, not the argument. */
     @GetMapping("/spells")
     ContentService.SpellsView spells(
             @RequestParam("class") String heroClass,
             @RequestParam @Min(ContentCatalogs.LOWEST_LEVEL) @Max(ContentCatalogs.HIGHEST_LEVEL) int level) {
-        if (!heroClass.matches(CLASS_PATTERN)) {
+        return content.spells(heroClass(heroClass), level);
+    }
+
+    @GetMapping("/feats")
+    ContentService.FeatsView feats(
+            @RequestParam("class") String heroClass,
+            @RequestParam @Min(ContentCatalogs.LOWEST_LEVEL) @Max(ContentCatalogs.HIGHEST_LEVEL) int level) {
+        return content.feats(heroClass(heroClass), level);
+    }
+
+    /** The class is checked here and not by annotation: the refusal then names {@code class}, not the argument. */
+    private static BuildClass heroClass(String code) {
+        if (!code.matches(CLASS_PATTERN)) {
             throw new RequestValidationException(List.of(new FieldError("class", "must be one of the twelve classes", "Pattern")));
         }
-        return content.spells(BuildClass.fromCode(heroClass), level);
+        return BuildClass.fromCode(code);
     }
 
     @GetMapping("/roles")

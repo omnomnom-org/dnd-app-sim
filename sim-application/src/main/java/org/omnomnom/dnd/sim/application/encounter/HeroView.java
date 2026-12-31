@@ -1,7 +1,9 @@
 package org.omnomnom.dnd.sim.application.encounter;
 
+import java.util.ArrayList;
 import java.util.List;
 import org.omnomnom.dnd.sim.domain.content.build.FightingStyle;
+import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Coded;
 import org.omnomnom.dnd.sim.domain.opt.genome.BuildClass;
@@ -17,6 +19,8 @@ import org.omnomnom.dnd.sim.domain.opt.genome.BuildClass;
  * @param armorName null for a hero that wears none
  * @param fightingStyle null for a hero that has none
  * @param spells a class's spells; empty for a hero that casts none
+ * @param background the background named; left out of the answer if none was
+ * @param feats the feats of the hero; left out of the answer if the request named neither a background nor a feat
  */
 public record HeroView(
         BuildClass classSlug,
@@ -34,15 +38,45 @@ public record HeroView(
         List<SpellEntry> spells,
         From from,
         List<Note> notes,
-        Fidelity fidelity) {
+        Fidelity fidelity,
+        BackgroundEntry background,
+        List<FeatEntry> feats) {
+
+    /** The same hero with the background and feats a person named written out. */
+    HeroView withFeats(BackgroundEntry named, List<FeatEntry> had, List<Note> said, Fidelity withFeats) {
+        List<Note> all = new ArrayList<>(notes);
+        all.addAll(said);
+        return new HeroView(classSlug, subclass, classes, abilityScores, weaponName, armorName, shield, twoHanded,
+                fightingStyle, maxHp, ac, speedFt, spells, from, List.copyOf(all), withFeats, named, had);
+    }
 
     /** The same hero with the spells a person chose written out. */
     HeroView withSpells(SpellEntry chosen, Source spellsFrom, Fidelity withSpells) {
         From own = new From(from.abilityScores(), from.weaponName(), from.armorName(), from.shield(), from.twoHanded(),
                 from.fightingStyle(), spellsFrom);
         return new HeroView(classSlug, subclass, classes, abilityScores, weaponName, armorName, shield, twoHanded,
-                fightingStyle, maxHp, ac, speedFt, List.of(chosen), own, notes, withSpells);
+                fightingStyle, maxHp, ac, speedFt, List.of(chosen), own, notes, withSpells, background, feats);
     }
+
+    /**
+     * The background a person named.
+     *
+     * @param raised the abilities it raised, each once for each point; null if none, as on a sheet that does not say
+     */
+    public record BackgroundEntry(String slug, String name, List<Ability> raised) {}
+
+    /**
+     * One feat of the hero; {@code ofClass} travels as {@code class}. Every value that does not apply is null and left
+     * out.
+     *
+     * @param from background, class or other
+     * @param level the level of the class that gives it
+     * @param raised the abilities it raised, each once for each point; on a sheet, those the person said it raised
+     * @param swap auto or never, for an Alert
+     * @param chosenBy the user, or the rules for a feat of the class nobody named
+     */
+    public record FeatEntry(String feat, String name, String from, BuildClass ofClass, Integer level, List<Ability> raised,
+            String swap, Source chosenBy) {}
 
     /** A class of the hero with the hero's level in it; {@code ofClass} travels as {@code class}. */
     public record ClassEntry(BuildClass ofClass, int level, String subclass) {}
@@ -102,11 +136,11 @@ public record HeroView(
 
     /**
      * How much of the hero the simulator plays; only what it does not play, or not wholly, is listed, but for the spells
-     * a person chose, each of which has an entry.
+     * and feats a person chose, each of which has an entry.
      *
      * @param tier full, partial or minimal, from the same gaps as the line
-     * @param text one line about the hero for a person to read: the class features and, with them, what the spells a
-     *     person chose lack
+     * @param text one line about the hero for a person to read: the class features and, with them, what the spells and
+     *     feats a person chose lack
      */
     public record Fidelity(String tier, String text, List<Graded> entries) {}
 
@@ -114,7 +148,8 @@ public record HeroView(
      * One thing of the hero and how much of it is played.
      *
      * @param of what kind of thing: feature, feat, item, trait, spell or row
-     * @param from standard for what the hero was built with, user for what the person chose
+     * @param from standard for what the hero was built with, user for what the person chose; for a feat where the hero
+     *     has it from: background, other, or the class
      * @param grade full, partial, not-played or no-effect
      */
     public record Graded(String of, String name, String from, String grade, String text) {}

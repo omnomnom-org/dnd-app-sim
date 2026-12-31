@@ -53,8 +53,8 @@ The tier is coarse: for many classes and levels one other weight would change it
 ## The answer
 
 A hero (a member that named a level) has `hero.fidelity`, with the `tier`, one line of `text` and the `entries`: the
-features that miss something, the big gaps first and then by level, and after them the chosen spells. The line names the
-first three big gaps. No gap is said twice: a row whose `with` names another row that the same hero has a gap in is left
+features that miss something, the big gaps first and then by level, and after them the chosen feats and the chosen
+spells. The line names the first three big gaps. No gap is said twice: a row whose `with` names another row that the same hero has a gap in is left
 out of the entries, though it still counts for the tier. The fields are in [api/openapi.yaml](api/openapi.yaml).
 
 ### Chosen spells
@@ -82,6 +82,21 @@ prepared spells that were named:
 
 The ranger gets no big gap for its spells: the row about its slots says it. A row about the prepared spells that stepped
 aside still counts as a big thing played if at least one of these spells is played.
+
+### Chosen feats
+
+For a member that names a background or a feat, each of those feats has an entry, the background's among them
+(`of`: `feat`; `from`: `background`, `other` or the class). The feats that the rules pick for the class have none. Its
+grade and text are those `GET /content/feats` shows for it, except where the hero's gear makes it `no-effect`.
+
+They count in the line and the tier by the rule of the chosen spells, beside them:
+
+- A third or more of these `not-played`: one big gap, "N of the M chosen feats", named before that of the spells.
+- Fewer, or one played only in part: a small gap.
+- `full` and `no-effect`: no gap. A chosen feat never counts as a big thing played.
+
+A feat alone can therefore be "the only chosen feat", as a background's Magic Initiate is. The row about the Epic Boon
+steps aside once the feat of level 19 is named.
 
 ## What favours every hero
 

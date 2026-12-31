@@ -1,12 +1,15 @@
 package org.omnomnom.dnd.sim.domain.content.build;
 
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
+import org.omnomnom.dnd.sim.domain.combat.FeatureFactory;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.BuildProgression;
 import org.omnomnom.dnd.sim.domain.content.ClassInfo;
@@ -14,6 +17,8 @@ import org.omnomnom.dnd.sim.domain.content.ContentSource;
 import org.omnomnom.dnd.sim.domain.content.equipment.ArmorInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponProperty;
+import org.omnomnom.dnd.sim.domain.content.feature.AlertFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.SavageAttackerFeature;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
@@ -171,6 +176,48 @@ public final class ClassKit {
         return classInfo.hasFeature(classInfo.slug() + FIGHTING_STYLE_FEATURE, level);
     }
 
+    /** What a hero of this kit may choose among feats. */
+    public FeatRules featRules() {
+        return new FeatRules(classInfo, level);
+    }
+
+    /** The Fighting Styles the hero has from named style feats, which are beside the one of its build. */
+    public Set<FightingStyle> featStyles() {
+        Set<FightingStyle> styles = EnumSet.noneOf(FightingStyle.class);
+        choices.feats().feats().forEach(choice -> choice.feat().style().ifPresent(styles::add));
+        return styles;
+    }
+
+    /**
+     * What the named feats give a hero of this kit beside scores: the styles of its style feats, and what Alert and Savage
+     * Attacker do in a fight. The other feats do nothing there, or are not played yet.
+     */
+    private FeatGrants featGrants() {
+        FeatChoices named = choices.feats();
+        if (FeatChoices.NONE.equals(named)) {
+            return FeatGrants.NONE;
+        }
+        List<FeatureFactory> features = new ArrayList<>();
+        if (named.background() != null) {
+            boolean swaps = named.feats().stream()
+                    .filter(choice -> choice.from() == FeatChoice.Source.BACKGROUND)
+                    .allMatch(FeatChoice::swaps);
+            feature(named.background().background().feat(), swaps).ifPresent(features::add);
+        }
+        named.feats().stream()
+                .filter(choice -> choice.from() != FeatChoice.Source.BACKGROUND)
+                .forEach(choice -> feature(choice.feat(), choice.swaps()).ifPresent(features::add));
+        return new FeatGrants(featStyles(), features);
+    }
+
+    private static Optional<FeatureFactory> feature(Feat feat, boolean swaps) {
+        return switch (feat) {
+            case ALERT -> Optional.of(() -> new AlertFeature(swaps));
+            case SAVAGE_ATTACKER -> Optional.of(SavageAttackerFeature::new);
+            default -> Optional.empty();
+        };
+    }
+
     /**
      * The one style a build of this class is recorded with once the style it names no longer changes the hero; empty
      * while the choice still matters. From the level of the Champion's second Fighting Style a fighter has every style
@@ -185,7 +232,7 @@ public final class ClassKit {
         if (!CharacterCompiler.hasSecondFightingStyle(classInfo, subclass(), level)) {
             return Optional.empty();
         }
-        return CharacterCompiler.nextStyle(EnumSet.noneOf(FightingStyle.class), weapon, twoHanded, armored);
+        return CharacterCompiler.nextStyle(featStyles(), weapon, twoHanded, armored);
     }
 
     /**
@@ -196,7 +243,10 @@ public final class ClassKit {
         if (choices.sheetScores() != null) {
             return choices.sheetScores();
         }
-        return AbilityProgression.withClassFeatures(AbilityProgression.at(base, classInfo.featLevels(), level), classInfo, level);
+        AbilityScores grown = FeatChoices.NONE.equals(choices.feats())
+                ? AbilityProgression.at(base, classInfo.featLevels(), level)
+                : AbilityProgression.walk(base, choices.feats(), classInfo, level).scores();
+        return AbilityProgression.withClassFeatures(grown, classInfo, level);
     }
 
     /**
@@ -230,16 +280,30 @@ public final class ClassKit {
                     .unarmoredDefense(UnarmoredDefense.MONK)
                     .progression(progression)
                     .position(position)
+                    .featGrants(featGrants())
                     .build());
         }
         requireLegal(loadout);
+        return CharacterCompiler.compile(martialSpec(id, name, side, position, base, loadout));
+    }
+
+    /**
+     * The Fighting Styles a hero of the kit who fights with its own weapon has with this loadout, those of its named style
+     * feats among them; not for a caster or a monk.
+     */
+    public Set<FightingStyle> stylesInUse(AbilityScores base, Loadout loadout) {
+        return CharacterCompiler.fightingStyles(martialSpec("styles", "styles", Side.PARTY, new Cell(0, 0), base, loadout));
+    }
+
+    private BuildSpec martialSpec(String id, String name, Side side, Cell position, AbilityScores base, Loadout loadout) {
         BuildSpec.Builder spec = BuildSpec.builder(name, classInfo, level, scores(base), loadout.weapon())
                 .id(id).side(side).subclass(subclass())
                 .secondWeapon(secondWeapons.beside(loadout.weapon(), loadout.shield()))
                 .twoHanded(loadout.twoHanded())
                 .shield(loadout.shield())
                 .progression(progression)
-                .position(position);
+                .position(position)
+                .featGrants(featGrants());
         if (loadout.armor() != null) {
             spec.armor(loadout.armor());
         }
@@ -252,7 +316,7 @@ public final class ClassKit {
         if (magic.gishSpellcasting() != null) {
             spec.spellcasting(magic.gishSpellcasting());
         }
-        return CharacterCompiler.compile(spec.build());
+        return spec.build();
     }
 
     /**
@@ -270,7 +334,7 @@ public final class ClassKit {
                 .id(id).side(side).subclass(subclass())
                 .armor(armorFor(base)).shield(pkg.shield())
                 .cantrips(pkg.cantrips()).spells(pkg.everySpell()).slots(pkg.slots())
-                .resources(pkg.everyResource()).features(pkg.features())
+                .resources(pkg.everyResource()).features(Stream.concat(pkg.features().stream(), featGrants().features().stream()).toList())
                 .shortRestSlots(pkg.shortRestSlots()).extraHp(pkg.extraHp())
                 .unarmoredAcAbility(pkg.unarmoredAcAbility())
                 .mageArmor(pkg.mageArmor())

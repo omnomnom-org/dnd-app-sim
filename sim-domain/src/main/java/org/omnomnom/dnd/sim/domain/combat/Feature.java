@@ -237,6 +237,24 @@ public interface Feature {
         return false;
     }
 
+    /** What the owner adds to its Initiative roll besides the Dexterity modifier. */
+    default int initiativeBonus(Combatant self) {
+        return 0;
+    }
+
+    /** Whether the owner may exchange its Initiative with an ally's once everybody has rolled. */
+    default boolean swapsInitiative() {
+        return false;
+    }
+
+    /**
+     * Whether the weapon's own dice of this hit are rolled twice, the better roll counting (Savage Attacker). Asked once a hit,
+     * and only until a feature says yes; saying yes uses it up.
+     */
+    default boolean rollsWeaponDiceTwice(OnHitContext hit) {
+        return false;
+    }
+
     /** What the owner adds to its death saves, for a feature that makes it proficient in all saving throws. Of one ability's it is none. */
     default int deathSaveBonus(Combatant self) {
         return 0;
