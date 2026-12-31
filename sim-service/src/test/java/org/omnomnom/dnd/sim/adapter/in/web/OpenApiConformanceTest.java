@@ -449,6 +449,38 @@ class OpenApiConformanceTest {
         conforms(call(get("/api/v1/content/spells?class=wizard&level=21"), 400), "Problem");
     }
 
+    /** A hero with a background and feats answers with more fields, and the list of feats has its own shape. */
+    @Test
+    void chosenFeatsAndTheFeatListConform() throws Exception {
+        String party = """
+                {"party":[
+                  {"type":"build","level":5,"genome":{"classSlug":"fighter"},
+                   "background":{"slug":"criminal","raise":["dex","dex","con"]},
+                   "feats":[{"feat":"ability-score-improvement","from":"class","level":4,"choices":{"raise":["str","con"]}},
+                            {"feat":"alert","from":"background","choices":{"swap":"never"}},
+                            {"feat":"savage-attacker","from":"other"}]},
+                  {"type":"build","level":19,"genome":{"classSlug":"wizard"},
+                   "spells":[{"prepared":["shield"]}],
+                   "feats":[{"feat":"boon-of-spell-recall","from":"class","level":19,"choices":{"raise":["int"]}}]},
+                  {"type":"build","level":12,"genome":{"classSlug":"cleric"},"background":{"slug":"sage","raise":["con","int","wis"]},
+                   "abilityScores":{"str":10,"dex":12,"con":14,"int":10,"wis":18,"cha":10}}],
+                 "enemies":[{"monsterSlug":"troll","count":1}],"runs":2,"seed":7}""";
+
+        JsonNode answer = send("/api/v1/simulate/encounter", party, 200);
+
+        conforms(answer, "EncounterResponse");
+        for (int i = 0; i < 3; i++) {
+            JsonNode hero = answer.get("members").get(i).get("hero");
+            conforms(hero, "HeroView");
+            assertThat(hero.has("feats")).isTrue();
+        }
+        for (String query : new String[] {"class=fighter&level=5", "class=warlock&level=19", "class=wizard&level=1"}) {
+            conforms(call(get("/api/v1/content/feats?" + query), 200), "FeatCatalog");
+        }
+        conforms(call(get("/api/v1/content/feats?class=wizard"), 400), "Problem");
+        conforms(call(get("/api/v1/content/feats?class=artificer&level=3"), 400), "Problem");
+    }
+
     @Test
     void problemResponses() throws Exception {
         conforms(send("/api/v1/simulate/encounter", "{\"level\":4}", 400), "Problem");
@@ -457,6 +489,6 @@ class OpenApiConformanceTest {
                 "{\"level\":3,\"party\":[{\"type\":\"filler\",\"role\":\"tank\"}],\"enemies\":[{\"monsterSlug\":\"nope\",\"count\":1}]}", 422), "Problem");
         conforms(call(get("/api/v1/content/classes?level=4"), 400), "Problem");
         conforms(send("/api/v1/simulate/encounter",
-                "{\"party\":[{\"type\":\"filler\",\"role\":\"tank\",\"level\":3,\"feats\":[1]}]}", 422), "Problem");
+                "{\"party\":[{\"type\":\"filler\",\"role\":\"tank\",\"level\":3,\"feats\":[{\"feat\":\"alert\"}]}]}", 422), "Problem");
     }
 }

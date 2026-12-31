@@ -24,6 +24,7 @@ import org.omnomnom.dnd.sim.domain.grid.Cell;
  * @param position defaults to the origin
  * @param progression level-dependent feature values resolved from the class tables
  * @param spellcasting optional slots and spell list for a gish (Paladin, Ranger); may be null
+ * @param featGrants what named feats add; {@link FeatGrants#NONE} without
  */
 public record BuildSpec(
         String id,
@@ -42,7 +43,8 @@ public record BuildSpec(
         UnarmoredDefense unarmoredDefense,
         Cell position,
         BuildProgression progression,
-        SpellcastingSpec spellcasting) {
+        SpellcastingSpec spellcasting,
+        FeatGrants featGrants) {
 
     /** The hero's levels in its class, which every class feature goes by. */
     public ClassLevel classLevel() {
@@ -71,6 +73,7 @@ public record BuildSpec(
         private Cell position = new Cell(0, 0);
         private BuildProgression progression = BuildProgression.NONE;
         private SpellcastingSpec spellcasting;
+        private FeatGrants featGrants = FeatGrants.NONE;
 
         private Builder(String name, ClassInfo classInfo, int level, AbilityScores abilities, WeaponInfo weapon) {
             this.name = name;
@@ -92,10 +95,11 @@ public record BuildSpec(
         public Builder position(Cell v) { this.position = v; return this; }
         public Builder progression(BuildProgression v) { this.progression = v; return this; }
         public Builder spellcasting(SpellcastingSpec v) { this.spellcasting = v; return this; }
+        public Builder featGrants(FeatGrants v) { this.featGrants = v; return this; }
 
         public BuildSpec build() {
             return new BuildSpec(id, name, side, classInfo, subclass, level, abilities, weapon, secondWeapon, twoHanded, armor, shield,
-                    fightingStyle, unarmoredDefense, position, progression, spellcasting);
+                    fightingStyle, unarmoredDefense, position, progression, spellcasting, featGrants);
         }
     }
 }

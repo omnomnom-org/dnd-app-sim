@@ -179,6 +179,7 @@ public final class EncounterService {
         SimLimits.require(cmd.runs(), limits.encounterRuns(), "runs", "runs per encounter");
         long seed = cmd.seed() != null ? cmd.seed() : Seeds.randomSeed();
         HeroSpellCheck.require(cmd.party(), catalogs);
+        HeroFeatCheck.require(cmd.party(), catalogs);
         List<Member> party = resolveParty(cmd, seed);
         List<Integer> levels = party.stream().map(m -> Objects.requireNonNullElse(m.level(), cmd.level())).toList();
         ChallengePicker.Picked picked = ChallengePicker.pick(cmd, levels, catalogs);

@@ -569,6 +569,31 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '429': { $ref: '#/components/responses/Busy' }
 
+  /api/v1/content/feats:
+    get:
+      tags: [Content]
+      operationId: listFeatChoices
+      summary: The feats and backgrounds there are, and for each feat whether it fits a hero of one class and level.
+      parameters:
+        - name: class
+          in: query
+          required: true
+          schema: { $ref: '#/components/schemas/BuildClass' }
+        - name: level
+          in: query
+          required: true
+          description: Any level of a hero, not only a checkpoint.
+          schema: { type: integer, minimum: 1, maximum: 20 }
+      responses:
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '200':
+          description: The choices.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FeatCatalog' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '429': { $ref: '#/components/responses/Busy' }
+
   /api/v1/content/maps:
     get:
       tags: [Content]
@@ -797,15 +822,14 @@ components:
         `422 unknown-field`, one `errors[]` entry each, at most 10, the name cut to 64 characters.
 
         Some names are kept for what the simulator does not play yet, and are refused with `422 not-built-yet` and the
-        field's path: `species`, `background`, `feats`, `items`, `classes`, `subclass`, `effects`,
-        `equipment` and `notPlayed`. They are refused on a member and in its `genome`; `null` and an empty list count as
-        left out. The shapes agreed for later are `feats: [{feat, from, class, level, choices}]`,
+        field's path: `species`, `items`, `classes`, `subclass`, `effects`, `equipment` and `notPlayed`. They are refused
+        on a member and in its `genome`; `null` and an empty list count as left out. The shapes agreed for later are
         `items: [{item, choices: {on, damageType, base}, quantity}]` and
         `classes: [{class, level, subclass}]` (each class once, the first is `classSlug`, the levels add up to `level`,
-        and a `subclass` beside it only without `classes`). All stand on the member, beside `genome`.
+        and a `subclass` beside it only without `classes`). Both stand on the member, beside `genome`.
 
-        `spells` stands on the member too and is played (see `HeroSpellsChoice`); in `genome` it is still refused with
-        `422 not-built-yet`.
+        `spells`, `background` and `feats` stand on the member too and are played (see `HeroSpellsChoice`,
+        `HeroBackgroundChoice` and `HeroFeatChoice`); in `genome` they are still refused with `422 not-built-yet`.
       additionalProperties: false
       required: [type, genome]
       properties:
@@ -823,7 +847,9 @@ components:
           type: integer
           minimum: 1
           maximum: 20
-          description: The level of the hero. `name`, `role`, `abilityScores` and `spells` need it (`422 level-required`).
+          description: |
+            The level of the hero. `name`, `role`, `abilityScores`, `spells`, `background` and `feats` need it
+            (`422 level-required`).
         name:
           type: string
           minLength: 1
@@ -841,6 +867,70 @@ components:
           description: |
             The spells chosen, one entry a class. Left out, `null` or empty: the standard spells.
           items: { $ref: '#/components/schemas/HeroSpellsChoice' }
+        background:
+          oneOf:
+            - $ref: '#/components/schemas/HeroBackgroundChoice'
+            - { type: 'null' }
+          description: |
+            The background of the hero; its feat comes with it. Left out or `null`: the +2 and +1 the rules pick, and no
+            background feat.
+        feats:
+          type: [array, 'null']
+          maxItems: 20
+          description: |
+            The feats chosen. A feat of the class that is not named is the one the rules pick. Left out, `null` or
+            empty: all of them.
+          items: { $ref: '#/components/schemas/HeroFeatChoice' }
+    HeroBackgroundChoice:
+      type: object
+      description: |
+        A background, by its slug of `GET /api/v1/content/feats`, and the abilities it raises.
+      additionalProperties: false
+      required: [slug]
+      properties:
+        slug: { type: string, maxLength: 40 }
+        raise:
+          type: [array, 'null']
+          maxItems: 3
+          items: { type: string, maxLength: 40 }
+          description: |
+            Each name is +1: three of the background's own abilities, one twice and another once, or each once. Needed
+            without `abilityScores`; with them it is only read, as the scores hold it already.
+    HeroFeatChoice:
+      type: object
+      description: |
+        One feat of the hero. `from` says where the hero has it: `class` (then `level` names the level in the class that
+        gives it, and `class` may name the class), `background` (only to say what is chosen of the background's feat) or
+        `other` (a gift, a species, an invocation; it fills no place and needs its prerequisites at the hero's level).
+
+        What cannot be played as it stands is refused with `422`, every fault of the party at once, at most 10, each
+        with its path (`party[1].feats[0].choices.raise`): `unknown-feat`, `unknown-background`, `feat-source`,
+        `class-not-of-hero`, `background-scores`, `no-such-slot`, `slot-taken`, `feat-not-for-slot`,
+        `feat-prerequisite`, `feat-twice` and `feat-choice`. A list longer than its `maxItems` or a string longer than 40
+        characters is `400 invalid-request`, and a value of the wrong type `400 malformed-json`.
+      additionalProperties: false
+      required: [feat]
+      properties:
+        feat: { type: string, maxLength: 40, description: A slug of `GET /api/v1/content/feats`. }
+        from: { type: string, maxLength: 40, description: '`class`, `background` or `other`.' }
+        level: { type: integer, description: The level in the class whose feat this is; only with `from` class. }
+        class: { type: string, maxLength: 40 }
+        choices:
+          type: [object, 'null']
+          additionalProperties: false
+          properties:
+            raise:
+              type: [array, 'null']
+              maxItems: 3
+              items: { type: string, maxLength: 40 }
+              description: |
+                Each name is +1: two for Ability Score Improvement, one for Grappler and the boons. With `abilityScores`
+                it is only read.
+            swap: { type: [string, 'null'], maxLength: 40, description: '`auto` (default) or `never`; for Alert only.' }
+            list:
+              type: [string, 'null']
+              maxLength: 40
+              description: '`cleric`, `druid` or `wizard`; for Magic Initiate only.'
     HeroSpellsChoice:
       type: object
       description: |
@@ -926,6 +1016,66 @@ components:
       type: string
       enum: [full, partial, not-played, no-effect]
       description: How much of the spell the simulator plays.
+    FeatCatalog:
+      type: object
+      description: The feats and backgrounds there are, for a hero of one class and level.
+      required: [class, level, slots, feats, backgrounds]
+      additionalProperties: false
+      properties:
+        class: { $ref: '#/components/schemas/BuildClass' }
+        level: { type: integer, minimum: 1, maximum: 20 }
+        slots:
+          type: array
+          description: The levels of the class up to `level` that give a feat.
+          items: { type: integer, minimum: 1, maximum: 20 }
+        feats:
+          type: array
+          items: { $ref: '#/components/schemas/FeatChoiceInfo' }
+        backgrounds:
+          type: array
+          items: { $ref: '#/components/schemas/BackgroundChoiceInfo' }
+    FeatChoiceInfo:
+      type: object
+      description: A feat, whether it fits the class and level asked for, and how much of it is played.
+      required: [slug, name, category, minLevel, repeatable, fits, choices, grade, text]
+      additionalProperties: false
+      properties:
+        slug: { type: string }
+        name: { type: string }
+        category: { type: string, enum: [origin, general, fighting_style, epic_boon] }
+        minLevel: { type: integer, minimum: 1, maximum: 20 }
+        repeatable: { type: boolean }
+        needs:
+          type: string
+          description: What the hero lacks, or a score the list does not know; left out if neither.
+          examples: ['Strength or Dexterity 13']
+        fits: { type: boolean, description: Whether the hero has the level and the class features it asks for. }
+        raise:
+          type: object
+          description: The scores it raises; left out if none.
+          required: [points, of, most]
+          additionalProperties: false
+          properties:
+            points: { type: integer, minimum: 1 }
+            of: { type: array, items: { type: string } }
+            most: { type: integer }
+        choices:
+          type: array
+          description: What a request may choose of it besides its `raise`.
+          items: { type: string, enum: [swap, list] }
+        grade: { type: string, enum: [full, partial, not-played, no-effect] }
+        text:
+          type: string
+          description: A sentence for a person to read; where gear decides, it names the condition.
+    BackgroundChoiceInfo:
+      type: object
+      required: [slug, name, abilities, feat]
+      additionalProperties: false
+      properties:
+        slug: { type: string }
+        name: { type: string }
+        abilities: { type: array, items: { type: string } }
+        feat: { type: string, description: The slug of the feat it brings. }
     AbilityScores:
       type: object
       description: |
@@ -1141,6 +1291,36 @@ components:
           type: array
           items: { $ref: '#/components/schemas/HeroNote' }
         fidelity: { $ref: '#/components/schemas/HeroFidelity' }
+        background:
+          $ref: '#/components/schemas/HeroBackground'
+          description: Left out if the member named none.
+        feats:
+          type: array
+          description: |
+            The feats the hero has: the background's, those named, and those the rules picked for the class (not listed
+            with `abilityScores`). Left out if the member named neither a background nor a feat.
+          items: { $ref: '#/components/schemas/HeroFeat' }
+    HeroBackground:
+      type: object
+      required: [slug, name]
+      additionalProperties: false
+      properties:
+        slug: { type: string }
+        name: { type: string }
+        raised: { type: array, description: Each name is +1., items: { type: string } }
+    HeroFeat:
+      type: object
+      required: [feat, name, from, chosenBy]
+      additionalProperties: false
+      properties:
+        feat: { type: string }
+        name: { type: string }
+        from: { type: string, enum: [background, class, other] }
+        class: { $ref: '#/components/schemas/BuildClass' }
+        level: { type: integer, minimum: 1, maximum: 20 }
+        raised: { type: array, description: Each name is +1., items: { type: string } }
+        swap: { type: string, enum: [auto, never] }
+        chosenBy: { $ref: '#/components/schemas/ValueSource' }
     HeroClass:
       type: object
       required: [class, level, subclass]
@@ -1196,12 +1376,16 @@ components:
         that helps is had, whichever was named), `unusual` (a score above 20 below level 19, or armor too heavy for the
         Strength), `role-incomplete` (with every `role`: feats, items and species are not chosen yet),
         `role-same-hero` (the class plays several roles with one build) or `mage-armor` (Mage Armor was cast before the
-        fight and is in the Armor Class, for one level 1 slot). `field` names the field of `hero` it is about,
-        or `role`.
+        fight and is in the Armor Class, for one level 1 slot). A hero whose member named a background or feats may also
+        have `increase-lost` (a raise fell on a score at its maximum), `feat-unexplained` (a feat from `other`),
+        `no-background` and `style-already-held` (the class gives the Fighting Style of a named feat without it).
+        `field` names the field of `hero` it is about, or `role`.
       required: [field, code, text]
       properties:
         field: { type: string }
-        code: { type: string, enum: [settled, unusual, role-incomplete, role-same-hero, mage-armor] }
+        code:
+          type: string
+          enum: [settled, unusual, role-incomplete, role-same-hero, mage-armor, increase-lost, feat-unexplained, no-background, style-already-held]
         text: { type: string }
     HeroFidelity:
       type: object
@@ -1213,13 +1397,17 @@ components:
         and one for each spell named or always prepared, whose `name` is its slug and whose `from` is `user` or
         `standard`. The entries about a list that the member named are then left out, and `text` and `tier` say what
         the chosen spells lack in their place.
+
+        For a hero with a background or feats named there is, after the features and before the spells, one entry for
+        each of those feats (`of: feat`, `name` its slug), and the row of the Epic Boon is left out once the feat of
+        level 19 is named. `text` and `tier` count what these feats lack by the rule for chosen spells.
       required: [tier, text, entries]
       properties:
         tier:
           type: string
           enum: [full, partial, minimal]
           description: >-
-            From the same gaps as `text`, of the class features and of the chosen spells. `full`: nothing that counts in
+            From the same gaps as `text`, of the class features and of the chosen spells and feats. `full`: nothing that counts in
             a fight is missing. `minimal`: more big things are missing than are played. `partial`: the rest.
         text:
           type: string
@@ -1239,7 +1427,11 @@ components:
           type: string
           description: The name of the feature; for a spell its slug, or `spells` for the spells as a whole.
           examples: [Second Wind]
-        from: { type: string, description: 'Who gave the hero the thing: `standard`, or `user` for a spell the member named.' }
+        from:
+          type: string
+          description: |
+            Who gave the hero the thing: `standard`, or `user` for a spell the member named. For a feat, where the hero
+            has it from: `background`, `other`, or the class.
         grade: { type: string, enum: [full, partial, not-played, no-effect] }
         text:
           type: string

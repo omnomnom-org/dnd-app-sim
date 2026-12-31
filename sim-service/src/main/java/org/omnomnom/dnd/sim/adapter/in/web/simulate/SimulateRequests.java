@@ -160,10 +160,14 @@ final class SimulateRequests {
             List<FieldError> errors = IntStream.range(0, party.size())
                     .filter(i -> party.get(i).lacksItsLevel())
                     .mapToObj(i -> new FieldError(memberPath(i) + "." + LEVEL_FIELD,
-                            "is required: name, role, abilityScores and spells are for a member with a level", LEVEL_REQUIRED))
+                            "is required: " + (party.get(i).namesFeats() ? "name, role, abilityScores, spells, background and feats"
+                                    : "name, role, abilityScores and spells") + " are for a member with a level",
+                            LEVEL_REQUIRED))
                     .toList();
             if (!errors.isEmpty()) {
-                throw new UnprocessableException(LEVEL_REQUIRED, "a member with a name, role, abilityScores or spells needs its level", errors);
+                boolean feats = party.stream().anyMatch(member -> member.lacksItsLevel() && member.namesFeats());
+                String asked = feats ? "name, role, abilityScores, spells, background or feats" : "name, role, abilityScores or spells";
+                throw new UnprocessableException(LEVEL_REQUIRED, "a member with a " + asked + " needs its level", errors);
             }
         }
     }

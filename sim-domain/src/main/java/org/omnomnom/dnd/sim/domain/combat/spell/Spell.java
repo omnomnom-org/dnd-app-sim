@@ -36,6 +36,15 @@ public record Spell(
         return kind instanceof SpellKind.Heal || kind instanceof SpellKind.Buff;
     }
 
+    /**
+     * Whether the spell is there to take enemies out of the fight and not to damage them, as a {@link SpellKind.Control}
+     * spell is. It is asked by what a kind is not, so that a new kind of this sort counts without being named here.
+     */
+    public boolean stopsEnemies() {
+        return !(targetsAllies() || kind instanceof SpellKind.AttackDamage || kind instanceof SpellKind.SaveDamage
+                || kind instanceof SpellKind.Mark || kind instanceof SpellKind.Ward || kind instanceof SpellKind.Strike);
+    }
+
     /** Cantrip dice that gain a die at levels 5, 11 and 17 (Fire Bolt, Sacred Flame, ...). */
     public static DamageScaling cantripDice(int baseCount, int sides) {
         return (slot, level) -> {

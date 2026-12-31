@@ -254,6 +254,55 @@ class ContentApiTest {
     }
 
     @Test
+    void theListOfFeatsSaysWhichFitAClassAndWhatEachNeeds() throws Exception {
+        JsonNode list = fetch("/api/v1/content/feats?class=fighter&level=5");
+
+        assertThat(list.get("class").asString()).isEqualTo("fighter");
+        assertThat(list.get("level").asInt()).isEqualTo(5);
+        assertThat(list.get("slots")).isEqualTo(mapper.readTree("[4]"));
+        assertThat(list.get("backgrounds")).hasSize(4);
+        assertThat(one(list.get("backgrounds"), "criminal")).isEqualTo(mapper.readTree("""
+                {"slug":"criminal","name":"Criminal","abilities":["dex","con","int"],"feat":"alert"}"""));
+        JsonNode grappler = one(list.get("feats"), "grappler");
+        assertThat(grappler.get("fits").asBoolean()).isTrue();
+        assertThat(grappler.get("needs").asString()).isEqualTo("Strength or Dexterity 13");
+        assertThat(grappler.get("raise")).isEqualTo(mapper.readTree("{\"points\":1,\"of\":[\"str\",\"dex\"],\"most\":20}"));
+        assertThat(one(list.get("feats"), "alert").has("raise")).isFalse();
+        assertThat(one(list.get("feats"), "alert").has("needs")).isFalse();
+    }
+
+    /** Spell Recall needs Spellcasting, which the Pact Magic of a warlock is not. */
+    @Test
+    void aFeatThatDoesNotFitSaysWhatItNeeds() throws Exception {
+        JsonNode list = fetch("/api/v1/content/feats?class=warlock&level=19");
+
+        JsonNode recall = one(list.get("feats"), "boon-of-spell-recall");
+        assertThat(recall.get("fits").asBoolean()).isFalse();
+        assertThat(recall.get("needs").asString()).isEqualTo("the Spellcasting feature");
+        assertThat(one(list.get("feats"), "archery").get("needs").asString()).isEqualTo("the Fighting Style feature");
+        assertThat(list.get("slots")).isEqualTo(mapper.readTree("[4,8,12,16,19]"));
+    }
+
+    @Test
+    void theListOfFeatsNeedsAKnownClassAndALevelOfAHero() throws Exception {
+        for (String query : new String[] {"level=3", "class=wizard", "class=artificer&level=3", "class=wizard&level=21"}) {
+            mvc.perform(get("/api/v1/content/feats?" + query)).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("invalid-request"));
+        }
+    }
+
+    private static JsonNode one(JsonNode array, String slug) {
+        List<JsonNode> found = new ArrayList<>();
+        array.forEach(item -> {
+            if (slug.equals(item.get("slug").asString())) {
+                found.add(item);
+            }
+        });
+        assertThat(found).hasSize(1);
+        return found.get(0);
+    }
+
+    @Test
     void invalidParametersAre400() throws Exception {
         mvc.perform(get("/api/v1/content/classes?level=4")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("invalid-request"));
         mvc.perform(get("/api/v1/content/classes")).andExpect(status().isBadRequest());
