@@ -1,7 +1,9 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import org.omnomnom.dnd.sim.domain.dice.Advantage;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.rng.Rng;
@@ -29,8 +31,15 @@ record WeaponHit(
         List<ExtraDamage> extras = new ArrayList<>(profile.extraDamage());
         Marks.extraDamage(self, target).ifPresent(extras::add);
         OnHitContext onHit = context(ctx);
+        Map<String, Span> spells = new LinkedHashMap<>();
         for (Feature f : self.features()) {
-            extras.addAll(f.onHit(onHit));
+            List<ExtraDamage> added = f.onHit(onHit);
+            if (!added.isEmpty()) {
+                // The weapon's own dice are rolled first, so what an extra rolls stands one behind its place among the extras.
+                Span span = new Span(extras.size() + 1, extras.size() + added.size() + 1);
+                f.spellOnHit().ifPresent(spell -> spells.put(spell, span));
+            }
+            extras.addAll(added);
         }
 
         int minimumFace = 1;
@@ -57,7 +66,18 @@ record WeaponHit(
         for (ExtraDamage extra : extras) {
             rolled.add(new Damage.Component(extra.type(), roll(extra.damage(), 1, stream)));
         }
-        return new Damage(rolled, crit);
+        Damage damage = new Damage(rolled, crit);
+        spells.forEach((spell, span) -> tellOf(ctx, spell, damage, span));
+        return damage;
+    }
+
+    private record Span(int from, int to) {}
+
+    /** A spell was cast with this hit: it is a use of its own, and its share of the damage is not the weapon's. */
+    private void tellOf(FightContext ctx, String spell, Damage all, Span span) {
+        Damage its = new Damage(all.components().subList(span.from(), span.to()), crit);
+        ctx.used(self.id(), spell, true);
+        ctx.deedShares(spell, DamageApplier.wouldDeal(target, its), DamageApplier.wouldDeal(target, all));
     }
 
     private int roll(Dice dice, int minimumFace, Rng stream) {

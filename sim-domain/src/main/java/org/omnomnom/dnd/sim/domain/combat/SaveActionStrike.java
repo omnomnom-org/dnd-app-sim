@@ -56,12 +56,18 @@ final class SaveActionStrike {
 
     /** One use: the saves, the damage, the effects and the log. */
     Toll carryOut(Combatant self, SaveAction action, Caught caught) {
-        return applier.answers().after(() -> carried(self, action, caught));
+        return applier.answers()
+                .after(() -> ctx.under(self.id(), action.name(), !action.isASpell(), () -> carried(self, action, caught)));
     }
 
     private Toll carried(Combatant self, SaveAction action, Caught caught) {
         if (action.needsConcentration()) {
             applier.concentration().beforeAnother(self);
+        }
+        // No event counts a use of an aura or a death burst, which cost nothing as later damage does, nor of one that caught
+        // nobody of the other side, which is not logged.
+        if (!action.isASpell() && (action.cost() == SaveAction.Cost.NOTHING || !caught.hasOpponents())) {
+            ctx.used(self.id(), action.name(), true);
         }
         Toll toll = strike(self, action, caught);
         if (action.spell() == null) {

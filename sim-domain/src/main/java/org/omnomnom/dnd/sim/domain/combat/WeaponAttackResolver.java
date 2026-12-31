@@ -86,6 +86,15 @@ final class WeaponAttackResolver {
      * @param turn the attacker's own turn, of which a rider on the hit may spend something; null outside it
      */
     Optional<Blow> blow(Combatant self, Combatant target, AttackProfile profile, Source source, TurnResources turn) {
+        Optional<Blow> made = ctx.under(self.id(), profile.name(), false, () -> struck(self, target, profile, source, turn));
+        // The rolls of a spell are one use of it, which the event of the cast tells of.
+        if (made.isPresent() && source != Source.SPELL) {
+            ctx.used(self.id(), profile.name(), false);
+        }
+        return made;
+    }
+
+    private Optional<Blow> struck(Combatant self, Combatant target, AttackProfile profile, Source source, TurnResources turn) {
         int dist = ctx.distanceFt(self, target);
         Optional<Circumstances> range = rangeCircumstances(self, profile, dist);
         if (range.isEmpty() || target.isSparedFrom(self, profile) || self.isCharmedBy(target)) {
@@ -246,6 +255,6 @@ final class WeaponAttackResolver {
     }
 
     private FeatureHits featureHits() {
-        return new FeatureHits(riders, rolls, damage.concentration());
+        return new FeatureHits(ctx, riders, rolls, damage.concentration());
     }
 }

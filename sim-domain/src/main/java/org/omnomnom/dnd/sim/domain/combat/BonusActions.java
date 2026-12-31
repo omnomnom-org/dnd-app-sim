@@ -13,6 +13,7 @@ final class BonusActions {
 
     /** What Steady Aim is called in the log, and the name of its effects. */
     private static final String STEADY_AIM = "Steady Aim";
+    private static final String LAY_ON_HANDS = "Lay on Hands";
 
     private BonusActions() {}
 
@@ -37,6 +38,7 @@ final class BonusActions {
         int healed = effects.heal(self, target, draw);
         self.spendResource(ResourceIds.LAY_ON_HANDS, draw);
         turn.spendBonus();
+        ctx.used(self.id(), LAY_ON_HANDS, true);
         ctx.log(new CombatEvent.Heal(self.id(), target.id(), healed));
         return OptionalInt.of(healed);
     }

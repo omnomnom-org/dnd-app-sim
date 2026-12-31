@@ -121,7 +121,7 @@ final class SpellAttacks {
     private void bringsBesides(Combatant self, Combatant target) {
         for (Feature f : self.features()) {
             f.onSpellHitThatHurt(self, target)
-                    .ifPresent(effect -> new FeatureHits(riders, rolls, applier.concentration()).onHit(self, target, f, effect));
+                    .ifPresent(effect -> new FeatureHits(ctx, riders, rolls, applier.concentration()).onHit(self, target, f, effect));
         }
     }
 
