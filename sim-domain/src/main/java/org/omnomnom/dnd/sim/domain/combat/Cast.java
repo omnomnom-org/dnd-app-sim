@@ -48,6 +48,11 @@ record Cast(Combatant self, Spell spell, At at, int slotLevel, Rng damageStream)
             return new Outcome(Dealt.NOTHING, amount, 1);
         }
 
+        /** A cast that heals so many creatures, by so much in all. */
+        static Outcome healed(int amount, int targets) {
+            return new Outcome(Dealt.NOTHING, amount, targets);
+        }
+
         int damage() {
             return dealt.damage();
         }

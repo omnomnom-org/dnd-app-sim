@@ -173,7 +173,7 @@ final class SpellResolver {
 
     private Outcome resolveKind(Cast c) {
         return switch (c.spell().kind()) {
-            case SpellKind.Heal heal -> heal(c, heal);
+            case SpellKind.Heal heal -> Healing.resolve(c, heal, ctx, effects);
             case SpellKind.AttackDamage ad -> attacks.make(c, ad);
             case SpellKind.Control ctl -> saves.control(c, ctl);
             case SpellKind.Buff buff -> buff(c, buff);
@@ -217,12 +217,6 @@ final class SpellResolver {
     }
 
     // ---- one handler per kind ------------------------------------------------------------------
-
-    /** Target is an ally; restore HP (reviving if at 0). */
-    private Outcome heal(Cast c, SpellKind.Heal heal) {
-        int amount = heal.dice().at(c.slotLevel(), c.self().level()).roll(c.damageStream()) + (heal.addSpellMod() ? c.spellMod() : 0);
-        return Outcome.healed(effects.healByMagic(c.target(), amount));
-    }
 
     /** The target is the creature the caster has marked now; what that does is in {@link Marks}. */
     private static Outcome mark(Cast c) {

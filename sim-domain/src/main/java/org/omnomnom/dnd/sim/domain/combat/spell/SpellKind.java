@@ -1,5 +1,6 @@
 package org.omnomnom.dnd.sim.domain.combat.spell;
 
+import java.util.Set;
 import java.util.function.IntUnaryOperator;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
@@ -241,8 +242,59 @@ public sealed interface SpellKind {
         }
     }
 
-    /** Healing (Cure Wounds, Healing Word). */
-    record Heal(DamageScaling dice, boolean addSpellMod) implements SpellKind {}
+    /**
+     * Healing (Cure Wounds, Healing Word, Mass Healing Word, Heal, Mass Heal).
+     *
+     * @param dice what it restores; an amount without a roll is written as dice of no dice ({@code Dice.of(0, 1, 70)})
+     * @param several how it goes to more than the creature it is cast at; null for a heal of that one
+     * @param ends the conditions that end on whom it reaches; of a heal that is divided, on whom it gives Hit Points
+     */
+    record Heal(DamageScaling dice, boolean addSpellMod, Several several, Set<Condition> ends) implements SpellKind {
+
+        public Heal {
+            ends = Set.copyOf(ends);
+        }
+
+        /** A heal of one creature that ends nothing. */
+        public Heal(DamageScaling dice, boolean addSpellMod) {
+            this(dice, addSpellMod, null, Set.of());
+        }
+
+        /** The same for up to so many creatures, within this radius of a point; 0 for any creatures within range. */
+        public Heal toSeveral(int creatures, int withinFt) {
+            return new Heal(dice, addSpellMod, new Several(creatures, withinFt, false), ends);
+        }
+
+        /** The same amount, divided among any number of creatures within range. */
+        public Heal dividedAmongAll() {
+            return new Heal(dice, addSpellMod, new Several(Integer.MAX_VALUE, 0, true), ends);
+        }
+
+        /** The same, which also ends these conditions. */
+        public Heal ending(Condition... conditions) {
+            return new Heal(dice, addSpellMod, several, Set.of(conditions));
+        }
+
+        /** Whether it may reach more than the creature it is cast at. */
+        public boolean isOfSeveral() {
+            return several != null;
+        }
+
+        /** Whether what it restores is divided among them. */
+        public boolean divided() {
+            return several != null && several.divided();
+        }
+    }
+
+    /**
+     * The creatures of a heal of several.
+     *
+     * @param targets how many it reaches at most, the neediest first
+     * @param radiusFt they stand this near to a point within range that the caster picks; 0 when each only has to be within
+     *     range itself
+     * @param divided the amount is rolled once and divided: each gets what it misses until none is left (Mass Heal)
+     */
+    record Several(int targets, int radiusFt, boolean divided) {}
 
     /**
      * Save-or-condition (Hold Person, Hypnotic Pattern).

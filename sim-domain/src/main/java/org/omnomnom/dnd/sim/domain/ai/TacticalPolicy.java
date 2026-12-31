@@ -1108,19 +1108,17 @@ public final class TacticalPolicy {
     }
 
     /**
-     * The heals a caster has to hand, and the slot they are cast with.
+     * The heals a caster has to hand for one creature in need ({@link HealChoice}).
      *
-     * @param bonusHeal its first heal cast as a Bonus Action; null if it has none
-     * @param actionHeal its first heal cast as an action; null if it has none
+     * @param bonus the one it would cast as a Bonus Action; empty if it has none
+     * @param action the one it would cast as an action; empty if it has none
      */
-    private record Heals(Spell bonusHeal, Spell actionHeal, int slot) {
+    private record Heals(Optional<HealChoice.Offer> bonus, Optional<HealChoice.Offer> action) {
 
-        Optional<Spell> bonus() {
-            return Optional.ofNullable(bonusHeal);
-        }
-
-        Optional<Spell> action() {
-            return Optional.ofNullable(actionHeal);
+        static Heals of(TurnApi api, List<Spell> heals, Combatant patient) {
+            return new Heals(
+                    HealChoice.best(api, heals, Spell.CastingTime.BONUS, patient),
+                    HealChoice.best(api, heals, Spell.CastingTime.ACTION, patient));
         }
     }
 
@@ -1144,22 +1142,19 @@ public final class TacticalPolicy {
     private static boolean tryHeal(TurnApi api, MovementTactics moves) {
         Combatant self = api.self();
         List<Spell> healSpells = spellsOfKind(self, SpellKind.Heal.class);
-        Integer slot = firstSlotAtLeast(self, 1);
-        if (healSpells.isEmpty() || slot == null) {
+        if (healSpells.isEmpty() || firstSlotAtLeast(self, 1) == null) {
             return false;
         }
         List<Combatant> inNeed = inNeedOfHealing(self, api.allAllies());
-        Heals heals = new Heals(
-                firstCastAt(healSpells, Spell.CastingTime.BONUS).orElse(null),
-                firstCastAt(healSpells, Spell.CastingTime.ACTION).orElse(null),
-                slot);
         for (Combatant patient : inNeed) {
+            Heals heals = Heals.of(api, healSpells, patient);
             Healed healed = patient == self ? healSelf(api, heals) : healAlly(api, moves, patient, heals);
             if (healed != Healed.NOBODY) {
                 return healed == Healed.WITH_THE_ACTION;
             }
         }
-        inNeed.stream().filter(patient -> patient != self).findFirst().ifPresent(ally -> walkTowards(api, moves, ally, heals));
+        inNeed.stream().filter(patient -> patient != self).findFirst()
+                .ifPresent(ally -> walkTowards(api, moves, ally, Heals.of(api, healSpells, ally)));
         return false;
     }
 
@@ -1177,11 +1172,17 @@ public final class TacticalPolicy {
         if (heals.action().isEmpty()) {
             return Healed.NOBODY;
         }
-        Spell heal = heals.action().get();
+        HealChoice.Offer offer = heals.action().get();
         double expectedDamage = sum(api.enemies().stream().filter(Conditions::canAct).toList(),
                 e -> expectedTurnAt(api, self, e));
-        boolean healed = healAverage(self, heal, heals.slot()) >= expectedDamage && api.castSpell(heal, self, heals.slot(), false).isPresent();
+        boolean healed = buys(self, offer) >= expectedDamage && api.castSpell(offer.spell(), self, offer.slot(), false).isPresent();
         return healed ? Healed.WITH_THE_ACTION : Healed.NOBODY;
+    }
+
+    /** What a heal is worth to a caster that weighs it against the blows it expects: its average, or what one of several really heals. */
+    private static double buys(Combatant self, HealChoice.Offer offer) {
+        boolean ofSeveral = offer.spell().kind() instanceof SpellKind.Heal heal && heal.isOfSeveral();
+        return ofSeveral ? offer.restores() : HealChoice.average(self, offer.spell(), offer.slot());
     }
 
     /** What {@code enemy} is expected to deal in a turn that it spends on {@code victim}: nothing if that one has charmed it. */
@@ -1192,15 +1193,6 @@ public final class TacticalPolicy {
         double cast = bestCast(enemy, victim, ANY_SPELL, Footing.chanceToHit(enemy.spellAttackBonus(), victim) / ASSUMED_HIT,
                 sd -> shareAfterASave(outlook, enemy, sd, victim)) * ASSUMED_HIT;
         return Math.max(cast, expectedTurnDamage(enemy, Footing.FREE.seenBy(outlook).against(victim)));
-    }
-
-    /** What a heal spell restores on average at a slot: its dice and, where the spell adds it, the caster's modifier. */
-    private static double healAverage(Combatant self, Spell spell, int slot) {
-        if (!(spell.kind() instanceof SpellKind.Heal(var dice, var addSpellMod))) {
-            return 0;
-        }
-        int modifier = addSpellMod && self.spellAbility() != null ? self.abilityMod(self.spellAbility()) : 0;
-        return dice.at(slot, self.level()).mean() + modifier;
     }
 
     /**
@@ -1230,19 +1222,19 @@ public final class TacticalPolicy {
         }
         boolean walkedAndHealed = heals.action().isPresent()
                 && api.resources().action()
-                && moves.walkToHelp(ally, heals.action().get().rangeFt(), worthAWalk(api.self(), ally, heals.action().get(), heals.slot()), true)
+                && moves.walkToHelp(ally, heals.action().get().spell().rangeFt(), worthAWalk(ally, heals.action().get()), true)
                 && castActionHeal(api, ally, heals);
         return walkedAndHealed ? Healed.WITH_THE_ACTION : Healed.NOBODY;
     }
 
     /**
      * What a walk for a heal may cost the caster. For a conscious ally, less than the heal is expected to restore:
-     * its average, or what the ally has lost if that is less. A caster does not take a strike worth more than the
+     * its average, or what the ally has lost if that is less (of a heal of several, what it really heals). A caster does not take a strike worth more than the
      * heal it carries. For an ally at 0 Hit Points nothing is set against the walk here, and the movement policy's
      * tolerance alone decides.
      */
-    private static double worthAWalk(Combatant self, Combatant ally, Spell heal, int slot) {
-        return ally.isDying() ? Double.POSITIVE_INFINITY : Math.min(healAverage(self, heal, slot), (double) ally.maxHp() - ally.hp());
+    private static double worthAWalk(Combatant ally, HealChoice.Offer heal) {
+        return ally.isDying() ? Double.POSITIVE_INFINITY : heal.restores();
     }
 
     /**
@@ -1252,24 +1244,24 @@ public final class TacticalPolicy {
      */
     private static void walkTowards(TurnApi api, MovementTactics moves, Combatant ally, Heals heals) {
         if (heals.action().isPresent() && api.resources().action()) {
-            Spell heal = heals.action().get();
-            moves.walkToHelp(ally, heal.rangeFt(), worthAWalk(api.self(), ally, heal, heals.slot()), false);
+            HealChoice.Offer heal = heals.action().get();
+            moves.walkToHelp(ally, heal.spell().rangeFt(), worthAWalk(ally, heal), false);
         }
         castBonusHeal(api, ally, heals);
     }
 
     /** Cast the Bonus Action heal on {@code patient}, if the caster has one and the engine allows the cast. */
     private static boolean castBonusHeal(TurnApi api, Combatant patient, Heals heals) {
-        return heals.bonus().isPresent() && api.castSpell(heals.bonus().get(), patient, heals.slot(), false).isPresent();
+        return heals.bonus().isPresent() && cast(api, heals.bonus().get(), patient);
     }
 
     /** Cast the action heal on {@code ally}, if the caster has one and the engine allows the cast. */
     private static boolean castActionHeal(TurnApi api, Combatant ally, Heals heals) {
-        return heals.action().isPresent() && api.castSpell(heals.action().get(), ally, heals.slot(), false).isPresent();
+        return heals.action().isPresent() && cast(api, heals.action().get(), ally);
     }
 
-    private static Optional<Spell> firstCastAt(List<Spell> spells, Spell.CastingTime time) {
-        return spells.stream().filter(s -> s.action() == time).findFirst();
+    private static boolean cast(TurnApi api, HealChoice.Offer heal, Combatant patient) {
+        return api.castSpell(heal.spell(), patient, heal.slot(), false).isPresent();
     }
 
     private record BuffValue(double value, List<Combatant> targets) {}
@@ -1776,11 +1768,10 @@ public final class TacticalPolicy {
         }
         tryLayOnHands(turn);
         Combatant self = turn.self();
-        Integer slot = firstSlotAtLeast(self, 1);
-        if (slot != null) {
-            Heals heals = new Heals(firstCastAt(spellsOfKind(self, SpellKind.Heal.class), Spell.CastingTime.BONUS).orElse(null), null, slot);
+        if (firstSlotAtLeast(self, 1) != null) {
+            List<Spell> heals = spellsOfKind(self, SpellKind.Heal.class);
             for (Combatant patient : inNeedOfHealing(self, turn.allAllies())) {
-                castBonusHeal(turn, patient, heals);
+                castBonusHeal(turn, patient, Heals.of(turn, heals, patient));
             }
         }
         turn.startLastingFeature();

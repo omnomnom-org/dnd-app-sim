@@ -306,11 +306,47 @@ public final class SpellCatalog {
 
     // ---- Healing -------------------------------------------------------------------------------
 
+    /** How many creatures a mass word or wound heal reaches. */
+    private static final int SEVERAL = 6;
+
+    /** More than any creature has, and small enough to add to what it has left. */
+    private static final int ALL_HIT_POINTS = 1_000_000;
+
     public static final Spell CURE_WOUNDS = new Spell("cure-wounds", "Cure Wounds", 1, CastingTime.ACTION, 5, false, // touch
             new SpellKind.Heal(Spell.upcastDice(1, 2, 8, 2), true));
 
     public static final Spell HEALING_WORD = new Spell("healing-word", "Healing Word", 1, CastingTime.BONUS, 60, false,
             new SpellKind.Heal((slot, level) -> Dice.of(2, 4), true));
+
+    /** Mass Healing Word. The seed: "Up to six creatures of your choice that you can see within range regain Hit Points". */
+    public static final Spell MASS_HEALING_WORD = new Spell("mass-healing-word", "Mass Healing Word", 3, CastingTime.BONUS, 60, false,
+            new SpellKind.Heal(Spell.upcastDice(3, 2, 4), true).toSeveral(SEVERAL, 0));
+
+    /** Mass Cure Wounds: up to six creatures in "a 30-foot-radius Sphere centered on" a point within range. */
+    public static final Spell MASS_CURE_WOUNDS = new Spell("mass-cure-wounds", "Mass Cure Wounds", 5, CastingTime.ACTION, 60, false,
+            new SpellKind.Heal(Spell.upcastDice(5, 5, 8), true).toSeveral(SEVERAL, 30));
+
+    public static final Spell HEAL = new Spell("heal", "Heal", 6, CastingTime.ACTION, 60, false,
+            new SpellKind.Heal((slot, level) -> flat(70 + 10 * Math.max(0, slot - 6)), false)
+                    .ending(Condition.BLINDED, Condition.DEAFENED, Condition.POISONED));
+
+    /** Mass Heal. The seed: "You restore up to 700 Hit Points, divided as you choose among them." */
+    public static final Spell MASS_HEAL = new Spell("mass-heal", "Mass Heal", 9, CastingTime.ACTION, 60, false,
+            new SpellKind.Heal((slot, level) -> flat(700), false)
+                    .dividedAmongAll()
+                    .ending(Condition.BLINDED, Condition.DEAFENED, Condition.POISONED));
+
+    /**
+     * Power Word Heal: "The target regains all its Hit Points". The seed also lets a Prone target "use its Reaction to stand up",
+     * which is not played.
+     */
+    public static final Spell POWER_WORD_HEAL = new Spell("power-word-heal", "Power Word Heal", 9, CastingTime.ACTION, 60, false,
+            new SpellKind.Heal((slot, level) -> flat(ALL_HIT_POINTS), false)
+                    .ending(Condition.CHARMED, Condition.FRIGHTENED, Condition.PARALYZED, Condition.POISONED, Condition.STUNNED));
+
+    private static Dice flat(int hitPoints) {
+        return Dice.of(0, 1, hitPoints);
+    }
 
     // ---- Control (save-or-condition) -----------------------------------------------------------
 
@@ -390,7 +426,8 @@ public final class SpellCatalog {
         for (Spell s : List.of(FIRE_BOLT, RAY_OF_FROST, ELDRITCH_BLAST, SACRED_FLAME, PRODUCE_FLAME, STARRY_WISP, VICIOUS_MOCKERY, GUIDING_BOLT,
                 BURNING_HANDS, HUNTERS_MARK, HEX, SCORCHING_RAY, MOONBEAM, MIND_SPIKE, FIREBALL, VITRIOLIC_SPHERE, BLIGHT, ICE_STORM,
                 CONE_OF_COLD, FLAME_STRIKE, CHAIN_LIGHTNING, DISINTEGRATE, CIRCLE_OF_DEATH, HARM, FINGER_OF_DEATH, FIRE_STORM,
-                SUNBURST, BEFUDDLEMENT, METEOR_SWARM, WEIRD, POWER_WORD_STUN, POWER_WORD_KILL, CURE_WOUNDS, HEALING_WORD, HOLD_PERSON,
+                SUNBURST, BEFUDDLEMENT, METEOR_SWARM, WEIRD, POWER_WORD_STUN, POWER_WORD_KILL, CURE_WOUNDS, HEALING_WORD, MASS_HEALING_WORD,
+                MASS_CURE_WOUNDS, HEAL, MASS_HEAL, POWER_WORD_HEAL, HOLD_PERSON,
                 HYPNOTIC_PATTERN, HOLD_MONSTER, BLESS, HASTE, SHIELD)) {
             BY_ID.put(s.id(), s);
         }

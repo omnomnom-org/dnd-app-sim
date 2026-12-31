@@ -125,12 +125,23 @@ class HeroSpellsTest {
         return catalogs;
     }
 
-    /** The two differences: what the Life domain and the Oath of Devotion always prepare and the standard lists do not hold. */
+    /** The differences: what the Life domain and the Oath of Devotion always prepare and the standard lists do not hold. */
     private static List<String> alwaysPreparedBesideTheStandardList(BuildClass c, int level) {
         if (c == BuildClass.CLERIC && level >= 3) {
-            return List.of(BLESS);
+            return lifeDomainSpells(level);
         }
         return c == BuildClass.PALADIN && level >= 17 ? List.of("flame-strike") : List.of();
+    }
+
+    private static List<String> lifeDomainSpells(int level) {
+        List<String> spells = new ArrayList<>(List.of(BLESS));
+        if (level >= 5) {
+            spells.add("mass-healing-word");
+        }
+        if (level >= 9) {
+            spells.add("mass-cure-wounds");
+        }
+        return spells;
     }
 
     @ParameterizedTest

@@ -43,3 +43,8 @@ befuddlement	partial	Deals its damage and stops spells, but not the other uses o
 weird	full	Played by its rules.
 power-word-stun	full	Played by its rules.
 power-word-kill	full	Played by its rules.
+mass-healing-word	full	Played by its rules.
+mass-cure-wounds	full	Played by its rules.
+heal	full	Played by its rules.
+mass-heal	full	Played by its rules.
+power-word-heal	partial	Heals everything and ends the conditions, but the target does not stand up at once.

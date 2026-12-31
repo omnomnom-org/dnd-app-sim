@@ -412,8 +412,9 @@ Such a member may name its spells (the request is in [api/README.md](api/README.
 of the class's package or, for paladin and ranger, of its spellcasting; the optimizer, the fillers and the reference
 builds keep the standard ones, and naming the standard lists gives the standard hero's fight. There are exceptions:
 spells that are always prepared and that the standard lists do not hold. A hero who names their prepared spells has
-them too. From level 3 the Life domain always prepares Bless, from level 17 the Oath of Devotion always prepares Flame
-Strike, and at level 20 a bard with the Words of Creation always prepares Power Word Kill.
+them too. The Life domain always prepares Bless from level 3, Mass Healing Word from level 5 and Mass Cure Wounds from
+level 9, the Oath of Devotion always prepares Flame Strike from level 17, and at level 20 a bard with the Words of
+Creation always prepares Power Word Heal and Power Word Kill.
 
 - **Counts** are the class table's (`cantripsKnown`, `preparedSpells`). A spell must be of a level the class has a
   slot for (a warlock's 6th level and higher spells are Mystic Arcanum, which is not played). Spells always prepared

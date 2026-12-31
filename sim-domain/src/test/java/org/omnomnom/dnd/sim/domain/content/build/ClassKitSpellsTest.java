@@ -2,11 +2,14 @@ package org.omnomnom.dnd.sim.domain.content.build;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
@@ -103,19 +106,44 @@ class ClassKitSpellsTest {
     private static Set<String> onlyBesideNamedSpells(ClassKit kit) {
         int level = kit.spellRules().level();
         return switch (kit.spellRules().classSlug()) {
-            case "cleric" -> level >= 3 ? Set.of("bless") : Set.of();
+            case "cleric" -> preparedForTheLifeDomain(level);
             case "paladin" -> level >= 17 ? Set.of("flame-strike") : Set.of();
-            case "bard" -> level >= 20 ? Set.of("power-word-kill") : Set.of();
+            case "bard" -> level >= 20 ? Set.of("power-word-heal", "power-word-kill") : Set.of();
             default -> Set.of();
         };
     }
 
+    private static Set<String> preparedForTheLifeDomain(int level) {
+        Set<String> spells = new HashSet<>();
+        if (level >= 3) {
+            spells.add("bless");
+        }
+        if (level >= 5) {
+            spells.add("mass-healing-word");
+        }
+        if (level >= 9) {
+            spells.add("mass-cure-wounds");
+        }
+        return spells;
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = ';', value = {
+        "4; cure-wounds bless",
+        "5; cure-wounds bless mass-healing-word",
+        "9; cure-wounds bless mass-healing-word mass-cure-wounds",
+    })
+    void aLifeClericWhoChoosesPreparedSpellsHasTheMassHealsBesideThem(int level, String expected) {
+        ClassKit picked = choosing(kit("cleric", level), null, List.of("cure-wounds"), null);
+        assertThat(picked.casterPackage().spells()).extracting(Spell::id).containsExactlyInAnyOrder(expected.split(" "));
+    }
+
     @Test
-    void aBardWithTheWordsOfCreationWhoChoosesPreparedSpellsHasPowerWordKillBesideThem() {
+    void aBardWithTheWordsOfCreationWhoChoosesPreparedSpellsHasBothWordsBesideThem() {
         ClassKit picked = choosing(kit("bard", 20), null, List.of("healing-word"), null);
         // Bless and Haste are the Magical Discoveries, which they have when they name none.
         assertThat(picked.casterPackage().spells()).extracting(Spell::id)
-                .containsExactlyInAnyOrder("healing-word", "bless", "haste", "power-word-kill");
+                .containsExactlyInAnyOrder("healing-word", "bless", "haste", "power-word-heal", "power-word-kill");
     }
 
     @Test
