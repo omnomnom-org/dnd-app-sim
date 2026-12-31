@@ -41,17 +41,10 @@ public sealed interface PartyMemberSpec {
             items = items == null ? List.of() : List.copyOf(items);
         }
 
-        /** A hero who names no species. */
-        public Hero(String id, String name, int level, Role role, AbilityScores abilityScores, GenomeInput genome,
-                List<SpellsChoice> spells, BackgroundPick background, List<FeatPick> feats, AbilityScores baseScores,
-                List<ItemPick> items) {
-            this(id, name, level, role, abilityScores, genome, spells, background, feats, baseScores, items, null);
-        }
-
         /** A hero who names no background and no feats. */
         public Hero(String id, String name, int level, Role role, AbilityScores abilityScores, GenomeInput genome,
                 List<SpellsChoice> spells) {
-            this(id, name, level, role, abilityScores, genome, spells, null, List.of(), null, List.of());
+            this(id, name, level, role, abilityScores, genome, spells, null, List.of(), null, List.of(), null);
         }
 
         /** A hero who casts the standard spells and names no background and no feats. */

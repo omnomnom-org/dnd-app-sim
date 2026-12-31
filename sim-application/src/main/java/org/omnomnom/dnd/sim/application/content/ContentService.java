@@ -201,12 +201,13 @@ public final class ContentService {
         return new SpellsView(c, level, rules.highestSlot(), rules.allowed(), rules.standard(), rules.alwaysPrepared(), spells);
     }
 
-    /** @param level any level a hero can be, not only a checkpoint */
+    /** The species a hero of this class and level can name, and what a fight plays of each. */
     public SpeciesListView species(BuildClass c, int level) {
         boolean caster = catalogs.heroes(level).martial().kitFor(c).isCaster();
         return new SpeciesListView(c, level, SpeciesListing.of(new SpeciesRules(c.code(), level, caster)));
     }
 
+    /** @param level any level a hero can be, not only a checkpoint */
     public FeatsView feats(BuildClass c, int level) {
         FeatRules rules = catalogs.heroes(level).martial().kitFor(c).featRules();
         List<FeatView> feats = Arrays.stream(Feat.values()).map(feat -> view(feat, rules)).toList();

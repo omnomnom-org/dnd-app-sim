@@ -59,13 +59,13 @@ class HeroBaseScoresTest {
     private static PartyMemberSpec.Hero hero(int level, BuildClass c, AbilityScores baseScores,
             PartyMemberSpec.BackgroundPick background, PartyMemberSpec.FeatPick... feats) {
         return new PartyMemberSpec.Hero(
-                null, null, level, null, null, GenomeInput.of(c), List.of(), background, List.of(feats), baseScores, List.of());
+                null, null, level, null, null, GenomeInput.of(c), List.of(), background, List.of(feats), baseScores, List.of(), null);
     }
 
     private static PartyMemberSpec.Hero assigned(int level, BuildClass c, List<Integer> assignment,
             PartyMemberSpec.BackgroundPick background, PartyMemberSpec.FeatPick... feats) {
         GenomeInput genome = new GenomeInput(c, assignment, null, null, null, null, null);
-        return new PartyMemberSpec.Hero(null, null, level, null, null, genome, List.of(), background, List.of(feats), null, List.of());
+        return new PartyMemberSpec.Hero(null, null, level, null, null, genome, List.of(), background, List.of(feats), null, List.of(), null);
     }
 
     private static PartyMemberSpec.FeatPick other(String feat, String... raise) {
@@ -297,7 +297,7 @@ class HeroBaseScoresTest {
     void rolledScoresAreNotTakenBesideTheScoresOfASheet() {
         AbilityScores six = scores(10, 10, 10, 10, 10, 10);
         PartyMemberSpec.Hero both = new PartyMemberSpec.Hero(
-                null, null, 5, null, six, GenomeInput.of(BuildClass.FIGHTER), List.of(), null, List.of(), six, List.of());
+                null, null, 5, null, six, GenomeInput.of(BuildClass.FIGHTER), List.of(), null, List.of(), six, List.of(), null);
 
         UnprocessableException refused = catchThrowableOfType(UnprocessableException.class, () -> fight(both));
 
@@ -313,7 +313,7 @@ class HeroBaseScoresTest {
         // With these scores Grappler would be refused; the two sets of scores are what is wrong.
         GenomeInput genome = new GenomeInput(BuildClass.WIZARD, ASSIGNMENT, null, null, null, null, null);
         PartyMemberSpec.Hero both = new PartyMemberSpec.Hero(null, null, 5, null, null, genome, List.of(), null,
-                List.of(ofClass(GRAPPLER, 4, "str")), scores(8, 8, 8, 8, 8, 8), List.of());
+                List.of(ofClass(GRAPPLER, 4, "str")), scores(8, 8, 8, 8, 8, 8), List.of(), null);
 
         UnprocessableException refused = catchThrowableOfType(UnprocessableException.class, () -> fight(both));
 
