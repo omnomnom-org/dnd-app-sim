@@ -31,10 +31,23 @@ public interface Feature {
     default void onAnyTurnStart() {}
 
     /**
-     * Start something of the owner's that lasts and that it takes a Bonus Action to start (Rage, Wild Shape), if it is not
-     * going on and can be started. Returns whether it did, and so whether the Bonus Action is spent.
+     * Start something of the owner's that lasts and that it takes a Bonus Action to start (Rage), if it is not going on and
+     * can be started. Returns whether it did, and so whether the Bonus Action is spent.
      */
     default boolean startAsBonusAction(Combatant self) {
+        return false;
+    }
+
+    /** The stat block of the Beast whose form the owner could take now, for a Bonus Action (Wild Shape); empty for none. */
+    default Optional<CombatantSpec> formToTake(Combatant self) {
+        return Optional.empty();
+    }
+
+    /**
+     * Take that form ({@link #formToTake}), pay for it and give what comes with it. Returns whether the owner did, and so
+     * whether the Bonus Action is spent.
+     */
+    default boolean takeForm(Combatant self) {
         return false;
     }
 

@@ -1,11 +1,13 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.OptionalInt;
+import java.util.function.BooleanSupplier;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 
 /**
- * What a hero's features let it do with a Bonus Action: Lay on Hands, a feature that lasts, the mark moved on, Steady Aim. Each
- * takes the Bonus Action when it is legal, and otherwise changes nothing. Whether the creature can act at all is for whoever calls to ask.
+ * What a hero's features let it do with a Bonus Action: Lay on Hands, a feature that lasts, a form taken or left, the mark moved
+ * on, Steady Aim. Each takes the Bonus Action when it is legal, and otherwise changes nothing. Whether the creature can act at all
+ * is for whoever calls to ask.
  */
 final class BonusActions {
 
@@ -43,6 +45,28 @@ final class BonusActions {
             return false;
         }
         turn.spendBonus();
+        return true;
+    }
+
+    static boolean takeForm(Combatant self, TurnResources turn) {
+        return changeForm(self, turn, () -> self.features().stream().anyMatch(feature -> feature.takeForm(self)));
+    }
+
+    static boolean leaveForm(Combatant self, TurnResources turn) {
+        return self.activeForm() != null && changeForm(self, turn, () -> {
+            self.clearForm();
+            return true;
+        });
+    }
+
+    /** Spend the Bonus Action on this change of form, if the creature has one and the change comes about. */
+    private static boolean changeForm(Combatant self, TurnResources turn, BooleanSupplier change) {
+        int speedFt = Conditions.effectiveSpeedFt(self);
+        if (!turn.bonus || !change.getAsBoolean()) {
+            return false;
+        }
+        turn.spendBonus();
+        turn.speedChanges(speedFt, Conditions.effectiveSpeedFt(self));
         return true;
     }
 

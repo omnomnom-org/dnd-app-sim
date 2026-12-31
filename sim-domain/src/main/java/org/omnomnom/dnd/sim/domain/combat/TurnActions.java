@@ -176,7 +176,8 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
     /**
      * The first attack spends the Attack action and grants the Extra Attack(s); further attacks in the same action draw
      * from attacksRemaining. Once both are spent, a Haste-style extra action can fund one more single weapon attack, and
-     * then come the strikes of Martial Arts, which are made hand to hand ({@link TurnResources#pays}).
+     * then come the strikes of Martial Arts, which are made hand to hand ({@link TurnResources#pays}). The seed sets no order
+     * between these two; this one spends what is free before what may cost a Focus Point.
      */
     @Override
     public OptionalInt attack(Combatant target, AttackProfile profile) {
@@ -263,6 +264,16 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
     }
 
     @Override
+    public boolean takeForm() {
+        return canAct() && BonusActions.takeForm(self, resources);
+    }
+
+    @Override
+    public boolean leaveForm() {
+        return canAct() && BonusActions.leaveForm(self, resources);
+    }
+
+    @Override
     public boolean moveMark(Combatant target) {
         return canAct() && BonusActions.moveMark(self, target, resources, resolvers.ctx());
     }
@@ -270,6 +281,11 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
     @Override
     public List<SaveAction> availableSaveActions() {
         return resolvers.saveActions().available(self);
+    }
+
+    @Override
+    public boolean isReady(SaveAction action) {
+        return resolvers.saveActions().isAvailable(self, action);
     }
 
     @Override

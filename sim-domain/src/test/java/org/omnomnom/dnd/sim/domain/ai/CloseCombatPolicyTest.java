@@ -10,7 +10,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.omnomnom.dnd.sim.domain.combat.ActiveForm;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
@@ -251,13 +250,14 @@ class CloseCombatPolicyTest {
         assertThat(deeds(hero, monster(NEAR, 6, 100, aBlade(20)), monster(FAR, 10, hp, aBlade(1)))).containsExactly(deed);
     }
 
-    /** A strike at it on its way takes the last of the beast's Hit Points, and the druid that arrives has the mace in hand. */
+    /** A strike at it on its way takes the last of its Temporary Hit Points, and it arrives in the form all the same. */
     @ParameterizedTest
-    @CsvSource({"1, Blade at far", "2, Bite at far"})
-    void aDruidWhoseBeastFormEndsOnTheWayStrikesWithItsOwnWeapon(int beastHp, String deed) {
+    @ValueSource(ints = {1, 2})
+    void aDruidStrikesInTheFormThatOutlastsItsTemporaryHitPoints(int temporaryHitPoints) {
         Combatant druid = new Combatant(spec(ACTOR, Side.PARTY, at(5), 100).attacks(List.of(aBlade(5))).build());
-        druid.grantTempHp(beastHp);
-        druid.enterForm(new ActiveForm(1, AttackProfile.builder("Bite", AttackKind.MELEE, 20, flat(12), DamageType.PIERCING).reachFt(5).build()));
+        druid.grantTempHp(temporaryHitPoints);
+        AttackProfile bite = AttackProfile.builder("Bite", AttackKind.MELEE, 20, flat(12), DamageType.PIERCING).reachFt(5).build();
+        druid.enterForm(spec("beast", Side.PARTY, at(5), 10).attacks(List.of(bite)).build());
         Combatant guard = monster("guard", 4, 100, aBlade(1));
         // the far one is the one worth attacking: it is nearly dead
         Combatant wounded = monster(FAR, 9, 100, aBlade(30));
@@ -266,7 +266,7 @@ class CloseCombatPolicyTest {
         EventLog log = log(0.6, druid, guard, wounded);
 
         assertThat(log.of(CombatEvent.Opportunity.class)).extracting(CombatEvent.Opportunity::damage).containsExactly(1);
-        assertThat(deeds(log)).containsExactly(deed);
+        assertThat(deeds(log)).containsExactly("Bite at far");
     }
 
     // ---- weapons and spells --------------------------------------------------------------------

@@ -308,6 +308,16 @@ class SqliteContentSourceTest {
         assertThat(source.progression("rogue", 5).martialArtsDie()).isZero();
     }
 
+    /** The druid's class table: Wild Shape twice from level 2, three times from 6 and four times from 17. */
+    @Test
+    void theUsesOfWildShapeComeFromTheDruidsTable() {
+        for (int level = 1; level <= 20; level++) {
+            int expected = level >= 17 ? 4 : level >= 6 ? 3 : level >= 2 ? 2 : 0;
+            assertThat(source.progression("druid", level).wildShapeUses()).as("level %d", level).isEqualTo(expected);
+        }
+        assertThat(source.progression("cleric", 5).wildShapeUses()).isZero();
+    }
+
     /** The levels the builds read by feature slug, and that a feature of another class or level is not had. */
     @Test
     void featureLevelsComeFromTheSeedsFeatureRows() {
@@ -491,6 +501,27 @@ class SqliteContentSourceTest {
                 }
                 assertThat(styles).containsExactly("Archery", "Defense", "Great Weapon Fighting", "Two Weapon Fighting");
             }
+        }
+    }
+
+    /** What Wild Shape costs, gives and takes away is played by its text. This holds each quotation in the code against the seed. */
+    @Test
+    void theRulesTextOfWildShapeIsTheSeeds() throws Exception {
+        List<String> quoted = List.of(
+                "As a Bonus Action, you shape-shift into a Beast form",
+                "You stay in that form for a number of hours equal to half your Druid level or until you use Wild Shape again, have the"
+                        + " Incapacitated condition, or die. You can also leave the form early as a Bonus Action.",
+                "You regain one expended use when you finish a Short Rest, and you regain all expended uses when you finish a Long Rest.",
+                "You gain additional uses when you reach certain Druid levels",
+                "chosen from among Beast stat blocks that have a maximum Challenge Rating of 1/4 and that lack a Fly Speed",
+                "you gain a number of Temporary Hit Points equal to your Druid level.",
+                "Your game statistics are replaced by the Beast's stat block, but you retain your creature type; Hit Points; Hit Point Dice;"
+                        + " Intelligence, Wisdom, and Charisma scores; class features; languages; and feats.",
+                "If a skill or saving throw modifier in the Beast's stat block is higher than yours, use the one in the stat block.",
+                "No Spellcasting. You can't cast spells, but shapeshifting doesn't break your Concentration or otherwise interfere with a"
+                        + " spell you've already cast.");
+        try (java.sql.Connection conn = SeedDatabase.open()) {
+            assertThat(text(conn, "SELECT featureDescription FROM ClassFeature WHERE featureSlug = ?", "druid-wild-shape")).contains(quoted);
         }
     }
 

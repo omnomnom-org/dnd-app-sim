@@ -424,7 +424,9 @@ public final class SqliteContentSource implements ContentSource, AutoCloseable {
                 }
             }
         }
-        return new BuildProgression(rageUses, rageDamage, sneakDice, extraAttacksFor(slug, level), martialArtsDie(slug, level));
+        int wildShapeUses = numberOrZero(classValue(slug, level, "wildShapeUses"));
+        return new BuildProgression(
+                rageUses, rageDamage, sneakDice, extraAttacksFor(slug, level), martialArtsDie(slug, level), wildShapeUses);
     }
 
     /** The faces of the Martial Arts die in the monk's table ("d8" is 8); 0 for a class whose table has no such column. */

@@ -232,6 +232,7 @@ from level 7.
 - **Monk.** The Martial Arts die is the seed's (d6, d8 from level 5, d10 from 11, d12 from 17). Flurry of Blows makes
   two Unarmed Strikes for a Focus Point, three from level 10; without it the monk makes one bonus strike.
 - **Champion.** A critical hit on 19 or 20 from level 3 and on 18 to 20 from level 15.
+- **Druid.** The uses of Wild Shape are those of the class table (2, 3 from level 6, 4 from 17), one of them back on a Short Rest.
 
 ### Caster packages
 
@@ -276,6 +277,23 @@ wears](#the-armor-a-hero-wears) (a wizard and a sorcerer wear none and have Mage
 - Starry Wisp and Mind Spike are new in the spell catalog. What each does beyond damage concerns light, hiding and
   invisibility, which have nothing to act on in the arena (it is lit, every creature is in view, none is ever
   Invisible).
+
+### The druid's Beast
+
+A druid knows several forms, "chosen from among Beast stat blocks that have a maximum Challenge Rating of 1/4 and that lack a Fly
+Speed"; the maximum is 1/2 from level 4 and 1 from level 8, and from level 8 the Beast may fly. The limits are read from the feature's
+table when the catalog is built. Since rules version 10 a druid has one of them, chosen by a rule and not by name: **of the Beasts it may choose, the one
+whose Attack action deals the most if every attack hits**, which is how the turn policy weighs attacks; between equals the higher
+attack bonus, then the higher Armor Class, then the first by slug.
+
+| Hero level | Highest Challenge Rating | The best by the rule (Armor Class, Speed, attack bonus: damage) |
+| --- | --- | --- |
+| 3 | 1/4, no Fly Speed | **giant venomous snake (14, 40 ft, +6: 11, with a reach of 10 ft)**, giant wolf spider (13, 40 ft, +5: 10.5), riding horse (11, 60 ft, +5: 7.5) |
+| 5 | 1/2, no Fly Speed | **giant venomous snake**, ape (12, 30 ft, +5: 2 x 5.5), black bear (11, 30 ft, +4: 2 x 5.5), giant wolf spider |
+| 11 and 17 | 1 | **lion (12, 50 ft, +5: 2 x 7.5)**, giant spider (14, 30 ft, +5: 14.5), brown bear (11, 40 ft, +5: 7.5 + 5.5) |
+
+The form is the stat block that the monster of that kind is made from, with what the engine plays of it: the lion has its Pack Tactics
+and its Roar. What a druid does with it is in [hero-play.md](hero-play.md#wild-shape).
 
 ### The reference party's fillers
 
@@ -350,6 +368,9 @@ the class's list or named by the subclass feature's text, and both are read from
   Insect Plague) are not spells the engine plays for any class.
 - **The Heavy weapon property** (Disadvantage with a heavy weapon below Strength or Dexterity 13) is in the seed and
   not played.
+- **Elemental Fury** (from level 7 the druid's Wisdom modifier on its cantrips, or 1d8 on a weapon's or a form's hit), **Natural
+  Recovery** (spell slots back on a Short Rest, once a day), **Nature's Ward** and what else a use of Wild Shape pays for ([hero-play.md](hero-play.md#what-the-policy-deliberately-does-not-do)) are in the
+  seed and not played.
 - **The monk's Unarmored Movement** is in the seed and not played. It belongs with the movement work.
 - **The turn policy does not know Great Weapon Fighting**: it values the weapon at its plain average.
 - **Hex is all the warlock's slots can do against the iron golem**, which is immune to fire, to psychic damage and to

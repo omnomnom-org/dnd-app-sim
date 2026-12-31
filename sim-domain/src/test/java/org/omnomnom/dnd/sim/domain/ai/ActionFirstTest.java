@@ -22,6 +22,7 @@ import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.content.feature.SteadyAimFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.WildShapeFeature;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Side;
@@ -53,7 +54,16 @@ class ActionFirstTest {
                     api.self().setMarkedTarget("gone");
                     return api.moveMark(foe);
                 }),
-                deed("Steady Aim", (api, foe) -> api.steadyAim()));
+                deed("Steady Aim", (api, foe) -> api.steadyAim()),
+                deed("taking the form of a Beast", (api, foe) -> api.takeForm()),
+                deed("leaving it", (api, foe) -> {
+                    api.self().enterForm(beast());
+                    return api.leaveForm();
+                }));
+    }
+
+    private static CombatantSpec beast() {
+        return spec("beast", Side.PARTY, new Cell(0, 0)).build();
     }
 
     private static CombatantSpec.Builder spec(String id, Side side, Cell at) {
@@ -64,10 +74,11 @@ class ActionFirstTest {
     @MethodSource("deeds")
     void whatTakesTheBonusActionIsRefusedWhileTheActionIsThere(String name, Deed deed) {
         for (boolean oneOfTheTwo : new boolean[] {false, true}) {
-            Combatant hero = new Combatant(spec("hero", Side.PARTY, new Cell(5, 5)).features(List.of(SteadyAimFeature::new))
+            Combatant hero = new Combatant(spec("hero", Side.PARTY, new Cell(5, 5))
+                    .features(List.of(SteadyAimFeature::new, () -> new WildShapeFeature(beast())))
                     .spellcasting(new SpellcastingSpec(Ability.CHA, List.of(new SpellcastingSpec.Slot(1, 1)), List.of(SpellCatalog.FIRE_BOLT),
                             List.of(SpellCatalog.HEX, SpellCatalog.HUNTERS_MARK), false))
-                    .resources(List.of(ResourceSpec.longRest(ResourceIds.SORCERY, 2))).build());
+                    .resources(List.of(ResourceSpec.longRest(ResourceIds.SORCERY, 2), ResourceSpec.longRest(ResourceIds.WILD_SHAPE, 1))).build());
             Combatant foe = new Combatant(spec("foe", Side.ENEMY, new Cell(9, 5)).build());
             if (oneOfTheTwo) {
                 hero.applyEffect(EffectSpec.of("dretch", "Fetid Cloud", Ending.OPEN).limiting(Limits.NONE.withActionOrBonus()));

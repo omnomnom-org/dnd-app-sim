@@ -248,7 +248,7 @@ class MovementRulesTest {
     void aWildShapeFormStrikesWithTheFormsAttack() {
         Combatant druid = foe("druid", THERE, melee("Staff", 5, 3));
         AttackProfile bite = melee("Bite", 5, 1);
-        druid.enterForm(new ActiveForm(12, bite));
+        druid.enterForm(Skirmish.spec("beast", Side.PARTY, 10, THERE).attacks(List.of(bite)).build());
 
         assertThat(MovementRules.opportunityWeapon(druid, mover())).contains(bite);
     }
