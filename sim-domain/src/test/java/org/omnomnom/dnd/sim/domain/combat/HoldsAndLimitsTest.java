@@ -330,8 +330,8 @@ class HoldsAndLimitsTest {
         Rng same = new LabeledRandom(Skirmish.SEED).stream("hero:escape");
         for (int i = 0; i < 12; i++) {
             int roll = Dice.rollD20(same, advantage);
-            assertThat(reached.escapes(held, roll, stickyGrip)).isTrue();
-            assertThat(missed.escapes(held, roll + 1, stickyGrip)).isFalse();
+            assertThat(reached.escapes(held, roll, stickyGrip, false)).isTrue();
+            assertThat(missed.escapes(held, roll + 1, stickyGrip, false)).isFalse();
         }
     }
 

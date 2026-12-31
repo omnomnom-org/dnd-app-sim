@@ -129,13 +129,29 @@ public record Limits(
      * is dead or Incapacitated, when the two are farther apart than its reach, when the bearer drops to 0 Hit Points or
      * escapes.
      *
+     * <p>The hold of a spell (Ensnaring Strike, Entangle) is no creature's grip: the bearer is Restrained, not Grappled, and how far
+     * off the caster is and whether it can act make no difference. It ends with the concentration that holds it or with an escape,
+     * which is a Strength check, and immunity to being Restrained keeps it off.
+     *
      * @param escapeDc what a check to escape must reach
      * @param escapeAtDisadvantage that check has Disadvantage by the effect's own words
      * @param reachFt how far apart the two can be: the reach of the attack, or the range of the action, that holds
      * @param limbs how many creatures the same attack or action of one creature can hold at a time
      * @param sparedFrom the name of an attack the holder cannot aim at the creature it holds this way; null for none
+     * @param bySpell a spell holds, not the body of the source
      */
-    public record Hold(int escapeDc, boolean escapeAtDisadvantage, int reachFt, int limbs, String sparedFrom) {}
+    public record Hold(int escapeDc, boolean escapeAtDisadvantage, int reachFt, int limbs, String sparedFrom, boolean bySpell) {
+
+        /** A grip: what a creature holds with its own body. */
+        public Hold(int escapeDc, boolean escapeAtDisadvantage, int reachFt, int limbs, String sparedFrom) {
+            this(escapeDc, escapeAtDisadvantage, reachFt, limbs, sparedFrom, false);
+        }
+
+        /** The hold of a spell, escaped from against the caster's spell save DC. It has no reach and takes no limb. */
+        public static Hold ofSpell(int escapeDc) {
+            return new Hold(escapeDc, false, 0, Integer.MAX_VALUE, null, true);
+        }
+    }
 
     /**
      * What an effect costs its bearer at the start of each of its turns ("While Poisoned, the target takes 5 (1d10) Poison
