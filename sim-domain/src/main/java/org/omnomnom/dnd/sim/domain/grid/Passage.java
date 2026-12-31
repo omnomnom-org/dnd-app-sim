@@ -1,5 +1,6 @@
 package org.omnomnom.dnd.sim.domain.grid;
 
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -81,6 +82,13 @@ public final class Passage {
     public int costFt(Cell c) {
         boolean slow = grid.isDifficult(c) || marks.get(c) == Mark.SHARED_SLOW;
         return slow ? 2 * grid.cellFt() : grid.cellFt();
+    }
+
+    /** The same with {@code cells} closed as well; those a creature could not stand on anyway are left as they are. */
+    public Passage blocking(Collection<Cell> cells) {
+        Map<Cell, Mark> more = new LinkedHashMap<>(marks);
+        cells.stream().filter(grid::isPassable).forEach(cell -> more.put(cell, Mark.BLOCKED));
+        return new Passage(grid, more);
     }
 
     /** The same grid with no cell marked: what the creature could do if nobody else were on the map. */

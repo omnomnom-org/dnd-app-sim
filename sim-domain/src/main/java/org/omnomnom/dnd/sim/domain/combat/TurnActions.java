@@ -1,6 +1,7 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.List;
+import java.util.Map;
 import java.util.OptionalInt;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
@@ -71,6 +72,11 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
     @Override
     public Passage passage() {
         return resolvers.movement().passageOf(self);
+    }
+
+    @Override
+    public Map<Cell, Double> hurtfulGround() {
+        return resolvers.ctx().grounds().harm();
     }
 
     @Override

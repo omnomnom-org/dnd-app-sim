@@ -224,6 +224,8 @@ public final class SimJacksonModule extends SimpleModule {
         @JsonSubTypes.Type(value = CombatEvent.DeathSave.class, name = "deathSave"),
         @JsonSubTypes.Type(value = CombatEvent.ControlDenied.class, name = "controlDenied"),
         @JsonSubTypes.Type(value = CombatEvent.ConcentrationBroken.class, name = "concentrationBroken"),
+        @JsonSubTypes.Type(value = CombatEvent.GroundLaid.class, name = "groundLaid"),
+        @JsonSubTypes.Type(value = CombatEvent.GroundLifted.class, name = "groundLifted"),
         @JsonSubTypes.Type(value = CombatEvent.Heal.class, name = "heal"),
         @JsonSubTypes.Type(value = CombatEvent.Marked.class, name = "marked"),
         @JsonSubTypes.Type(value = CombatEvent.Legendary.class, name = "legendary"),

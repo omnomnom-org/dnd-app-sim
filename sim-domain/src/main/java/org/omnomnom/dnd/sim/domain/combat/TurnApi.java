@@ -1,6 +1,7 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.List;
+import java.util.Map;
 import java.util.OptionalInt;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
@@ -28,6 +29,13 @@ public interface TurnApi extends Outlook {
      * with it holds until something changes: a creature moves, drops, gets up or is freed.
      */
     Passage passage();
+
+    /**
+     * The cells of ground that hurts whoever comes onto them ({@code Spike Growth}), each with the damage that does on
+     * average; empty in a fight without such ground. The {@link #passage} does not close them: that is for whoever plans a
+     * walk to decide.
+     */
+    Map<Cell, Double> hurtfulGround();
 
     /**
      * The opponents that would strike at this creature if it walked out of their reach now, in roster order: those

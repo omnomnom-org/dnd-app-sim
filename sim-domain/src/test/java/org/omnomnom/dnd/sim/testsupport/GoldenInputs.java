@@ -6,13 +6,16 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import java.util.zip.GZIPOutputStream;
 import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
 import org.omnomnom.dnd.sim.domain.combat.FightGoldens;
@@ -69,8 +72,19 @@ public final class GoldenInputs {
 
     /** What the build sweep has to log at least, beside one event of every kind there is. */
     static final Map<String, Integer> SWEEP_NEEDS = Map.of("legendary", 50, "recharge", 50, "ability", 100);
-    /** How many kinds of event there are: read off the engine, so that a new one is asked for without anybody counting. */
-    static final int EVENT_KINDS = CombatEvent.class.getPermittedSubclasses().length;
+    /**
+     * The kinds only ground that stays makes. No standard spell list names a spell that lays ground, so no hero built
+     * by rule can log them: {@code GoldenInputsTest} holds that, and fails the day a list names one.
+     */
+    static final Set<String> KINDS_OF_GROUND = Set.of("groundLaid", "groundLifted");
+    /** The events a log names otherwise than the engine does. */
+    private static final Map<String, String> LOGGED_AS =
+            Map.of("SpellCast", "spell", "AbilityUse", "ability", "ConditionChange", "condition");
+    /** The kinds of event a sweep logs, as a log names them: read off the engine, so that a new one is asked for unbidden. */
+    static final Set<String> KINDS_ASKED = Arrays.stream(CombatEvent.class.getPermittedSubclasses())
+            .map(GoldenInputs::loggedAs)
+            .filter(kind -> !KINDS_OF_GROUND.contains(kind))
+            .collect(Collectors.toUnmodifiableSet());
 
     private static final long BUILD_SEED = 20261011;
     private static final long POINT_SEED = 20261012;
@@ -322,22 +336,30 @@ public final class GoldenInputs {
                 .sorted(Comparator.naturalOrder()).toList();
     }
 
+    private static String loggedAs(Class<?> event) {
+        String name = event.getSimpleName();
+        return LOGGED_AS.getOrDefault(name, Character.toLowerCase(name.charAt(0)) + name.substring(1));
+    }
+
     /** The document of {@code build-sweep.json.gz}: the sweep of the smallest seed that logs what a sweep has to. */
     ObjectNode buildSweep() throws IOException {
+        Set<String> missing = new TreeSet<>();
         for (int seed = 1; seed <= MAX_SWEEP_SEED; seed++) {
             ObjectNode doc = sweepOf(seed);
             Map<String, Integer> kinds = FightGoldens.eventKinds(doc.get(SCENARIOS), source);
             if (holdsEveryKind(kinds)) {
                 return doc;
             }
+            missing.addAll(KINDS_ASKED);
+            missing.removeAll(kinds.keySet());
         }
-        throw new IllegalStateException("no build sweep of a seed from 1 to " + MAX_SWEEP_SEED + " logs all " + EVENT_KINDS
-                + " kinds of event with at least " + SWEEP_NEEDS + ": look at what the engine no longer logs");
+        throw new IllegalStateException("no build sweep of a seed from 1 to " + MAX_SWEEP_SEED + " logs every kind of event with at least "
+                + SWEEP_NEEDS + ": look at what the engine no longer logs, first of all " + missing);
     }
 
     /** Whether a sweep logs every kind of event, and enough of the kinds only monsters make. */
     static boolean holdsEveryKind(Map<String, Integer> kinds) {
-        return kinds.size() == EVENT_KINDS && SWEEP_NEEDS.entrySet().stream().allMatch(need -> kinds.getOrDefault(need.getKey(), 0) >= need.getValue());
+        return kinds.keySet().containsAll(KINDS_ASKED) && SWEEP_NEEDS.entrySet().stream().allMatch(need -> kinds.getOrDefault(need.getKey(), 0) >= need.getValue());
     }
 
     /** 220 fights of one to four party members against one to four monsters, on a 24 by 12 open grid, four rounds long. */

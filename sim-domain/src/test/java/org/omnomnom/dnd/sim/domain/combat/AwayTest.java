@@ -124,7 +124,7 @@ class AwayTest {
     void itsCellIsFreeForAnybody() {
         assertThat(skirmish.turnOf(dragon, SPEED).passage().canStop(ITS_CELL)).isTrue();
         assertThat(skirmish.turnOf(friend, SPEED).passage().canStop(ITS_CELL)).isTrue();
-        new ForcedMovement(skirmish.ctx(), skirmish.effects()).move(friend, dragon, new ForcedMove(ForcedMove.Way.TOWARD, 15));
+        skirmish.forcedMovement().move(friend, dragon, new ForcedMove(ForcedMove.Way.TOWARD, 15));
         assertThat(friend.position()).as("pulled across its cell").isEqualTo(at(6, 5));
     }
 

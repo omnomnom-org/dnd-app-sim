@@ -118,7 +118,8 @@ final class Riders {
         if (rider.move() != null) {
             forced.move(bearer, source, rider.move());
         }
-        if (effect != null) {
+        // A push can end a life now: ground that hurts may lie where it leads.
+        if (effect != null && !bearer.dead()) {
             impose(bearer, effect);
         }
     }

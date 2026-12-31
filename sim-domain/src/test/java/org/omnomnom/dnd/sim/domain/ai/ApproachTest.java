@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.OptionalInt;
 import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
@@ -125,6 +126,11 @@ class ApproachTest {
         public Passage passage() {
             passages++;
             return api.passage();
+        }
+
+        @Override
+        public Map<Cell, Double> hurtfulGround() {
+            return api.hurtfulGround();
         }
 
         @Override

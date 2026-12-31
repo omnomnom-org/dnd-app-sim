@@ -70,6 +70,14 @@ public final class TacticalPolicy {
      * more than that, so it is not cast at a golem that would feed on it.
      */
     private static final double NO_ATTACK = -1;
+    /**
+     * What ground that hurts is taken to do to an enemy in melee that stands in it: well short of a roll a square, for it walks only
+     * as far as it must, and nowhere if it stands next to whom it wants. Taken for more, it is cast where slowing the own side costs
+     * the fight more than the thorns give back.
+     */
+    private static final int THORNS = 6;
+    /** What it costs to lay such ground under a friend that fights in melee. */
+    private static final int THORNS_IN_A_FRIENDS_WAY = 5;
     /** The mark for a reach that nobody has asked after yet; no reach is negative. */
     private static final int NOT_ASKED = -1;
     /**
@@ -289,6 +297,7 @@ public final class TacticalPolicy {
             case SpellKind.SaveDamage sd -> (AverageRoll.of(c, sd, slotLevel).whole() * share.applyAsDouble(sd)
                     + later(sd, victim) * ASSUMED_SAVE_FAIL) / ASSUMED_HIT;
             case SpellKind.PowerWord word -> wordDamage(c, word, victim);
+            case SpellKind.HurtfulGround ground -> 0;
             case SpellKind.Control ctl -> 0;
             case SpellKind.Heal heal -> 0;
             case SpellKind.Buff buff -> 0;
@@ -701,12 +710,35 @@ public final class TacticalPolicy {
                     singleTargetValue(outlook, AverageRoll.of(outlook.self(), sd, slotLevel), slotLevel, target, enemies));
             case SpellKind.SaveDamage sd -> cast.area().best(target, new Damaged(outlook, AverageRoll.of(outlook.self(), sd, slotLevel)));
             case SpellKind.PowerWord word -> only(target, wordValue(outlook, word, target));
+            case SpellKind.HurtfulGround ground -> cast.area().best(target, new Thorned(ground));
             case SpellKind.Heal heal -> only(target, 0); // healing, buffs and marks are valued by their own steps
             case SpellKind.Buff buff -> only(target, 0);
             case SpellKind.Mark mark -> only(target, 0);
             case SpellKind.Ward ward -> only(target, 0); // the engine casts it, when a hit comes
             case SpellKind.Strike strike -> only(target, 0); // a feature casts it, on a hit of its own
         };
+    }
+
+    /**
+     * What ground that hurts is worth where it is laid. An enemy that fights in melee has to walk, and is taken to lose {@link #THORNS}
+     * to it, at most what it has left; one that fights from afar may stay where it is, and is worth nothing. A friend in melee costs
+     * {@link #THORNS_IN_A_FRIENDS_WAY}, and so does the caster if it fights there.
+     */
+    private record Thorned(SpellKind.HurtfulGround ground) implements AreaSpellTactics.Measure {
+
+        @Override
+        public double worth(Combatant opponent) {
+            return walksIntoIt(opponent) ? Math.min(THORNS, opponent.hp()) : 0;
+        }
+
+        @Override
+        public double harm(Combatant friend) {
+            return walksIntoIt(friend) ? THORNS_IN_A_FRIENDS_WAY : 0;
+        }
+
+        private boolean walksIntoIt(Combatant c) {
+            return SpellReach.hurts(ground, c) && !fightsFromAfar(c);
+        }
     }
 
     private static AreaSpellTactics.Aimed only(Combatant target, double value) {
@@ -996,7 +1028,8 @@ public final class TacticalPolicy {
      * slot's cost. Healing, buffs and marks are handled by their own steps (tryHeal / tryBuff / tryMark). A turn has one
      * slot: once it is spent (a Healing Word for a fallen ally), cantrips are what is left. What is cast as a Reaction is
      * nothing for a turn. And a caster keeps what
-     * holds: while it concentrates it considers no other spell that needs concentration. In the form of a Beast it casts nothing.
+     * holds: while it concentrates it considers no other spell that needs concentration, but for one that does its damage at once
+     * while all it holds is ground that hurts ({@link #keeps}). In the form of a Beast it casts nothing.
      * The list is good for as long as nobody moves or changes ({@link AreaSpellTactics}).
      */
     private static List<Castable> castable(Outlook outlook, List<Combatant> enemies, boolean slotSpent) {
@@ -1010,7 +1043,7 @@ public final class TacticalPolicy {
         }
         List<Integer> slots = slotSpent ? List.of() : self.availableSlotLevels();
         for (Spell spell : self.spells()) {
-            if (isForTheAction(spell, self.concentratingOn() != null)) {
+            if (isForTheAction(self, spell)) {
                 AreaSpellTactics area = Castable.areaOf(outlook, spell, enemies);
                 levelsToCastAt(self, spell, slots).forEach(slot -> castable.add(new Castable(spell, slot, area)));
             }
@@ -1035,10 +1068,20 @@ public final class TacticalPolicy {
     }
 
     /** Whether a creature that has a slot for the spell considers it for its action ({@link #castable}). */
-    private static boolean isForTheAction(Spell spell, boolean concentrating) {
+    private static boolean isForTheAction(Combatant self, Spell spell) {
         return spell.action() != Spell.CastingTime.REACTION
-                && !(concentrating && spell.concentration())
+                && !keeps(self, spell)
                 && !spell.targetsAllies() && !(spell.kind() instanceof SpellKind.Mark) && !(spell.kind() instanceof SpellKind.Strike);
+    }
+
+    /**
+     * Whether the creature passes a spell over for what it concentrates on: a second spell that needs concentration would end that one.
+     * Ground that hurts may be given up for a spell that does its damage at once ({@link SpellKind.SaveDamage}), and is when that spell
+     * is the best thing to do; a hold, a boon for friends and a mark are not.
+     */
+    private static boolean keeps(Combatant self, Spell spell) {
+        return spell.concentration() && self.concentratingOn() != null
+                && !(spell.kind() instanceof SpellKind.SaveDamage && thornsHeld(self).isPresent());
     }
 
     /** What the best cantrip the creature knows is worth, cast from where it stands; 0 when none carries to its target or hurts it. */
@@ -1090,6 +1133,16 @@ public final class TacticalPolicy {
         double ev = worth - price(outlook.self(), cast) * SLOT_PENALTY;
         boolean forNothing = usual <= 0 && !(spell.kind() instanceof SpellKind.Control) && !costsNothingToTry(cast, target);
         return new SpellChoice(spell, cast.slotLevel(), forNothing ? Math.min(ev, NO_ATTACK) : ev, spell.rangeFt(), aimed.target());
+    }
+
+    /** The ground that hurts which the creature holds by its concentration; empty when it holds something else or nothing. */
+    private static Optional<SpellKind.HurtfulGround> thornsHeld(Combatant self) {
+        return self.spells().stream()
+                .filter(held -> held.id().equals(self.concentratingOn()))
+                .map(Spell::kind)
+                .filter(SpellKind.HurtfulGround.class::isInstance)
+                .map(SpellKind.HurtfulGround.class::cast)
+                .findFirst();
     }
 
     // ---- healing, buffs and class riders -------------------------------------------------------
@@ -1875,12 +1928,42 @@ public final class TacticalPolicy {
         }
         Combatant attacked = moves.wouldAttack(targets.damage(), rangeFt.getAsInt(), targets.toAttack());
         int distanceFt = moves.distanceOnceClosedIn(attacked, rangeFt.getAsInt());
-        Footing there = Footing.of(api).against(attacked);
+        return attackActionAt(api, attacked, distanceFt, savesOnceClose(api, attacked));
+    }
+
+    /**
+     * What the Attack action is worth against {@code target} from this many feet off, counting what carries that far.
+     *
+     * @param insteadOfAnAttack what a save action in the place of an attack of a routine is worth
+     */
+    private static double attackActionAt(
+            TurnApi api, Combatant target, int distanceFt, ToDoubleFunction<AttackRoutine.Slot> insteadOfAnAttack) {
+        Combatant self = api.self();
+        Footing there = Footing.of(api).against(target);
         List<AttackRoutine> routines = routinesOf(self);
         return routines.isEmpty()
                 ? strongest(self, self.activeAttacks().stream().filter(weapon -> usableAt(weapon, distanceFt)).toList(), there)
                         .map(weapon -> attackActionWith(self, weapon, there)).orElse(0.0)
-                : routines.stream().mapToDouble(r -> routineDamageAt(self, r, distanceFt, there, savesOnceClose(api, attacked))).max().orElse(0);
+                : routines.stream().mapToDouble(r -> routineDamageAt(self, r, distanceFt, there, insteadOfAnAttack)).max().orElse(0);
+    }
+
+    /**
+     * What the creature's action is worth against {@code target} from this many feet off: the most of its Attack action with
+     * what carries that far and of each spell that does; 0 when nothing does. It is what a creature weighs that may have to
+     * walk through ground that hurts to come nearer ({@link MovementTactics}).
+     */
+    static double worthFrom(TurnApi api, Combatant target, int distanceFt) {
+        List<Combatant> enemies = standing(api.enemies());
+        Footing there = Footing.of(api).against(target);
+        double spells = castable(api, enemies, api.resources().slotSpent()).stream()
+                .filter(cast -> cast.spell().rangeFt() >= distanceFt)
+                .mapToDouble(cast -> aimedAt(api, cast, target, enemies, there).ev())
+                .max()
+                .orElse(0);
+        double attacks = attackActionAt(api, target, distanceFt, slot -> SaveActionTactics.works(api, slot.saveActions(), distanceFt, target)
+                ? SaveActionTactics.worthOnceCloseTo(api, slot.saveActions(), target)
+                : 0);
+        return Math.max(0, Math.max(attacks, spells));
     }
 
     /**

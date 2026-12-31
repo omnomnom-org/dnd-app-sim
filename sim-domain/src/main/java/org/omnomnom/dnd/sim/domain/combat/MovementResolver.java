@@ -20,11 +20,13 @@ final class MovementResolver {
     private final FightContext ctx;
     private final WeaponAttackResolver weapons;
     private final Effects effects;
+    private final GroundDamage ground;
 
-    MovementResolver(FightContext ctx, WeaponAttackResolver weapons, Effects effects) {
+    MovementResolver(FightContext ctx, WeaponAttackResolver weapons, Effects effects, GroundDamage ground) {
         this.ctx = ctx;
         this.weapons = weapons;
         this.effects = effects;
+        this.ground = ground;
     }
 
     /** How {@code self} may cross the grid right now ({@link TurnApi#passage}). */
@@ -53,9 +55,10 @@ final class MovementResolver {
      *       yet keep their reactions; and so it is for a mover that a strike pushed or pulled off the cell.</li>
      *   <li><b>The step.</b> The mover is on the next cell and has paid for it. A hold between it and another creature
      *       breaks if the two are now too far apart.</li>
-     *   <li><b>Entering.</b> Nothing happens yet. A reaction to a creature that comes into a reach (Polearm Master)
-     *       belongs here, with the mover on the cell stepped onto, followed by the same check that it still moves.
-     *       So does what happens when a move ends (the nalfeshnee's Pursuit), after the last step.</li>
+     *   <li><b>Entering.</b> Ground that hurts does its damage for the cell stepped onto, followed by the same check
+     *       that it still moves. A reaction to a creature that comes into a reach (Polearm Master) belongs here too,
+     *       with the mover on that cell, and what happens when a move ends (the nalfeshnee's Pursuit) after the last
+     *       step.</li>
      * </ol>
      *
      * <p>A mover whose walk ends on a cell another creature occupies is put back on the latest cell of its walk that
@@ -188,9 +191,9 @@ final class MovementResolver {
          * becomes able to react because of a strike on this very step (the mover's concentration breaks and frees it)
          * does not strike on it, though the step leaves its reach; it may on a later step that leaves its reach.
          *
-         * <p>Neither the threats nor the passage depends on where the mover stands, and nothing but a strike changes
-         * them on the way. So working them out after each step that had a strike gives every step what working them
-         * out at its start would.
+         * <p>Neither the threats nor the passage depends on where the mover stands, and nothing but a strike or the
+         * damage of the ground changes them on the way. So working them out after each step that had either gives every
+         * step what working them out at its start would.
          */
         private Passage passage;
         private List<Reach> reaches;
@@ -224,9 +227,9 @@ final class MovementResolver {
                     logStretch(at + 1); // so that the log says where the two were too far apart
                     effects.breakHolds();
                 }
-                // Entering: nothing happens yet. A reaction to a creature that comes into a reach is taken at this
-                // point, the mover standing on the cell it has just stepped onto, and is followed by the same check
-                // that the mover still moves.
+                if (!entered(at + 1)) {
+                    return MoveOutcome.STOPPED;
+                }
             }
             logStretch(cells.size() - 1);
             return MoveOutcome.ARRIVED;
@@ -272,6 +275,26 @@ final class MovementResolver {
                 endOn(at);
                 return false;
             }
+            return true;
+        }
+
+        /**
+         * The mover has stepped onto the cell at index {@code at}, and the ground there may hurt it. False when the walk
+         * ends here because of that.
+         */
+        private boolean entered(int at) {
+            if (!ground.waitsOn(cells.get(at))) {
+                return true;
+            }
+            logStretch(at);
+            ground.comesOnto(mover);
+            if (!canWalk(mover)) {
+                endOn(at);
+                return false;
+            }
+            // Damage can break a concentration, and with it lift ground or free somebody: what is ahead is looked at anew.
+            passage = MovementRules.passageAlong(ctx, mover, cells);
+            reaches = reaches();
             return true;
         }
 

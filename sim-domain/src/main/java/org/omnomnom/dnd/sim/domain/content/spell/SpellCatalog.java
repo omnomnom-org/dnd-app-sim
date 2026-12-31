@@ -419,11 +419,19 @@ public final class SpellCatalog {
     private static final Map<String, Spell> BY_ID = new LinkedHashMap<>();
 
     /**
-     * Entangle: the seed's 20-foot square is played as a circle of 10 feet, on this grid a square of 25 feet. It holds whoever stands there when it is cast, but the
-     * ground is not Difficult Terrain: it does not slow.
+     * Entangle: the seed's 20-foot square is played as a circle of 10 feet, on this grid a square of 25 feet. It holds whoever stands there when it is cast, and
+     * the ground is Difficult Terrain for as long as the spell lasts.
      */
     public static final Spell ENTANGLE = new Spell("entangle", "Entangle", 1, CastingTime.ACTION, 90, true,
-            new SpellKind.Control(Ability.STR, Condition.RESTRAINED, 10, false, new Area.Sphere(10, 90), null).holding());
+            new SpellKind.Control(Ability.STR, Condition.RESTRAINED, 10, false, new Area.Sphere(10, 90), null).holding().roughening());
+
+    /**
+     * Spike Growth by its text (the seed): a 20-foot-radius Sphere within 150 feet becomes Difficult Terrain, and a creature that
+     * "moves into or within the area" takes "2d4 Piercing damage for every 5 feet it travels", for up to 10 minutes. A higher slot adds
+     * nothing. That the thorns are camouflaged is not played: every creature knows where they are.
+     */
+    public static final Spell SPIKE_GROWTH = new Spell("spike-growth", "Spike Growth", 2, CastingTime.ACTION, 150, true,
+            new SpellKind.HurtfulGround(new Area.Sphere(20, 150), Dice.of(2, 4), DamageType.PIERCING, 100));
 
     static {
         for (Spell s : List.of(FIRE_BOLT, RAY_OF_FROST, ELDRITCH_BLAST, SACRED_FLAME, PRODUCE_FLAME, STARRY_WISP, VICIOUS_MOCKERY, GUIDING_BOLT,
@@ -436,6 +444,7 @@ public final class SpellCatalog {
         }
         BY_ID.put(ENSNARING_STRIKE.id(), ENSNARING_STRIKE);
         BY_ID.put(ENTANGLE.id(), ENTANGLE);
+        BY_ID.put(SPIKE_GROWTH.id(), SPIKE_GROWTH);
     }
 
     private SpellCatalog() {}

@@ -27,6 +27,7 @@ final class SpellReach {
             case SpellKind.SaveDamage sd -> canBeHurtByAKindOf(sd, target)
                     && (sd.onSuccess() == SpellKind.OnSuccess.HALF || !target.isProofAgainstMagic());
             case SpellKind.PowerWord word -> canBeHurtByTheWord(word.on(target.hp()), target);
+            case SpellKind.HurtfulGround ground -> !target.isUnhurtBy(ground.damageType());
             case SpellKind.Control ctl -> false;
             case SpellKind.Heal heal -> false;
             case SpellKind.Buff buff -> false;

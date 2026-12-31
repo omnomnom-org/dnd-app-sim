@@ -36,7 +36,8 @@ finger-of-death	partial	Deals its damage, but no zombie rises.
 fire-storm	partial	Its ten cubes are played as one circle of 15 feet.
 meteor-swarm	partial	Two kinds of damage in one sphere; the other three spheres are not played.
 ensnaring-strike	partial	Holds and hurts the target, but nobody else helps it break free.
-entangle	partial	Holds whoever stands there, but does not slow; the square is played a little larger.
+entangle	partial	Holds and slows whoever stands there; the square is played as a circle of 10 feet.
+spike-growth	partial	Hurts and slows whoever walks there, but every creature knows where the thorns are, and one that can fly is hurt as one that walks.
 hold-monster	full	Played by its rules.
 sunburst	full	Played by its rules.
 befuddlement	partial	Deals its damage and stops spells, but not the other uses of the Magic action. Of the three spells that end it early, only Heal is played.

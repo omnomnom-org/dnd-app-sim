@@ -21,11 +21,11 @@ class SpellStopsEnemiesTest {
         assertThat(List.of(SpellCatalog.HOLD_PERSON, SpellCatalog.ENTANGLE, SpellCatalog.HOLD_MONSTER)).isNotEmpty().allMatch(Spell::stopsEnemies);
     }
 
-    /** One spell of every other kind: damage by attack and by save, healing, a buff, a mark, a ward and a strike. */
+    /** One spell of every other kind: damage by attack and by save, healing, a buff, a mark, a ward, a strike and ground that hurts. */
     @Test
     void noOtherKindOfSpellDoes() {
         assertThat(List.of(SpellCatalog.FIRE_BOLT, SpellCatalog.FIREBALL, SpellCatalog.CURE_WOUNDS, SpellCatalog.BLESS,
-                        SpellCatalog.HUNTERS_MARK, SpellCatalog.SHIELD, SpellCatalog.ENSNARING_STRIKE))
+                        SpellCatalog.HUNTERS_MARK, SpellCatalog.SHIELD, SpellCatalog.ENSNARING_STRIKE, SpellCatalog.SPIKE_GROWTH))
                 .isNotEmpty()
                 .noneMatch(Spell::stopsEnemies);
     }
