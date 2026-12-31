@@ -256,7 +256,8 @@ one: a role's shield gives way to a named two-handed weapon.
 | `genome` | the class, and any of its gear and style. A field the rules would change is `422 gear-does-not-fit`; a caster and a monk take no gear field (`422 gear-not-used`) |
 | `name` | shown in the answer. It is not an id, goes into no seed or report, and changes no die |
 | `role` | picks scores and gear that are not given. Feats, items and species are not chosen by it yet |
-| `abilityScores` | the six scores on the sheet at this level, each 1 to 30, with nothing added. Not beside `genome.abilityAssignment` |
+| `abilityScores` | the six scores on the sheet at this level, each 1 to 30, with nothing added. Not beside `genome.abilityAssignment` or `baseScores` |
+| `baseScores` | the six scores the hero was created with, rolled or bought with points, each 3 to 18; the rest is added to them ([rolled scores](#rolled-scores)) |
 
 The roles a class offers (another is `422 role-not-offered`). Roles joined by `=` are played by one build:
 
@@ -286,8 +287,29 @@ of `genome`: subclass (from level 3), scores, gear, Fighting Style, Hit Points, 
   ([hero-fidelity.md](../hero-fidelity.md)). `entries` is what is not played, or not wholly: the class features, and for
   a hero whose spells were chosen an entry for them as a whole and one for each spell.
 
-**Refused, never dropped.** A member of this endpoint, its `genome` and its `abilityScores` hold no field the service
-does not read: `422 unknown-field`, also on a member without `level`. The names `species`, `items`, `classes`,
+#### Rolled scores
+
+A person who rolled their ability scores, or bought them with points, gives the six numbers they had before anything was
+added:
+
+```json
+{"type": "build", "level": 5, "baseScores": {"str": 9, "dex": 16, "con": 14, "int": 11, "wis": 12, "cha": 7},
+ "genome": {"classSlug": "fighter", "weaponName": "Rapier"}}
+```
+
+- They take the place of the standard array. The background, the increases and feats of the levels and the features of
+  level 20 are added as for the array ([how](../hero-builds.md#ability-scores)), and `hero.abilityScores` in the answer
+  shows what they became. `hero.from.abilityScores` is `user`.
+- The role and the standard build still give the gear that is not named, whatever the scores are. Name a weapon that suits
+  them: a fighter with a high Dexterity and a low Strength would otherwise fight with the standard Greatsword.
+- All six are needed, whole numbers from 3 to 18, which is what three dice can give. A missing one (`required`) or one
+  out of range (`out-of-range`) is `400 invalid-request`, with its path, such as `party[0].baseScores.str`. `null` counts
+  as left out.
+- One set of scores is taken: beside `abilityScores` or `genome.abilityAssignment` it is `422 two-ability-scores`.
+  Without `level` it is `422 level-required`, and on a `filler` `422 unknown-field`.
+
+**Refused, never dropped.** A member of this endpoint, its `genome`, its `abilityScores` and its `baseScores` hold no
+field the service does not read: `422 unknown-field`, also on a member without `level`. The names `species`, `items`, `classes`,
 `subclass`, `effects`, `equipment` and `notPlayed` are kept for what is not built yet and are `422 not-built-yet` with
 the field's path (`null` and `[]` count as left out). `eval`, `campaign` and `optimize` refuse the same names in the
 same way (`optimize` has a `classes` field of its own) and go on ignoring every other unknown field, as this endpoint

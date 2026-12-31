@@ -106,7 +106,8 @@ final class HeroViews {
         GenomeInput given = spec.genome();
         HeroView.Source filled = spec.role() == null ? HeroView.Source.STANDARD : HeroView.Source.ROLE;
         HeroView.Source gear = ownGear(given.classSlug()) ? filled : HeroView.Source.STANDARD;
-        boolean ownScores = spec.abilityScores() != null || given.abilityAssignment() != null;
+        boolean ownScores =
+                spec.abilityScores() != null || spec.baseScores() != null || given.abilityAssignment() != null;
         boolean ownStyle = given.fightingStyle() != null && given.fightingStyle() == played.fightingStyle();
         return new HeroView.From(
                 ownScores ? HeroView.Source.USER : filled,

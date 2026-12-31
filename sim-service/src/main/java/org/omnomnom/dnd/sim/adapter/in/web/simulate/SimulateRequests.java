@@ -160,15 +160,30 @@ final class SimulateRequests {
             List<FieldError> errors = IntStream.range(0, party.size())
                     .filter(i -> party.get(i).lacksItsLevel())
                     .mapToObj(i -> new FieldError(memberPath(i) + "." + LEVEL_FIELD,
-                            "is required: " + (party.get(i).namesFeats() ? "name, role, abilityScores, spells, background and feats"
-                                    : "name, role, abilityScores and spells") + " are for a member with a level",
+                            "is required: " + heroOnly(party.get(i).namesBaseScores(), party.get(i).namesFeats(), "and")
+                                    + " are for a member with a level",
                             LEVEL_REQUIRED))
                     .toList();
             if (!errors.isEmpty()) {
+                boolean base = party.stream().anyMatch(member -> member.lacksItsLevel() && member.namesBaseScores());
                 boolean feats = party.stream().anyMatch(member -> member.lacksItsLevel() && member.namesFeats());
-                String asked = feats ? "name, role, abilityScores, spells, background or feats" : "name, role, abilityScores or spells";
-                throw new UnprocessableException(LEVEL_REQUIRED, "a member with a " + asked + " needs its level", errors);
+                throw new UnprocessableException(LEVEL_REQUIRED,
+                        "a member with a " + heroOnly(base, feats, "or") + " needs its level", errors);
             }
+        }
+
+        /** The fields only a member with a level has; base scores, background and feats are named where one was sent. */
+        private static String heroOnly(boolean baseScores, boolean feats, String joint) {
+            List<String> fields = new ArrayList<>(List.of("name", "role", "abilityScores"));
+            if (baseScores) {
+                fields.add("baseScores");
+            }
+            fields.add("spells");
+            if (feats) {
+                fields.addAll(List.of("background", "feats"));
+            }
+            int last = fields.size() - 1;
+            return String.join(", ", fields.subList(0, last)) + " " + joint + " " + fields.get(last);
         }
     }
 

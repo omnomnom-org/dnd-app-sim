@@ -120,6 +120,18 @@ paths:
                     - { monsterSlug: troll, count: 2 }
                   runs: 200
                   seed: 7
+              rolledScores:
+                summary: A hero with rolled ability scores; the background and the increases of its levels are added
+                value:
+                  party:
+                    - type: build
+                      level: 5
+                      baseScores: { str: 9, dex: 16, con: 14, int: 11, wis: 12, cha: 7 }
+                      genome: { classSlug: fighter, weaponName: Rapier }
+                  enemies:
+                    - { monsterSlug: troll, count: 1 }
+                  runs: 200
+                  seed: 7
               chosenSpells:
                 summary: A wizard and a Lore bard with the spells a person chose
                 value:
@@ -818,7 +830,7 @@ components:
         filled from `role`, else from the standard build of the class, never at random, and what is given is played as
         given or refused. Without `level` it is as it always was: at the request's level, the rest drawn from the seed.
 
-        A field that neither this schema nor `GenomeInput` or `AbilityScores` declares is refused with
+        A field that neither this schema nor `GenomeInput`, `AbilityScores` or `RolledScores` declares is refused with
         `422 unknown-field`, one `errors[]` entry each, at most 10, the name cut to 64 characters.
 
         Some names are kept for what the simulator does not play yet, and are refused with `422 not-built-yet` and the
@@ -848,8 +860,8 @@ components:
           minimum: 1
           maximum: 20
           description: |
-            The level of the hero. `name`, `role`, `abilityScores`, `spells`, `background` and `feats` need it
-            (`422 level-required`).
+            The level of the hero. `name`, `role`, `abilityScores`, `baseScores`, `spells`, `background` and `feats`
+            need it (`422 level-required`).
         name:
           type: string
           minLength: 1
@@ -861,6 +873,15 @@ components:
             What the hero is for: chooses the scores and gear that are not given. A role the class does not offer is
             `422 role-not-offered`, with the roles it has.
         abilityScores: { $ref: '#/components/schemas/AbilityScores' }
+        baseScores:
+          oneOf:
+            - $ref: '#/components/schemas/RolledScores'
+            - { type: 'null' }
+          description: |
+            The scores the hero was created with, if they are not the standard array: rolled, or bought with points. The
+            background, the increases and feats of its levels and the features of level 20 are added to them. Left out or
+            `null`: the standard array. Not together with `abilityScores` or `genome.abilityAssignment`
+            (`422 two-ability-scores`).
         spells:
           type: [array, 'null']
           maxItems: 12
@@ -1080,7 +1101,7 @@ components:
       type: object
       description: |
         The six scores as on the sheet at this level, without magic items. Nothing is added: no background, no increase,
-        no class feature. Not together with `genome.abilityAssignment` (`422 two-ability-scores`).
+        no class feature. Not together with `genome.abilityAssignment` or `baseScores` (`422 two-ability-scores`).
       additionalProperties: false
       required: [str, dex, con, int, wis, cha]
       properties:
@@ -1090,11 +1111,25 @@ components:
         int: { type: integer, minimum: 1, maximum: 30 }
         wis: { type: integer, minimum: 1, maximum: 30 }
         cha: { type: integer, minimum: 1, maximum: 30 }
+    RolledScores:
+      type: object
+      description: |
+        The six scores a hero is created with, before its background and the increases of its levels: what three
+        six-sided dice can give. All six are needed; a missing one or one out of range is `400 invalid-request`.
+      additionalProperties: false
+      required: [str, dex, con, int, wis, cha]
+      properties:
+        str: { type: integer, minimum: 3, maximum: 18 }
+        dex: { type: integer, minimum: 3, maximum: 18 }
+        con: { type: integer, minimum: 3, maximum: 18 }
+        int: { type: integer, minimum: 3, maximum: 18 }
+        wis: { type: integer, minimum: 3, maximum: 18 }
+        cha: { type: integer, minimum: 3, maximum: 18 }
     FillerMember:
       type: object
       description: |
         A frozen reference-party filler for a role. Fields it does not declare are refused as on a `BuildMember`, and so
-        are the reserved names; `genome` and `abilityScores` are among the unknown ones. A filler's spells are fixed, so
+        are the reserved names; `genome`, `abilityScores` and `baseScores` are among the unknown ones. A filler's spells are fixed, so
         `spells` on a filler stays `422 not-built-yet`.
       additionalProperties: false
       required: [type, role]
