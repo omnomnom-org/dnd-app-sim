@@ -119,6 +119,10 @@ D1 and read back). It reads:
 - `production` environment variables `CF_ACCOUNT_ID` and, optionally, `CF_D1_DATABASE_ID`.
 - Repository secret `SIM_API_KEYS`: comma-separated API keys clients send as `X-API-Key` or `Authorization: Bearer`.
 
+A deploy with a new image restarts a running container once, before the first request after it goes in: a container takes
+its image at its start only, and one that is asked something every 20 minutes would never fall asleep and would go on with
+the old program. What it was doing is lost: a fight being played (`502`) or an optimize job.
+
 The `sim_report` table is created on first use. To deploy by hand from `worker/` instead:
 
 ```bash

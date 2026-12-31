@@ -43,8 +43,8 @@ wait_for_health() {
 
 echo "Waiting for $base/actuator/health (first request after a deploy starts the container)"
 wait_for_health
-# The Worker restarts a running container once after its keys change. Code from before the deploy may still answer for a
-# moment, so health is asked again: the restart then falls here, where it is waited for.
+# The Worker restarts a running container once after its keys or its image change. Code from before the deploy may still
+# answer for a moment, so health is asked again: the restart then falls here, where it is waited for.
 sleep 30
 wait_for_health
 

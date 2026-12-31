@@ -25,6 +25,7 @@ import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.content.build.SpellList;
 import org.omnomnom.dnd.sim.domain.content.build.SpellPicks;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellEntry;
+import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.opt.genome.BuildClass;
 
@@ -187,7 +188,7 @@ class HeroSpellsTest {
         assertThat(hero.ac()).isLessThan(built(hero(5, BuildClass.WIZARD, null)).ac());
         assertThat(hero.cantrips()).extracting(Spell::id).containsExactlyElementsOf(standard(5, BuildClass.WIZARD).cantrips());
         assertThat(graded(onlyShield, "spells").text()).isEqualTo("Has 2 of 4 cantrips and 1 of 9 prepared spells; 3 of these 3 are played."
-                + " Slots above level 1 go to lower spells.");
+                + " Slots above level 1 stay unused.");
         assertThat(entry(onlyShield).prepared()).containsExactly(SHIELD);
         assertThat(entry(onlyShield).from().prepared()).isEqualTo(HeroView.Source.USER);
         assertThat(entry(onlyShield).from().cantrips()).isEqualTo(HeroView.Source.STANDARD);
@@ -212,6 +213,15 @@ class HeroSpellsTest {
         assertThat(graded(hero(5, BuildClass.WIZARD, prepared(FIREBALL)), "spells").text()).doesNotContain("Slots above").isNotEmpty();
     }
 
+    /** Shield is cast from level 1 slots only, so that beside it nothing takes the higher ones. */
+    @Test
+    void slotsThatOnlyShieldCouldTakeAreSaidToStayUnused() {
+        assertThat(graded(hero(9, BuildClass.WIZARD, prepared(SHIELD, MAGE_ARMOR)), "spells").text())
+                .endsWith(" Slots above level 1 stay unused.");
+        assertThat(graded(hero(9, BuildClass.WIZARD, prepared(SHIELD, "burning-hands")), "spells").text())
+                .endsWith(" Slots above level 1 go to lower spells.");
+    }
+
     @Test
     void divineSmiteNamedAtTheFirstLevelIsNotPlayedAndFromTheSecondItIs() {
         assertThat(graded(hero(1, BuildClass.PALADIN, prepared(DIVINE_SMITE)), DIVINE_SMITE).grade()).isEqualTo(NOT_PLAYED);
@@ -222,7 +232,34 @@ class HeroSpellsTest {
 
     @Test
     void mageArmorThatWouldNotHelpIsSaidToHaveNoEffect() {
-        assertThat(graded(hero(3, BuildClass.SORCERER, prepared(MAGE_ARMOR)), MAGE_ARMOR).grade()).isEqualTo("no-effect");
+        assertThat(graded(hero(3, BuildClass.SORCERER, prepared(MAGE_ARMOR)), MAGE_ARMOR))
+                .extracting(HeroView.Graded::grade, HeroView.Graded::text)
+                .containsExactly("no-effect", "Changes nothing: the hero's Armor Class without it is at least as high.");
+    }
+
+    /** A bard's Studded Leather is worth less than Mage Armor would be: the armor is the reason, not the Armor Class. */
+    @Test
+    void mageArmorOfAHeroInArmorIsSaidToNeedNone() {
+        PartyMemberSpec.Hero prepared = hero(10, BuildClass.BARD, prepared(MAGE_ARMOR));
+        PartyMemberSpec.Hero discovered = hero(6, BuildClass.BARD, new SpellPicks(null, null, List.of(MAGE_ARMOR)));
+
+        assertThat(List.of(prepared, discovered)).allSatisfy(bard -> assertThat(graded(bard, MAGE_ARMOR))
+                .extracting(HeroView.Graded::grade, HeroView.Graded::text)
+                .containsExactly("no-effect", "Not cast: it works only on someone without armor, and the hero wears some."));
+    }
+
+    /** As from a person's own sheet: neither the scores nor the spells drop out beside the other. */
+    @Test
+    void ownScoresAndChosenSpellsGoTogether() {
+        AbilityScores own = new AbilityScores(8, 12, 13, 17, 10, 11);
+        PartyMemberSpec.Hero sheet = new PartyMemberSpec.Hero(null, null, 5, null, own, GenomeInput.of(BuildClass.WIZARD),
+                List.of(new PartyMemberSpec.SpellsChoice(null, prepared(FIREBALL, "burning-hands"))));
+
+        assertThat(resolved(sheet).view().abilityScores()).isEqualTo(own);
+        assertThat(resolved(sheet).view().from().abilityScores()).isEqualTo(HeroView.Source.USER);
+        assertThat(entry(sheet).prepared()).containsExactlyInAnyOrder(FIREBALL, "burning-hands");
+        assertThat(built(sheet).spells()).extracting(Spell::id).containsExactlyInAnyOrder(FIREBALL, "burning-hands");
+        assertThat(built(sheet).spellSaveDc()).isEqualTo(8 + 3 + 3);
     }
 
     @Test
