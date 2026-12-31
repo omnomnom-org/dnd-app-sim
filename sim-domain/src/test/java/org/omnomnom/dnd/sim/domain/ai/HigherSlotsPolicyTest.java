@@ -8,6 +8,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
@@ -86,9 +87,11 @@ class HigherSlotsPolicyTest {
         assertThat(healsFrom(BY_NEED, maxHp, missing)).containsExactly(slot);
     }
 
-    @Test
-    void aFriendWhoIsDownGetsTheLowestSlot() {
-        assertThat(healsFrom(BY_NEED, 60, 60)).containsExactly(1);
+    /** Whatever they are missing: of 16, which a slot of level 4 would give back in full, as of 60. */
+    @ParameterizedTest
+    @ValueSource(ints = {16, 60})
+    void aFriendWhoIsDownGetsTheLowestSlot(int maxHp) {
+        assertThat(healsFrom(BY_NEED, maxHp, maxHp)).containsExactly(1);
     }
 
     @Test
@@ -104,5 +107,39 @@ class HigherSlotsPolicyTest {
         List<Combatant> foes = List.of(new Combatant(foe("one", new Cell(13, 10)).build()),
                 new Combatant(foe("two", new Cell(13, 11)).build()), new Combatant(foe("three", new Cell(13, 9)).build()));
         assertThat(firstTurn(cleric, foes)).extracting(CombatEvent.SpellCast::targets).containsExactly(targets);
+    }
+
+    /** With no slot of level 1 left, Bless is cast from level 2 and goes to four: three fighters and the caster. */
+    @ParameterizedTest
+    @CsvSource({"true, 4", "false, 3"})
+    void blessFromAHigherSlotIsGivenToOneMore(boolean higher, int targets) {
+        Combatant cleric = caster(List.of(2), CastingWays.NONE, higher ? SpellCatalog.fromHigherSlots(SpellCatalog.BLESS) : SpellCatalog.BLESS);
+        List<Combatant> others = List.of(fighter("one", new Cell(11, 10)), fighter("two", new Cell(11, 11)),
+                fighter("three", new Cell(11, 9)), new Combatant(foe("far", new Cell(38, 10)).build()));
+        assertThat(firstTurn(cleric, others)).extracting(CombatEvent.SpellCast::targets).containsExactly(targets);
+    }
+
+    /**
+     * The caster's mace does 140 and a fighter's sword 40. Bless on three of the four is worth less than the turn the mace
+     * would have, and on all four it is worth more: from a level 2 slot it is cast only by one that counts the fourth.
+     */
+    @Test
+    void theFourthOfABlessCountsInWhatItIsWorth() {
+        Combatant cleric = new Combatant(CombatantSpec.builder("cleric", "cleric", Side.PARTY, 9, AbilityScores.allTens(), 15, 100)
+                .position(CASTER)
+                .attacks(List.of(SureBlow.usual(15, "Mace", AttackKind.MELEE, 140, DamageType.BLUDGEONING).build()))
+                .spellcasting(new SpellcastingSpec(Ability.WIS, List.of(new SpellcastingSpec.Slot(2, 1)), List.of(), List.of(
+                        SpellCatalog.fromHigherSlots(SpellCatalog.BLESS)), false))
+                .build());
+        List<Combatant> others = List.of(fighter("one", new Cell(11, 10)), fighter("two", new Cell(11, 11)),
+                fighter("three", new Cell(11, 9)), new Combatant(foe("near", new Cell(9, 10)).build()));
+        assertThat(firstTurn(cleric, others)).extracting(CombatEvent.SpellCast::targets).containsExactly(4);
+    }
+
+    private static Combatant fighter(String id, Cell at) {
+        return new Combatant(CombatantSpec.builder(id, id, Side.PARTY, 9, AbilityScores.allTens(), 15, 100)
+                .position(at)
+                .attacks(List.of(SureBlow.usual(15, "Sword", AttackKind.MELEE, 40, DamageType.SLASHING).build()))
+                .build());
     }
 }
