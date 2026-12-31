@@ -168,15 +168,17 @@ public final class CharacterCompiler {
     }
 
     /**
-     * The Fighting Styles in effect: the build's own, if it does something for its weapon and armor, and from the
-     * level the seed gives a Champion "another Fighting Style feat" the first further style that does something. The
+     * The Fighting Styles in effect: those of named style feats, then the build's own, then from the level the seed gives
+     * a Champion "another Fighting Style feat" one more; each only if it does something for the weapon and armor. A
+     * style the hero has already is not had twice: the build's own gives way to the next that helps. The Champion's
      * second style is not a choice of the build: with the three styles that do something there is at most one left
      * that fits its weapon, and Defense fits every build in armor.
      */
     public static Set<FightingStyle> fightingStyles(BuildSpec spec) {
         Set<FightingStyle> styles = EnumSet.noneOf(FightingStyle.class);
-        if (spec.fightingStyle() != null && doesSomething(spec.fightingStyle(), spec)) {
-            styles.add(spec.fightingStyle());
+        spec.featGrants().styles().stream().filter(style -> doesSomething(style, spec)).forEach(styles::add);
+        if (spec.fightingStyle() != null && doesSomething(spec.fightingStyle(), spec) && !styles.add(spec.fightingStyle())) {
+            nextStyle(styles, spec.weapon(), spec.twoHanded(), spec.armor() != null).ifPresent(styles::add);
         }
         ClassLevel of = spec.classLevel();
         if (hasSecondFightingStyle(of.classInfo(), of.subclass(), of.level())) {
@@ -368,6 +370,7 @@ public final class CharacterCompiler {
         if (fightingStyles(spec).contains(FightingStyle.GREAT_WEAPON)) {
             granted.features.add(GreatWeaponFightingFeature::new);
         }
+        granted.features.addAll(spec.featGrants().features());
         return new BuiltFeatures(granted.features, granted.resources);
     }
 

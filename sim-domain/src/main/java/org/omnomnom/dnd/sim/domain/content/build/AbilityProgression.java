@@ -1,6 +1,8 @@
 package org.omnomnom.dnd.sim.domain.content.build;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -12,7 +14,8 @@ import org.omnomnom.dnd.sim.domain.core.AbilityScores;
  * How a hero's ability scores grow from the scores it was given at creation: a background, then an Ability Score
  * Improvement at every level at which its class grants a feat, and at last what a class feature of level 20 adds.
  * Which scores rise by the first two is a fixed function of the scores themselves, not a choice of the build: the hero
- * always raises what it is best at. It becomes a choice when feats are modelled.
+ * always raises what it is best at. A person who names a background or feats chooses instead, for what is named
+ * ({@link #walk}); the rest keeps to the rule.
  *
  * <p>From the seed: the Ability Score Improvement feat reads "Increase one ability score of your choice by 2, or
  * increase two ability scores of your choice by 1. This feat can't increase an ability score above 20."
@@ -36,6 +39,44 @@ public final class AbilityProgression {
             "barbarian-primal-champion", List.of(Ability.STR, Ability.CON),
             "monk-body-and-mind", List.of(Ability.DEX, Ability.WIS));
 
+    /** The ability a class goes by first, which gets an increase of a named walk where two scores are equal. */
+    private static final Map<String, Ability> MAIN_ABILITY = Map.ofEntries(
+            Map.entry("barbarian", Ability.STR), Map.entry("bard", Ability.CHA), Map.entry("cleric", Ability.WIS),
+            Map.entry("druid", Ability.WIS), Map.entry("fighter", Ability.STR), Map.entry("monk", Ability.DEX),
+            Map.entry("paladin", Ability.STR), Map.entry("ranger", Ability.DEX), Map.entry("rogue", Ability.DEX),
+            Map.entry("sorcerer", Ability.CHA), Map.entry("warlock", Ability.CHA), Map.entry("wizard", Ability.INT));
+
+    /**
+     * One thing that raised scores, or took the place of one that would have.
+     *
+     * @param level the class level whose feat it is; null for the background and for a feat from elsewhere
+     * @param feat the feat; null for the +2 and +1 of the rule where no background was named
+     * @param choice what the person named of it; null where the rule chose
+     * @param raised the abilities that went up, each once for each point it gained
+     * @param lost the points that did not fit below the maximum
+     * @param before the scores just before it
+     */
+    public record Step(FeatChoice.Source from, Integer level, Feat feat, FeatChoice choice, List<Ability> raised, int lost,
+            AbilityScores before) {
+
+        public Step {
+            raised = List.copyOf(raised);
+        }
+    }
+
+    /**
+     * The scores a hero comes to, and how.
+     *
+     * @param scores without what a class feature adds ({@link #withClassFeatures})
+     * @param steps the background, then the feats of the class by level, then the others
+     */
+    public record Walk(AbilityScores scores, List<Step> steps) {
+
+        public Walk {
+            steps = List.copyOf(steps);
+        }
+    }
+
     private AbilityProgression() {}
 
     /**
@@ -46,12 +87,73 @@ public final class AbilityProgression {
      */
     public static AbilityScores at(AbilityScores base, List<Integer> featLevels, int level) {
         Map<Ability, Integer> scores = toMap(base);
-        applyBackground(scores);
+        applyBackground(scores, List.of());
         long feats = featLevels.stream().filter(l -> l <= level).count();
         for (long i = 0; i < feats; i++) {
-            applyImprovement(scores);
+            applyImprovement(scores, List.of());
         }
         return fromMap(scores);
+    }
+
+    /**
+     * The same, step by step, with what a person named in the place of the rule: its background, the feat of each level
+     * that was named (one that raises nothing raises nothing, and the hero does not get the increase beside it), and
+     * then what it has from elsewhere. With {@link FeatChoices#NONE} the scores are those of {@link #at}.
+     */
+    public static Walk walk(AbilityScores base, FeatChoices choices, ClassInfo classInfo, int level) {
+        List<Ability> ties = FeatChoices.NONE.equals(choices)
+                ? List.of()
+                : List.of(MAIN_ABILITY.getOrDefault(classInfo.slug(), Ability.STR), Ability.CON);
+        Map<Ability, Integer> scores = toMap(base);
+        List<Step> steps = new ArrayList<>();
+        steps.add(backgroundStep(scores, choices, ties));
+        classInfo.featLevels().stream().filter(l -> l <= level).sorted().forEach(l -> steps.add(levelStep(scores, choices, l, ties)));
+        choices.feats().stream()
+                .filter(choice -> choice.from() == FeatChoice.Source.OTHER)
+                .forEach(choice -> steps.add(namedStep(scores, choice, null)));
+        return new Walk(fromMap(scores), steps);
+    }
+
+    private static Step backgroundStep(Map<Ability, Integer> scores, FeatChoices choices, List<Ability> ties) {
+        AbilityScores before = fromMap(scores);
+        BackgroundChoice background = choices.background();
+        if (background == null) {
+            List<Ability> raised = applyBackground(scores, ties);
+            return new Step(FeatChoice.Source.BACKGROUND, null, null, null, raised, 0, before);
+        }
+        List<Ability> raised = apply(scores, background.raise(), MAX_SCORE);
+        FeatChoice own = choices.feats().stream()
+                .filter(choice -> choice.from() == FeatChoice.Source.BACKGROUND)
+                .findFirst().orElse(null);
+        return new Step(FeatChoice.Source.BACKGROUND, null, background.background().feat(), own, raised,
+                background.raise().size() - raised.size(), before);
+    }
+
+    private static Step levelStep(Map<Ability, Integer> scores, FeatChoices choices, int level, List<Ability> ties) {
+        FeatChoice named = choices.feats().stream()
+                .filter(choice -> choice.from() == FeatChoice.Source.CLASS && Integer.valueOf(level).equals(choice.level()))
+                .findFirst().orElse(null);
+        if (named != null) {
+            return namedStep(scores, named, level);
+        }
+        AbilityScores before = fromMap(scores);
+        List<Ability> raised = applyImprovement(scores, ties);
+        return new Step(FeatChoice.Source.CLASS, level, Feat.ABILITY_SCORE_IMPROVEMENT, null, raised, 0, before);
+    }
+
+    private static Step namedStep(Map<Ability, Integer> scores, FeatChoice choice, Integer level) {
+        AbilityScores before = fromMap(scores);
+        List<Ability> raised = apply(scores, choice.raise(), choice.feat().raise().maximum());
+        return new Step(choice.from(), level, choice.feat(), choice, raised, choice.raise().size() - raised.size(), before);
+    }
+
+    /** Raise each named ability by 1 where it is below the maximum; what went up. */
+    private static List<Ability> apply(Map<Ability, Integer> scores, List<Ability> named, int maximum) {
+        List<Ability> raised = new ArrayList<>();
+        for (Ability ability : named) {
+            raised.addAll(raise(scores, ability, 1, maximum));
+        }
+        return raised;
     }
 
     /**
@@ -62,56 +164,66 @@ public final class AbilityProgression {
         Map<Ability, Integer> out = toMap(scores);
         RAISED_BY_FEATURE.forEach((feature, raised) -> {
             if (classInfo.hasFeature(feature, level)) {
-                raised.forEach(ability -> out.put(ability, Math.min(CLASS_FEATURE_MAXIMUM, out.get(ability) + CLASS_FEATURE_INCREASE)));
+                raised.forEach(ability -> raise(out, ability, CLASS_FEATURE_INCREASE, CLASS_FEATURE_MAXIMUM));
             }
         });
         return fromMap(out);
     }
 
     /** A background fitted to the hero: +2 to its highest score and +1 to its second highest. */
-    private static void applyBackground(Map<Ability, Integer> scores) {
-        List<Ability> ranked = ranked(scores, Integer.MAX_VALUE);
-        raise(scores, ranked.get(0), 2);
-        raise(scores, ranked.get(1), 1);
+    private static List<Ability> applyBackground(Map<Ability, Integer> scores, List<Ability> ties) {
+        List<Ability> ranked = ranked(scores, Integer.MAX_VALUE, ties);
+        List<Ability> raised = new ArrayList<>(raise(scores, ranked.get(0), 2, MAX_SCORE));
+        raised.addAll(raise(scores, ranked.get(1), 1, MAX_SCORE));
+        return raised;
     }
 
     /**
      * One Ability Score Improvement: +2 to the highest score below 20, or, when that score is 19, +1 to it and +1 to
      * the next highest below 20. A hero with every score at 20 gains nothing.
      */
-    private static void applyImprovement(Map<Ability, Integer> scores) {
-        List<Ability> ranked = ranked(scores, MAX_SCORE - 1);
+    private static List<Ability> applyImprovement(Map<Ability, Integer> scores, List<Ability> ties) {
+        List<Ability> ranked = ranked(scores, MAX_SCORE - 1, ties);
         if (ranked.isEmpty()) {
-            return;
+            return List.of();
         }
         Ability best = ranked.get(0);
         if (scores.get(best) <= MAX_SCORE - 2) {
-            raise(scores, best, 2);
-            return;
+            return raise(scores, best, 2, MAX_SCORE);
         }
-        raise(scores, best, 1);
+        List<Ability> raised = new ArrayList<>(raise(scores, best, 1, MAX_SCORE));
         if (ranked.size() > 1) {
-            raise(scores, ranked.get(1), 1);
+            raised.addAll(raise(scores, ranked.get(1), 1, MAX_SCORE));
         }
+        return raised;
     }
 
     /**
-     * The abilities whose score is at most {@code ceiling}, highest score first. Equal scores keep the order in which a
-     * build assigns its scores: Strength, Dexterity, Constitution, Intelligence, Wisdom, Charisma.
+     * The abilities whose score is at most {@code ceiling}, highest score first. Equal scores go to those of
+     * {@code ties} first, in that order, and else keep the order in which a build assigns its scores: Strength,
+     * Dexterity, Constitution, Intelligence, Wisdom, Charisma.
      */
-    private static List<Ability> ranked(Map<Ability, Integer> scores, int ceiling) {
+    private static List<Ability> ranked(Map<Ability, Integer> scores, int ceiling, List<Ability> ties) {
         List<Ability> out = new ArrayList<>();
         for (Ability a : Ability.values()) {
             if (scores.get(a) <= ceiling) {
                 out.add(a);
             }
         }
-        out.sort((a, b) -> Integer.compare(scores.get(b), scores.get(a))); // stable: ties keep the order above
+        Comparator<Ability> highestFirst = Comparator.comparing(scores::get, Comparator.reverseOrder());
+        out.sort(highestFirst.thenComparingInt(a -> ties.contains(a) ? ties.indexOf(a) : ties.size())); // a stable sort
         return out;
     }
 
-    private static void raise(Map<Ability, Integer> scores, Ability ability, int by) {
-        scores.put(ability, Math.min(MAX_SCORE, scores.get(ability) + by));
+    /**
+     * Raise a score by up to {@code by}, never above the maximum and never lowering one that is already above it (a boon's
+     * score beside an increase that stops at 20). The ability once for each point it gained.
+     */
+    private static List<Ability> raise(Map<Ability, Integer> scores, Ability ability, int by, int maximum) {
+        int old = scores.get(ability);
+        int next = Math.max(old, Math.min(maximum, old + by));
+        scores.put(ability, next);
+        return Collections.nCopies(next - old, ability);
     }
 
     private static Map<Ability, Integer> toMap(AbilityScores scores) {

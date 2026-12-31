@@ -3,6 +3,7 @@ package org.omnomnom.dnd.sim.domain.content.build;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -141,5 +142,140 @@ class AbilityProgressionTest {
         int t = a[i];
         a[i] = a[j];
         a[j] = t;
+    }
+
+    // ---- the walk with what a person named ------------------------------------------------------
+
+    private static final ClassInfo FIGHTER_CLASS = withFeatsAt("fighter", FIGHTER);
+    private static final ClassInfo WIZARD_CLASS = withFeatsAt("wizard", MOST_CLASSES);
+    private static final ClassInfo CLERIC_CLASS = withFeatsAt("cleric", MOST_CLASSES);
+
+    private static ClassInfo withFeatsAt(String slug, List<Integer> levels) {
+        return new ClassInfo(slug, 8, List.of(), levels, ClassTraining.EVERYTHING, Map.of());
+    }
+
+    private static FeatChoice atLevel(int level, Feat feat, Ability... raise) {
+        return new FeatChoice(feat, FeatChoice.Source.CLASS, level, List.of(raise), null, null);
+    }
+
+    private static FeatChoice other(Feat feat, Ability... raise) {
+        return new FeatChoice(feat, FeatChoice.Source.OTHER, null, List.of(raise), null, null);
+    }
+
+    private static FeatChoices named(FeatChoice... feats) {
+        return new FeatChoices(null, List.of(feats));
+    }
+
+    private static FeatChoices soldier(Ability... raise) {
+        return new FeatChoices(new BackgroundChoice(Background.SOLDIER, List.of(raise)), List.of());
+    }
+
+    @Test
+    void withNothingNamedTheWalkComesToTheSameScores() {
+        AbilityScores odd = AbilityScores.of(8, 14, 14, 12, 14, 10);
+        for (List<Integer> levels : List.of(MOST_CLASSES, FIGHTER, ROGUE)) {
+            for (int level = 1; level <= 20; level++) {
+                for (AbilityScores base : List.of(STRENGTH_FIRST, odd)) {
+                    ClassInfo cleric = withFeatsAt("cleric", levels);
+                    assertThat(AbilityProgression.walk(base, FeatChoices.NONE, cleric, level).scores()).as("level %s", level)
+                            .isEqualTo(AbilityProgression.at(base, levels, level));
+                }
+            }
+        }
+    }
+
+    @Test
+    void aNamedBackgroundRaisesWhatWasNamedInTheShapeItWasNamed() {
+        Ability s = Ability.STR;
+        Ability d = Ability.DEX;
+        Ability c = Ability.CON;
+        for (List<Ability> raise : List.of(List.of(s, s, d), List.of(s, s, c), List.of(d, d, s), List.of(d, d, c),
+                List.of(c, c, s), List.of(c, c, d), List.of(s, d, c))) {
+            AbilityScores scores = AbilityProgression
+                    .walk(STRENGTH_FIRST, soldier(raise.toArray(Ability[]::new)), FIGHTER_CLASS, 1).scores();
+            for (Ability a : Ability.values()) {
+                assertThat(scores.get(a)).as("%s of %s", a, raise)
+                        .isEqualTo(STRENGTH_FIRST.get(a) + Collections.frequency(raise, a));
+            }
+        }
+    }
+
+    @Test
+    void theStepsAreTheBackgroundThenTheFeatsOfTheClassByLevelThenTheOthers() {
+        FeatChoices choices = named(other(Feat.GRAPPLER, Ability.DEX), atLevel(8, Feat.ALERT), atLevel(4, Feat.SAVAGE_ATTACKER));
+        List<AbilityProgression.Step> steps = AbilityProgression.walk(STRENGTH_FIRST, choices, FIGHTER_CLASS, 12).steps();
+        assertThat(steps).extracting(AbilityProgression.Step::level).containsExactly(null, 4, 6, 8, 12, null);
+        assertThat(steps).extracting(AbilityProgression.Step::feat).containsExactly(null, Feat.SAVAGE_ATTACKER,
+                Feat.ABILITY_SCORE_IMPROVEMENT, Feat.ALERT, Feat.ABILITY_SCORE_IMPROVEMENT, Feat.GRAPPLER);
+    }
+
+    @Test
+    void aNamedFeatThatRaisesNothingIsHadInsteadOfTheIncrease() {
+        AbilityProgression.Walk walk = AbilityProgression.walk(STRENGTH_FIRST, named(atLevel(4, Feat.ALERT)), WIZARD_CLASS, 4);
+        assertThat(walk.scores()).isEqualTo(AbilityScores.of(17, 13, 15, 8, 12, 10));
+    }
+
+    @Test
+    void aNamedIncreaseGoesWhereItWasSent() {
+        FeatChoices choices = named(atLevel(4, Feat.ABILITY_SCORE_IMPROVEMENT, Ability.WIS, Ability.CHA));
+        AbilityProgression.Walk walk = AbilityProgression.walk(STRENGTH_FIRST, choices, WIZARD_CLASS, 4);
+        assertThat(walk.scores()).isEqualTo(AbilityScores.of(17, 13, 15, 8, 13, 11));
+        assertThat(walk.steps().get(1).raised()).containsExactly(Ability.WIS, Ability.CHA);
+    }
+
+    @Test
+    void equalScoresOfANamedHeroGoToTheClasssAbilityThenToConstitution() {
+        // Strength, Constitution and Intelligence are all at 14.
+        AbilityScores even = AbilityScores.of(14, 10, 14, 14, 10, 10);
+        FeatChoices alert = named(other(Feat.ALERT));
+        assertThat(AbilityProgression.walk(even, alert, WIZARD_CLASS, 1).scores())
+                .isEqualTo(AbilityScores.of(14, 10, 15, 16, 10, 10));
+        assertThat(AbilityProgression.walk(even, alert, CLERIC_CLASS, 1).scores())
+                .isEqualTo(AbilityScores.of(15, 10, 16, 14, 10, 10));
+        assertThat(AbilityProgression.at(even, MOST_CLASSES, 1)).isEqualTo(AbilityScores.of(16, 10, 15, 14, 10, 10));
+    }
+
+    @Test
+    void aBoonRaisesAScoreAboveTwentyAndNeverAboveThirty() {
+        FeatChoices boon = named(other(Feat.BOON_OF_FATE, Ability.STR));
+        AbilityScores twenty = AbilityScores.of(20, 10, 10, 10, 10, 10);
+        // Level 1 has no feat of the class, and the background goes to the scores as they stand.
+        FeatChoices withBackground = new FeatChoices(new BackgroundChoice(Background.CRIMINAL,
+                List.of(Ability.DEX, Ability.CON, Ability.INT)), boon.feats());
+        assertThat(AbilityProgression.walk(twenty, withBackground, WIZARD_CLASS, 1).scores().get(Ability.STR)).isEqualTo(21);
+        AbilityProgression.Walk full = AbilityProgression.walk(AbilityScores.of(30, 10, 10, 10, 10, 10), withBackground,
+                WIZARD_CLASS, 1);
+        assertThat(full.scores().get(Ability.STR)).isEqualTo(30);
+        assertThat(full.steps().get(1).lost()).isEqualTo(1);
+        assertThat(full.steps().get(1).raised()).isEmpty();
+    }
+
+    @Test
+    void anIncreaseThatStopsAtTwentyDoesNotLowerAScoreABoonTookHigher() {
+        FeatChoices choices = new FeatChoices(new BackgroundChoice(Background.CRIMINAL,
+                List.of(Ability.DEX, Ability.CON, Ability.INT)),
+                List.of(atLevel(19, Feat.BOON_OF_FATE, Ability.STR),
+                        other(Feat.ABILITY_SCORE_IMPROVEMENT, Ability.STR, Ability.STR)));
+        AbilityScores strong = AbilityScores.of(20, 10, 10, 10, 10, 10);
+        AbilityProgression.Walk walk = AbilityProgression.walk(strong, choices, WIZARD_CLASS, 19);
+        assertThat(walk.scores().get(Ability.STR)).isEqualTo(21);
+        assertThat(walk.steps().get(walk.steps().size() - 1).lost()).isEqualTo(2);
+    }
+
+    @Test
+    void whatOfANamedBackgroundDidNotFitIsCounted() {
+        AbilityScores high = AbilityScores.of(19, 10, 10, 10, 10, 10);
+        AbilityProgression.Step step = AbilityProgression
+                .walk(high, soldier(Ability.STR, Ability.STR, Ability.DEX), FIGHTER_CLASS, 1).steps().get(0);
+        assertThat(step.raised()).containsExactly(Ability.STR, Ability.DEX);
+        assertThat(step.lost()).isEqualTo(1);
+    }
+
+    @Test
+    void aCapstoneDoesNotLowerAScoreAlreadyAboveItsMaximum() {
+        ClassInfo barbarian = new ClassInfo("barbarian", 12, List.of(), List.of(), ClassTraining.EVERYTHING,
+                Map.of("barbarian-primal-champion", 20));
+        AbilityScores boons = AbilityScores.of(26, 10, 24, 10, 10, 10);
+        assertThat(AbilityProgression.withClassFeatures(boons, barbarian, 20)).isEqualTo(AbilityScores.of(26, 10, 25, 10, 10, 10));
     }
 }
