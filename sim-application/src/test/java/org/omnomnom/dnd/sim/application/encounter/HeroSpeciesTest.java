@@ -438,6 +438,24 @@ class HeroSpeciesTest {
     }
 
     @Test
+    void theThrowerIsAllThatADwarfAttunesToForBeingOne() {
+        PartyMemberSpec.Hero dwarf =
+                hero(5, BuildClass.FIGHTER, null, pick("dwarf", null), List.of(), List.of("holy-avenger"));
+
+        assertThat(refusal(dwarf))
+                .extracting(FieldError::code, FieldError::message)
+                .containsExactly(tuple("item-attunement", "only a Paladin can attune to a Holy Avenger"));
+    }
+
+    @Test
+    void aMisspeltSpeciesIsTheOnlyFaultOfAHeroWithADwarvenThrower() {
+        PartyMemberSpec.Hero misspelt =
+                hero(5, BuildClass.FIGHTER, null, pick("dwarff", null), List.of(), List.of(THROWER));
+
+        assertThat(refusal(misspelt)).extracting(FieldError::code).containsExactly("unknown-species");
+    }
+
+    @Test
     void aDwarfMayWearTheBeltOfDwarvenkind() {
         PartyMemberSpec.Hero dwarf = hero(5, BuildClass.FIGHTER, null, pick("dwarf", null), List.of(),
                 List.of("belt-of-dwarvenkind", THROWER));

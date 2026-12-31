@@ -138,7 +138,7 @@ final class HeroItemCheck {
             PartyMemberSpec.Hero hero, BuildClass own, MartialCatalog level, FeatChoices feats, ItemChoices items) {
         SpellPicks picks = hero.spells().stream().map(PartyMemberSpec.SpellsChoice::picks).findFirst().orElse(null);
         HeroChoices choices = new HeroChoices(
-                hero.abilityScores(), picks, feats, hero.baseScores(), items, HeroSpeciesCheck.choiceOf(hero));
+                hero.abilityScores(), picks, feats, hero.baseScores(), items, HeroSpeciesCheck.forItems(hero));
         MartialCatalog mine = level.with(own, level.kitFor(own).with(choices));
         ClassKit kit = mine.kitFor(own);
         Genome build = HeroResolver.buildFor(own, hero.role(), "");

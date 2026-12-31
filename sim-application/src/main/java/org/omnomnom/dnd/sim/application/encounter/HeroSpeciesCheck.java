@@ -79,6 +79,14 @@ final class HeroSpeciesCheck {
         return read(hero, "").sound();
     }
 
+    /**
+     * The species as the rules of items ask it. A name that nobody knows may be that of a dwarf misspelt, so nothing that a
+     * dwarf may do is refused on top of it.
+     */
+    static SpeciesChoice forItems(PartyMemberSpec.Hero hero) {
+        return isUnknown(hero) ? new SpeciesChoice(Species.DWARF, null) : choiceOf(hero);
+    }
+
     /** Whether a species was named that nobody knows. */
     static boolean isUnknown(PartyMemberSpec.Hero hero) {
         return hero.species() != null && Species.bySlug(hero.species().species()).isEmpty();
