@@ -50,7 +50,7 @@ final class WeaponAttackResolver {
         this.damage = damage;
         this.riders = riders;
         this.reactions = damage.reactions();
-        this.masteries = new WeaponMasteries(ctx, rolls, riders);
+        this.masteries = new WeaponMasteries(ctx, rolls, damage, riders);
     }
 
     /**
@@ -127,10 +127,15 @@ final class WeaponAttackResolver {
             if (turned) {
                 turnedAside(target, self, profile.kind(), result.total());
             }
+            Optional<DamageApplier.Landed> grazed = masteries.graze(self, target, profile);
+            Dealt dealt = grazed.map(DamageApplier.Landed::toDealt).orElse(Dealt.NOTHING);
             if (source == Source.ACTION) {
-                ctx.log(new CombatEvent.Attack(self.id(), target.id(), profile.name(), result.d20(), false, false, 0, 0));
+                ctx.log(new CombatEvent.Attack(
+                        self.id(), target.id(), profile.name(), result.d20(), false, false, dealt.damage(), dealt.taken()));
             }
-            return Optional.of(missed(self, target, profile));
+            grazed.ifPresent(landed -> damage.followUp(self, target, landed));
+            Blow made = missed(self, target, profile);
+            return Optional.of(grazed.isPresent() ? new Blow(false, dealt) : made);
         }
 
         // Judged before the damage lands: a target that drops, or uses its Reaction on the damage, can parry nothing.

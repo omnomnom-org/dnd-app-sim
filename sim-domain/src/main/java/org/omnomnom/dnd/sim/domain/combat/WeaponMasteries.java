@@ -1,5 +1,6 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
+import java.util.Optional;
 import java.util.stream.Stream;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
@@ -23,12 +24,28 @@ final class WeaponMasteries {
 
     private final FightContext ctx;
     private final Rolls rolls;
+    private final DamageApplier damage;
     private final Riders riders;
 
-    WeaponMasteries(FightContext ctx, Rolls rolls, Riders riders) {
+    WeaponMasteries(FightContext ctx, Rolls rolls, DamageApplier damage, Riders riders) {
         this.ctx = ctx;
         this.rolls = rolls;
+        this.damage = damage;
         this.riders = riders;
+    }
+
+    /**
+     * What a miss deals all the same: by Graze the modifier of the ability that the attack used, and nothing else that adds to
+     * damage. The damage has landed and is to be followed up; empty when there is none.
+     */
+    Optional<DamageApplier.Landed> graze(Combatant self, Combatant target, AttackProfile profile) {
+        if (profile.mastery() != Mastery.GRAZE) {
+            return Optional.empty();
+        }
+        int modifier = self.abilities().modifier(profile.wielding().ability());
+        return modifier > 0
+                ? Optional.of(damage.landWithoutHit(self, target, Damage.of(profile.typeAgainst(target), modifier)))
+                : Optional.empty();
     }
 
     /** What the property does to the target of a hit, after everything else that the hit does. */

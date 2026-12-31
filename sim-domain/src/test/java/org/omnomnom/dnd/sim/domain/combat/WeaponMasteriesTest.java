@@ -425,6 +425,121 @@ class WeaponMasteriesTest {
         assertThat(foe.hp()).isEqualTo(100 - DAMAGE - 2 - 2);
     }
 
+    // ---- Graze ------------------------------------------------------------------------------------
+
+    @Test
+    void aMissByARagingBarbarianDealsTheStrengthModifierAndNoRage() {
+        RageFeature rage = new RageFeature(2, false);
+        Combatant hero = wielder(it -> it.features(List.of(() -> rage))
+                .resources(List.of(ResourceSpec.longRest(ResourceIds.RAGE, 1))));
+        assertThat(rage.startAsBonusAction(hero)).isTrue();
+        Combatant foe = armored();
+        Skirmish fight = fight(hero, foe);
+
+        attack(fight, hero, foe, blade(Mastery.GRAZE));
+
+        assertThat(foe.hp()).isEqualTo(96);
+        assertThat(attacks(fight)).containsExactly(new CombatEvent.Attack(HERO, FOE, BLADE, attacks(fight).getFirst().d20(), false,
+                false, 4, 4));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"8, 0", "10, 0", "12, 1", "20, 5"})
+    void aGrazeDealsTheModifierOfTheAbilityAndNothingForNoneOrLess(int score, int dealt) {
+        Combatant hero = new Combatant(strong(HERO, at(5, 5)).abilities(AbilityScores.of(score, 10, 10, 10, 10, 10)).build());
+        Combatant foe = armored();
+        Skirmish fight = fight(hero, foe);
+
+        attack(fight, hero, foe, blade(Mastery.GRAZE));
+
+        assertThat(100 - foe.hp()).isEqualTo(dealt);
+        assertThat(attacks(fight).getFirst().damage()).isEqualTo(dealt);
+    }
+
+    @Test
+    void aGrazeUsesTheAbilityOfTheAttack() {
+        Combatant hero = wielder();
+        Combatant foe = armored();
+        Skirmish fight = fight(hero, foe);
+
+        attack(fight, hero, foe, weapon(BLADE, AttackKind.MELEE, 20, DAMAGE, Ability.DEX, Mastery.GRAZE, Set.of()));
+
+        assertThat(100 - foe.hp()).isEqualTo(3);
+    }
+
+    @Test
+    void aGrazeIsHalvedByResistance() {
+        Combatant hero = wielder();
+        Combatant foe = new Combatant(CombatantSpec
+                .builder(FOE, FOE, Side.ENEMY, 5, AbilityScores.allTens(), OUT_OF_REACH_AC, 100).position(at(6, 5))
+                .damageResponses(Map.of(DamageType.SLASHING, DamageResponse.RESISTANT)).build());
+
+        attack(fight(hero, foe), hero, foe, blade(Mastery.GRAZE));
+
+        assertThat(foe.hp()).isEqualTo(98);
+    }
+
+    @Test
+    void aGrazeCanDropTheTarget() {
+        Combatant hero = wielder();
+        Combatant foe = armored();
+        foe.setHp(3);
+        Skirmish fight = fight(hero, foe);
+
+        attack(fight, hero, foe, blade(Mastery.GRAZE));
+
+        assertThat(foe.isConscious()).isFalse();
+        assertThat(fight.of(CombatEvent.Down.class)).extracting(CombatEvent.Down::id).containsExactly(FOE);
+    }
+
+    @Test
+    void aHitThatIsParriedGrazes() {
+        Combatant hero = wielder();
+        Combatant foe = foe(FOE, at(6, 5),
+                it -> it.features(List.of(() -> new MonsterTraits.Parries(new Parry("Parry", 100, null)))));
+        Skirmish fight = fight(hero, foe);
+
+        attack(fight, hero, foe, blade(Mastery.GRAZE));
+
+        assertThat(attacks(fight)).hasSize(1).allSatisfy(made -> assertThat(made.hit()).isFalse());
+        assertThat(foe.hp()).isEqualTo(96);
+    }
+
+    @Test
+    void aMissedOpportunityAttackGrazesAndTheLogHasIt() {
+        AttackProfile greatsword = blade(Mastery.GRAZE);
+        Combatant hero = wielder(it -> it.attacks(List.of(greatsword)));
+        Combatant foe = armored();
+        Skirmish fight = fight(hero, foe);
+
+        fight.turnOf(foe, 30).move(route(at(6, 5), at(7, 5), at(8, 5)));
+
+        assertThat(fight.of(CombatEvent.Opportunity.class))
+                .containsExactly(new CombatEvent.Opportunity(HERO, FOE, false, 4, 4));
+        assertThat(foe.hp()).isEqualTo(96);
+    }
+
+    /** A human's last attack of a turn, missed from the second round on, is rolled again; Graze waits for that roll. */
+    @ParameterizedTest
+    @CsvSource({"false, 4", "true, 7"})
+    void aHumanGrazesOnlyWithTheRollThatStands(boolean secondHits, int dealt) {
+        String label = HERO + ":" + BLADE + ":" + FOE;
+        long seed = seed(s -> d20(s, label) <= 5
+                && (secondHits ? d20(s, label + ":reroll") >= 15 : d20(s, label + ":reroll") <= 5));
+        Combatant hero = wielder(it -> it.features(List.of(FeatureFactory.shared(new HeroicInspirationFeature())))
+                .resources(List.of(ResourceSpec.longRest(ResourceIds.HEROIC_INSPIRATION, 1))));
+        Combatant foe = new Combatant(CombatantSpec.builder(FOE, FOE, Side.ENEMY, 5, AbilityScores.allTens(), 30, 100)
+                .position(at(6, 5)).build());
+        Skirmish fight = Skirmish.seeded(seed, OPEN, hero, foe);
+        fight.ctx().nextRound();
+        fight.ctx().nextRound();
+
+        attack(fight, hero, foe, blade(Mastery.GRAZE));
+
+        assertThat(attacks(fight)).hasSize(1).allSatisfy(made -> assertThat(made.hit()).isEqualTo(secondHits));
+        assertThat(100 - foe.hp()).isEqualTo(dealt);
+    }
+
     // ---- Cleave -----------------------------------------------------------------------------------
 
     private static List<String> targets(Skirmish fight) {

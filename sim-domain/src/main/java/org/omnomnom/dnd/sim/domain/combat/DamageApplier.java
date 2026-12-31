@@ -102,8 +102,15 @@ final class DamageApplier {
 
     /** The damage lands and is followed up at once: that of a spell or of a save action. */
     Dealt deal(Combatant source, Combatant target, Damage damage) {
-        return followUp(source, target,
-                land(target, damage, (hit, left) -> reactions.lessened(target, source, damage, hit, left)));
+        return followUp(source, target, landWithoutHit(source, target, damage));
+    }
+
+    /**
+     * Damage that no hit of an attack roll brings lands, of which the target may take less with its Reaction. Nothing is logged
+     * and nothing follows yet ({@link #followUp}).
+     */
+    Landed landWithoutHit(Combatant source, Combatant target, Damage damage) {
+        return land(target, damage, (hit, left) -> reactions.lessened(target, source, damage, hit, left));
     }
 
     /** Follow up damage of a spell or a save action that has landed: nothing follows damage of which nothing was left. */
