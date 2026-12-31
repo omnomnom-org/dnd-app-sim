@@ -94,6 +94,12 @@
           "note": "'Failure: 28 (8d6) damage of the type chosen for the Draconic Origin trait': the type depends on the dragon the half-dragon descends from, so the seed has no damage row and there is nothing the engine could roll.",
           "shape": "cone", "sizeFt": 30, "onSuccess": "half", "unsupported": "no-damage"
         }
+      },
+      "kraken": {
+        "Fling": {
+          "note": "'The kraken throws a Large or smaller creature Grappled by it to a space it can see within 60 feet of itself that isn't in the air. Dexterity Saving Throw: DC 25, the creature thrown and each creature in the destination space. Failure: 18 (4d8) Bludgeoning damage, and the target has the Prone condition. Success: Half damage only.' Played on the creature thrown, one that the kraken holds: its Tentacle reaches 30 feet. The throw itself is not played, so nobody else is hit and the creature stays where it is, in the kraken's grip.",
+          "shape": "single", "rangeFt": 30, "targetNeeds": "held-by-self", "onSuccess": "half", "onFail": [{"conditions": ["prone"]}], "unread": ["forced-movement"]
+        }
       }
     }
   }

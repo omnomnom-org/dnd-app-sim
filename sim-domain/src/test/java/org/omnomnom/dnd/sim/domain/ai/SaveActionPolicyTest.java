@@ -15,8 +15,10 @@ import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
 import org.omnomnom.dnd.sim.domain.combat.ExtraDamage;
+import org.omnomnom.dnd.sim.domain.combat.Rider;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction.Cost;
+import org.omnomnom.dnd.sim.domain.combat.SaveAction.TargetState;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction.Usage;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
@@ -27,6 +29,7 @@ import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
+import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
@@ -97,7 +100,7 @@ class SaveActionPolicyTest {
      */
     private static SaveAction breath(int damage) {
         return new SaveAction(BREATH, Cost.ACTION, new Area.Cone(30), Ability.DEX, 15, flat(damage), DamageType.FIRE,
-                List.of(), false, false, new Usage.AtWill(), List.of());
+                List.of(), false, false, new Usage.AtWill(), List.of(), null);
     }
 
     /** A bonus action: every opponent within 10 ft saves or takes a flat amount. */
@@ -107,32 +110,32 @@ class SaveActionPolicyTest {
 
     private static SaveAction named(SaveAction a, String name) {
         return new SaveAction(name, a.cost(), a.area(), a.save(), a.dc(), a.damage(), a.damageType(), a.extraDamage(),
-                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of());
+                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of(), null);
     }
 
     private static SaveAction costing(SaveAction a, Cost cost) {
         return new SaveAction(a.name(), cost, a.area(), a.save(), a.dc(), a.damage(), a.damageType(), a.extraDamage(),
-                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of());
+                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of(), null);
     }
 
     private static SaveAction over(SaveAction a, Area area) {
         return new SaveAction(a.name(), a.cost(), area, a.save(), a.dc(), a.damage(), a.damageType(), a.extraDamage(),
-                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of());
+                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of(), null);
     }
 
     private static SaveAction limitedTo(SaveAction a, Usage usage) {
         return new SaveAction(a.name(), a.cost(), a.area(), a.save(), a.dc(), a.damage(), a.damageType(), a.extraDamage(),
-                a.halfOnSuccess(), a.immuneOnSuccess(), usage, List.of());
+                a.halfOnSuccess(), a.immuneOnSuccess(), usage, List.of(), null);
     }
 
     private static SaveAction onASuccess(SaveAction a, boolean half, boolean immune) {
         return new SaveAction(a.name(), a.cost(), a.area(), a.save(), a.dc(), a.damage(), a.damageType(), a.extraDamage(),
-                half, immune, a.usage(), List.of());
+                half, immune, a.usage(), List.of(), null);
     }
 
     private static SaveAction withExtra(SaveAction a, int coldDamage) {
         return new SaveAction(a.name(), a.cost(), a.area(), a.save(), a.dc(), a.damage(), a.damageType(),
-                List.of(new ExtraDamage(flat(coldDamage), DamageType.COLD)), a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of());
+                List.of(new ExtraDamage(flat(coldDamage), DamageType.COLD)), a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of(), null);
     }
 
     /** A creature in the lair that moves 30 ft a turn, with these save actions and no attacks yet. */
@@ -715,6 +718,38 @@ class SaveActionPolicyTest {
         assertThat(uses(log)).containsExactly(new CombatEvent.AbilityUse(DRAGON, BREATH, "bonus-action", 2, 24));
         // The claw may have hurt the hero to the west; the puff did not.
         assertThat(west.hp()).isGreaterThanOrEqualTo(STURDY - 20);
+    }
+
+    // ---- a save action that asks something of its target ---------------------------------------
+
+    private static SaveAction asking(SaveAction a, TargetState needs) {
+        return new SaveAction(a.name(), a.cost(), a.area(), a.save(), a.dc(), a.damage(), a.damageType(), a.extraDamage(),
+                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), a.onFail(), needs);
+    }
+
+    /** "One creature within 5 feet that has the Prone condition": the claw comes first, so what it knocks down is trampled at once. */
+    @Test
+    void itTramplesWhomItsAttacksHaveJustKnockedDown() {
+        SaveAction trample = asking(named(snort(20), "Trample"), TargetState.PRONE);
+        AttackProfile sweep = AttackProfile.builder(CLAW, AttackKind.MELEE, 50, flat(20), DamageType.SLASHING).reachFt(10)
+                .onHit(Rider.of(Condition.PRONE, Rider.Until.OPEN)).build();
+        assertThat(deeds(round(new Combatant(dragonSpec(trample).attacks(List.of(sweep)).build()), hero("h0", EAST))))
+                .containsExactly(CLAW, "Trample");
+        assertThat(deeds(round(dragon(20, trample), hero("h0", EAST)))).containsExactly(CLAW);
+    }
+
+    /** 35 ft away, and the claw reaches 10: a squeeze worth more than the claw, for whom it holds, brings it no step nearer. */
+    @Test
+    void itDoesNotCloseInForAnActionThatItsTargetIsNotInTheStateFor() {
+        SaveAction squeeze = named(over(breath(100), new Area.Single(5)), "Squeeze");
+        Cell away = new Cell(LAIR.x() + 7, LAIR.y());
+        EventLog log = round(dragon(20, asking(squeeze, TargetState.HELD_BY_SELF)), hero("h0", away));
+        assertThat(moves(log)).extracting(CombatEvent.Move::costFt).containsExactly(25);
+        assertThat(deeds(log)).containsExactly(CLAW);
+        // The same squeeze for anybody is worth going nearer for.
+        EventLog forAnybody = round(dragon(20, squeeze), hero("h0", away));
+        assertThat(moves(forAnybody)).extracting(CombatEvent.Move::costFt).containsExactly(30);
+        assertThat(deeds(forAnybody)).containsExactly("Squeeze");
     }
 
     // ---- nothing changes for a creature that never uses one ------------------------------------

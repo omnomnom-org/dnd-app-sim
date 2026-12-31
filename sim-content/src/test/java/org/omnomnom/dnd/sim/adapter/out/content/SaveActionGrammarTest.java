@@ -38,6 +38,8 @@ class SaveActionGrammarTest {
     private static final String TARGET_CONDITION = "target-condition";
     private static final String GRAPPLED = "grappled";
     private static final String OWN_SPACE = "own-space";
+    /** How far the invented dragon reaches with what it holds. */
+    private static final int HOLD_REACH_FT = 15;
     private static final String TRIGGER = "trigger";
     private static final String PREAMBLE = "preamble";
 
@@ -48,7 +50,8 @@ class SaveActionGrammarTest {
 
     private static ObjectNode seed(String slug, String name, Predicate<String> sceneSetting) {
         Row row = SEED.get(slug).stream().filter(r -> r.name().equals(name)).findFirst().orElseThrow();
-        return SaveActionGrammar.read(slug, name, row.section().replace('_', '-'), row.text(), row.damage(), sceneSetting);
+        return SaveActionGrammar.read(slug, name, row.section().replace('_', '-'), row.text(), row.damage(),
+                MonsterMechanicsGenerator.holdReachFt(slug, SEED.get(slug)), sceneSetting);
     }
 
     /** An invented action of the invented dragon. */
@@ -57,7 +60,7 @@ class SaveActionGrammarTest {
     }
 
     private static ObjectNode invented(String section, String text, Damage... seedDamage) {
-        return SaveActionGrammar.read(DRAGON, BREATH, section, text, List.of(seedDamage), NO_SCENE_SETTING);
+        return SaveActionGrammar.read(DRAGON, BREATH, section, text, List.of(seedDamage), HOLD_REACH_FT, NO_SCENE_SETTING);
     }
 
     /** An invented action that is a cone of fire with the given targets in place of "each creature in a 30-foot Cone". */
@@ -371,10 +374,31 @@ class SaveActionGrammarTest {
     }
 
     @Test
-    void anActionAgainstAGrappledOrSwallowedCreatureIsNotPlayed() {
-        // "one creature Grappled by the glabrezu"
-        assertThat(seed("glabrezu", "Pummel")).hasToString(json("{'section':'action','onSuccess':'half','unsupported':'grappled'}"));
-        assertThat(unsupported(targeting("each creature swallowed by the dragon"))).isEqualTo(GRAPPLED);
+    void anActionAgainstWhomTheMonsterHoldsReachesAsFarAsItsGrip() {
+        // "one creature Grappled by the glabrezu", whose Pincer reaches 10 ft; "each creature Grappled by the otyugh".
+        assertThat(seed("glabrezu", "Pummel")).hasToString(json(
+                "{'section':'action','shape':'single','rangeFt':10,'onSuccess':'half','targetNeeds':'held-by-self'}"));
+        assertThat(seed("otyugh", "Tentacle Slam")).hasToString(json("{'section':'action','shape':'emanation','sizeFt':10,"
+                + "'onSuccess':'half','onFail':[{'conditions':['stunned'],'until':'start-of-source-turn'}],'targetNeeds':'held-by-self'}"));
+        // "one creature within 30 feet that is Charmed or Grappled by the aboleth": it says how far itself, and nothing here charms.
+        assertThat(seed("aboleth", "Consume Memories")).hasToString(json(
+                "{'section':'action','shape':'single','rangeFt':30,'onSuccess':'half','targetNeeds':'held-by-self'}"));
+        assertThat(targeting("one creature Grappled by the dragon").path("rangeFt").asInt()).isEqualTo(HOLD_REACH_FT);
+        // Without an attack that takes hold there is nobody it could be about.
+        assertStops(() -> SaveActionGrammar.read(DRAGON, BREATH, ACTION, "Dexterity Saving Throw: DC 17, one creature Grappled by the dragon. "
+                + FIRE, List.of(FIRE_10), 0, NO_SCENE_SETTING), "none of its attacks takes hold");
+    }
+
+    /** What says more about them, or names another holder, is not read; nor is what the monster has swallowed. */
+    @Test
+    void anActionAgainstAGrappledOrSwallowedCreatureOfAnotherKindIsNotPlayed() {
+        assertThat(unsupported(seed("kraken", "Swallow"))).isEqualTo(GRAPPLED);
+        for (String targets : List.of("each creature swallowed by the dragon", "one creature Grappled by the lich",
+                "one creature Grappled by the dragon that has the Prone condition", "each creature within 5 feet of a creature Grappled by the dragon")) {
+            ObjectNode entry = targeting(targets);
+            assertThat(unsupported(entry)).as(targets).isEqualTo(GRAPPLED);
+            assertThat(entry.has(SaveActionsReader.TARGET_NEEDS)).as(targets).isFalse();
+        }
     }
 
     @Test
@@ -409,10 +433,11 @@ class SaveActionGrammarTest {
     }
 
     @Test
-    void anActionThatNeedsTheTargetInAStateIsNotPlayed() {
+    void anActionThatNeedsTheTargetInAStateOtherThanProneIsNotPlayed() {
         // "one creature within 5 feet that has the Prone condition"
         assertThat(seed("elephant", "Trample")).hasToString(json("{'section':'bonus-action','shape':'single','rangeFt':5,"
-                + "'onSuccess':'half','unsupported':'target-condition'}"));
+                + "'onSuccess':'half','targetNeeds':'prone'}"));
+        assertThat(unsupported(targeting("each creature in a 30-foot Cone that has the Prone condition"))).isEqualTo(TARGET_CONDITION);
         // "... that is willing or that has the Grappled, Incapacitated, or Restrained condition"
         assertThat(unsupported(seed("vampire-vampire", "Bite"))).isEqualTo(TARGET_CONDITION);
         // "one creature Charmed by the succubus within 5 feet"
@@ -444,11 +469,11 @@ class SaveActionGrammarTest {
         // no-damage before grappled: "one creature Grappled by the remorhaz", and swallowing deals none at once.
         assertThat(unsupported(seed("remorhaz", "Swallow"))).isEqualTo("no-damage");
         // Once all of what a failure does is read, that it deals no damage is no reason: "one creature Grappled by the chuul".
-        assertThat(unsupported(seed("chuul", "Paralyzing Tentacles"))).isEqualTo(GRAPPLED);
+        assertThat(unsupported(seed("chuul", "Paralyzing Tentacles"))).isNull();
         // grappled before own-space: a creature "Grappled by it" is thrown at "each creature in the destination space".
         assertThat(unsupported(seed("kraken", "Fling"))).isEqualTo(GRAPPLED);
-        // grappled before target-condition: "one creature within 30 feet that is Charmed or Grappled by the aboleth".
-        assertThat(unsupported(seed("aboleth", "Consume Memories"))).isEqualTo(GRAPPLED);
+        // grappled before target-condition
+        assertThat(unsupported(targeting("one creature within 30 feet that is Charmed or Grappled by the lich"))).isEqualTo(GRAPPLED);
         // own-space before trigger
         assertThat(unsupported(invented("trait", "The dragon explodes when it dies. Dexterity Saving Throw: DC 17, each creature "
                 + "in the dragon's space. " + FIRE, FIRE_10))).isEqualTo(OWN_SPACE);
@@ -459,7 +484,10 @@ class SaveActionGrammarTest {
                 + "of the dragon that has the Prone condition. " + FIRE, FIRE_10))).isEqualTo(TRIGGER);
         // target-condition before preamble
         assertThat(unsupported(invented("The dragon teleports up to 30 feet. Dexterity Saving Throw: DC 17, one creature within "
-                + "5 feet that has the Prone condition. " + FIRE, FIRE_10))).isEqualTo(TARGET_CONDITION);
+                + "5 feet that has the Poisoned condition. " + FIRE, FIRE_10))).isEqualTo(TARGET_CONDITION);
+        // ... and before an opening that is not read, for a target in a state that is
+        assertThat(unsupported(invented("The dragon teleports up to 30 feet. Dexterity Saving Throw: DC 17, one creature within "
+                + "5 feet that has the Prone condition. " + FIRE, FIRE_10))).isEqualTo(PREAMBLE);
     }
 
     // ---- what a success does -------------------------------------------------------------------

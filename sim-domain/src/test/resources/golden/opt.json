@@ -1,6 +1,6 @@
 {
  "about": "Recorded from this engine by ./gradlew recordGoldenFiles. Do not edit. Record it again only when the engine is meant to behave differently: that is a behaviour change that must be explained in the pull request.",
- "stamp": {"rulesVersion":8,"libraryVersion":2,"input":"163681b881a6bc37860b9f8c4fc85564b5173a5f79657c7c3bb5c5d25d7fad37"},
+ "stamp": {"rulesVersion":9,"libraryVersion":2,"input":"c6c1321706cd7e78a1ac923f5d6d1a3acab62323d2e86d7959727386da45d67d"},
  "operators": [
   {
    "g": {
@@ -1892,18 +1892,18 @@
    "level": 3,
    "key": "fighter|430215|Greatsword|Scale Mail|-|2H|defense",
    "result": {
-    "fitness": 48.745232974910394,
+    "fitness": 48.7552329749104,
     "winRate": 0.45,
     "avgHpFracOnWin": 0.4265232974910394,
     "avgHpFracRetained": 0.19193548387096773,
-    "avgDamageDealt": 23.0,
-    "avgRounds": 5.2,
+    "avgDamageDealt": 22.85,
+    "avgRounds": 5.1,
     "avgRoundsEffective": 29.6,
     "avgActionsDenied": 0.0,
     "runs": 20,
     "ci": {
      "winRate": {"point":0.45,"lo":0.25819785703764037,"hi":0.6579146589808726,"halfWidth":0.19985840097161614},
-     "damage": {"point":23.0,"lo":16.823289536277358,"hi":29.176710463722642,"halfWidth":6.176710463722643},
+     "damage": {"point":22.85,"lo":16.60286506001451,"hi":29.097134939985494,"halfWidth":6.247134939985494},
      "hpRetained": {"point":0.19193548387096773,"lo":0.06881819088451768,"hi":0.3150527768574178,"halfWidth":0.12311729298645005}
     }
    }
@@ -1912,12 +1912,12 @@
    "level": 3,
    "key": "fighter|450213|Shortbow|Scale Mail|-|2H|archery",
    "result": {
-    "fitness": 19.823817204301076,
+    "fitness": 19.833817204301077,
     "winRate": 0.15,
     "avgHpFracOnWin": 0.5268817204301076,
     "avgHpFracRetained": 0.07903225806451614,
     "avgDamageDealt": 8.35,
-    "avgRounds": 4.45,
+    "avgRounds": 4.35,
     "avgRoundsEffective": 43.05,
     "avgActionsDenied": 0.0,
     "runs": 20,
@@ -1932,12 +1932,12 @@
    "level": 3,
    "key": "fighter|120534|Longsword|Chain Mail|-|1H|defense",
    "result": {
-    "fitness": 49.0836559139785,
+    "fitness": 49.093655913978495,
     "winRate": 0.45,
     "avgHpFracOnWin": 0.46236559139784955,
     "avgHpFracRetained": 0.2080645161290323,
     "avgDamageDealt": 21.8,
-    "avgRounds": 5.4,
+    "avgRounds": 5.3,
     "avgRoundsEffective": 29.8,
     "avgActionsDenied": 0.0,
     "runs": 20,
@@ -1952,19 +1952,19 @@
    "level": 3,
    "key": "barbarian|043152|Shortsword|-|-|1H|-",
    "result": {
-    "fitness": 59.70471786833856,
-    "winRate": 0.55,
-    "avgHpFracOnWin": 0.5109717868338557,
-    "avgHpFracRetained": 0.28103448275862064,
-    "avgDamageDealt": 29.3,
-    "avgRounds": 4.05,
-    "avgRoundsEffective": 24.65,
+    "fitness": 55.16172413793103,
+    "winRate": 0.5,
+    "avgHpFracOnWin": 0.5551724137931033,
+    "avgHpFracRetained": 0.27758620689655167,
+    "avgDamageDealt": 27.25,
+    "avgRounds": 3.9,
+    "avgRoundsEffective": 26.75,
     "avgActionsDenied": 0.0,
     "runs": 20,
     "ci": {
-     "winRate": {"point":0.55,"lo":0.3420853410191274,"hi":0.7418021429623598,"halfWidth":0.1998584009716162},
-     "damage": {"point":29.3,"lo":23.480419723916178,"hi":35.11958027608382,"halfWidth":5.819580276083821},
-     "hpRetained": {"point":0.28103448275862064,"lo":0.1372235354026258,"hi":0.4248454301146155,"halfWidth":0.14381094735599484}
+     "winRate": {"point":0.5,"lo":0.2992980068701797,"hi":0.7007019931298203,"halfWidth":0.2007019931298203},
+     "damage": {"point":27.25,"lo":22.81721671712399,"hi":31.68278328287601,"halfWidth":4.432783282876008},
+     "hpRetained": {"point":0.27758620689655167,"lo":0.13259322046908073,"hi":0.4225791933240226,"halfWidth":0.14499298642747094}
     }
    }
   },
@@ -1992,18 +1992,18 @@
    "level": 3,
    "key": "barbarian|042315|Handaxe|-|-|1H|-",
    "result": {
-    "fitness": 60.48206896551724,
+    "fitness": 60.49206896551725,
     "winRate": 0.55,
     "avgHpFracOnWin": 0.5862068965517241,
     "avgHpFracRetained": 0.3224137931034482,
-    "avgDamageDealt": 27.0,
-    "avgRounds": 3.8,
+    "avgDamageDealt": 26.15,
+    "avgRounds": 3.7,
     "avgRoundsEffective": 24.4,
     "avgActionsDenied": 0.0,
     "runs": 20,
     "ci": {
      "winRate": {"point":0.55,"lo":0.3420853410191274,"hi":0.7418021429623598,"halfWidth":0.1998584009716162},
-     "damage": {"point":27.0,"lo":22.359699585167355,"hi":31.640300414832645,"halfWidth":4.640300414832644},
+     "damage": {"point":26.15,"lo":21.50692277139288,"hi":30.793077228607117,"halfWidth":4.643077228607119},
      "hpRetained": {"point":0.3224137931034482,"lo":0.181986011935131,"hi":0.4628415742717654,"halfWidth":0.1404277811683172}
     }
    }
@@ -2152,18 +2152,18 @@
    "level": 3,
    "key": "ranger|132045|Greataxe|Scale Mail|-|2H|defense",
    "result": {
-    "fitness": 50.40222222222222,
+    "fitness": 50.41722222222222,
     "winRate": 0.45,
     "avgHpFracOnWin": 0.5822222222222222,
     "avgHpFracRetained": 0.262,
-    "avgDamageDealt": 29.45,
-    "avgRounds": 4.2,
+    "avgDamageDealt": 27.8,
+    "avgRounds": 4.05,
     "avgRoundsEffective": 29.05,
     "avgActionsDenied": 0.0,
     "runs": 20,
     "ci": {
      "winRate": {"point":0.45,"lo":0.25819785703764037,"hi":0.6579146589808726,"halfWidth":0.19985840097161614},
-     "damage": {"point":29.45,"lo":21.572229142552263,"hi":37.32777085744773,"halfWidth":7.877770857447736},
+     "damage": {"point":27.8,"lo":20.42579609751394,"hi":35.17420390248606,"halfWidth":7.374203902486061},
      "hpRetained": {"point":0.262,"lo":0.11884845968940225,"hi":0.40515154031059775,"halfWidth":0.14315154031059776}
     }
    }
@@ -2252,19 +2252,19 @@
    "level": 3,
    "key": "paladin|340521|Rapier|Scale Mail|-|1H|defense",
    "result": {
-    "fitness": 74.66562211981567,
+    "fitness": 74.60649769585252,
     "winRate": 0.7,
-    "avgHpFracOnWin": 0.5345622119815667,
-    "avgHpFracRetained": 0.37419354838709673,
+    "avgHpFracOnWin": 0.5276497695852533,
+    "avgHpFracRetained": 0.36935483870967734,
     "avgDamageDealt": 42.35,
-    "avgRounds": 6.8,
+    "avgRounds": 6.7,
     "avgRoundsEffective": 19.65,
     "avgActionsDenied": 0.0,
     "runs": 20,
     "ci": {
      "winRate": {"point":0.7,"lo":0.4810271799475211,"hi":0.8545227559784271,"halfWidth":0.186747788015453},
      "damage": {"point":42.35,"lo":30.819151214745993,"hi":53.88084878525401,"halfWidth":11.53084878525401},
-     "hpRetained": {"point":0.37419354838709673,"lo":0.23175150309247947,"hi":0.516635593681714,"halfWidth":0.14244204529461726}
+     "hpRetained": {"point":0.36935483870967734,"lo":0.2255841496511121,"hi":0.5131255277682426,"halfWidth":0.14377068905856524}
     }
    }
   },
@@ -2292,18 +2292,18 @@
    "level": 3,
    "key": "monk|240531|Shortsword|-|-|1H|-",
    "result": {
-    "fitness": 40.028915343915344,
+    "fitness": 40.043915343915344,
     "winRate": 0.35,
     "avgHpFracOnWin": 0.5343915343915345,
     "avgHpFracRetained": 0.18703703703703706,
-    "avgDamageDealt": 19.95,
-    "avgRounds": 3.15,
+    "avgDamageDealt": 19.5,
+    "avgRounds": 3.0,
     "avgRoundsEffective": 33.55,
     "avgActionsDenied": 0.0,
     "runs": 20,
     "ci": {
      "winRate": {"point":0.35,"lo":0.18119182312398308,"hi":0.5671457249315559,"halfWidth":0.19297695090378642},
-     "damage": {"point":19.95,"lo":15.35243243721952,"hi":24.54756756278048,"halfWidth":4.59756756278048},
+     "damage": {"point":19.5,"lo":14.948785804640613,"hi":24.051214195359385,"halfWidth":4.551214195359387},
      "hpRetained": {"point":0.18703703703703706,"lo":0.05323976989217416,"hi":0.32083430418189995,"halfWidth":0.1337972671448629}
     }
    }
@@ -2632,18 +2632,18 @@
    "level": 3,
    "key": "sorcerer|410523",
    "result": {
-    "fitness": 76.65302197802198,
+    "fitness": 76.67802197802199,
     "winRate": 0.7,
     "avgHpFracOnWin": 0.697802197802198,
     "avgHpFracRetained": 0.4884615384615386,
-    "avgDamageDealt": 36.1,
-    "avgRounds": 3.25,
+    "avgDamageDealt": 35.55,
+    "avgRounds": 3.0,
     "avgRoundsEffective": 16.8,
     "avgActionsDenied": 0.0,
     "runs": 20,
     "ci": {
      "winRate": {"point":0.7,"lo":0.4810271799475211,"hi":0.8545227559784271,"halfWidth":0.186747788015453},
-     "damage": {"point":36.1,"lo":28.562683951601862,"hi":43.63731604839814,"halfWidth":7.53731604839814},
+     "damage": {"point":35.55,"lo":27.942496774742448,"hi":43.15750322525755,"halfWidth":7.60750322525755},
      "hpRetained": {"point":0.4884615384615386,"lo":0.30019399970522326,"hi":0.676729077217854,"halfWidth":0.18826753875631536}
     }
    }
@@ -2672,19 +2672,19 @@
    "level": 3,
    "key": "warlock|401253",
    "result": {
-    "fitness": 76.87714285714286,
-    "winRate": 0.7,
-    "avgHpFracOnWin": 0.7232142857142857,
-    "avgHpFracRetained": 0.50625,
-    "avgDamageDealt": 33.0,
-    "avgRounds": 3.55,
-    "avgRoundsEffective": 17.4,
+    "fitness": 72.18705128205129,
+    "winRate": 0.65,
+    "avgHpFracOnWin": 0.7532051282051283,
+    "avgHpFracRetained": 0.48958333333333337,
+    "avgDamageDealt": 31.65,
+    "avgRounds": 3.45,
+    "avgRoundsEffective": 19.55,
     "avgActionsDenied": 0.0,
     "runs": 20,
     "ci": {
-     "winRate": {"point":0.7,"lo":0.4810271799475211,"hi":0.8545227559784271,"halfWidth":0.186747788015453},
-     "damage": {"point":33.0,"lo":24.581876262634765,"hi":41.418123737365235,"halfWidth":8.418123737365233},
-     "hpRetained": {"point":0.50625,"lo":0.3270096215079746,"hi":0.6854903784920254,"halfWidth":0.1792403784920254}
+     "winRate": {"point":0.65,"lo":0.4328542750684442,"hi":0.818808176876017,"halfWidth":0.19297695090378642},
+     "damage": {"point":31.65,"lo":23.94899005255137,"hi":39.35100994744863,"halfWidth":7.701009947448629},
+     "hpRetained": {"point":0.48958333333333337,"lo":0.3042200682452335,"hi":0.6749465984214332,"halfWidth":0.18536326508809983}
     }
    }
   },
@@ -2692,19 +2692,19 @@
    "level": 3,
    "key": "warlock|504213",
    "result": {
-    "fitness": 75.9695238095238,
-    "winRate": 0.7,
-    "avgHpFracOnWin": 0.6309523809523808,
-    "avgHpFracRetained": 0.4416666666666666,
-    "avgDamageDealt": 32.5,
-    "avgRounds": 3.4,
-    "avgRoundsEffective": 17.5,
+    "fitness": 71.38940170940171,
+    "winRate": 0.65,
+    "avgHpFracOnWin": 0.6709401709401709,
+    "avgHpFracRetained": 0.43611111111111106,
+    "avgDamageDealt": 30.85,
+    "avgRounds": 3.2,
+    "avgRoundsEffective": 19.55,
     "avgActionsDenied": 0.0,
     "runs": 20,
     "ci": {
-     "winRate": {"point":0.7,"lo":0.4810271799475211,"hi":0.8545227559784271,"halfWidth":0.186747788015453},
-     "damage": {"point":32.5,"lo":24.02979934361869,"hi":40.97020065638131,"halfWidth":8.47020065638131},
-     "hpRetained": {"point":0.4416666666666666,"lo":0.25582298806209547,"hi":0.6275103452712377,"halfWidth":0.18584367860457113}
+     "winRate": {"point":0.65,"lo":0.4328542750684442,"hi":0.818808176876017,"halfWidth":0.19297695090378642},
+     "damage": {"point":30.85,"lo":23.027861721877198,"hi":38.6721382781228,"halfWidth":7.822138278122803},
+     "hpRetained": {"point":0.43611111111111106,"lo":0.2479648418672162,"hi":0.6242573803550059,"halfWidth":0.18814626924389485}
     }
    }
   },
@@ -5858,6 +5858,14 @@
    "seed": 1,
    "front": [
     {
+     "key": "sorcerer|102543",
+     "genome": {"classSlug":"sorcerer","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
+     "objectives": [0.7,33.975,0.46749999999999997,-16.725,0.0,0.0],
+     "rank": 0,
+     "crowding": "inf",
+     "fitness": 76.42357142857144
+    },
+    {
      "key": "paladin|405312|Rapier|Scale Mail|-|1H|defense",
      "genome": {
       "classSlug": "paladin",
@@ -5868,10 +5876,10 @@
       "twoHanded": false,
       "fightingStyle": "defense"
      },
-     "objectives": [0.725,44.525,0.49342105263157904,-17.275,0.0,0.0],
+     "objectives": [0.7,43.425,0.49210526315789477,-18.225,0.0,0.0],
      "rank": 0,
      "crowding": "inf",
-     "fitness": 78.79080762250454
+     "fitness": 76.54507518796993
     },
     {
      "key": "druid|453210",
@@ -5884,10 +5892,10 @@
     {
      "key": "druid|051324",
      "genome": {"classSlug":"druid","abilityAssignment":[0,5,1,3,2,4],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
-     "objectives": [0.75,36.575,0.475,-15.9,0.0,0.0],
+     "objectives": [0.725,36.475,0.4593750000000001,-17.025,0.0,0.0],
      "rank": 0,
      "crowding": "inf",
-     "fitness": 80.87583333333333
+     "fitness": 78.38620689655173
     }
    ],
    "population": [
@@ -5903,39 +5911,39 @@
       "fightingStyle": "defense"
      },
      "objectives": [0.3,14.35,0.19196428571428573,-38.625,0.0,0.0],
-     "rank": 6,
+     "rank": 5,
      "crowding": "inf",
      "fitness": 35.296309523809526
     },
     {
      "key": "barbarian|145023|Greataxe|-|-|2H|-",
      "genome": {"classSlug":"barbarian","abilityAssignment":[1,4,5,0,2,3],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
-     "objectives": [0.425,26.55,0.2260869565217391,-30.05,0.0,0.0],
-     "rank": 4,
+     "objectives": [0.425,25.75,0.22282608695652173,-30.05,0.0,0.0],
+     "rank": 3,
      "crowding": "inf",
-     "fitness": 47.50719309462916
+     "fitness": 47.44046675191816
     },
     {
      "key": "sorcerer|102543",
      "genome": {"classSlug":"sorcerer","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
      "objectives": [0.7,33.975,0.46749999999999997,-16.725,0.0,0.0],
-     "rank": 1,
+     "rank": 0,
      "crowding": "inf",
      "fitness": 76.42357142857144
     },
     {
      "key": "barbarian|524301|Handaxe|-|-|1H|-",
      "genome": {"classSlug":"barbarian","abilityAssignment":[5,2,4,3,0,1],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":false},
-     "objectives": [0.225,11.225,0.052884615384615384,-39.875,0.0,0.0],
-     "rank": 7,
+     "objectives": [0.225,11.175,0.052884615384615384,-39.875,0.0,0.0],
+     "rank": 6,
      "crowding": "inf",
-     "fitness": 24.43292735042735
+     "fitness": 24.44042735042735
     },
     {
      "key": "rogue|452130|Shortsword|Studded Leather Armor|-|1H|-",
      "genome": {"classSlug":"rogue","abilityAssignment":[4,5,2,1,3,0],"weaponName":"Shortsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
      "objectives": [0.325,15.7,0.14523809523809525,-34.6,0.0,0.0],
-     "rank": 6,
+     "rank": 5,
      "crowding": "inf",
      "fitness": 36.71886446886447
     },
@@ -5951,7 +5959,7 @@
       "fightingStyle": "defense"
      },
      "objectives": [0.275,14.725,0.17500000000000002,-38.25,0.0,0.0],
-     "rank": 6,
+     "rank": 5,
      "crowding": "inf",
      "fitness": 33.25863636363637
     },
@@ -5959,7 +5967,7 @@
      "key": "warlock|231540",
      "genome": {"classSlug":"warlock","abilityAssignment":[2,3,1,5,4,0],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
      "objectives": [0.6,33.6,0.446875,-21.475,0.0,0.0],
-     "rank": 2,
+     "rank": 1,
      "crowding": "inf",
      "fitness": 67.15291666666667
     },
@@ -5974,10 +5982,10 @@
       "twoHanded": false,
       "fightingStyle": "defense"
      },
-     "objectives": [0.275,17.125,0.129,-37.325,0.0,0.0],
-     "rank": 6,
+     "objectives": [0.275,17.025,0.129,-37.325,0.0,0.0],
+     "rank": 5,
      "crowding": "inf",
-     "fitness": 31.725909090909095
+     "fitness": 31.740909090909096
     },
     {
      "key": "paladin|405312|Rapier|Scale Mail|-|1H|defense",
@@ -5990,10 +5998,10 @@
       "twoHanded": false,
       "fightingStyle": "defense"
      },
-     "objectives": [0.725,44.525,0.49342105263157904,-17.275,0.0,0.0],
+     "objectives": [0.7,43.425,0.49210526315789477,-18.225,0.0,0.0],
      "rank": 0,
      "crowding": "inf",
-     "fitness": 78.79080762250454
+     "fitness": 76.54507518796993
     },
     {
      "key": "druid|453210",
@@ -6006,10 +6014,10 @@
     {
      "key": "druid|051324",
      "genome": {"classSlug":"druid","abilityAssignment":[0,5,1,3,2,4],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
-     "objectives": [0.75,36.575,0.475,-15.9,0.0,0.0],
+     "objectives": [0.725,36.475,0.4593750000000001,-17.025,0.0,0.0],
      "rank": 0,
      "crowding": "inf",
-     "fitness": 80.87583333333333
+     "fitness": 78.38620689655173
     },
     {
      "key": "paladin|512043|Shortsword|Scale Mail|-|1H|defense",
@@ -6022,10 +6030,10 @@
       "twoHanded": false,
       "fightingStyle": "defense"
      },
-     "objectives": [0.7,42.725,0.4169999999999999,-18.85,0.0,0.0],
+     "objectives": [0.675,42.475,0.41,-19.7,0.0,0.0],
      "rank": 1,
      "crowding": "inf",
-     "fitness": 75.35214285714285
+     "fitness": 72.97907407407408
     },
     {
      "key": "paladin|205134|Longsword|Scale Mail|-|1H|defense",
@@ -6041,7 +6049,7 @@
      "objectives": [0.6,35.525,0.4223684210526315,-23.075,0.0,0.0],
      "rank": 1,
      "crowding": "inf",
-     "fitness": 66.51697368421053
+     "fitness": 66.51947368421052
     },
     {
      "key": "paladin|024315|Longbow|Chain Mail|-|2H|defense",
@@ -6055,7 +6063,7 @@
       "fightingStyle": "defense"
      },
      "objectives": [0.25,11.0,0.14659090909090908,-39.625,0.0,0.0],
-     "rank": 7,
+     "rank": 6,
      "crowding": "inf",
      "fitness": 30.226136363636364
     },
@@ -6071,17 +6079,17 @@
       "fightingStyle": "defense"
      },
      "objectives": [0.375,21.35,0.20089285714285715,-32.575,0.0,0.0],
-     "rank": 5,
+     "rank": 4,
      "crowding": "inf",
-     "fitness": 42.47464285714286
+     "fitness": 42.487142857142864
     },
     {
      "key": "druid|125430",
      "genome": {"classSlug":"druid","abilityAssignment":[1,2,5,4,3,0],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
-     "objectives": [0.6,30.5,0.3916666666666665,-22.8,0.0,0.0],
-     "rank": 3,
+     "objectives": [0.6,30.5,0.3916666666666665,-22.825,0.0,0.0],
+     "rank": 2,
      "crowding": "inf",
-     "fitness": 66.11777777777777
+     "fitness": 66.11527777777778
     }
    ],
    "report": {
@@ -6090,10 +6098,10 @@
     "config": {"level":3,"seed":1,"populationSize":16,"generations":0,"evalRuns":4},
     "objectiveNames": ["reliability","offense","survival","efficiency","control","support"],
     "objectiveBounds": {
-     "reliability": [0.225,0.75],
-     "offense": [11.0,44.525],
+     "reliability": [0.225,0.725],
+     "offense": [11.0,43.425],
      "survival": [0.052884615384615384,0.49642857142857133],
-     "efficiency": [-39.875,-15.9],
+     "efficiency": [-39.875,-16.725],
      "control": [0.0,0.0],
      "support": [0.0,0.0]
     },
@@ -6112,18 +6120,18 @@
        "fightingStyle": "defense"
       },
       "description": "L3 paladin — Rapier, Scale Mail, defense — DEX 17, WIS 15",
-      "metrics": {"winRate":0.725,"avgDamageDealt":44.525,"avgHpFracRetained":0.49342105263157904,"avgRounds":5.15,"runs":40},
-      "objectives": {"reliability":0.725,"offense":44.525,"survival":0.49342105263157904,"efficiency":-17.275,"control":0.0,"support":0.0},
-      "weightedScore": 0.8147081481820909
+      "metrics": {"winRate":0.7,"avgDamageDealt":43.425,"avgHpFracRetained":0.49210526315789477,"avgRounds":4.85,"runs":40},
+      "objectives": {"reliability":0.7,"offense":43.425,"survival":0.49210526315789477,"efficiency":-18.225,"control":0.0,"support":0.0},
+      "weightedScore": 0.8125763318667518
      },
      {
       "key": "druid|051324",
       "rank": 0,
       "genome": {"classSlug":"druid","abilityAssignment":[0,5,1,3,2,4],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
       "description": "L3 druid — Rapier, unarmored — STR 17, CON 15",
-      "metrics": {"winRate":0.75,"avgDamageDealt":36.575,"avgHpFracRetained":0.475,"avgRounds":4.575,"runs":40},
-      "objectives": {"reliability":0.75,"offense":36.575,"survival":0.475,"efficiency":-15.9,"control":0.0,"support":0.0},
-      "weightedScore": 0.7857585606208094
+      "metrics": {"winRate":0.725,"avgDamageDealt":36.475,"avgHpFracRetained":0.4593750000000001,"avgRounds":4.5,"runs":40},
+      "objectives": {"reliability":0.725,"offense":36.475,"survival":0.4593750000000001,"efficiency":-17.025,"control":0.0,"support":0.0},
+      "weightedScore": 0.7815267424474143
      },
      {
       "key": "druid|453210",
@@ -6132,7 +6140,16 @@
       "description": "L3 druid — Longbow (2H), unarmored — CHA 17, WIS 15",
       "metrics": {"winRate":0.7,"avgDamageDealt":33.9,"avgHpFracRetained":0.49642857142857133,"avgRounds":4.025,"runs":40},
       "objectives": {"reliability":0.7,"offense":33.9,"survival":0.49642857142857133,"efficiency":-17.8,"control":0.0,"support":0.0},
-      "weightedScore": 0.7514308368176001
+      "weightedScore": 0.7683014826816938
+     },
+     {
+      "key": "sorcerer|102543",
+      "rank": 0,
+      "genome": {"classSlug":"sorcerer","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
+      "description": "L3 sorcerer — Greataxe (2H), unarmored — DEX 17, STR 15",
+      "metrics": {"winRate":0.7,"avgDamageDealt":33.975,"avgHpFracRetained":0.46749999999999997,"avgRounds":2.55,"runs":40},
+      "objectives": {"reliability":0.7,"offense":33.975,"survival":0.46749999999999997,"efficiency":-16.725,"control":0.0,"support":0.0},
+      "weightedScore": 0.7655561300788705
      }
     ],
     "leaderboard": [
@@ -6149,18 +6166,36 @@
        "fightingStyle": "defense"
       },
       "description": "L3 paladin — Rapier, Scale Mail, defense — DEX 17, WIS 15",
-      "metrics": {"winRate":0.725,"avgDamageDealt":44.525,"avgHpFracRetained":0.49342105263157904,"avgRounds":5.15,"runs":40},
-      "objectives": {"reliability":0.725,"offense":44.525,"survival":0.49342105263157904,"efficiency":-17.275,"control":0.0,"support":0.0},
-      "weightedScore": 0.8147081481820909
+      "metrics": {"winRate":0.7,"avgDamageDealt":43.425,"avgHpFracRetained":0.49210526315789477,"avgRounds":4.85,"runs":40},
+      "objectives": {"reliability":0.7,"offense":43.425,"survival":0.49210526315789477,"efficiency":-18.225,"control":0.0,"support":0.0},
+      "weightedScore": 0.8125763318667518
      },
      {
       "key": "druid|051324",
       "rank": 0,
       "genome": {"classSlug":"druid","abilityAssignment":[0,5,1,3,2,4],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
       "description": "L3 druid — Rapier, unarmored — STR 17, CON 15",
-      "metrics": {"winRate":0.75,"avgDamageDealt":36.575,"avgHpFracRetained":0.475,"avgRounds":4.575,"runs":40},
-      "objectives": {"reliability":0.75,"offense":36.575,"survival":0.475,"efficiency":-15.9,"control":0.0,"support":0.0},
-      "weightedScore": 0.7857585606208094
+      "metrics": {"winRate":0.725,"avgDamageDealt":36.475,"avgHpFracRetained":0.4593750000000001,"avgRounds":4.5,"runs":40},
+      "objectives": {"reliability":0.725,"offense":36.475,"survival":0.4593750000000001,"efficiency":-17.025,"control":0.0,"support":0.0},
+      "weightedScore": 0.7815267424474143
+     },
+     {
+      "key": "druid|453210",
+      "rank": 0,
+      "genome": {"classSlug":"druid","abilityAssignment":[4,5,3,2,1,0],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
+      "description": "L3 druid — Longbow (2H), unarmored — CHA 17, WIS 15",
+      "metrics": {"winRate":0.7,"avgDamageDealt":33.9,"avgHpFracRetained":0.49642857142857133,"avgRounds":4.025,"runs":40},
+      "objectives": {"reliability":0.7,"offense":33.9,"survival":0.49642857142857133,"efficiency":-17.8,"control":0.0,"support":0.0},
+      "weightedScore": 0.7683014826816938
+     },
+     {
+      "key": "sorcerer|102543",
+      "rank": 0,
+      "genome": {"classSlug":"sorcerer","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
+      "description": "L3 sorcerer — Greataxe (2H), unarmored — DEX 17, STR 15",
+      "metrics": {"winRate":0.7,"avgDamageDealt":33.975,"avgHpFracRetained":0.46749999999999997,"avgRounds":2.55,"runs":40},
+      "objectives": {"reliability":0.7,"offense":33.975,"survival":0.46749999999999997,"efficiency":-16.725,"control":0.0,"support":0.0},
+      "weightedScore": 0.7655561300788705
      },
      {
       "key": "paladin|512043|Shortsword|Scale Mail|-|1H|defense",
@@ -6175,36 +6210,18 @@
        "fightingStyle": "defense"
       },
       "description": "L3 paladin — Shortsword, Scale Mail, defense — INT 17, DEX 15",
-      "metrics": {"winRate":0.7,"avgDamageDealt":42.725,"avgHpFracRetained":0.4169999999999999,"avgRounds":6.05,"runs":40},
-      "objectives": {"reliability":0.7,"offense":42.725,"survival":0.4169999999999999,"efficiency":-18.85,"control":0.0,"support":0.0},
-      "weightedScore": 0.7581581129272225
-     },
-     {
-      "key": "druid|453210",
-      "rank": 0,
-      "genome": {"classSlug":"druid","abilityAssignment":[4,5,3,2,1,0],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
-      "description": "L3 druid — Longbow (2H), unarmored — CHA 17, WIS 15",
-      "metrics": {"winRate":0.7,"avgDamageDealt":33.9,"avgHpFracRetained":0.49642857142857133,"avgRounds":4.025,"runs":40},
-      "objectives": {"reliability":0.7,"offense":33.9,"survival":0.49642857142857133,"efficiency":-17.8,"control":0.0,"support":0.0},
-      "weightedScore": 0.7514308368176001
-     },
-     {
-      "key": "sorcerer|102543",
-      "rank": 1,
-      "genome": {"classSlug":"sorcerer","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
-      "description": "L3 sorcerer — Greataxe (2H), unarmored — DEX 17, STR 15",
-      "metrics": {"winRate":0.7,"avgDamageDealt":33.975,"avgHpFracRetained":0.46749999999999997,"avgRounds":2.55,"runs":40},
-      "objectives": {"reliability":0.7,"offense":33.975,"survival":0.46749999999999997,"efficiency":-16.725,"control":0.0,"support":0.0},
-      "weightedScore": 0.7484065166488213
+      "metrics": {"winRate":0.675,"avgDamageDealt":42.475,"avgHpFracRetained":0.41,"avgRounds":5.95,"runs":40},
+      "objectives": {"reliability":0.675,"offense":42.475,"survival":0.41,"efficiency":-19.7,"control":0.0,"support":0.0},
+      "weightedScore": 0.7578888017328654
      },
      {
       "key": "warlock|231540",
-      "rank": 2,
+      "rank": 1,
       "genome": {"classSlug":"warlock","abilityAssignment":[2,3,1,5,4,0],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
       "description": "L3 warlock — Shortsword, unarmored — CHA 17, CON 15",
       "metrics": {"winRate":0.6,"avgDamageDealt":33.6,"avgHpFracRetained":0.446875,"avgRounds":2.95,"runs":40},
       "objectives": {"reliability":0.6,"offense":33.6,"survival":0.446875,"efficiency":-21.475,"control":0.0,"support":0.0},
-      "weightedScore": 0.6740256196186062
+      "weightedScore": 0.6883479300454979
      },
      {
       "key": "paladin|205134|Longsword|Scale Mail|-|1H|defense",
@@ -6219,31 +6236,31 @@
        "fightingStyle": "defense"
       },
       "description": "L3 paladin — Longsword, Scale Mail, defense — DEX 17, INT 15",
-      "metrics": {"winRate":0.6,"avgDamageDealt":35.525,"avgHpFracRetained":0.4223684210526315,"avgRounds":5.225,"runs":40},
+      "metrics": {"winRate":0.6,"avgDamageDealt":35.525,"avgHpFracRetained":0.4223684210526315,"avgRounds":5.2,"runs":40},
       "objectives": {"reliability":0.6,"offense":35.525,"survival":0.4223684210526315,"efficiency":-23.075,"control":0.0,"support":0.0},
-      "weightedScore": 0.6632642703321155
+      "weightedScore": 0.6775148555123205
      },
      {
       "key": "druid|125430",
-      "rank": 3,
+      "rank": 2,
       "genome": {"classSlug":"druid","abilityAssignment":[1,2,5,4,3,0],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
       "description": "L3 druid — Shortsword, unarmored — CHA 17, STR 15",
-      "metrics": {"winRate":0.6,"avgDamageDealt":30.5,"avgHpFracRetained":0.3916666666666665,"avgRounds":4.1,"runs":40},
-      "objectives": {"reliability":0.6,"offense":30.5,"survival":0.3916666666666665,"efficiency":-22.8,"control":0.0,"support":0.0},
-      "weightedScore": 0.6286580946768937
+      "metrics": {"winRate":0.6,"avgDamageDealt":30.5,"avgHpFracRetained":0.3916666666666665,"avgRounds":4.125,"runs":40},
+      "objectives": {"reliability":0.6,"offense":30.5,"survival":0.3916666666666665,"efficiency":-22.825,"control":0.0,"support":0.0},
+      "weightedScore": 0.6419493436993294
      },
      {
       "key": "barbarian|145023|Greataxe|-|-|2H|-",
-      "rank": 4,
+      "rank": 3,
       "genome": {"classSlug":"barbarian","abilityAssignment":[1,4,5,0,2,3],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
       "description": "L3 barbarian — Greataxe (2H), unarmored — INT 17, STR 15",
-      "metrics": {"winRate":0.425,"avgDamageDealt":26.55,"avgHpFracRetained":0.2260869565217391,"avgRounds":3.125,"runs":40},
-      "objectives": {"reliability":0.425,"offense":26.55,"survival":0.2260869565217391,"efficiency":-30.05,"control":0.0,"support":0.0},
-      "weightedScore": 0.4408472783959314
+      "metrics": {"winRate":0.425,"avgDamageDealt":25.75,"avgHpFracRetained":0.22282608695652173,"avgRounds":3.025,"runs":40},
+      "objectives": {"reliability":0.425,"offense":25.75,"survival":0.22282608695652173,"efficiency":-30.05,"control":0.0,"support":0.0},
+      "weightedScore": 0.44374109350877733
      },
      {
       "key": "ranger|351042|Longsword|Scale Mail|-|1H|defense",
-      "rank": 5,
+      "rank": 4,
       "genome": {
        "classSlug": "ranger",
        "abilityAssignment": [3,5,1,0,4,2],
@@ -6254,22 +6271,22 @@
        "fightingStyle": "defense"
       },
       "description": "L3 ranger — Longsword, Scale Mail, defense — INT 17, CON 15",
-      "metrics": {"winRate":0.375,"avgDamageDealt":21.35,"avgHpFracRetained":0.20089285714285715,"avgRounds":3.825,"runs":40},
+      "metrics": {"winRate":0.375,"avgDamageDealt":21.35,"avgHpFracRetained":0.20089285714285715,"avgRounds":3.7,"runs":40},
       "objectives": {"reliability":0.375,"offense":21.35,"survival":0.20089285714285715,"efficiency":-32.575,"control":0.0,"support":0.0},
-      "weightedScore": 0.3721029329272871
+      "weightedScore": 0.37803792751636767
      },
      {
       "key": "rogue|452130|Shortsword|Studded Leather Armor|-|1H|-",
-      "rank": 6,
+      "rank": 5,
       "genome": {"classSlug":"rogue","abilityAssignment":[4,5,2,1,3,0],"weaponName":"Shortsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
       "description": "L3 rogue — Shortsword, Studded Leather Armor — CHA 17, INT 15",
       "metrics": {"winRate":0.325,"avgDamageDealt":15.7,"avgHpFracRetained":0.14523809523809525,"avgRounds":2.5,"runs":40},
       "objectives": {"reliability":0.325,"offense":15.7,"survival":0.14523809523809525,"efficiency":-34.6,"control":0.0,"support":0.0},
-      "weightedScore": 0.29315135483347987
+      "weightedScore": 0.2968381422856369
      },
      {
       "key": "paladin|231450|Shortbow|Chain Mail|-|2H|defense",
-      "rank": 6,
+      "rank": 5,
       "genome": {
        "classSlug": "paladin",
        "abilityAssignment": [2,3,1,4,5,0],
@@ -6282,11 +6299,11 @@
       "description": "L3 paladin — Shortbow (2H), Chain Mail, defense — CHA 17, CON 15",
       "metrics": {"winRate":0.3,"avgDamageDealt":14.35,"avgHpFracRetained":0.19196428571428573,"avgRounds":11.025,"runs":40},
       "objectives": {"reliability":0.3,"offense":14.35,"survival":0.19196428571428573,"efficiency":-38.625,"control":0.0,"support":0.0},
-      "weightedScore": 0.26808079768246457
+      "weightedScore": 0.27014593241994483
      },
      {
       "key": "fighter|023451|Shortsword|Chain Mail|-|1H|defense",
-      "rank": 6,
+      "rank": 5,
       "genome": {
        "classSlug": "fighter",
        "abilityAssignment": [0,2,3,4,5,1],
@@ -6297,13 +6314,13 @@
        "fightingStyle": "defense"
       },
       "description": "L3 fighter — Shortsword, Chain Mail, defense — STR 17, CHA 15",
-      "metrics": {"winRate":0.275,"avgDamageDealt":17.125,"avgHpFracRetained":0.129,"avgRounds":4.65,"runs":40},
-      "objectives": {"reliability":0.275,"offense":17.125,"survival":0.129,"efficiency":-37.325,"control":0.0,"support":0.0},
-      "weightedScore": 0.25931761241601486
+      "metrics": {"winRate":0.275,"avgDamageDealt":17.025,"avgHpFracRetained":0.129,"avgRounds":4.5,"runs":40},
+      "objectives": {"reliability":0.275,"offense":17.025,"survival":0.129,"efficiency":-37.325,"control":0.0,"support":0.0},
+      "weightedScore": 0.2612619853739489
      },
      {
       "key": "paladin|105423|Shortbow|Scale Mail|-|2H|defense",
-      "rank": 6,
+      "rank": 5,
       "genome": {
        "classSlug": "paladin",
        "abilityAssignment": [1,0,5,4,2,3],
@@ -6316,11 +6333,11 @@
       "description": "L3 paladin — Shortbow (2H), Scale Mail, defense — DEX 17, STR 15",
       "metrics": {"winRate":0.275,"avgDamageDealt":14.725,"avgHpFracRetained":0.17500000000000002,"avgRounds":6.05,"runs":40},
       "objectives": {"reliability":0.275,"offense":14.725,"survival":0.17500000000000002,"efficiency":-38.25,"control":0.0,"support":0.0},
-      "weightedScore": 0.2582409297466501
+      "weightedScore": 0.26006538560571296
      },
      {
       "key": "paladin|024315|Longbow|Chain Mail|-|2H|defense",
-      "rank": 7,
+      "rank": 6,
       "genome": {
        "classSlug": "paladin",
        "abilityAssignment": [0,2,4,3,1,5],
@@ -6333,16 +6350,16 @@
       "description": "L3 paladin — Longbow (2H), Chain Mail, defense — STR 17, WIS 15",
       "metrics": {"winRate":0.25,"avgDamageDealt":11.0,"avgHpFracRetained":0.14659090909090908,"avgRounds":6.375,"runs":40},
       "objectives": {"reliability":0.25,"offense":11.0,"survival":0.14659090909090908,"efficiency":-39.625,"control":0.0,"support":0.0},
-      "weightedScore": 0.21155229756568447
+      "weightedScore": 0.21201105752807828
      },
      {
       "key": "barbarian|524301|Handaxe|-|-|1H|-",
-      "rank": 7,
+      "rank": 6,
       "genome": {"classSlug":"barbarian","abilityAssignment":[5,2,4,3,0,1],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":false},
       "description": "L3 barbarian — Handaxe, unarmored — WIS 17, CHA 15",
-      "metrics": {"winRate":0.225,"avgDamageDealt":11.225,"avgHpFracRetained":0.052884615384615384,"avgRounds":4.175,"runs":40},
-      "objectives": {"reliability":0.225,"offense":11.225,"survival":0.052884615384615384,"efficiency":-39.875,"control":0.0,"support":0.0},
-      "weightedScore": 0.16778523489932887
+      "metrics": {"winRate":0.225,"avgDamageDealt":11.175,"avgHpFracRetained":0.052884615384615384,"avgRounds":4.1,"runs":40},
+      "objectives": {"reliability":0.225,"offense":11.175,"survival":0.052884615384615384,"efficiency":-39.875,"control":0.0,"support":0.0},
+      "weightedScore": 0.1675661783603187
      }
     ]
    },
@@ -6353,10 +6370,10 @@
      "config": {"level":3,"seed":1,"populationSize":16,"generations":0,"evalRuns":4},
      "objectiveNames": ["reliability","offense","survival","efficiency","control","support"],
      "objectiveBounds": {
-      "reliability": [0.225,0.75],
-      "offense": [11.0,44.525],
+      "reliability": [0.225,0.725],
+      "offense": [11.0,43.425],
       "survival": [0.052884615384615384,0.49642857142857133],
-      "efficiency": [-39.875,-15.9],
+      "efficiency": [-39.875,-16.725],
       "control": [0.0,0.0],
       "support": [0.0,0.0]
      },
@@ -6375,18 +6392,9 @@
         "fightingStyle": "defense"
        },
        "description": "L3 paladin — Rapier, Scale Mail, defense — DEX 17, WIS 15",
-       "metrics": {"winRate":0.725,"avgDamageDealt":44.525,"avgHpFracRetained":0.49342105263157904,"avgRounds":5.15,"runs":40},
-       "objectives": {"reliability":0.725,"offense":44.525,"survival":0.49342105263157904,"efficiency":-17.275,"control":0.0,"support":0.0},
-       "weightedScore": 0.975295504332775
-      },
-      {
-       "key": "druid|051324",
-       "rank": 0,
-       "genome": {"classSlug":"druid","abilityAssignment":[0,5,1,3,2,4],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
-       "description": "L3 druid — Rapier, unarmored — STR 17, CON 15",
-       "metrics": {"winRate":0.75,"avgDamageDealt":36.575,"avgHpFracRetained":0.475,"avgRounds":4.575,"runs":40},
-       "objectives": {"reliability":0.75,"offense":36.575,"survival":0.475,"efficiency":-15.9,"control":0.0,"support":0.0},
-       "weightedScore": 0.9454181459747628
+       "metrics": {"winRate":0.7,"avgDamageDealt":43.425,"avgHpFracRetained":0.49210526315789477,"avgRounds":4.85,"runs":40},
+       "objectives": {"reliability":0.7,"offense":43.425,"survival":0.49210526315789477,"efficiency":-18.225,"control":0.0,"support":0.0},
+       "weightedScore": 0.9722805152044153
       },
       {
        "key": "druid|453210",
@@ -6395,7 +6403,25 @@
        "description": "L3 druid — Longbow (2H), unarmored — CHA 17, WIS 15",
        "metrics": {"winRate":0.7,"avgDamageDealt":33.9,"avgHpFracRetained":0.49642857142857133,"avgRounds":4.025,"runs":40},
        "objectives": {"reliability":0.7,"offense":33.9,"survival":0.49642857142857133,"efficiency":-17.8,"control":0.0,"support":0.0},
-       "weightedScore": 0.9161924179525007
+       "weightedScore": 0.937115556584309
+      },
+      {
+       "key": "druid|051324",
+       "rank": 0,
+       "genome": {"classSlug":"druid","abilityAssignment":[0,5,1,3,2,4],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
+       "description": "L3 druid — Rapier, unarmored — STR 17, CON 15",
+       "metrics": {"winRate":0.725,"avgDamageDealt":36.475,"avgHpFracRetained":0.4593750000000001,"avgRounds":4.5,"runs":40},
+       "objectives": {"reliability":0.725,"offense":36.475,"survival":0.4593750000000001,"efficiency":-17.025,"control":0.0,"support":0.0},
+       "weightedScore": 0.9317258376399684
+      },
+      {
+       "key": "sorcerer|102543",
+       "rank": 0,
+       "genome": {"classSlug":"sorcerer","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
+       "description": "L3 sorcerer — Greataxe (2H), unarmored — DEX 17, STR 15",
+       "metrics": {"winRate":0.7,"avgDamageDealt":33.975,"avgHpFracRetained":0.46749999999999997,"avgRounds":2.55,"runs":40},
+       "objectives": {"reliability":0.7,"offense":33.975,"survival":0.46749999999999997,"efficiency":-16.725,"control":0.0,"support":0.0},
+       "weightedScore": 0.916127702700882
       }
      ],
      "leaderboard": [
@@ -6412,18 +6438,9 @@
         "fightingStyle": "defense"
        },
        "description": "L3 paladin — Rapier, Scale Mail, defense — DEX 17, WIS 15",
-       "metrics": {"winRate":0.725,"avgDamageDealt":44.525,"avgHpFracRetained":0.49342105263157904,"avgRounds":5.15,"runs":40},
-       "objectives": {"reliability":0.725,"offense":44.525,"survival":0.49342105263157904,"efficiency":-17.275,"control":0.0,"support":0.0},
-       "weightedScore": 0.975295504332775
-      },
-      {
-       "key": "druid|051324",
-       "rank": 0,
-       "genome": {"classSlug":"druid","abilityAssignment":[0,5,1,3,2,4],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
-       "description": "L3 druid — Rapier, unarmored — STR 17, CON 15",
-       "metrics": {"winRate":0.75,"avgDamageDealt":36.575,"avgHpFracRetained":0.475,"avgRounds":4.575,"runs":40},
-       "objectives": {"reliability":0.75,"offense":36.575,"survival":0.475,"efficiency":-15.9,"control":0.0,"support":0.0},
-       "weightedScore": 0.9454181459747628
+       "metrics": {"winRate":0.7,"avgDamageDealt":43.425,"avgHpFracRetained":0.49210526315789477,"avgRounds":4.85,"runs":40},
+       "objectives": {"reliability":0.7,"offense":43.425,"survival":0.49210526315789477,"efficiency":-18.225,"control":0.0,"support":0.0},
+       "weightedScore": 0.9722805152044153
       },
       {
        "key": "druid|453210",
@@ -6432,16 +6449,25 @@
        "description": "L3 druid — Longbow (2H), unarmored — CHA 17, WIS 15",
        "metrics": {"winRate":0.7,"avgDamageDealt":33.9,"avgHpFracRetained":0.49642857142857133,"avgRounds":4.025,"runs":40},
        "objectives": {"reliability":0.7,"offense":33.9,"survival":0.49642857142857133,"efficiency":-17.8,"control":0.0,"support":0.0},
-       "weightedScore": 0.9161924179525007
+       "weightedScore": 0.937115556584309
+      },
+      {
+       "key": "druid|051324",
+       "rank": 0,
+       "genome": {"classSlug":"druid","abilityAssignment":[0,5,1,3,2,4],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
+       "description": "L3 druid — Rapier, unarmored — STR 17, CON 15",
+       "metrics": {"winRate":0.725,"avgDamageDealt":36.475,"avgHpFracRetained":0.4593750000000001,"avgRounds":4.5,"runs":40},
+       "objectives": {"reliability":0.725,"offense":36.475,"survival":0.4593750000000001,"efficiency":-17.025,"control":0.0,"support":0.0},
+       "weightedScore": 0.9317258376399684
       },
       {
        "key": "sorcerer|102543",
-       "rank": 1,
+       "rank": 0,
        "genome": {"classSlug":"sorcerer","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
        "description": "L3 sorcerer — Greataxe (2H), unarmored — DEX 17, STR 15",
        "metrics": {"winRate":0.7,"avgDamageDealt":33.975,"avgHpFracRetained":0.46749999999999997,"avgRounds":2.55,"runs":40},
        "objectives": {"reliability":0.7,"offense":33.975,"survival":0.46749999999999997,"efficiency":-16.725,"control":0.0,"support":0.0},
-       "weightedScore": 0.8949654490125406
+       "weightedScore": 0.916127702700882
       },
       {
        "key": "paladin|512043|Shortsword|Scale Mail|-|1H|defense",
@@ -6456,18 +6482,18 @@
         "fightingStyle": "defense"
        },
        "description": "L3 paladin — Shortsword, Scale Mail, defense — INT 17, DEX 15",
-       "metrics": {"winRate":0.7,"avgDamageDealt":42.725,"avgHpFracRetained":0.4169999999999999,"avgRounds":6.05,"runs":40},
-       "objectives": {"reliability":0.7,"offense":42.725,"survival":0.4169999999999999,"efficiency":-18.85,"control":0.0,"support":0.0},
-       "weightedScore": 0.8707937650014687
+       "metrics": {"winRate":0.675,"avgDamageDealt":42.475,"avgHpFracRetained":0.41,"avgRounds":5.95,"runs":40},
+       "objectives": {"reliability":0.675,"offense":42.475,"survival":0.41,"efficiency":-19.7,"control":0.0,"support":0.0},
+       "weightedScore": 0.8653735187706294
       },
       {
        "key": "warlock|231540",
-       "rank": 2,
+       "rank": 1,
        "genome": {"classSlug":"warlock","abilityAssignment":[2,3,1,5,4,0],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
        "description": "L3 warlock — Shortsword, unarmored — CHA 17, CON 15",
        "metrics": {"winRate":0.6,"avgDamageDealt":33.6,"avgHpFracRetained":0.446875,"avgRounds":2.95,"runs":40},
        "objectives": {"reliability":0.6,"offense":33.6,"survival":0.446875,"efficiency":-21.475,"control":0.0,"support":0.0},
-       "weightedScore": 0.7907136630500132
+       "weightedScore": 0.8080919699465328
       },
       {
        "key": "paladin|205134|Longsword|Scale Mail|-|1H|defense",
@@ -6482,31 +6508,31 @@
         "fightingStyle": "defense"
        },
        "description": "L3 paladin — Longsword, Scale Mail, defense — DEX 17, INT 15",
-       "metrics": {"winRate":0.6,"avgDamageDealt":35.525,"avgHpFracRetained":0.4223684210526315,"avgRounds":5.225,"runs":40},
+       "metrics": {"winRate":0.6,"avgDamageDealt":35.525,"avgHpFracRetained":0.4223684210526315,"avgRounds":5.2,"runs":40},
        "objectives": {"reliability":0.6,"offense":35.525,"survival":0.4223684210526315,"efficiency":-23.075,"control":0.0,"support":0.0},
-       "weightedScore": 0.7657034356222312
+       "weightedScore": 0.7830202637358764
       },
       {
        "key": "druid|125430",
-       "rank": 3,
+       "rank": 2,
        "genome": {"classSlug":"druid","abilityAssignment":[1,2,5,4,3,0],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
        "description": "L3 druid — Shortsword, unarmored — CHA 17, STR 15",
-       "metrics": {"winRate":0.6,"avgDamageDealt":30.5,"avgHpFracRetained":0.3916666666666665,"avgRounds":4.1,"runs":40},
-       "objectives": {"reliability":0.6,"offense":30.5,"survival":0.3916666666666665,"efficiency":-22.8,"control":0.0,"support":0.0},
-       "weightedScore": 0.7162640872612209
+       "metrics": {"winRate":0.6,"avgDamageDealt":30.5,"avgHpFracRetained":0.3916666666666665,"avgRounds":4.125,"runs":40},
+       "objectives": {"reliability":0.6,"offense":30.5,"survival":0.3916666666666665,"efficiency":-22.825,"control":0.0,"support":0.0},
+       "weightedScore": 0.7327586272396351
       },
       {
        "key": "barbarian|145023|Greataxe|-|-|2H|-",
-       "rank": 4,
+       "rank": 3,
        "genome": {"classSlug":"barbarian","abilityAssignment":[1,4,5,0,2,3],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
        "description": "L3 barbarian — Greataxe (2H), unarmored — INT 17, STR 15",
-       "metrics": {"winRate":0.425,"avgDamageDealt":26.55,"avgHpFracRetained":0.2260869565217391,"avgRounds":3.125,"runs":40},
-       "objectives": {"reliability":0.425,"offense":26.55,"survival":0.2260869565217391,"efficiency":-30.05,"control":0.0,"support":0.0},
-       "weightedScore": 0.4010041364727928
+       "metrics": {"winRate":0.425,"avgDamageDealt":25.75,"avgHpFracRetained":0.22282608695652173,"avgRounds":3.025,"runs":40},
+       "objectives": {"reliability":0.425,"offense":25.75,"survival":0.22282608695652173,"efficiency":-30.05,"control":0.0,"support":0.0},
+       "weightedScore": 0.40410510869026267
       },
       {
        "key": "ranger|351042|Longsword|Scale Mail|-|1H|defense",
-       "rank": 5,
+       "rank": 4,
        "genome": {
         "classSlug": "ranger",
         "abilityAssignment": [3,5,1,0,4,2],
@@ -6517,13 +6543,13 @@
         "fightingStyle": "defense"
        },
        "description": "L3 ranger — Longsword, Scale Mail, defense — INT 17, CON 15",
-       "metrics": {"winRate":0.375,"avgDamageDealt":21.35,"avgHpFracRetained":0.20089285714285715,"avgRounds":3.825,"runs":40},
+       "metrics": {"winRate":0.375,"avgDamageDealt":21.35,"avgHpFracRetained":0.20089285714285715,"avgRounds":3.7,"runs":40},
        "objectives": {"reliability":0.375,"offense":21.35,"survival":0.20089285714285715,"efficiency":-32.575,"control":0.0,"support":0.0},
-       "weightedScore": 0.3122458811266066
+       "weightedScore": 0.31937383567234917
       },
       {
        "key": "paladin|231450|Shortbow|Chain Mail|-|2H|defense",
-       "rank": 6,
+       "rank": 5,
        "genome": {
         "classSlug": "paladin",
         "abilityAssignment": [2,3,1,4,5,0],
@@ -6536,20 +6562,20 @@
        "description": "L3 paladin — Shortbow (2H), Chain Mail, defense — CHA 17, CON 15",
        "metrics": {"winRate":0.3,"avgDamageDealt":14.35,"avgHpFracRetained":0.19196428571428573,"avgRounds":11.025,"runs":40},
        "objectives": {"reliability":0.3,"offense":14.35,"survival":0.19196428571428573,"efficiency":-38.625,"control":0.0,"support":0.0},
-       "weightedScore": 0.19692443872874324
+       "weightedScore": 0.1997149623812773
       },
       {
        "key": "rogue|452130|Shortsword|Studded Leather Armor|-|1H|-",
-       "rank": 6,
+       "rank": 5,
        "genome": {"classSlug":"rogue","abilityAssignment":[4,5,2,1,3,0],"weaponName":"Shortsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
        "description": "L3 rogue — Shortsword, Studded Leather Armor — CHA 17, INT 15",
        "metrics": {"winRate":0.325,"avgDamageDealt":15.7,"avgHpFracRetained":0.14523809523809525,"avgRounds":2.5,"runs":40},
        "objectives": {"reliability":0.325,"offense":15.7,"survival":0.14523809523809525,"efficiency":-34.6,"control":0.0,"support":0.0},
-       "weightedScore": 0.19511695944158408
+       "weightedScore": 0.19963760718969145
       },
       {
        "key": "paladin|105423|Shortbow|Scale Mail|-|2H|defense",
-       "rank": 6,
+       "rank": 5,
        "genome": {
         "classSlug": "paladin",
         "abilityAssignment": [1,0,5,4,2,3],
@@ -6562,11 +6588,11 @@
        "description": "L3 paladin — Shortbow (2H), Scale Mail, defense — DEX 17, STR 15",
        "metrics": {"winRate":0.275,"avgDamageDealt":14.725,"avgHpFracRetained":0.17500000000000002,"avgRounds":6.05,"runs":40},
        "objectives": {"reliability":0.275,"offense":14.725,"survival":0.17500000000000002,"efficiency":-38.25,"control":0.0,"support":0.0},
-       "weightedScore": 0.1707597921707476
+       "weightedScore": 0.17300388358735935
       },
       {
        "key": "fighter|023451|Shortsword|Chain Mail|-|1H|defense",
-       "rank": 6,
+       "rank": 5,
        "genome": {
         "classSlug": "fighter",
         "abilityAssignment": [0,2,3,4,5,1],
@@ -6577,13 +6603,13 @@
         "fightingStyle": "defense"
        },
        "description": "L3 fighter — Shortsword, Chain Mail, defense — STR 17, CHA 15",
-       "metrics": {"winRate":0.275,"avgDamageDealt":17.125,"avgHpFracRetained":0.129,"avgRounds":4.65,"runs":40},
-       "objectives": {"reliability":0.275,"offense":17.125,"survival":0.129,"efficiency":-37.325,"control":0.0,"support":0.0},
-       "weightedScore": 0.14205119818040446
+       "metrics": {"winRate":0.275,"avgDamageDealt":17.025,"avgHpFracRetained":0.129,"avgRounds":4.5,"runs":40},
+       "objectives": {"reliability":0.275,"offense":17.025,"survival":0.129,"efficiency":-37.325,"control":0.0,"support":0.0},
+       "weightedScore": 0.14439807568176288
       },
       {
        "key": "paladin|024315|Longbow|Chain Mail|-|2H|defense",
-       "rank": 7,
+       "rank": 6,
        "genome": {
         "classSlug": "paladin",
         "abilityAssignment": [0,2,4,3,1,5],
@@ -6596,16 +6622,16 @@
        "description": "L3 paladin — Longbow (2H), Chain Mail, defense — STR 17, WIS 15",
        "metrics": {"winRate":0.25,"avgDamageDealt":11.0,"avgHpFracRetained":0.14659090909090908,"avgRounds":6.375,"runs":40},
        "objectives": {"reliability":0.25,"offense":11.0,"survival":0.14659090909090908,"efficiency":-39.625,"control":0.0,"support":0.0},
-       "weightedScore": 0.10563817874455213
+       "weightedScore": 0.10637153762388288
       },
       {
        "key": "barbarian|524301|Handaxe|-|-|1H|-",
-       "rank": 7,
+       "rank": 6,
        "genome": {"classSlug":"barbarian","abilityAssignment":[5,2,4,3,0,1],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":false},
        "description": "L3 barbarian — Handaxe, unarmored — WIS 17, CHA 15",
-       "metrics": {"winRate":0.225,"avgDamageDealt":11.225,"avgHpFracRetained":0.052884615384615384,"avgRounds":4.175,"runs":40},
-       "objectives": {"reliability":0.225,"offense":11.225,"survival":0.052884615384615384,"efficiency":-39.875,"control":0.0,"support":0.0},
-       "weightedScore": 9.587727708533063E-4
+       "metrics": {"winRate":0.225,"avgDamageDealt":11.175,"avgHpFracRetained":0.052884615384615384,"avgRounds":4.1,"runs":40},
+       "objectives": {"reliability":0.225,"offense":11.175,"survival":0.052884615384615384,"efficiency":-39.875,"control":0.0,"support":0.0},
+       "weightedScore": 7.710100231303039E-4
       }
      ]
     },
@@ -6615,10 +6641,10 @@
      "config": {"level":3,"seed":1,"populationSize":16,"generations":0,"evalRuns":4},
      "objectiveNames": ["reliability","offense","survival","efficiency","control","support"],
      "objectiveBounds": {
-      "reliability": [0.225,0.75],
-      "offense": [11.0,44.525],
+      "reliability": [0.225,0.725],
+      "offense": [11.0,43.425],
       "survival": [0.052884615384615384,0.49642857142857133],
-      "efficiency": [-39.875,-15.9],
+      "efficiency": [-39.875,-16.725],
       "control": [0.0,0.0],
       "support": [0.0,0.0]
      },
@@ -6629,9 +6655,27 @@
        "rank": 0,
        "genome": {"classSlug":"druid","abilityAssignment":[0,5,1,3,2,4],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
        "description": "L3 druid — Rapier, unarmored — STR 17, CON 15",
-       "metrics": {"winRate":0.75,"avgDamageDealt":36.575,"avgHpFracRetained":0.475,"avgRounds":4.575,"runs":40},
-       "objectives": {"reliability":0.75,"offense":36.575,"survival":0.475,"efficiency":-15.9,"control":0.0,"support":0.0},
-       "weightedScore": 0.7788125470070345
+       "metrics": {"winRate":0.725,"avgDamageDealt":36.475,"avgHpFracRetained":0.4593750000000001,"avgRounds":4.5,"runs":40},
+       "objectives": {"reliability":0.725,"offense":36.475,"survival":0.4593750000000001,"efficiency":-17.025,"control":0.0,"support":0.0},
+       "weightedScore": 0.7719287487306727
+      },
+      {
+       "key": "druid|453210",
+       "rank": 0,
+       "genome": {"classSlug":"druid","abilityAssignment":[4,5,3,2,1,0],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
+       "description": "L3 druid — Longbow (2H), unarmored — CHA 17, WIS 15",
+       "metrics": {"winRate":0.7,"avgDamageDealt":33.9,"avgHpFracRetained":0.49642857142857133,"avgRounds":4.025,"runs":40},
+       "objectives": {"reliability":0.7,"offense":33.9,"survival":0.49642857142857133,"efficiency":-17.8,"control":0.0,"support":0.0},
+       "weightedScore": 0.7647948164146868
+      },
+      {
+       "key": "sorcerer|102543",
+       "rank": 0,
+       "genome": {"classSlug":"sorcerer","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
+       "description": "L3 sorcerer — Greataxe (2H), unarmored — DEX 17, STR 15",
+       "metrics": {"winRate":0.7,"avgDamageDealt":33.975,"avgHpFracRetained":0.46749999999999997,"avgRounds":2.55,"runs":40},
+       "objectives": {"reliability":0.7,"offense":33.975,"survival":0.46749999999999997,"efficiency":-16.725,"control":0.0,"support":0.0},
+       "weightedScore": 0.7621112241737823
       },
       {
        "key": "paladin|405312|Rapier|Scale Mail|-|1H|defense",
@@ -6646,18 +6690,9 @@
         "fightingStyle": "defense"
        },
        "description": "L3 paladin — Rapier, Scale Mail, defense — DEX 17, WIS 15",
-       "metrics": {"winRate":0.725,"avgDamageDealt":44.525,"avgHpFracRetained":0.49342105263157904,"avgRounds":5.15,"runs":40},
-       "objectives": {"reliability":0.725,"offense":44.525,"survival":0.49342105263157904,"efficiency":-17.275,"control":0.0,"support":0.0},
-       "weightedScore": 0.7629471202104997
-      },
-      {
-       "key": "druid|453210",
-       "rank": 0,
-       "genome": {"classSlug":"druid","abilityAssignment":[4,5,3,2,1,0],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
-       "description": "L3 druid — Longbow (2H), unarmored — CHA 17, WIS 15",
-       "metrics": {"winRate":0.7,"avgDamageDealt":33.9,"avgHpFracRetained":0.49642857142857133,"avgRounds":4.025,"runs":40},
-       "objectives": {"reliability":0.7,"offense":33.9,"survival":0.49642857142857133,"efficiency":-17.8,"control":0.0,"support":0.0},
-       "weightedScore": 0.7471820845126371
+       "metrics": {"winRate":0.7,"avgDamageDealt":43.425,"avgHpFracRetained":0.49210526315789477,"avgRounds":4.85,"runs":40},
+       "objectives": {"reliability":0.7,"offense":43.425,"survival":0.49210526315789477,"efficiency":-18.225,"control":0.0,"support":0.0},
+       "weightedScore": 0.7607797130286444
       }
      ],
      "leaderboard": [
@@ -6666,9 +6701,27 @@
        "rank": 0,
        "genome": {"classSlug":"druid","abilityAssignment":[0,5,1,3,2,4],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
        "description": "L3 druid — Rapier, unarmored — STR 17, CON 15",
-       "metrics": {"winRate":0.75,"avgDamageDealt":36.575,"avgHpFracRetained":0.475,"avgRounds":4.575,"runs":40},
-       "objectives": {"reliability":0.75,"offense":36.575,"survival":0.475,"efficiency":-15.9,"control":0.0,"support":0.0},
-       "weightedScore": 0.7788125470070345
+       "metrics": {"winRate":0.725,"avgDamageDealt":36.475,"avgHpFracRetained":0.4593750000000001,"avgRounds":4.5,"runs":40},
+       "objectives": {"reliability":0.725,"offense":36.475,"survival":0.4593750000000001,"efficiency":-17.025,"control":0.0,"support":0.0},
+       "weightedScore": 0.7719287487306727
+      },
+      {
+       "key": "druid|453210",
+       "rank": 0,
+       "genome": {"classSlug":"druid","abilityAssignment":[4,5,3,2,1,0],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
+       "description": "L3 druid — Longbow (2H), unarmored — CHA 17, WIS 15",
+       "metrics": {"winRate":0.7,"avgDamageDealt":33.9,"avgHpFracRetained":0.49642857142857133,"avgRounds":4.025,"runs":40},
+       "objectives": {"reliability":0.7,"offense":33.9,"survival":0.49642857142857133,"efficiency":-17.8,"control":0.0,"support":0.0},
+       "weightedScore": 0.7647948164146868
+      },
+      {
+       "key": "sorcerer|102543",
+       "rank": 0,
+       "genome": {"classSlug":"sorcerer","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
+       "description": "L3 sorcerer — Greataxe (2H), unarmored — DEX 17, STR 15",
+       "metrics": {"winRate":0.7,"avgDamageDealt":33.975,"avgHpFracRetained":0.46749999999999997,"avgRounds":2.55,"runs":40},
+       "objectives": {"reliability":0.7,"offense":33.975,"survival":0.46749999999999997,"efficiency":-16.725,"control":0.0,"support":0.0},
+       "weightedScore": 0.7621112241737823
       },
       {
        "key": "paladin|405312|Rapier|Scale Mail|-|1H|defense",
@@ -6683,27 +6736,9 @@
         "fightingStyle": "defense"
        },
        "description": "L3 paladin — Rapier, Scale Mail, defense — DEX 17, WIS 15",
-       "metrics": {"winRate":0.725,"avgDamageDealt":44.525,"avgHpFracRetained":0.49342105263157904,"avgRounds":5.15,"runs":40},
-       "objectives": {"reliability":0.725,"offense":44.525,"survival":0.49342105263157904,"efficiency":-17.275,"control":0.0,"support":0.0},
-       "weightedScore": 0.7629471202104997
-      },
-      {
-       "key": "druid|453210",
-       "rank": 0,
-       "genome": {"classSlug":"druid","abilityAssignment":[4,5,3,2,1,0],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
-       "description": "L3 druid — Longbow (2H), unarmored — CHA 17, WIS 15",
-       "metrics": {"winRate":0.7,"avgDamageDealt":33.9,"avgHpFracRetained":0.49642857142857133,"avgRounds":4.025,"runs":40},
-       "objectives": {"reliability":0.7,"offense":33.9,"survival":0.49642857142857133,"efficiency":-17.8,"control":0.0,"support":0.0},
-       "weightedScore": 0.7471820845126371
-      },
-      {
-       "key": "sorcerer|102543",
-       "rank": 1,
-       "genome": {"classSlug":"sorcerer","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
-       "description": "L3 sorcerer — Greataxe (2H), unarmored — DEX 17, STR 15",
-       "metrics": {"winRate":0.7,"avgDamageDealt":33.975,"avgHpFracRetained":0.46749999999999997,"avgRounds":2.55,"runs":40},
-       "objectives": {"reliability":0.7,"offense":33.975,"survival":0.46749999999999997,"efficiency":-16.725,"control":0.0,"support":0.0},
-       "weightedScore": 0.7442702191586374
+       "metrics": {"winRate":0.7,"avgDamageDealt":43.425,"avgHpFracRetained":0.49210526315789477,"avgRounds":4.85,"runs":40},
+       "objectives": {"reliability":0.7,"offense":43.425,"survival":0.49210526315789477,"efficiency":-18.225,"control":0.0,"support":0.0},
+       "weightedScore": 0.7607797130286444
       },
       {
        "key": "paladin|512043|Shortsword|Scale Mail|-|1H|defense",
@@ -6718,18 +6753,18 @@
         "fightingStyle": "defense"
        },
        "description": "L3 paladin — Shortsword, Scale Mail, defense — INT 17, DEX 15",
-       "metrics": {"winRate":0.7,"avgDamageDealt":42.725,"avgHpFracRetained":0.4169999999999999,"avgRounds":6.05,"runs":40},
-       "objectives": {"reliability":0.7,"offense":42.725,"survival":0.4169999999999999,"efficiency":-18.85,"control":0.0,"support":0.0},
-       "weightedScore": 0.7153431224990036
+       "metrics": {"winRate":0.675,"avgDamageDealt":42.475,"avgHpFracRetained":0.41,"avgRounds":5.95,"runs":40},
+       "objectives": {"reliability":0.675,"offense":42.475,"survival":0.41,"efficiency":-19.7,"control":0.0,"support":0.0},
+       "weightedScore": 0.7109473130394492
       },
       {
        "key": "warlock|231540",
-       "rank": 2,
+       "rank": 1,
        "genome": {"classSlug":"warlock","abilityAssignment":[2,3,1,5,4,0],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
        "description": "L3 warlock — Shortsword, unarmored — CHA 17, CON 15",
        "metrics": {"winRate":0.6,"avgDamageDealt":33.6,"avgHpFracRetained":0.446875,"avgRounds":2.95,"runs":40},
        "objectives": {"reliability":0.6,"offense":33.6,"survival":0.446875,"efficiency":-21.475,"control":0.0,"support":0.0},
-       "weightedScore": 0.6549022348256576
+       "weightedScore": 0.6690135027661708
       },
       {
        "key": "paladin|205134|Longsword|Scale Mail|-|1H|defense",
@@ -6744,31 +6779,31 @@
         "fightingStyle": "defense"
        },
        "description": "L3 paladin — Longsword, Scale Mail, defense — DEX 17, INT 15",
-       "metrics": {"winRate":0.6,"avgDamageDealt":35.525,"avgHpFracRetained":0.4223684210526315,"avgRounds":5.225,"runs":40},
+       "metrics": {"winRate":0.6,"avgDamageDealt":35.525,"avgHpFracRetained":0.4223684210526315,"avgRounds":5.2,"runs":40},
        "objectives": {"reliability":0.6,"offense":35.525,"survival":0.4223684210526315,"efficiency":-23.075,"control":0.0,"support":0.0},
-       "weightedScore": 0.6374753874453335
+       "weightedScore": 0.6512469000547283
       },
       {
        "key": "druid|125430",
-       "rank": 3,
+       "rank": 2,
        "genome": {"classSlug":"druid","abilityAssignment":[1,2,5,4,3,0],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
        "description": "L3 druid — Shortsword, unarmored — CHA 17, STR 15",
-       "metrics": {"winRate":0.6,"avgDamageDealt":30.5,"avgHpFracRetained":0.3916666666666665,"avgRounds":4.1,"runs":40},
-       "objectives": {"reliability":0.6,"offense":30.5,"survival":0.3916666666666665,"efficiency":-22.8,"control":0.0,"support":0.0},
-       "weightedScore": 0.6292255430518195
+       "metrics": {"winRate":0.6,"avgDamageDealt":30.5,"avgHpFracRetained":0.3916666666666665,"avgRounds":4.125,"runs":40},
+       "objectives": {"reliability":0.6,"offense":30.5,"survival":0.3916666666666665,"efficiency":-22.825,"control":0.0,"support":0.0},
+       "weightedScore": 0.6429011777363345
       },
       {
        "key": "barbarian|145023|Greataxe|-|-|2H|-",
-       "rank": 4,
+       "rank": 3,
        "genome": {"classSlug":"barbarian","abilityAssignment":[1,4,5,0,2,3],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
        "description": "L3 barbarian — Greataxe (2H), unarmored — INT 17, STR 15",
-       "metrics": {"winRate":0.425,"avgDamageDealt":26.55,"avgHpFracRetained":0.2260869565217391,"avgRounds":3.125,"runs":40},
-       "objectives": {"reliability":0.425,"offense":26.55,"survival":0.2260869565217391,"efficiency":-30.05,"control":0.0,"support":0.0},
-       "weightedScore": 0.43745758440724475
+       "metrics": {"winRate":0.425,"avgDamageDealt":25.75,"avgHpFracRetained":0.22282608695652173,"avgRounds":3.025,"runs":40},
+       "objectives": {"reliability":0.425,"offense":25.75,"survival":0.22282608695652173,"efficiency":-30.05,"control":0.0,"support":0.0},
+       "weightedScore": 0.44393580677225514
       },
       {
        "key": "ranger|351042|Longsword|Scale Mail|-|1H|defense",
-       "rank": 5,
+       "rank": 4,
        "genome": {
         "classSlug": "ranger",
         "abilityAssignment": [3,5,1,0,4,2],
@@ -6779,22 +6814,22 @@
         "fightingStyle": "defense"
        },
        "description": "L3 ranger — Longsword, Scale Mail, defense — INT 17, CON 15",
-       "metrics": {"winRate":0.375,"avgDamageDealt":21.35,"avgHpFracRetained":0.20089285714285715,"avgRounds":3.825,"runs":40},
+       "metrics": {"winRate":0.375,"avgDamageDealt":21.35,"avgHpFracRetained":0.20089285714285715,"avgRounds":3.7,"runs":40},
        "objectives": {"reliability":0.375,"offense":21.35,"survival":0.20089285714285715,"efficiency":-32.575,"control":0.0,"support":0.0},
-       "weightedScore": 0.38708672158046326
+       "weightedScore": 0.3927184879317516
       },
       {
        "key": "rogue|452130|Shortsword|Studded Leather Armor|-|1H|-",
-       "rank": 6,
+       "rank": 5,
        "genome": {"classSlug":"rogue","abilityAssignment":[4,5,2,1,3,0],"weaponName":"Shortsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
        "description": "L3 rogue — Shortsword, Studded Leather Armor — CHA 17, INT 15",
        "metrics": {"winRate":0.325,"avgDamageDealt":15.7,"avgHpFracRetained":0.14523809523809525,"avgRounds":2.5,"runs":40},
        "objectives": {"reliability":0.325,"offense":15.7,"survival":0.14523809523809525,"efficiency":-34.6,"control":0.0,"support":0.0},
-       "weightedScore": 0.3298843477595345
+       "weightedScore": 0.3337255670521892
       },
       {
        "key": "paladin|231450|Shortbow|Chain Mail|-|2H|defense",
-       "rank": 6,
+       "rank": 5,
        "genome": {
         "classSlug": "paladin",
         "abilityAssignment": [2,3,1,4,5,0],
@@ -6807,11 +6842,11 @@
        "description": "L3 paladin — Shortbow (2H), Chain Mail, defense — CHA 17, CON 15",
        "metrics": {"winRate":0.3,"avgDamageDealt":14.35,"avgHpFracRetained":0.19196428571428573,"avgRounds":11.025,"runs":40},
        "objectives": {"reliability":0.3,"offense":14.35,"survival":0.19196428571428573,"efficiency":-38.625,"control":0.0,"support":0.0},
-       "weightedScore": 0.3073452143096344
+       "weightedScore": 0.3096514644886012
       },
       {
        "key": "paladin|105423|Shortbow|Scale Mail|-|2H|defense",
-       "rank": 6,
+       "rank": 5,
        "genome": {
         "classSlug": "paladin",
         "abilityAssignment": [1,0,5,4,2,3],
@@ -6824,11 +6859,11 @@
        "description": "L3 paladin — Shortbow (2H), Scale Mail, defense — DEX 17, STR 15",
        "metrics": {"winRate":0.275,"avgDamageDealt":14.725,"avgHpFracRetained":0.17500000000000002,"avgRounds":6.05,"runs":40},
        "objectives": {"reliability":0.275,"offense":14.725,"survival":0.17500000000000002,"efficiency":-38.25,"control":0.0,"support":0.0},
-       "weightedScore": 0.2905103660866978
+       "weightedScore": 0.2922159743125518
       },
       {
        "key": "fighter|023451|Shortsword|Chain Mail|-|1H|defense",
-       "rank": 6,
+       "rank": 5,
        "genome": {
         "classSlug": "fighter",
         "abilityAssignment": [0,2,3,4,5,1],
@@ -6839,13 +6874,13 @@
         "fightingStyle": "defense"
        },
        "description": "L3 fighter — Shortsword, Chain Mail, defense — STR 17, CHA 15",
-       "metrics": {"winRate":0.275,"avgDamageDealt":17.125,"avgHpFracRetained":0.129,"avgRounds":4.65,"runs":40},
-       "objectives": {"reliability":0.275,"offense":17.125,"survival":0.129,"efficiency":-37.325,"control":0.0,"support":0.0},
-       "weightedScore": 0.2812063273903847
+       "metrics": {"winRate":0.275,"avgDamageDealt":17.025,"avgHpFracRetained":0.129,"avgRounds":4.5,"runs":40},
+       "objectives": {"reliability":0.275,"offense":17.025,"survival":0.129,"efficiency":-37.325,"control":0.0,"support":0.0},
+       "weightedScore": 0.28310835666704154
       },
       {
        "key": "paladin|024315|Longbow|Chain Mail|-|2H|defense",
-       "rank": 7,
+       "rank": 6,
        "genome": {
         "classSlug": "paladin",
         "abilityAssignment": [0,2,4,3,1,5],
@@ -6858,15 +6893,15 @@
        "description": "L3 paladin — Longbow (2H), Chain Mail, defense — STR 17, WIS 15",
        "metrics": {"winRate":0.25,"avgDamageDealt":11.0,"avgHpFracRetained":0.14659090909090908,"avgRounds":6.375,"runs":40},
        "objectives": {"reliability":0.25,"offense":11.0,"survival":0.14659090909090908,"efficiency":-39.625,"control":0.0,"support":0.0},
-       "weightedScore": 0.25956183328759347
+       "weightedScore": 0.26029519216692426
       },
       {
        "key": "barbarian|524301|Handaxe|-|-|1H|-",
-       "rank": 7,
+       "rank": 6,
        "genome": {"classSlug":"barbarian","abilityAssignment":[5,2,4,3,0,1],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":false},
        "description": "L3 barbarian — Handaxe, unarmored — WIS 17, CHA 15",
-       "metrics": {"winRate":0.225,"avgDamageDealt":11.225,"avgHpFracRetained":0.052884615384615384,"avgRounds":4.175,"runs":40},
-       "objectives": {"reliability":0.225,"offense":11.225,"survival":0.052884615384615384,"efficiency":-39.875,"control":0.0,"support":0.0},
+       "metrics": {"winRate":0.225,"avgDamageDealt":11.175,"avgHpFracRetained":0.052884615384615384,"avgRounds":4.1,"runs":40},
+       "objectives": {"reliability":0.225,"offense":11.175,"survival":0.052884615384615384,"efficiency":-39.875,"control":0.0,"support":0.0},
        "weightedScore": 0.21428571428571427
       }
      ]
@@ -6878,10 +6913,10 @@
     "config": {"level":3,"seed":1,"populationSize":16,"generations":0,"evalRuns":4},
     "objectiveNames": ["reliability","offense","survival","efficiency","control","support"],
     "objectiveBounds": {
-     "reliability": [0.225,0.75],
-     "offense": [11.0,44.525],
+     "reliability": [0.225,0.725],
+     "offense": [11.0,43.425],
      "survival": [0.052884615384615384,0.49642857142857133],
-     "efficiency": [-39.875,-15.9],
+     "efficiency": [-39.875,-16.725],
      "control": [0.0,0.0],
      "support": [0.0,0.0]
     },
@@ -6900,9 +6935,9 @@
        "fightingStyle": "defense"
       },
       "description": "L3 paladin — Rapier, Scale Mail, defense — DEX 17, WIS 15",
-      "metrics": {"winRate":0.725,"avgDamageDealt":44.525,"avgHpFracRetained":0.49342105263157904,"avgRounds":5.15,"runs":40},
-      "objectives": {"reliability":0.725,"offense":44.525,"survival":0.49342105263157904,"efficiency":-17.275,"control":0.0,"support":0.0},
-      "weightedScore": 0.8147081481820909,
+      "metrics": {"winRate":0.7,"avgDamageDealt":43.425,"avgHpFracRetained":0.49210526315789477,"avgRounds":4.85,"runs":40},
+      "objectives": {"reliability":0.7,"offense":43.425,"survival":0.49210526315789477,"efficiency":-18.225,"control":0.0,"support":0.0},
+      "weightedScore": 0.8125763318667518,
       "campaignDayWinRate": 0.0
      },
      {
@@ -6910,9 +6945,9 @@
       "rank": 0,
       "genome": {"classSlug":"druid","abilityAssignment":[0,5,1,3,2,4],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
       "description": "L3 druid — Rapier, unarmored — STR 17, CON 15",
-      "metrics": {"winRate":0.75,"avgDamageDealt":36.575,"avgHpFracRetained":0.475,"avgRounds":4.575,"runs":40},
-      "objectives": {"reliability":0.75,"offense":36.575,"survival":0.475,"efficiency":-15.9,"control":0.0,"support":0.0},
-      "weightedScore": 0.7857585606208094,
+      "metrics": {"winRate":0.725,"avgDamageDealt":36.475,"avgHpFracRetained":0.4593750000000001,"avgRounds":4.5,"runs":40},
+      "objectives": {"reliability":0.725,"offense":36.475,"survival":0.4593750000000001,"efficiency":-17.025,"control":0.0,"support":0.0},
+      "weightedScore": 0.7815267424474143,
       "campaignDayWinRate": 0.0
      },
      {
@@ -6922,7 +6957,17 @@
       "description": "L3 druid — Longbow (2H), unarmored — CHA 17, WIS 15",
       "metrics": {"winRate":0.7,"avgDamageDealt":33.9,"avgHpFracRetained":0.49642857142857133,"avgRounds":4.025,"runs":40},
       "objectives": {"reliability":0.7,"offense":33.9,"survival":0.49642857142857133,"efficiency":-17.8,"control":0.0,"support":0.0},
-      "weightedScore": 0.7514308368176001,
+      "weightedScore": 0.7683014826816938,
+      "campaignDayWinRate": 0.0
+     },
+     {
+      "key": "sorcerer|102543",
+      "rank": 0,
+      "genome": {"classSlug":"sorcerer","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
+      "description": "L3 sorcerer — Greataxe (2H), unarmored — DEX 17, STR 15",
+      "metrics": {"winRate":0.7,"avgDamageDealt":33.975,"avgHpFracRetained":0.46749999999999997,"avgRounds":2.55,"runs":40},
+      "objectives": {"reliability":0.7,"offense":33.975,"survival":0.46749999999999997,"efficiency":-16.725,"control":0.0,"support":0.0},
+      "weightedScore": 0.7655561300788705,
       "campaignDayWinRate": 0.0
      }
     ],
@@ -6940,9 +6985,9 @@
        "fightingStyle": "defense"
       },
       "description": "L3 paladin — Rapier, Scale Mail, defense — DEX 17, WIS 15",
-      "metrics": {"winRate":0.725,"avgDamageDealt":44.525,"avgHpFracRetained":0.49342105263157904,"avgRounds":5.15,"runs":40},
-      "objectives": {"reliability":0.725,"offense":44.525,"survival":0.49342105263157904,"efficiency":-17.275,"control":0.0,"support":0.0},
-      "weightedScore": 0.8147081481820909,
+      "metrics": {"winRate":0.7,"avgDamageDealt":43.425,"avgHpFracRetained":0.49210526315789477,"avgRounds":4.85,"runs":40},
+      "objectives": {"reliability":0.7,"offense":43.425,"survival":0.49210526315789477,"efficiency":-18.225,"control":0.0,"support":0.0},
+      "weightedScore": 0.8125763318667518,
       "campaignDayWinRate": 0.0
      },
      {
@@ -6950,9 +6995,29 @@
       "rank": 0,
       "genome": {"classSlug":"druid","abilityAssignment":[0,5,1,3,2,4],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
       "description": "L3 druid — Rapier, unarmored — STR 17, CON 15",
-      "metrics": {"winRate":0.75,"avgDamageDealt":36.575,"avgHpFracRetained":0.475,"avgRounds":4.575,"runs":40},
-      "objectives": {"reliability":0.75,"offense":36.575,"survival":0.475,"efficiency":-15.9,"control":0.0,"support":0.0},
-      "weightedScore": 0.7857585606208094,
+      "metrics": {"winRate":0.725,"avgDamageDealt":36.475,"avgHpFracRetained":0.4593750000000001,"avgRounds":4.5,"runs":40},
+      "objectives": {"reliability":0.725,"offense":36.475,"survival":0.4593750000000001,"efficiency":-17.025,"control":0.0,"support":0.0},
+      "weightedScore": 0.7815267424474143,
+      "campaignDayWinRate": 0.0
+     },
+     {
+      "key": "druid|453210",
+      "rank": 0,
+      "genome": {"classSlug":"druid","abilityAssignment":[4,5,3,2,1,0],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
+      "description": "L3 druid — Longbow (2H), unarmored — CHA 17, WIS 15",
+      "metrics": {"winRate":0.7,"avgDamageDealt":33.9,"avgHpFracRetained":0.49642857142857133,"avgRounds":4.025,"runs":40},
+      "objectives": {"reliability":0.7,"offense":33.9,"survival":0.49642857142857133,"efficiency":-17.8,"control":0.0,"support":0.0},
+      "weightedScore": 0.7683014826816938,
+      "campaignDayWinRate": 0.0
+     },
+     {
+      "key": "sorcerer|102543",
+      "rank": 0,
+      "genome": {"classSlug":"sorcerer","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
+      "description": "L3 sorcerer — Greataxe (2H), unarmored — DEX 17, STR 15",
+      "metrics": {"winRate":0.7,"avgDamageDealt":33.975,"avgHpFracRetained":0.46749999999999997,"avgRounds":2.55,"runs":40},
+      "objectives": {"reliability":0.7,"offense":33.975,"survival":0.46749999999999997,"efficiency":-16.725,"control":0.0,"support":0.0},
+      "weightedScore": 0.7655561300788705,
       "campaignDayWinRate": 0.0
      },
      {
@@ -6968,39 +7033,19 @@
        "fightingStyle": "defense"
       },
       "description": "L3 paladin — Shortsword, Scale Mail, defense — INT 17, DEX 15",
-      "metrics": {"winRate":0.7,"avgDamageDealt":42.725,"avgHpFracRetained":0.4169999999999999,"avgRounds":6.05,"runs":40},
-      "objectives": {"reliability":0.7,"offense":42.725,"survival":0.4169999999999999,"efficiency":-18.85,"control":0.0,"support":0.0},
-      "weightedScore": 0.7581581129272225,
-      "campaignDayWinRate": 0.0
-     },
-     {
-      "key": "druid|453210",
-      "rank": 0,
-      "genome": {"classSlug":"druid","abilityAssignment":[4,5,3,2,1,0],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
-      "description": "L3 druid — Longbow (2H), unarmored — CHA 17, WIS 15",
-      "metrics": {"winRate":0.7,"avgDamageDealt":33.9,"avgHpFracRetained":0.49642857142857133,"avgRounds":4.025,"runs":40},
-      "objectives": {"reliability":0.7,"offense":33.9,"survival":0.49642857142857133,"efficiency":-17.8,"control":0.0,"support":0.0},
-      "weightedScore": 0.7514308368176001,
-      "campaignDayWinRate": 0.0
-     },
-     {
-      "key": "sorcerer|102543",
-      "rank": 1,
-      "genome": {"classSlug":"sorcerer","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
-      "description": "L3 sorcerer — Greataxe (2H), unarmored — DEX 17, STR 15",
-      "metrics": {"winRate":0.7,"avgDamageDealt":33.975,"avgHpFracRetained":0.46749999999999997,"avgRounds":2.55,"runs":40},
-      "objectives": {"reliability":0.7,"offense":33.975,"survival":0.46749999999999997,"efficiency":-16.725,"control":0.0,"support":0.0},
-      "weightedScore": 0.7484065166488213,
+      "metrics": {"winRate":0.675,"avgDamageDealt":42.475,"avgHpFracRetained":0.41,"avgRounds":5.95,"runs":40},
+      "objectives": {"reliability":0.675,"offense":42.475,"survival":0.41,"efficiency":-19.7,"control":0.0,"support":0.0},
+      "weightedScore": 0.7578888017328654,
       "campaignDayWinRate": 0.0
      },
      {
       "key": "warlock|231540",
-      "rank": 2,
+      "rank": 1,
       "genome": {"classSlug":"warlock","abilityAssignment":[2,3,1,5,4,0],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
       "description": "L3 warlock — Shortsword, unarmored — CHA 17, CON 15",
       "metrics": {"winRate":0.6,"avgDamageDealt":33.6,"avgHpFracRetained":0.446875,"avgRounds":2.95,"runs":40},
       "objectives": {"reliability":0.6,"offense":33.6,"survival":0.446875,"efficiency":-21.475,"control":0.0,"support":0.0},
-      "weightedScore": 0.6740256196186062,
+      "weightedScore": 0.6883479300454979,
       "campaignDayWinRate": 0.0
      },
      {
@@ -7016,34 +7061,34 @@
        "fightingStyle": "defense"
       },
       "description": "L3 paladin — Longsword, Scale Mail, defense — DEX 17, INT 15",
-      "metrics": {"winRate":0.6,"avgDamageDealt":35.525,"avgHpFracRetained":0.4223684210526315,"avgRounds":5.225,"runs":40},
+      "metrics": {"winRate":0.6,"avgDamageDealt":35.525,"avgHpFracRetained":0.4223684210526315,"avgRounds":5.2,"runs":40},
       "objectives": {"reliability":0.6,"offense":35.525,"survival":0.4223684210526315,"efficiency":-23.075,"control":0.0,"support":0.0},
-      "weightedScore": 0.6632642703321155,
+      "weightedScore": 0.6775148555123205,
       "campaignDayWinRate": 0.0
      },
      {
       "key": "druid|125430",
-      "rank": 3,
+      "rank": 2,
       "genome": {"classSlug":"druid","abilityAssignment":[1,2,5,4,3,0],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
       "description": "L3 druid — Shortsword, unarmored — CHA 17, STR 15",
-      "metrics": {"winRate":0.6,"avgDamageDealt":30.5,"avgHpFracRetained":0.3916666666666665,"avgRounds":4.1,"runs":40},
-      "objectives": {"reliability":0.6,"offense":30.5,"survival":0.3916666666666665,"efficiency":-22.8,"control":0.0,"support":0.0},
-      "weightedScore": 0.6286580946768937,
+      "metrics": {"winRate":0.6,"avgDamageDealt":30.5,"avgHpFracRetained":0.3916666666666665,"avgRounds":4.125,"runs":40},
+      "objectives": {"reliability":0.6,"offense":30.5,"survival":0.3916666666666665,"efficiency":-22.825,"control":0.0,"support":0.0},
+      "weightedScore": 0.6419493436993294,
       "campaignDayWinRate": 0.0
      },
      {
       "key": "barbarian|145023|Greataxe|-|-|2H|-",
-      "rank": 4,
+      "rank": 3,
       "genome": {"classSlug":"barbarian","abilityAssignment":[1,4,5,0,2,3],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
       "description": "L3 barbarian — Greataxe (2H), unarmored — INT 17, STR 15",
-      "metrics": {"winRate":0.425,"avgDamageDealt":26.55,"avgHpFracRetained":0.2260869565217391,"avgRounds":3.125,"runs":40},
-      "objectives": {"reliability":0.425,"offense":26.55,"survival":0.2260869565217391,"efficiency":-30.05,"control":0.0,"support":0.0},
-      "weightedScore": 0.4408472783959314,
+      "metrics": {"winRate":0.425,"avgDamageDealt":25.75,"avgHpFracRetained":0.22282608695652173,"avgRounds":3.025,"runs":40},
+      "objectives": {"reliability":0.425,"offense":25.75,"survival":0.22282608695652173,"efficiency":-30.05,"control":0.0,"support":0.0},
+      "weightedScore": 0.44374109350877733,
       "campaignDayWinRate": 0.0
      },
      {
       "key": "ranger|351042|Longsword|Scale Mail|-|1H|defense",
-      "rank": 5,
+      "rank": 4,
       "genome": {
        "classSlug": "ranger",
        "abilityAssignment": [3,5,1,0,4,2],
@@ -7054,24 +7099,24 @@
        "fightingStyle": "defense"
       },
       "description": "L3 ranger — Longsword, Scale Mail, defense — INT 17, CON 15",
-      "metrics": {"winRate":0.375,"avgDamageDealt":21.35,"avgHpFracRetained":0.20089285714285715,"avgRounds":3.825,"runs":40},
+      "metrics": {"winRate":0.375,"avgDamageDealt":21.35,"avgHpFracRetained":0.20089285714285715,"avgRounds":3.7,"runs":40},
       "objectives": {"reliability":0.375,"offense":21.35,"survival":0.20089285714285715,"efficiency":-32.575,"control":0.0,"support":0.0},
-      "weightedScore": 0.3721029329272871,
+      "weightedScore": 0.37803792751636767,
       "campaignDayWinRate": 0.0
      },
      {
       "key": "rogue|452130|Shortsword|Studded Leather Armor|-|1H|-",
-      "rank": 6,
+      "rank": 5,
       "genome": {"classSlug":"rogue","abilityAssignment":[4,5,2,1,3,0],"weaponName":"Shortsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
       "description": "L3 rogue — Shortsword, Studded Leather Armor — CHA 17, INT 15",
       "metrics": {"winRate":0.325,"avgDamageDealt":15.7,"avgHpFracRetained":0.14523809523809525,"avgRounds":2.5,"runs":40},
       "objectives": {"reliability":0.325,"offense":15.7,"survival":0.14523809523809525,"efficiency":-34.6,"control":0.0,"support":0.0},
-      "weightedScore": 0.29315135483347987,
+      "weightedScore": 0.2968381422856369,
       "campaignDayWinRate": 0.0
      },
      {
       "key": "paladin|231450|Shortbow|Chain Mail|-|2H|defense",
-      "rank": 6,
+      "rank": 5,
       "genome": {
        "classSlug": "paladin",
        "abilityAssignment": [2,3,1,4,5,0],
@@ -7084,12 +7129,12 @@
       "description": "L3 paladin — Shortbow (2H), Chain Mail, defense — CHA 17, CON 15",
       "metrics": {"winRate":0.3,"avgDamageDealt":14.35,"avgHpFracRetained":0.19196428571428573,"avgRounds":11.025,"runs":40},
       "objectives": {"reliability":0.3,"offense":14.35,"survival":0.19196428571428573,"efficiency":-38.625,"control":0.0,"support":0.0},
-      "weightedScore": 0.26808079768246457,
+      "weightedScore": 0.27014593241994483,
       "campaignDayWinRate": 0.0
      },
      {
       "key": "fighter|023451|Shortsword|Chain Mail|-|1H|defense",
-      "rank": 6,
+      "rank": 5,
       "genome": {
        "classSlug": "fighter",
        "abilityAssignment": [0,2,3,4,5,1],
@@ -7100,14 +7145,14 @@
        "fightingStyle": "defense"
       },
       "description": "L3 fighter — Shortsword, Chain Mail, defense — STR 17, CHA 15",
-      "metrics": {"winRate":0.275,"avgDamageDealt":17.125,"avgHpFracRetained":0.129,"avgRounds":4.65,"runs":40},
-      "objectives": {"reliability":0.275,"offense":17.125,"survival":0.129,"efficiency":-37.325,"control":0.0,"support":0.0},
-      "weightedScore": 0.25931761241601486,
+      "metrics": {"winRate":0.275,"avgDamageDealt":17.025,"avgHpFracRetained":0.129,"avgRounds":4.5,"runs":40},
+      "objectives": {"reliability":0.275,"offense":17.025,"survival":0.129,"efficiency":-37.325,"control":0.0,"support":0.0},
+      "weightedScore": 0.2612619853739489,
       "campaignDayWinRate": 0.0
      },
      {
       "key": "paladin|105423|Shortbow|Scale Mail|-|2H|defense",
-      "rank": 6,
+      "rank": 5,
       "genome": {
        "classSlug": "paladin",
        "abilityAssignment": [1,0,5,4,2,3],
@@ -7120,12 +7165,12 @@
       "description": "L3 paladin — Shortbow (2H), Scale Mail, defense — DEX 17, STR 15",
       "metrics": {"winRate":0.275,"avgDamageDealt":14.725,"avgHpFracRetained":0.17500000000000002,"avgRounds":6.05,"runs":40},
       "objectives": {"reliability":0.275,"offense":14.725,"survival":0.17500000000000002,"efficiency":-38.25,"control":0.0,"support":0.0},
-      "weightedScore": 0.2582409297466501,
+      "weightedScore": 0.26006538560571296,
       "campaignDayWinRate": 0.0
      },
      {
       "key": "paladin|024315|Longbow|Chain Mail|-|2H|defense",
-      "rank": 7,
+      "rank": 6,
       "genome": {
        "classSlug": "paladin",
        "abilityAssignment": [0,2,4,3,1,5],
@@ -7138,17 +7183,17 @@
       "description": "L3 paladin — Longbow (2H), Chain Mail, defense — STR 17, WIS 15",
       "metrics": {"winRate":0.25,"avgDamageDealt":11.0,"avgHpFracRetained":0.14659090909090908,"avgRounds":6.375,"runs":40},
       "objectives": {"reliability":0.25,"offense":11.0,"survival":0.14659090909090908,"efficiency":-39.625,"control":0.0,"support":0.0},
-      "weightedScore": 0.21155229756568447,
+      "weightedScore": 0.21201105752807828,
       "campaignDayWinRate": 0.0
      },
      {
       "key": "barbarian|524301|Handaxe|-|-|1H|-",
-      "rank": 7,
+      "rank": 6,
       "genome": {"classSlug":"barbarian","abilityAssignment":[5,2,4,3,0,1],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":false},
       "description": "L3 barbarian — Handaxe, unarmored — WIS 17, CHA 15",
-      "metrics": {"winRate":0.225,"avgDamageDealt":11.225,"avgHpFracRetained":0.052884615384615384,"avgRounds":4.175,"runs":40},
-      "objectives": {"reliability":0.225,"offense":11.225,"survival":0.052884615384615384,"efficiency":-39.875,"control":0.0,"support":0.0},
-      "weightedScore": 0.16778523489932887,
+      "metrics": {"winRate":0.225,"avgDamageDealt":11.175,"avgHpFracRetained":0.052884615384615384,"avgRounds":4.1,"runs":40},
+      "objectives": {"reliability":0.225,"offense":11.175,"survival":0.052884615384615384,"efficiency":-39.875,"control":0.0,"support":0.0},
+      "weightedScore": 0.1675661783603187,
       "campaignDayWinRate": 0.0
      }
     ]
@@ -11036,509 +11081,718 @@
   },
   {
    "level": 3,
-   "seed": 3,
+   "seed": 1,
    "front": [
     {
-     "key": "barbarian|130245|Greatsword|-|-|2H|-",
-     "genome": {"classSlug":"barbarian","abilityAssignment":[1,3,0,2,4,5],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
-     "objectives": [0.8,41.4,0.4742857142857143,-13.4,0.0,0.0],
+     "key": "barbarian|102543|Rapier|-|S|1H|-",
+     "genome": {"classSlug":"barbarian","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Rapier","armorName":null,"shield":true,"twoHanded":false},
+     "objectives": [0.6,31.35,0.38793103448275856,-23.5,0.0,0.0],
      "rank": 0,
      "crowding": "inf",
-     "fitness": 85.49857142857142
+     "fitness": 65.8005172413793
     },
     {
-     "key": "barbarian|130245|Greatsword|-|-|2H|-",
-     "genome": {"classSlug":"barbarian","abilityAssignment":[1,3,0,2,4,5],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
-     "objectives": [0.8,41.4,0.4742857142857143,-13.4,0.0,0.0],
+     "key": "barbarian|051324|Shortsword|-|-|1H|-",
+     "genome": {"classSlug":"barbarian","abilityAssignment":[0,5,1,3,2,4],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+     "objectives": [0.65,29.75,0.3078125,-20.1,0.0,0.0],
      "rank": 0,
      "crowding": "inf",
-     "fitness": 85.49857142857142
+     "fitness": 69.33057692307692
     },
     {
-     "key": "barbarian|130245|Greatsword|-|-|2H|-",
-     "genome": {"classSlug":"barbarian","abilityAssignment":[1,3,0,2,4,5],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
-     "objectives": [0.8,41.4,0.4742857142857143,-13.4,0.0,0.0],
+     "key": "barbarian|051324|Shortsword|-|-|1H|-",
+     "genome": {"classSlug":"barbarian","abilityAssignment":[0,5,1,3,2,4],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+     "objectives": [0.65,29.75,0.3078125,-20.1,0.0,0.0],
      "rank": 0,
-     "crowding": 0.0,
-     "fitness": 85.49857142857142
+     "crowding": "inf",
+     "fitness": 69.33057692307692
     },
     {
-     "key": "barbarian|130245|Greatsword|-|-|2H|-",
-     "genome": {"classSlug":"barbarian","abilityAssignment":[1,3,0,2,4,5],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
-     "objectives": [0.8,41.4,0.4742857142857143,-13.4,0.0,0.0],
+     "key": "barbarian|051324|Rapier|-|-|1H|-",
+     "genome": {"classSlug":"barbarian","abilityAssignment":[0,5,1,3,2,4],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
+     "objectives": [0.6,28.3,0.3703125,-22.1,0.0,0.0],
+     "rank": 0,
+     "crowding": "inf",
+     "fitness": 65.806875
+    },
+    {
+     "key": "barbarian|102543|Rapier|-|S|1H|-",
+     "genome": {"classSlug":"barbarian","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Rapier","armorName":null,"shield":true,"twoHanded":false},
+     "objectives": [0.6,31.35,0.38793103448275856,-23.5,0.0,0.0],
+     "rank": 0,
+     "crowding": "inf",
+     "fitness": 65.8005172413793
+    },
+    {
+     "key": "barbarian|102543|Rapier|-|S|1H|-",
+     "genome": {"classSlug":"barbarian","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Rapier","armorName":null,"shield":true,"twoHanded":false},
+     "objectives": [0.6,31.35,0.38793103448275856,-23.5,0.0,0.0],
      "rank": 0,
      "crowding": 0.0,
-     "fitness": 85.49857142857142
+     "fitness": 65.8005172413793
+    },
+    {
+     "key": "barbarian|102543|Rapier|-|S|1H|-",
+     "genome": {"classSlug":"barbarian","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Rapier","armorName":null,"shield":true,"twoHanded":false},
+     "objectives": [0.6,31.35,0.38793103448275856,-23.5,0.0,0.0],
+     "rank": 0,
+     "crowding": 0.0,
+     "fitness": 65.8005172413793
     }
    ],
    "population": [
     {
-     "key": "barbarian|130245|Greatsword|-|-|2H|-",
-     "genome": {"classSlug":"barbarian","abilityAssignment":[1,3,0,2,4,5],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
-     "objectives": [0.8,41.4,0.4742857142857143,-13.4,0.0,0.0],
+     "key": "barbarian|102543|Rapier|-|S|1H|-",
+     "genome": {"classSlug":"barbarian","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Rapier","armorName":null,"shield":true,"twoHanded":false},
+     "objectives": [0.6,31.35,0.38793103448275856,-23.5,0.0,0.0],
      "rank": 0,
      "crowding": "inf",
-     "fitness": 85.49857142857142
+     "fitness": 65.8005172413793
     },
     {
-     "key": "barbarian|130245|Greatsword|-|-|2H|-",
-     "genome": {"classSlug":"barbarian","abilityAssignment":[1,3,0,2,4,5],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
-     "objectives": [0.8,41.4,0.4742857142857143,-13.4,0.0,0.0],
-     "rank": 0,
-     "crowding": 0.0,
-     "fitness": 85.49857142857142
-    },
-    {
-     "key": "barbarian|130245|Greatsword|-|-|2H|-",
-     "genome": {"classSlug":"barbarian","abilityAssignment":[1,3,0,2,4,5],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
-     "objectives": [0.8,41.4,0.4742857142857143,-13.4,0.0,0.0],
-     "rank": 0,
-     "crowding": 0.0,
-     "fitness": 85.49857142857142
-    },
-    {
-     "key": "barbarian|130245|Greatsword|-|-|2H|-",
-     "genome": {"classSlug":"barbarian","abilityAssignment":[1,3,0,2,4,5],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
-     "objectives": [0.8,41.4,0.4742857142857143,-13.4,0.0,0.0],
+     "key": "barbarian|051324|Shortsword|-|-|1H|-",
+     "genome": {"classSlug":"barbarian","abilityAssignment":[0,5,1,3,2,4],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+     "objectives": [0.65,29.75,0.3078125,-20.1,0.0,0.0],
      "rank": 0,
      "crowding": "inf",
-     "fitness": 85.49857142857142
+     "fitness": 69.33057692307692
     },
     {
-     "key": "cleric|513204",
-     "genome": {"classSlug":"cleric","abilityAssignment":[5,1,3,2,0,4],"weaponName":"Longsword","armorName":null,"shield":false,"twoHanded":false},
-     "objectives": [0.5,28.6,0.3738095238095238,-26.8,0.0,0.0],
+     "key": "barbarian|051324|Shortsword|-|-|1H|-",
+     "genome": {"classSlug":"barbarian","abilityAssignment":[0,5,1,3,2,4],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+     "objectives": [0.65,29.75,0.3078125,-20.1,0.0,0.0],
+     "rank": 0,
+     "crowding": "inf",
+     "fitness": 69.33057692307692
+    },
+    {
+     "key": "barbarian|051324|Rapier|-|-|1H|-",
+     "genome": {"classSlug":"barbarian","abilityAssignment":[0,5,1,3,2,4],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
+     "objectives": [0.6,28.3,0.3703125,-22.1,0.0,0.0],
+     "rank": 0,
+     "crowding": "inf",
+     "fitness": 65.806875
+    },
+    {
+     "key": "barbarian|102543|Rapier|-|S|1H|-",
+     "genome": {"classSlug":"barbarian","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Rapier","armorName":null,"shield":true,"twoHanded":false},
+     "objectives": [0.6,31.35,0.38793103448275856,-23.5,0.0,0.0],
+     "rank": 0,
+     "crowding": 0.0,
+     "fitness": 65.8005172413793
+    },
+    {
+     "key": "barbarian|102543|Rapier|-|S|1H|-",
+     "genome": {"classSlug":"barbarian","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Rapier","armorName":null,"shield":true,"twoHanded":false},
+     "objectives": [0.6,31.35,0.38793103448275856,-23.5,0.0,0.0],
+     "rank": 0,
+     "crowding": 0.0,
+     "fitness": 65.8005172413793
+    },
+    {
+     "key": "barbarian|102543|Rapier|-|S|1H|-",
+     "genome": {"classSlug":"barbarian","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Rapier","armorName":null,"shield":true,"twoHanded":false},
+     "objectives": [0.6,31.35,0.38793103448275856,-23.5,0.0,0.0],
+     "rank": 0,
+     "crowding": "inf",
+     "fitness": 65.8005172413793
+    },
+    {
+     "key": "barbarian|102543|Shortsword|-|-|1H|-",
+     "genome": {"classSlug":"barbarian","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+     "objectives": [0.65,29.0,0.26034482758620686,-22.5,0.0,0.0],
      "rank": 1,
      "crowding": "inf",
-     "fitness": 56.94119047619048
+     "fitness": 68.3103050397878
     },
     {
-     "key": "wizard|130245",
-     "genome": {"classSlug":"wizard","abilityAssignment":[1,3,0,2,4,5],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
-     "objectives": [0.6,32.85,0.30434782608695654,-21.6,0.0,0.0],
-     "rank": 1,
-     "crowding": "inf",
-     "fitness": 64.77246376811594
-    },
-    {
-     "key": "cleric|513204",
-     "genome": {"classSlug":"cleric","abilityAssignment":[5,1,3,2,0,4],"weaponName":"Longsword","armorName":null,"shield":false,"twoHanded":true},
-     "objectives": [0.5,28.6,0.3738095238095238,-26.8,0.0,0.0],
+     "key": "barbarian|102543|Shortsword|-|-|1H|-",
+     "genome": {"classSlug":"barbarian","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+     "objectives": [0.65,29.0,0.26034482758620686,-22.5,0.0,0.0],
      "rank": 1,
      "crowding": 0.0,
-     "fitness": 56.94119047619048
+     "fitness": 68.3103050397878
     },
     {
-     "key": "wizard|130245",
-     "genome": {"classSlug":"wizard","abilityAssignment":[1,3,0,2,4,5],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
-     "objectives": [0.6,32.85,0.30434782608695654,-21.6,0.0,0.0],
-     "rank": 1,
-     "crowding": 0.0,
-     "fitness": 64.77246376811594
-    },
-    {
-     "key": "wizard|302145",
-     "genome": {"classSlug":"wizard","abilityAssignment":[3,0,2,1,4,5],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
-     "objectives": [0.55,32.2,0.3588235294117647,-23.9,0.0,0.0],
-     "rank": 1,
-     "crowding": 2.6890064130662026,
-     "fitness": 61.259064171123
-    },
-    {
-     "key": "wizard|302145",
-     "genome": {"classSlug":"wizard","abilityAssignment":[3,0,2,1,4,5],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
-     "objectives": [0.55,32.2,0.3588235294117647,-23.9,0.0,0.0],
-     "rank": 1,
-     "crowding": 1.3109935869337979,
-     "fitness": 61.259064171123
-    },
-    {
-     "key": "cleric|513204",
-     "genome": {"classSlug":"cleric","abilityAssignment":[5,1,3,2,0,4],"weaponName":"Longsword","armorName":null,"shield":false,"twoHanded":false},
-     "objectives": [0.5,28.6,0.3738095238095238,-26.8,0.0,0.0],
+     "key": "barbarian|102543|Rapier|-|-|1H|-",
+     "genome": {"classSlug":"barbarian","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
+     "objectives": [0.6,27.4,0.3534482758620689,-23.5,0.0,0.0],
      "rank": 1,
      "crowding": "inf",
-     "fitness": 56.94119047619048
+     "fitness": 65.28580459770114
     },
     {
-     "key": "wizard|130245",
-     "genome": {"classSlug":"wizard","abilityAssignment":[1,3,0,2,4,5],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true,"fightingStyle":"archery"},
-     "objectives": [0.6,32.85,0.30434782608695654,-21.6,0.0,0.0],
+     "key": "barbarian|102543|Rapier|-|-|1H|-",
+     "genome": {"classSlug":"barbarian","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
+     "objectives": [0.6,27.4,0.3534482758620689,-23.5,0.0,0.0],
      "rank": 1,
      "crowding": "inf",
-     "fitness": 64.77246376811594
+     "fitness": 65.28580459770114
+    },
+    {
+     "key": "barbarian|302541|Shortsword|-|-|1H|-",
+     "genome": {"classSlug":"barbarian","abilityAssignment":[3,0,2,5,4,1],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+     "objectives": [0.65,29.0,0.26034482758620686,-22.5,0.0,0.0],
+     "rank": 1,
+     "crowding": "inf",
+     "fitness": 68.3103050397878
     }
    ],
    "report": {
     "version": 1,
-    "runKey": "e811e76f",
-    "config": {"level":3,"seed":3,"populationSize":12,"generations":4,"evalRuns":2},
+    "runKey": "0688c98f",
+    "config": {"level":3,"seed":1,"populationSize":12,"generations":4,"evalRuns":2},
     "objectiveNames": ["reliability","offense","survival","efficiency","control","support"],
     "objectiveBounds": {
-     "reliability": [0.5,0.8],
-     "offense": [28.6,41.4],
-     "survival": [0.30434782608695654,0.4742857142857143],
-     "efficiency": [-26.8,-13.4],
+     "reliability": [0.6,0.65],
+     "offense": [27.4,31.35],
+     "survival": [0.26034482758620686,0.38793103448275856],
+     "efficiency": [-23.5,-20.1],
      "control": [0.0,0.0],
      "support": [0.0,0.0]
     },
     "weights": {"reliability":1.0,"offense":1.0,"survival":1.0,"efficiency":1.0,"control":1.0,"support":1.0},
     "paretoFront": [
      {
-      "key": "barbarian|130245|Greatsword|-|-|2H|-",
+      "key": "barbarian|051324|Shortsword|-|-|1H|-",
       "rank": 0,
-      "genome": {"classSlug":"barbarian","abilityAssignment":[1,3,0,2,4,5],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
-      "description": "L3 barbarian — Greatsword (2H), unarmored — CON 17, STR 15",
-      "metrics": {"winRate":0.8,"avgDamageDealt":41.4,"avgHpFracRetained":0.4742857142857143,"avgRounds":4.3,"runs":20},
-      "objectives": {"reliability":0.8,"offense":41.4,"survival":0.4742857142857143,"efficiency":-13.4,"control":0.0,"support":0.0},
-      "weightedScore": 0.8333333333333334
+      "genome": {"classSlug":"barbarian","abilityAssignment":[0,5,1,3,2,4],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+      "description": "L3 barbarian — Shortsword, unarmored — STR 17, CON 15",
+      "metrics": {"winRate":0.65,"avgDamageDealt":29.75,"avgHpFracRetained":0.3078125,"avgRounds":4.05,"runs":20},
+      "objectives": {"reliability":0.65,"offense":29.75,"survival":0.3078125,"efficiency":-20.1,"control":0.0,"support":0.0},
+      "weightedScore": 0.6611634379632798
      },
      {
-      "key": "barbarian|130245|Greatsword|-|-|2H|-",
+      "key": "barbarian|051324|Shortsword|-|-|1H|-",
       "rank": 0,
-      "genome": {"classSlug":"barbarian","abilityAssignment":[1,3,0,2,4,5],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
-      "description": "L3 barbarian — Greatsword (2H), unarmored — CON 17, STR 15",
-      "metrics": {"winRate":0.8,"avgDamageDealt":41.4,"avgHpFracRetained":0.4742857142857143,"avgRounds":4.3,"runs":20},
-      "objectives": {"reliability":0.8,"offense":41.4,"survival":0.4742857142857143,"efficiency":-13.4,"control":0.0,"support":0.0},
-      "weightedScore": 0.8333333333333334
+      "genome": {"classSlug":"barbarian","abilityAssignment":[0,5,1,3,2,4],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+      "description": "L3 barbarian — Shortsword, unarmored — STR 17, CON 15",
+      "metrics": {"winRate":0.65,"avgDamageDealt":29.75,"avgHpFracRetained":0.3078125,"avgRounds":4.05,"runs":20},
+      "objectives": {"reliability":0.65,"offense":29.75,"survival":0.3078125,"efficiency":-20.1,"control":0.0,"support":0.0},
+      "weightedScore": 0.6611634379632798
      },
      {
-      "key": "barbarian|130245|Greatsword|-|-|2H|-",
+      "key": "barbarian|102543|Rapier|-|S|1H|-",
       "rank": 0,
-      "genome": {"classSlug":"barbarian","abilityAssignment":[1,3,0,2,4,5],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
-      "description": "L3 barbarian — Greatsword (2H), unarmored — CON 17, STR 15",
-      "metrics": {"winRate":0.8,"avgDamageDealt":41.4,"avgHpFracRetained":0.4742857142857143,"avgRounds":4.3,"runs":20},
-      "objectives": {"reliability":0.8,"offense":41.4,"survival":0.4742857142857143,"efficiency":-13.4,"control":0.0,"support":0.0},
-      "weightedScore": 0.8333333333333334
+      "genome": {"classSlug":"barbarian","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Rapier","armorName":null,"shield":true,"twoHanded":false},
+      "description": "L3 barbarian — Rapier, shield, unarmored — DEX 17, STR 15",
+      "metrics": {"winRate":0.6,"avgDamageDealt":31.35,"avgHpFracRetained":0.38793103448275856,"avgRounds":6.65,"runs":20},
+      "objectives": {"reliability":0.6,"offense":31.35,"survival":0.38793103448275856,"efficiency":-23.5,"control":0.0,"support":0.0},
+      "weightedScore": 0.5
      },
      {
-      "key": "barbarian|130245|Greatsword|-|-|2H|-",
+      "key": "barbarian|102543|Rapier|-|S|1H|-",
       "rank": 0,
-      "genome": {"classSlug":"barbarian","abilityAssignment":[1,3,0,2,4,5],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
-      "description": "L3 barbarian — Greatsword (2H), unarmored — CON 17, STR 15",
-      "metrics": {"winRate":0.8,"avgDamageDealt":41.4,"avgHpFracRetained":0.4742857142857143,"avgRounds":4.3,"runs":20},
-      "objectives": {"reliability":0.8,"offense":41.4,"survival":0.4742857142857143,"efficiency":-13.4,"control":0.0,"support":0.0},
-      "weightedScore": 0.8333333333333334
+      "genome": {"classSlug":"barbarian","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Rapier","armorName":null,"shield":true,"twoHanded":false},
+      "description": "L3 barbarian — Rapier, shield, unarmored — DEX 17, STR 15",
+      "metrics": {"winRate":0.6,"avgDamageDealt":31.35,"avgHpFracRetained":0.38793103448275856,"avgRounds":6.65,"runs":20},
+      "objectives": {"reliability":0.6,"offense":31.35,"survival":0.38793103448275856,"efficiency":-23.5,"control":0.0,"support":0.0},
+      "weightedScore": 0.5
+     },
+     {
+      "key": "barbarian|102543|Rapier|-|S|1H|-",
+      "rank": 0,
+      "genome": {"classSlug":"barbarian","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Rapier","armorName":null,"shield":true,"twoHanded":false},
+      "description": "L3 barbarian — Rapier, shield, unarmored — DEX 17, STR 15",
+      "metrics": {"winRate":0.6,"avgDamageDealt":31.35,"avgHpFracRetained":0.38793103448275856,"avgRounds":6.65,"runs":20},
+      "objectives": {"reliability":0.6,"offense":31.35,"survival":0.38793103448275856,"efficiency":-23.5,"control":0.0,"support":0.0},
+      "weightedScore": 0.5
+     },
+     {
+      "key": "barbarian|102543|Rapier|-|S|1H|-",
+      "rank": 0,
+      "genome": {"classSlug":"barbarian","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Rapier","armorName":null,"shield":true,"twoHanded":false},
+      "description": "L3 barbarian — Rapier, shield, unarmored — DEX 17, STR 15",
+      "metrics": {"winRate":0.6,"avgDamageDealt":31.35,"avgHpFracRetained":0.38793103448275856,"avgRounds":6.65,"runs":20},
+      "objectives": {"reliability":0.6,"offense":31.35,"survival":0.38793103448275856,"efficiency":-23.5,"control":0.0,"support":0.0},
+      "weightedScore": 0.5
+     },
+     {
+      "key": "barbarian|051324|Rapier|-|-|1H|-",
+      "rank": 0,
+      "genome": {"classSlug":"barbarian","abilityAssignment":[0,5,1,3,2,4],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
+      "description": "L3 barbarian — Rapier, unarmored — STR 17, CON 15",
+      "metrics": {"winRate":0.6,"avgDamageDealt":28.3,"avgHpFracRetained":0.3703125,"avgRounds":3.65,"runs":20},
+      "objectives": {"reliability":0.6,"offense":28.3,"survival":0.3703125,"efficiency":-22.1,"control":0.0,"support":0.0},
+      "weightedScore": 0.4169202651553267
      }
     ],
     "leaderboard": [
      {
-      "key": "barbarian|130245|Greatsword|-|-|2H|-",
+      "key": "barbarian|051324|Shortsword|-|-|1H|-",
       "rank": 0,
-      "genome": {"classSlug":"barbarian","abilityAssignment":[1,3,0,2,4,5],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
-      "description": "L3 barbarian — Greatsword (2H), unarmored — CON 17, STR 15",
-      "metrics": {"winRate":0.8,"avgDamageDealt":41.4,"avgHpFracRetained":0.4742857142857143,"avgRounds":4.3,"runs":20},
-      "objectives": {"reliability":0.8,"offense":41.4,"survival":0.4742857142857143,"efficiency":-13.4,"control":0.0,"support":0.0},
-      "weightedScore": 0.8333333333333334
+      "genome": {"classSlug":"barbarian","abilityAssignment":[0,5,1,3,2,4],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+      "description": "L3 barbarian — Shortsword, unarmored — STR 17, CON 15",
+      "metrics": {"winRate":0.65,"avgDamageDealt":29.75,"avgHpFracRetained":0.3078125,"avgRounds":4.05,"runs":20},
+      "objectives": {"reliability":0.65,"offense":29.75,"survival":0.3078125,"efficiency":-20.1,"control":0.0,"support":0.0},
+      "weightedScore": 0.6611634379632798
      },
      {
-      "key": "wizard|130245",
-      "rank": 1,
-      "genome": {"classSlug":"wizard","abilityAssignment":[1,3,0,2,4,5],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
-      "description": "L3 wizard — Greatsword (2H), unarmored — CON 17, STR 15",
-      "metrics": {"winRate":0.6,"avgDamageDealt":32.85,"avgHpFracRetained":0.30434782608695654,"avgRounds":3.0,"runs":20},
-      "objectives": {"reliability":0.6,"offense":32.85,"survival":0.30434782608695654,"efficiency":-21.6,"control":0.0,"support":0.0},
-      "weightedScore": 0.34223738080431176
+      "key": "barbarian|102543|Rapier|-|S|1H|-",
+      "rank": 0,
+      "genome": {"classSlug":"barbarian","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Rapier","armorName":null,"shield":true,"twoHanded":false},
+      "description": "L3 barbarian — Rapier, shield, unarmored — DEX 17, STR 15",
+      "metrics": {"winRate":0.6,"avgDamageDealt":31.35,"avgHpFracRetained":0.38793103448275856,"avgRounds":6.65,"runs":20},
+      "objectives": {"reliability":0.6,"offense":31.35,"survival":0.38793103448275856,"efficiency":-23.5,"control":0.0,"support":0.0},
+      "weightedScore": 0.5
      },
      {
-      "key": "wizard|302145",
+      "key": "barbarian|102543|Shortsword|-|-|1H|-",
       "rank": 1,
-      "genome": {"classSlug":"wizard","abilityAssignment":[3,0,2,1,4,5],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
-      "description": "L3 wizard — Greataxe (2H), unarmored — DEX 17, INT 15",
-      "metrics": {"winRate":0.55,"avgDamageDealt":32.2,"avgHpFracRetained":0.3588235294117647,"avgRounds":2.65,"runs":20},
-      "objectives": {"reliability":0.55,"offense":32.2,"survival":0.3588235294117647,"efficiency":-23.9,"control":0.0,"support":0.0},
-      "weightedScore": 0.33081616876915737
+      "genome": {"classSlug":"barbarian","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+      "description": "L3 barbarian — Shortsword, unarmored — DEX 17, STR 15",
+      "metrics": {"winRate":0.65,"avgDamageDealt":29.0,"avgHpFracRetained":0.26034482758620686,"avgRounds":6.95,"runs":20},
+      "objectives": {"reliability":0.65,"offense":29.0,"survival":0.26034482758620686,"efficiency":-22.5,"control":0.0,"support":0.0},
+      "weightedScore": 0.4498634896996774
      },
      {
-      "key": "cleric|513204",
+      "key": "barbarian|302541|Shortsword|-|-|1H|-",
       "rank": 1,
-      "genome": {"classSlug":"cleric","abilityAssignment":[5,1,3,2,0,4],"weaponName":"Longsword","armorName":null,"shield":false,"twoHanded":false},
-      "description": "L3 cleric — Longsword, unarmored — WIS 17, DEX 15",
-      "metrics": {"winRate":0.5,"avgDamageDealt":28.6,"avgHpFracRetained":0.3738095238095238,"avgRounds":5.35,"runs":20},
-      "objectives": {"reliability":0.5,"offense":28.6,"survival":0.3738095238095238,"efficiency":-26.8,"control":0.0,"support":0.0},
-      "weightedScore": 0.2347912605588044
+      "genome": {"classSlug":"barbarian","abilityAssignment":[3,0,2,5,4,1],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+      "description": "L3 barbarian — Shortsword, unarmored — DEX 17, CHA 15",
+      "metrics": {"winRate":0.65,"avgDamageDealt":29.0,"avgHpFracRetained":0.26034482758620686,"avgRounds":6.95,"runs":20},
+      "objectives": {"reliability":0.65,"offense":29.0,"survival":0.26034482758620686,"efficiency":-22.5,"control":0.0,"support":0.0},
+      "weightedScore": 0.4498634896996774
+     },
+     {
+      "key": "barbarian|051324|Rapier|-|-|1H|-",
+      "rank": 0,
+      "genome": {"classSlug":"barbarian","abilityAssignment":[0,5,1,3,2,4],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
+      "description": "L3 barbarian — Rapier, unarmored — STR 17, CON 15",
+      "metrics": {"winRate":0.6,"avgDamageDealt":28.3,"avgHpFracRetained":0.3703125,"avgRounds":3.65,"runs":20},
+      "objectives": {"reliability":0.6,"offense":28.3,"survival":0.3703125,"efficiency":-22.1,"control":0.0,"support":0.0},
+      "weightedScore": 0.4169202651553267
+     },
+     {
+      "key": "barbarian|102543|Rapier|-|-|1H|-",
+      "rank": 1,
+      "genome": {"classSlug":"barbarian","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
+      "description": "L3 barbarian — Rapier, unarmored — DEX 17, STR 15",
+      "metrics": {"winRate":0.6,"avgDamageDealt":27.4,"avgHpFracRetained":0.3534482758620689,"avgRounds":6.05,"runs":20},
+      "objectives": {"reliability":0.6,"offense":27.4,"survival":0.3534482758620689,"efficiency":-23.5,"control":0.0,"support":0.0},
+      "weightedScore": 0.2882882882882883
      }
     ]
    },
    "rescored": {
     "tank": {
      "version": 1,
-     "runKey": "e811e76f",
-     "config": {"level":3,"seed":3,"populationSize":12,"generations":4,"evalRuns":2},
+     "runKey": "0688c98f",
+     "config": {"level":3,"seed":1,"populationSize":12,"generations":4,"evalRuns":2},
      "objectiveNames": ["reliability","offense","survival","efficiency","control","support"],
      "objectiveBounds": {
-      "reliability": [0.5,0.8],
-      "offense": [28.6,41.4],
-      "survival": [0.30434782608695654,0.4742857142857143],
-      "efficiency": [-26.8,-13.4],
+      "reliability": [0.6,0.65],
+      "offense": [27.4,31.35],
+      "survival": [0.26034482758620686,0.38793103448275856],
+      "efficiency": [-23.5,-20.1],
       "control": [0.0,0.0],
       "support": [0.0,0.0]
      },
      "weights": {"reliability":2.0,"offense":1.0,"survival":3.0,"efficiency":1.0},
      "paretoFront": [
       {
-       "key": "barbarian|130245|Greatsword|-|-|2H|-",
+       "key": "barbarian|051324|Shortsword|-|-|1H|-",
        "rank": 0,
-       "genome": {"classSlug":"barbarian","abilityAssignment":[1,3,0,2,4,5],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
-       "description": "L3 barbarian — Greatsword (2H), unarmored — CON 17, STR 15",
-       "metrics": {"winRate":0.8,"avgDamageDealt":41.4,"avgHpFracRetained":0.4742857142857143,"avgRounds":4.3,"runs":20},
-       "objectives": {"reliability":0.8,"offense":41.4,"survival":0.4742857142857143,"efficiency":-13.4,"control":0.0,"support":0.0},
-       "weightedScore": 1.0
+       "genome": {"classSlug":"barbarian","abilityAssignment":[0,5,1,3,2,4],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+       "description": "L3 barbarian — Shortsword, unarmored — STR 17, CON 15",
+       "metrics": {"winRate":0.65,"avgDamageDealt":29.75,"avgHpFracRetained":0.3078125,"avgRounds":4.05,"runs":20},
+       "objectives": {"reliability":0.65,"offense":29.75,"survival":0.3078125,"efficiency":-20.1,"control":0.0,"support":0.0},
+       "weightedScore": 0.6730097808025024
       },
       {
-       "key": "barbarian|130245|Greatsword|-|-|2H|-",
+       "key": "barbarian|051324|Shortsword|-|-|1H|-",
        "rank": 0,
-       "genome": {"classSlug":"barbarian","abilityAssignment":[1,3,0,2,4,5],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
-       "description": "L3 barbarian — Greatsword (2H), unarmored — CON 17, STR 15",
-       "metrics": {"winRate":0.8,"avgDamageDealt":41.4,"avgHpFracRetained":0.4742857142857143,"avgRounds":4.3,"runs":20},
-       "objectives": {"reliability":0.8,"offense":41.4,"survival":0.4742857142857143,"efficiency":-13.4,"control":0.0,"support":0.0},
-       "weightedScore": 1.0
+       "genome": {"classSlug":"barbarian","abilityAssignment":[0,5,1,3,2,4],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+       "description": "L3 barbarian — Shortsword, unarmored — STR 17, CON 15",
+       "metrics": {"winRate":0.65,"avgDamageDealt":29.75,"avgHpFracRetained":0.3078125,"avgRounds":4.05,"runs":20},
+       "objectives": {"reliability":0.65,"offense":29.75,"survival":0.3078125,"efficiency":-20.1,"control":0.0,"support":0.0},
+       "weightedScore": 0.6730097808025024
       },
       {
-       "key": "barbarian|130245|Greatsword|-|-|2H|-",
+       "key": "barbarian|102543|Rapier|-|S|1H|-",
        "rank": 0,
-       "genome": {"classSlug":"barbarian","abilityAssignment":[1,3,0,2,4,5],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
-       "description": "L3 barbarian — Greatsword (2H), unarmored — CON 17, STR 15",
-       "metrics": {"winRate":0.8,"avgDamageDealt":41.4,"avgHpFracRetained":0.4742857142857143,"avgRounds":4.3,"runs":20},
-       "objectives": {"reliability":0.8,"offense":41.4,"survival":0.4742857142857143,"efficiency":-13.4,"control":0.0,"support":0.0},
-       "weightedScore": 1.0
+       "genome": {"classSlug":"barbarian","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Rapier","armorName":null,"shield":true,"twoHanded":false},
+       "description": "L3 barbarian — Rapier, shield, unarmored — DEX 17, STR 15",
+       "metrics": {"winRate":0.6,"avgDamageDealt":31.35,"avgHpFracRetained":0.38793103448275856,"avgRounds":6.65,"runs":20},
+       "objectives": {"reliability":0.6,"offense":31.35,"survival":0.38793103448275856,"efficiency":-23.5,"control":0.0,"support":0.0},
+       "weightedScore": 0.5714285714285714
       },
       {
-       "key": "barbarian|130245|Greatsword|-|-|2H|-",
+       "key": "barbarian|102543|Rapier|-|S|1H|-",
        "rank": 0,
-       "genome": {"classSlug":"barbarian","abilityAssignment":[1,3,0,2,4,5],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
-       "description": "L3 barbarian — Greatsword (2H), unarmored — CON 17, STR 15",
-       "metrics": {"winRate":0.8,"avgDamageDealt":41.4,"avgHpFracRetained":0.4742857142857143,"avgRounds":4.3,"runs":20},
-       "objectives": {"reliability":0.8,"offense":41.4,"survival":0.4742857142857143,"efficiency":-13.4,"control":0.0,"support":0.0},
-       "weightedScore": 1.0
+       "genome": {"classSlug":"barbarian","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Rapier","armorName":null,"shield":true,"twoHanded":false},
+       "description": "L3 barbarian — Rapier, shield, unarmored — DEX 17, STR 15",
+       "metrics": {"winRate":0.6,"avgDamageDealt":31.35,"avgHpFracRetained":0.38793103448275856,"avgRounds":6.65,"runs":20},
+       "objectives": {"reliability":0.6,"offense":31.35,"survival":0.38793103448275856,"efficiency":-23.5,"control":0.0,"support":0.0},
+       "weightedScore": 0.5714285714285714
+      },
+      {
+       "key": "barbarian|102543|Rapier|-|S|1H|-",
+       "rank": 0,
+       "genome": {"classSlug":"barbarian","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Rapier","armorName":null,"shield":true,"twoHanded":false},
+       "description": "L3 barbarian — Rapier, shield, unarmored — DEX 17, STR 15",
+       "metrics": {"winRate":0.6,"avgDamageDealt":31.35,"avgHpFracRetained":0.38793103448275856,"avgRounds":6.65,"runs":20},
+       "objectives": {"reliability":0.6,"offense":31.35,"survival":0.38793103448275856,"efficiency":-23.5,"control":0.0,"support":0.0},
+       "weightedScore": 0.5714285714285714
+      },
+      {
+       "key": "barbarian|102543|Rapier|-|S|1H|-",
+       "rank": 0,
+       "genome": {"classSlug":"barbarian","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Rapier","armorName":null,"shield":true,"twoHanded":false},
+       "description": "L3 barbarian — Rapier, shield, unarmored — DEX 17, STR 15",
+       "metrics": {"winRate":0.6,"avgDamageDealt":31.35,"avgHpFracRetained":0.38793103448275856,"avgRounds":6.65,"runs":20},
+       "objectives": {"reliability":0.6,"offense":31.35,"survival":0.38793103448275856,"efficiency":-23.5,"control":0.0,"support":0.0},
+       "weightedScore": 0.5714285714285714
+      },
+      {
+       "key": "barbarian|051324|Rapier|-|-|1H|-",
+       "rank": 0,
+       "genome": {"classSlug":"barbarian","abilityAssignment":[0,5,1,3,2,4],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
+       "description": "L3 barbarian — Rapier, unarmored — STR 17, CON 15",
+       "metrics": {"winRate":0.6,"avgDamageDealt":28.3,"avgHpFracRetained":0.3703125,"avgRounds":3.65,"runs":20},
+       "objectives": {"reliability":0.6,"offense":28.3,"survival":0.3703125,"efficiency":-22.1,"control":0.0,"support":0.0},
+       "weightedScore": 0.460762736928504
       }
      ],
      "leaderboard": [
       {
-       "key": "barbarian|130245|Greatsword|-|-|2H|-",
+       "key": "barbarian|051324|Shortsword|-|-|1H|-",
        "rank": 0,
-       "genome": {"classSlug":"barbarian","abilityAssignment":[1,3,0,2,4,5],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
-       "description": "L3 barbarian — Greatsword (2H), unarmored — CON 17, STR 15",
-       "metrics": {"winRate":0.8,"avgDamageDealt":41.4,"avgHpFracRetained":0.4742857142857143,"avgRounds":4.3,"runs":20},
-       "objectives": {"reliability":0.8,"offense":41.4,"survival":0.4742857142857143,"efficiency":-13.4,"control":0.0,"support":0.0},
-       "weightedScore": 1.0
+       "genome": {"classSlug":"barbarian","abilityAssignment":[0,5,1,3,2,4],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+       "description": "L3 barbarian — Shortsword, unarmored — STR 17, CON 15",
+       "metrics": {"winRate":0.65,"avgDamageDealt":29.75,"avgHpFracRetained":0.3078125,"avgRounds":4.05,"runs":20},
+       "objectives": {"reliability":0.65,"offense":29.75,"survival":0.3078125,"efficiency":-20.1,"control":0.0,"support":0.0},
+       "weightedScore": 0.6730097808025024
       },
       {
-       "key": "wizard|302145",
-       "rank": 1,
-       "genome": {"classSlug":"wizard","abilityAssignment":[3,0,2,1,4,5],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
-       "description": "L3 wizard — Greataxe (2H), unarmored — DEX 17, INT 15",
-       "metrics": {"winRate":0.55,"avgDamageDealt":32.2,"avgHpFracRetained":0.3588235294117647,"avgRounds":2.65,"runs":20},
-       "objectives": {"reliability":0.55,"offense":32.2,"survival":0.3588235294117647,"efficiency":-23.9,"control":0.0,"support":0.0},
-       "weightedScore": 0.2560983643260918
+       "key": "barbarian|102543|Rapier|-|S|1H|-",
+       "rank": 0,
+       "genome": {"classSlug":"barbarian","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Rapier","armorName":null,"shield":true,"twoHanded":false},
+       "description": "L3 barbarian — Rapier, shield, unarmored — DEX 17, STR 15",
+       "metrics": {"winRate":0.6,"avgDamageDealt":31.35,"avgHpFracRetained":0.38793103448275856,"avgRounds":6.65,"runs":20},
+       "objectives": {"reliability":0.6,"offense":31.35,"survival":0.38793103448275856,"efficiency":-23.5,"control":0.0,"support":0.0},
+       "weightedScore": 0.5714285714285714
       },
       {
-       "key": "wizard|130245",
-       "rank": 1,
-       "genome": {"classSlug":"wizard","abilityAssignment":[1,3,0,2,4,5],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
-       "description": "L3 wizard — Greatsword (2H), unarmored — CON 17, STR 15",
-       "metrics": {"winRate":0.6,"avgDamageDealt":32.85,"avgHpFracRetained":0.30434782608695654,"avgRounds":3.0,"runs":20},
-       "objectives": {"reliability":0.6,"offense":32.85,"survival":0.30434782608695654,"efficiency":-21.6,"control":0.0,"support":0.0},
-       "weightedScore": 0.19810823116560056
+       "key": "barbarian|051324|Rapier|-|-|1H|-",
+       "rank": 0,
+       "genome": {"classSlug":"barbarian","abilityAssignment":[0,5,1,3,2,4],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
+       "description": "L3 barbarian — Rapier, unarmored — STR 17, CON 15",
+       "metrics": {"winRate":0.6,"avgDamageDealt":28.3,"avgHpFracRetained":0.3703125,"avgRounds":3.65,"runs":20},
+       "objectives": {"reliability":0.6,"offense":28.3,"survival":0.3703125,"efficiency":-22.1,"control":0.0,"support":0.0},
+       "weightedScore": 0.460762736928504
       },
       {
-       "key": "cleric|513204",
+       "key": "barbarian|102543|Shortsword|-|-|1H|-",
        "rank": 1,
-       "genome": {"classSlug":"cleric","abilityAssignment":[5,1,3,2,0,4],"weaponName":"Longsword","armorName":null,"shield":false,"twoHanded":false},
-       "description": "L3 cleric — Longsword, unarmored — WIS 17, DEX 15",
-       "metrics": {"winRate":0.5,"avgDamageDealt":28.6,"avgHpFracRetained":0.3738095238095238,"avgRounds":5.35,"runs":20},
-       "objectives": {"reliability":0.5,"offense":28.6,"survival":0.3738095238095238,"efficiency":-26.8,"control":0.0,"support":0.0},
-       "weightedScore": 0.17517752715121132
+       "genome": {"classSlug":"barbarian","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+       "description": "L3 barbarian — Shortsword, unarmored — DEX 17, STR 15",
+       "metrics": {"winRate":0.65,"avgDamageDealt":29.0,"avgHpFracRetained":0.26034482758620686,"avgRounds":6.95,"runs":20},
+       "objectives": {"reliability":0.65,"offense":29.0,"survival":0.26034482758620686,"efficiency":-22.5,"control":0.0,"support":0.0},
+       "weightedScore": 0.38559727688543777
+      },
+      {
+       "key": "barbarian|302541|Shortsword|-|-|1H|-",
+       "rank": 1,
+       "genome": {"classSlug":"barbarian","abilityAssignment":[3,0,2,5,4,1],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+       "description": "L3 barbarian — Shortsword, unarmored — DEX 17, CHA 15",
+       "metrics": {"winRate":0.65,"avgDamageDealt":29.0,"avgHpFracRetained":0.26034482758620686,"avgRounds":6.95,"runs":20},
+       "objectives": {"reliability":0.65,"offense":29.0,"survival":0.26034482758620686,"efficiency":-22.5,"control":0.0,"support":0.0},
+       "weightedScore": 0.38559727688543777
+      },
+      {
+       "key": "barbarian|102543|Rapier|-|-|1H|-",
+       "rank": 1,
+       "genome": {"classSlug":"barbarian","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
+       "description": "L3 barbarian — Rapier, unarmored — DEX 17, STR 15",
+       "metrics": {"winRate":0.6,"avgDamageDealt":27.4,"avgHpFracRetained":0.3534482758620689,"avgRounds":6.05,"runs":20},
+       "objectives": {"reliability":0.6,"offense":27.4,"survival":0.3534482758620689,"efficiency":-23.5,"control":0.0,"support":0.0},
+       "weightedScore": 0.31274131274131267
       }
      ]
     },
     "healer": {
      "version": 1,
-     "runKey": "e811e76f",
-     "config": {"level":3,"seed":3,"populationSize":12,"generations":4,"evalRuns":2},
+     "runKey": "0688c98f",
+     "config": {"level":3,"seed":1,"populationSize":12,"generations":4,"evalRuns":2},
      "objectiveNames": ["reliability","offense","survival","efficiency","control","support"],
      "objectiveBounds": {
-      "reliability": [0.5,0.8],
-      "offense": [28.6,41.4],
-      "survival": [0.30434782608695654,0.4742857142857143],
-      "efficiency": [-26.8,-13.4],
+      "reliability": [0.6,0.65],
+      "offense": [27.4,31.35],
+      "survival": [0.26034482758620686,0.38793103448275856],
+      "efficiency": [-23.5,-20.1],
       "control": [0.0,0.0],
       "support": [0.0,0.0]
      },
      "weights": {"reliability":2.0,"offense":0.0,"survival":1.0,"efficiency":1.0,"support":3.0},
      "paretoFront": [
       {
-       "key": "barbarian|130245|Greatsword|-|-|2H|-",
+       "key": "barbarian|051324|Shortsword|-|-|1H|-",
        "rank": 0,
-       "genome": {"classSlug":"barbarian","abilityAssignment":[1,3,0,2,4,5],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
-       "description": "L3 barbarian — Greatsword (2H), unarmored — CON 17, STR 15",
-       "metrics": {"winRate":0.8,"avgDamageDealt":41.4,"avgHpFracRetained":0.4742857142857143,"avgRounds":4.3,"runs":20},
-       "objectives": {"reliability":0.8,"offense":41.4,"survival":0.4742857142857143,"efficiency":-13.4,"control":0.0,"support":0.0},
-       "weightedScore": 0.7857142857142857
+       "genome": {"classSlug":"barbarian","abilityAssignment":[0,5,1,3,2,4],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+       "description": "L3 barbarian — Shortsword, unarmored — STR 17, CON 15",
+       "metrics": {"winRate":0.65,"avgDamageDealt":29.75,"avgHpFracRetained":0.3078125,"avgRounds":4.05,"runs":20},
+       "objectives": {"reliability":0.65,"offense":29.75,"survival":0.3078125,"efficiency":-20.1,"control":0.0,"support":0.0},
+       "weightedScore": 0.6960062741312741
       },
       {
-       "key": "barbarian|130245|Greatsword|-|-|2H|-",
+       "key": "barbarian|051324|Shortsword|-|-|1H|-",
        "rank": 0,
-       "genome": {"classSlug":"barbarian","abilityAssignment":[1,3,0,2,4,5],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
-       "description": "L3 barbarian — Greatsword (2H), unarmored — CON 17, STR 15",
-       "metrics": {"winRate":0.8,"avgDamageDealt":41.4,"avgHpFracRetained":0.4742857142857143,"avgRounds":4.3,"runs":20},
-       "objectives": {"reliability":0.8,"offense":41.4,"survival":0.4742857142857143,"efficiency":-13.4,"control":0.0,"support":0.0},
-       "weightedScore": 0.7857142857142857
+       "genome": {"classSlug":"barbarian","abilityAssignment":[0,5,1,3,2,4],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+       "description": "L3 barbarian — Shortsword, unarmored — STR 17, CON 15",
+       "metrics": {"winRate":0.65,"avgDamageDealt":29.75,"avgHpFracRetained":0.3078125,"avgRounds":4.05,"runs":20},
+       "objectives": {"reliability":0.65,"offense":29.75,"survival":0.3078125,"efficiency":-20.1,"control":0.0,"support":0.0},
+       "weightedScore": 0.6960062741312741
       },
       {
-       "key": "barbarian|130245|Greatsword|-|-|2H|-",
+       "key": "barbarian|051324|Rapier|-|-|1H|-",
        "rank": 0,
-       "genome": {"classSlug":"barbarian","abilityAssignment":[1,3,0,2,4,5],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
-       "description": "L3 barbarian — Greatsword (2H), unarmored — CON 17, STR 15",
-       "metrics": {"winRate":0.8,"avgDamageDealt":41.4,"avgHpFracRetained":0.4742857142857143,"avgRounds":4.3,"runs":20},
-       "objectives": {"reliability":0.8,"offense":41.4,"survival":0.4742857142857143,"efficiency":-13.4,"control":0.0,"support":0.0},
-       "weightedScore": 0.7857142857142857
+       "genome": {"classSlug":"barbarian","abilityAssignment":[0,5,1,3,2,4],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
+       "description": "L3 barbarian — Rapier, unarmored — STR 17, CON 15",
+       "metrics": {"winRate":0.6,"avgDamageDealt":28.3,"avgHpFracRetained":0.3703125,"avgRounds":3.65,"runs":20},
+       "objectives": {"reliability":0.6,"offense":28.3,"survival":0.3703125,"efficiency":-22.1,"control":0.0,"support":0.0},
+       "weightedScore": 0.39623906995230523
       },
       {
-       "key": "barbarian|130245|Greatsword|-|-|2H|-",
+       "key": "barbarian|102543|Rapier|-|S|1H|-",
        "rank": 0,
-       "genome": {"classSlug":"barbarian","abilityAssignment":[1,3,0,2,4,5],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
-       "description": "L3 barbarian — Greatsword (2H), unarmored — CON 17, STR 15",
-       "metrics": {"winRate":0.8,"avgDamageDealt":41.4,"avgHpFracRetained":0.4742857142857143,"avgRounds":4.3,"runs":20},
-       "objectives": {"reliability":0.8,"offense":41.4,"survival":0.4742857142857143,"efficiency":-13.4,"control":0.0,"support":0.0},
-       "weightedScore": 0.7857142857142857
+       "genome": {"classSlug":"barbarian","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Rapier","armorName":null,"shield":true,"twoHanded":false},
+       "description": "L3 barbarian — Rapier, shield, unarmored — DEX 17, STR 15",
+       "metrics": {"winRate":0.6,"avgDamageDealt":31.35,"avgHpFracRetained":0.38793103448275856,"avgRounds":6.65,"runs":20},
+       "objectives": {"reliability":0.6,"offense":31.35,"survival":0.38793103448275856,"efficiency":-23.5,"control":0.0,"support":0.0},
+       "weightedScore": 0.35714285714285715
+      },
+      {
+       "key": "barbarian|102543|Rapier|-|S|1H|-",
+       "rank": 0,
+       "genome": {"classSlug":"barbarian","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Rapier","armorName":null,"shield":true,"twoHanded":false},
+       "description": "L3 barbarian — Rapier, shield, unarmored — DEX 17, STR 15",
+       "metrics": {"winRate":0.6,"avgDamageDealt":31.35,"avgHpFracRetained":0.38793103448275856,"avgRounds":6.65,"runs":20},
+       "objectives": {"reliability":0.6,"offense":31.35,"survival":0.38793103448275856,"efficiency":-23.5,"control":0.0,"support":0.0},
+       "weightedScore": 0.35714285714285715
+      },
+      {
+       "key": "barbarian|102543|Rapier|-|S|1H|-",
+       "rank": 0,
+       "genome": {"classSlug":"barbarian","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Rapier","armorName":null,"shield":true,"twoHanded":false},
+       "description": "L3 barbarian — Rapier, shield, unarmored — DEX 17, STR 15",
+       "metrics": {"winRate":0.6,"avgDamageDealt":31.35,"avgHpFracRetained":0.38793103448275856,"avgRounds":6.65,"runs":20},
+       "objectives": {"reliability":0.6,"offense":31.35,"survival":0.38793103448275856,"efficiency":-23.5,"control":0.0,"support":0.0},
+       "weightedScore": 0.35714285714285715
+      },
+      {
+       "key": "barbarian|102543|Rapier|-|S|1H|-",
+       "rank": 0,
+       "genome": {"classSlug":"barbarian","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Rapier","armorName":null,"shield":true,"twoHanded":false},
+       "description": "L3 barbarian — Rapier, shield, unarmored — DEX 17, STR 15",
+       "metrics": {"winRate":0.6,"avgDamageDealt":31.35,"avgHpFracRetained":0.38793103448275856,"avgRounds":6.65,"runs":20},
+       "objectives": {"reliability":0.6,"offense":31.35,"survival":0.38793103448275856,"efficiency":-23.5,"control":0.0,"support":0.0},
+       "weightedScore": 0.35714285714285715
       }
      ],
      "leaderboard": [
       {
-       "key": "barbarian|130245|Greatsword|-|-|2H|-",
+       "key": "barbarian|051324|Shortsword|-|-|1H|-",
        "rank": 0,
-       "genome": {"classSlug":"barbarian","abilityAssignment":[1,3,0,2,4,5],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
-       "description": "L3 barbarian — Greatsword (2H), unarmored — CON 17, STR 15",
-       "metrics": {"winRate":0.8,"avgDamageDealt":41.4,"avgHpFracRetained":0.4742857142857143,"avgRounds":4.3,"runs":20},
-       "objectives": {"reliability":0.8,"offense":41.4,"survival":0.4742857142857143,"efficiency":-13.4,"control":0.0,"support":0.0},
-       "weightedScore": 0.7857142857142857
+       "genome": {"classSlug":"barbarian","abilityAssignment":[0,5,1,3,2,4],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+       "description": "L3 barbarian — Shortsword, unarmored — STR 17, CON 15",
+       "metrics": {"winRate":0.65,"avgDamageDealt":29.75,"avgHpFracRetained":0.3078125,"avgRounds":4.05,"runs":20},
+       "objectives": {"reliability":0.65,"offense":29.75,"survival":0.3078125,"efficiency":-20.1,"control":0.0,"support":0.0},
+       "weightedScore": 0.6960062741312741
       },
       {
-       "key": "wizard|130245",
+       "key": "barbarian|102543|Shortsword|-|-|1H|-",
        "rank": 1,
-       "genome": {"classSlug":"wizard","abilityAssignment":[1,3,0,2,4,5],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
-       "description": "L3 wizard — Greatsword (2H), unarmored — CON 17, STR 15",
-       "metrics": {"winRate":0.6,"avgDamageDealt":32.85,"avgHpFracRetained":0.30434782608695654,"avgRounds":3.0,"runs":20},
-       "objectives": {"reliability":0.6,"offense":32.85,"survival":0.30434782608695654,"efficiency":-21.6,"control":0.0,"support":0.0},
-       "weightedScore": 0.3649609097370291
+       "genome": {"classSlug":"barbarian","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+       "description": "L3 barbarian — Shortsword, unarmored — DEX 17, STR 15",
+       "metrics": {"winRate":0.65,"avgDamageDealt":29.0,"avgHpFracRetained":0.26034482758620686,"avgRounds":6.95,"runs":20},
+       "objectives": {"reliability":0.65,"offense":29.0,"survival":0.26034482758620686,"efficiency":-22.5,"control":0.0,"support":0.0},
+       "weightedScore": 0.5420168067226891
       },
       {
-       "key": "wizard|302145",
+       "key": "barbarian|302541|Shortsword|-|-|1H|-",
        "rank": 1,
-       "genome": {"classSlug":"wizard","abilityAssignment":[3,0,2,1,4,5],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
-       "description": "L3 wizard — Greataxe (2H), unarmored — DEX 17, INT 15",
-       "metrics": {"winRate":0.55,"avgDamageDealt":32.2,"avgHpFracRetained":0.3588235294117647,"avgRounds":2.65,"runs":20},
-       "objectives": {"reliability":0.55,"offense":32.2,"survival":0.3588235294117647,"efficiency":-23.9,"control":0.0,"support":0.0},
-       "weightedScore": 0.338616239897373
+       "genome": {"classSlug":"barbarian","abilityAssignment":[3,0,2,5,4,1],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+       "description": "L3 barbarian — Shortsword, unarmored — DEX 17, CHA 15",
+       "metrics": {"winRate":0.65,"avgDamageDealt":29.0,"avgHpFracRetained":0.26034482758620686,"avgRounds":6.95,"runs":20},
+       "objectives": {"reliability":0.65,"offense":29.0,"survival":0.26034482758620686,"efficiency":-22.5,"control":0.0,"support":0.0},
+       "weightedScore": 0.5420168067226891
       },
       {
-       "key": "cleric|513204",
+       "key": "barbarian|051324|Rapier|-|-|1H|-",
+       "rank": 0,
+       "genome": {"classSlug":"barbarian","abilityAssignment":[0,5,1,3,2,4],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
+       "description": "L3 barbarian — Rapier, unarmored — STR 17, CON 15",
+       "metrics": {"winRate":0.6,"avgDamageDealt":28.3,"avgHpFracRetained":0.3703125,"avgRounds":3.65,"runs":20},
+       "objectives": {"reliability":0.6,"offense":28.3,"survival":0.3703125,"efficiency":-22.1,"control":0.0,"support":0.0},
+       "weightedScore": 0.39623906995230523
+      },
+      {
+       "key": "barbarian|102543|Rapier|-|S|1H|-",
+       "rank": 0,
+       "genome": {"classSlug":"barbarian","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Rapier","armorName":null,"shield":true,"twoHanded":false},
+       "description": "L3 barbarian — Rapier, shield, unarmored — DEX 17, STR 15",
+       "metrics": {"winRate":0.6,"avgDamageDealt":31.35,"avgHpFracRetained":0.38793103448275856,"avgRounds":6.65,"runs":20},
+       "objectives": {"reliability":0.6,"offense":31.35,"survival":0.38793103448275856,"efficiency":-23.5,"control":0.0,"support":0.0},
+       "weightedScore": 0.35714285714285715
+      },
+      {
+       "key": "barbarian|102543|Rapier|-|-|1H|-",
        "rank": 1,
-       "genome": {"classSlug":"cleric","abilityAssignment":[5,1,3,2,0,4],"weaponName":"Longsword","armorName":null,"shield":false,"twoHanded":false},
-       "description": "L3 cleric — Longsword, unarmored — WIS 17, DEX 15",
-       "metrics": {"winRate":0.5,"avgDamageDealt":28.6,"avgHpFracRetained":0.3738095238095238,"avgRounds":5.35,"runs":20},
-       "objectives": {"reliability":0.5,"offense":28.6,"survival":0.3738095238095238,"efficiency":-26.8,"control":0.0,"support":0.0},
-       "weightedScore": 0.2726782233361181
+       "genome": {"classSlug":"barbarian","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
+       "description": "L3 barbarian — Rapier, unarmored — DEX 17, STR 15",
+       "metrics": {"winRate":0.6,"avgDamageDealt":27.4,"avgHpFracRetained":0.3534482758620689,"avgRounds":6.05,"runs":20},
+       "objectives": {"reliability":0.6,"offense":27.4,"survival":0.3534482758620689,"efficiency":-23.5,"control":0.0,"support":0.0},
+       "weightedScore": 0.31853281853281856
       }
      ]
     }
    },
    "annotated": {
     "version": 1,
-    "runKey": "e811e76f",
-    "config": {"level":3,"seed":3,"populationSize":12,"generations":4,"evalRuns":2},
+    "runKey": "0688c98f",
+    "config": {"level":3,"seed":1,"populationSize":12,"generations":4,"evalRuns":2},
     "objectiveNames": ["reliability","offense","survival","efficiency","control","support"],
     "objectiveBounds": {
-     "reliability": [0.5,0.8],
-     "offense": [28.6,41.4],
-     "survival": [0.30434782608695654,0.4742857142857143],
-     "efficiency": [-26.8,-13.4],
+     "reliability": [0.6,0.65],
+     "offense": [27.4,31.35],
+     "survival": [0.26034482758620686,0.38793103448275856],
+     "efficiency": [-23.5,-20.1],
      "control": [0.0,0.0],
      "support": [0.0,0.0]
     },
     "weights": {"reliability":1.0,"offense":1.0,"survival":1.0,"efficiency":1.0,"control":1.0,"support":1.0},
     "paretoFront": [
      {
-      "key": "barbarian|130245|Greatsword|-|-|2H|-",
+      "key": "barbarian|051324|Shortsword|-|-|1H|-",
       "rank": 0,
-      "genome": {"classSlug":"barbarian","abilityAssignment":[1,3,0,2,4,5],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
-      "description": "L3 barbarian — Greatsword (2H), unarmored — CON 17, STR 15",
-      "metrics": {"winRate":0.8,"avgDamageDealt":41.4,"avgHpFracRetained":0.4742857142857143,"avgRounds":4.3,"runs":20},
-      "objectives": {"reliability":0.8,"offense":41.4,"survival":0.4742857142857143,"efficiency":-13.4,"control":0.0,"support":0.0},
-      "weightedScore": 0.8333333333333334,
+      "genome": {"classSlug":"barbarian","abilityAssignment":[0,5,1,3,2,4],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+      "description": "L3 barbarian — Shortsword, unarmored — STR 17, CON 15",
+      "metrics": {"winRate":0.65,"avgDamageDealt":29.75,"avgHpFracRetained":0.3078125,"avgRounds":4.05,"runs":20},
+      "objectives": {"reliability":0.65,"offense":29.75,"survival":0.3078125,"efficiency":-20.1,"control":0.0,"support":0.0},
+      "weightedScore": 0.6611634379632798,
       "campaignDayWinRate": 0.0
      },
      {
-      "key": "barbarian|130245|Greatsword|-|-|2H|-",
+      "key": "barbarian|051324|Shortsword|-|-|1H|-",
       "rank": 0,
-      "genome": {"classSlug":"barbarian","abilityAssignment":[1,3,0,2,4,5],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
-      "description": "L3 barbarian — Greatsword (2H), unarmored — CON 17, STR 15",
-      "metrics": {"winRate":0.8,"avgDamageDealt":41.4,"avgHpFracRetained":0.4742857142857143,"avgRounds":4.3,"runs":20},
-      "objectives": {"reliability":0.8,"offense":41.4,"survival":0.4742857142857143,"efficiency":-13.4,"control":0.0,"support":0.0},
-      "weightedScore": 0.8333333333333334,
+      "genome": {"classSlug":"barbarian","abilityAssignment":[0,5,1,3,2,4],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+      "description": "L3 barbarian — Shortsword, unarmored — STR 17, CON 15",
+      "metrics": {"winRate":0.65,"avgDamageDealt":29.75,"avgHpFracRetained":0.3078125,"avgRounds":4.05,"runs":20},
+      "objectives": {"reliability":0.65,"offense":29.75,"survival":0.3078125,"efficiency":-20.1,"control":0.0,"support":0.0},
+      "weightedScore": 0.6611634379632798,
       "campaignDayWinRate": 0.0
      },
      {
-      "key": "barbarian|130245|Greatsword|-|-|2H|-",
+      "key": "barbarian|102543|Rapier|-|S|1H|-",
       "rank": 0,
-      "genome": {"classSlug":"barbarian","abilityAssignment":[1,3,0,2,4,5],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
-      "description": "L3 barbarian — Greatsword (2H), unarmored — CON 17, STR 15",
-      "metrics": {"winRate":0.8,"avgDamageDealt":41.4,"avgHpFracRetained":0.4742857142857143,"avgRounds":4.3,"runs":20},
-      "objectives": {"reliability":0.8,"offense":41.4,"survival":0.4742857142857143,"efficiency":-13.4,"control":0.0,"support":0.0},
-      "weightedScore": 0.8333333333333334,
-      "campaignDayWinRate": 0.0
+      "genome": {"classSlug":"barbarian","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Rapier","armorName":null,"shield":true,"twoHanded":false},
+      "description": "L3 barbarian — Rapier, shield, unarmored — DEX 17, STR 15",
+      "metrics": {"winRate":0.6,"avgDamageDealt":31.35,"avgHpFracRetained":0.38793103448275856,"avgRounds":6.65,"runs":20},
+      "objectives": {"reliability":0.6,"offense":31.35,"survival":0.38793103448275856,"efficiency":-23.5,"control":0.0,"support":0.0},
+      "weightedScore": 0.5,
+      "campaignDayWinRate": 0.6666666666666666
      },
      {
-      "key": "barbarian|130245|Greatsword|-|-|2H|-",
+      "key": "barbarian|102543|Rapier|-|S|1H|-",
       "rank": 0,
-      "genome": {"classSlug":"barbarian","abilityAssignment":[1,3,0,2,4,5],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
-      "description": "L3 barbarian — Greatsword (2H), unarmored — CON 17, STR 15",
-      "metrics": {"winRate":0.8,"avgDamageDealt":41.4,"avgHpFracRetained":0.4742857142857143,"avgRounds":4.3,"runs":20},
-      "objectives": {"reliability":0.8,"offense":41.4,"survival":0.4742857142857143,"efficiency":-13.4,"control":0.0,"support":0.0},
-      "weightedScore": 0.8333333333333334,
+      "genome": {"classSlug":"barbarian","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Rapier","armorName":null,"shield":true,"twoHanded":false},
+      "description": "L3 barbarian — Rapier, shield, unarmored — DEX 17, STR 15",
+      "metrics": {"winRate":0.6,"avgDamageDealt":31.35,"avgHpFracRetained":0.38793103448275856,"avgRounds":6.65,"runs":20},
+      "objectives": {"reliability":0.6,"offense":31.35,"survival":0.38793103448275856,"efficiency":-23.5,"control":0.0,"support":0.0},
+      "weightedScore": 0.5,
+      "campaignDayWinRate": 0.6666666666666666
+     },
+     {
+      "key": "barbarian|102543|Rapier|-|S|1H|-",
+      "rank": 0,
+      "genome": {"classSlug":"barbarian","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Rapier","armorName":null,"shield":true,"twoHanded":false},
+      "description": "L3 barbarian — Rapier, shield, unarmored — DEX 17, STR 15",
+      "metrics": {"winRate":0.6,"avgDamageDealt":31.35,"avgHpFracRetained":0.38793103448275856,"avgRounds":6.65,"runs":20},
+      "objectives": {"reliability":0.6,"offense":31.35,"survival":0.38793103448275856,"efficiency":-23.5,"control":0.0,"support":0.0},
+      "weightedScore": 0.5,
+      "campaignDayWinRate": 0.6666666666666666
+     },
+     {
+      "key": "barbarian|102543|Rapier|-|S|1H|-",
+      "rank": 0,
+      "genome": {"classSlug":"barbarian","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Rapier","armorName":null,"shield":true,"twoHanded":false},
+      "description": "L3 barbarian — Rapier, shield, unarmored — DEX 17, STR 15",
+      "metrics": {"winRate":0.6,"avgDamageDealt":31.35,"avgHpFracRetained":0.38793103448275856,"avgRounds":6.65,"runs":20},
+      "objectives": {"reliability":0.6,"offense":31.35,"survival":0.38793103448275856,"efficiency":-23.5,"control":0.0,"support":0.0},
+      "weightedScore": 0.5,
+      "campaignDayWinRate": 0.6666666666666666
+     },
+     {
+      "key": "barbarian|051324|Rapier|-|-|1H|-",
+      "rank": 0,
+      "genome": {"classSlug":"barbarian","abilityAssignment":[0,5,1,3,2,4],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
+      "description": "L3 barbarian — Rapier, unarmored — STR 17, CON 15",
+      "metrics": {"winRate":0.6,"avgDamageDealt":28.3,"avgHpFracRetained":0.3703125,"avgRounds":3.65,"runs":20},
+      "objectives": {"reliability":0.6,"offense":28.3,"survival":0.3703125,"efficiency":-22.1,"control":0.0,"support":0.0},
+      "weightedScore": 0.4169202651553267,
       "campaignDayWinRate": 0.0
      }
     ],
     "leaderboard": [
      {
-      "key": "barbarian|130245|Greatsword|-|-|2H|-",
+      "key": "barbarian|051324|Shortsword|-|-|1H|-",
       "rank": 0,
-      "genome": {"classSlug":"barbarian","abilityAssignment":[1,3,0,2,4,5],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
-      "description": "L3 barbarian — Greatsword (2H), unarmored — CON 17, STR 15",
-      "metrics": {"winRate":0.8,"avgDamageDealt":41.4,"avgHpFracRetained":0.4742857142857143,"avgRounds":4.3,"runs":20},
-      "objectives": {"reliability":0.8,"offense":41.4,"survival":0.4742857142857143,"efficiency":-13.4,"control":0.0,"support":0.0},
-      "weightedScore": 0.8333333333333334,
+      "genome": {"classSlug":"barbarian","abilityAssignment":[0,5,1,3,2,4],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+      "description": "L3 barbarian — Shortsword, unarmored — STR 17, CON 15",
+      "metrics": {"winRate":0.65,"avgDamageDealt":29.75,"avgHpFracRetained":0.3078125,"avgRounds":4.05,"runs":20},
+      "objectives": {"reliability":0.65,"offense":29.75,"survival":0.3078125,"efficiency":-20.1,"control":0.0,"support":0.0},
+      "weightedScore": 0.6611634379632798,
       "campaignDayWinRate": 0.0
      },
      {
-      "key": "wizard|130245",
+      "key": "barbarian|102543|Rapier|-|S|1H|-",
+      "rank": 0,
+      "genome": {"classSlug":"barbarian","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Rapier","armorName":null,"shield":true,"twoHanded":false},
+      "description": "L3 barbarian — Rapier, shield, unarmored — DEX 17, STR 15",
+      "metrics": {"winRate":0.6,"avgDamageDealt":31.35,"avgHpFracRetained":0.38793103448275856,"avgRounds":6.65,"runs":20},
+      "objectives": {"reliability":0.6,"offense":31.35,"survival":0.38793103448275856,"efficiency":-23.5,"control":0.0,"support":0.0},
+      "weightedScore": 0.5,
+      "campaignDayWinRate": 0.6666666666666666
+     },
+     {
+      "key": "barbarian|102543|Shortsword|-|-|1H|-",
       "rank": 1,
-      "genome": {"classSlug":"wizard","abilityAssignment":[1,3,0,2,4,5],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
-      "description": "L3 wizard — Greatsword (2H), unarmored — CON 17, STR 15",
-      "metrics": {"winRate":0.6,"avgDamageDealt":32.85,"avgHpFracRetained":0.30434782608695654,"avgRounds":3.0,"runs":20},
-      "objectives": {"reliability":0.6,"offense":32.85,"survival":0.30434782608695654,"efficiency":-21.6,"control":0.0,"support":0.0},
-      "weightedScore": 0.34223738080431176,
+      "genome": {"classSlug":"barbarian","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+      "description": "L3 barbarian — Shortsword, unarmored — DEX 17, STR 15",
+      "metrics": {"winRate":0.65,"avgDamageDealt":29.0,"avgHpFracRetained":0.26034482758620686,"avgRounds":6.95,"runs":20},
+      "objectives": {"reliability":0.65,"offense":29.0,"survival":0.26034482758620686,"efficiency":-22.5,"control":0.0,"support":0.0},
+      "weightedScore": 0.4498634896996774,
       "campaignDayWinRate": 0.0
      },
      {
-      "key": "wizard|302145",
+      "key": "barbarian|302541|Shortsword|-|-|1H|-",
       "rank": 1,
-      "genome": {"classSlug":"wizard","abilityAssignment":[3,0,2,1,4,5],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
-      "description": "L3 wizard — Greataxe (2H), unarmored — DEX 17, INT 15",
-      "metrics": {"winRate":0.55,"avgDamageDealt":32.2,"avgHpFracRetained":0.3588235294117647,"avgRounds":2.65,"runs":20},
-      "objectives": {"reliability":0.55,"offense":32.2,"survival":0.3588235294117647,"efficiency":-23.9,"control":0.0,"support":0.0},
-      "weightedScore": 0.33081616876915737,
+      "genome": {"classSlug":"barbarian","abilityAssignment":[3,0,2,5,4,1],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+      "description": "L3 barbarian — Shortsword, unarmored — DEX 17, CHA 15",
+      "metrics": {"winRate":0.65,"avgDamageDealt":29.0,"avgHpFracRetained":0.26034482758620686,"avgRounds":6.95,"runs":20},
+      "objectives": {"reliability":0.65,"offense":29.0,"survival":0.26034482758620686,"efficiency":-22.5,"control":0.0,"support":0.0},
+      "weightedScore": 0.4498634896996774,
       "campaignDayWinRate": 0.0
      },
      {
-      "key": "cleric|513204",
+      "key": "barbarian|051324|Rapier|-|-|1H|-",
+      "rank": 0,
+      "genome": {"classSlug":"barbarian","abilityAssignment":[0,5,1,3,2,4],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
+      "description": "L3 barbarian — Rapier, unarmored — STR 17, CON 15",
+      "metrics": {"winRate":0.6,"avgDamageDealt":28.3,"avgHpFracRetained":0.3703125,"avgRounds":3.65,"runs":20},
+      "objectives": {"reliability":0.6,"offense":28.3,"survival":0.3703125,"efficiency":-22.1,"control":0.0,"support":0.0},
+      "weightedScore": 0.4169202651553267,
+      "campaignDayWinRate": 0.0
+     },
+     {
+      "key": "barbarian|102543|Rapier|-|-|1H|-",
       "rank": 1,
-      "genome": {"classSlug":"cleric","abilityAssignment":[5,1,3,2,0,4],"weaponName":"Longsword","armorName":null,"shield":false,"twoHanded":false},
-      "description": "L3 cleric — Longsword, unarmored — WIS 17, DEX 15",
-      "metrics": {"winRate":0.5,"avgDamageDealt":28.6,"avgHpFracRetained":0.3738095238095238,"avgRounds":5.35,"runs":20},
-      "objectives": {"reliability":0.5,"offense":28.6,"survival":0.3738095238095238,"efficiency":-26.8,"control":0.0,"support":0.0},
-      "weightedScore": 0.2347912605588044,
+      "genome": {"classSlug":"barbarian","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
+      "description": "L3 barbarian — Rapier, unarmored — DEX 17, STR 15",
+      "metrics": {"winRate":0.6,"avgDamageDealt":27.4,"avgHpFracRetained":0.3534482758620689,"avgRounds":6.05,"runs":20},
+      "objectives": {"reliability":0.6,"offense":27.4,"survival":0.3534482758620689,"efficiency":-23.5,"control":0.0,"support":0.0},
+      "weightedScore": 0.2882882882882883,
       "campaignDayWinRate": 0.0
      }
     ]
@@ -14957,10 +15211,10 @@
  "anchors": [
   {
    "level": 3,
-   "anchor": [0.7,31.5,0.3071428571428571,-19.25,0.0,0.0],
+   "anchor": [0.7,31.2,0.3071428571428571,-19.25,0.0,0.0],
    "normalized": [
-    [0.5714285714285715,1.0634920634920635,0.5348837209302326,0.575609756097561,1.0,1.0],
-    [0.7142857142857143,1.2698412698412698,0.9767441860465117,0.975609756097561,1.0,1.0],
+    [0.5714285714285715,1.0737179487179487,0.5348837209302326,0.575609756097561,1.0,1.0],
+    [0.7142857142857143,1.2820512820512822,0.9767441860465117,0.975609756097561,1.0,1.0],
     [1.4285714285714286,0.0,0.0,0.0,1.0,1.0]
    ]
   },

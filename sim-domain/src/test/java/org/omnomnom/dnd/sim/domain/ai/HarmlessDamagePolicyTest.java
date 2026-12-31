@@ -386,7 +386,7 @@ class HarmlessDamagePolicyTest {
 
     private static SaveAction breath(SaveAction.Cost cost) {
         return new SaveAction("Breath", cost, new Area.Cone(30), Ability.DEX, 15, Dice.of(0, 1, 60), DamageType.FIRE, List.of(), true, false,
-                new Usage.AtWill(), List.of());
+                new Usage.AtWill(), List.of(), null);
     }
 
     @Test
@@ -473,8 +473,7 @@ class HarmlessDamagePolicyTest {
     void whomItHoldsInAnotherWayItDoesNotGrab() {
         Combatant bugbear = new Combatant(bugbear(AttackWhen.TARGET_HELD));
         Combatant hero = new Combatant(spec("hero", Side.PARTY, BESIDE).build());
-        hero.applyEffect(EffectSpec.of("bugbear", "Net", Ending.OPEN, Condition.RESTRAINED)
-                .limiting(Limits.NONE.withHold(new Limits.Hold(12, false, 10, 1, null))));
+        hero.applyEffect(heldBy("bugbear", "Net", Condition.RESTRAINED));
         assertThat(does(bugbear, hero)).containsExactly(HAMMER);
     }
 
@@ -484,12 +483,139 @@ class HarmlessDamagePolicyTest {
         Combatant bugbear = new Combatant(bugbear(AttackWhen.TARGET_HELD));
         Combatant hero = new Combatant(spec("hero", Side.PARTY, BESIDE).build());
         Combatant other = new Combatant(spec("other", Side.ENEMY, new Cell(7, 5)).build());
-        hero.applyEffect(EffectSpec.of(other.id(), GRAB, Ending.OPEN, Condition.GRAPPLED)
-                .limiting(Limits.NONE.withHold(new Limits.Hold(12, false, 10, 1, null))));
+        hero.applyEffect(grabbedBy(other.id()));
         assertThat(does(bugbear, hero, other)).containsExactly(GRAB);
         assertThat(hero.isHeldBy(bugbear)).isTrue();
         assertThat(hero.isHeldBy(other)).isTrue();
         assertThat(does(bugbear, hero, other)).containsExactly(HAMMER);
+    }
+
+    /** Its one hand is full: with one hero held, a Grab at another could hold nobody, and the hammer does more. */
+    @Test
+    void withItsHandFullItSwingsItsHammerAtSomebodyElse() {
+        Combatant bugbear = new Combatant(bugbear(AttackWhen.TARGET_HELD));
+        Combatant held = new Combatant(spec("held", Side.PARTY, new Cell(7, 5)).build());
+        Combatant hero = new Combatant(spec("hero", Side.PARTY, BESIDE).build());
+        held.applyEffect(grabbedBy("bugbear"));
+        hero.takeDamage(500); // the more wounded of the two is the one it goes for
+        assertThat(does(bugbear, hero, held)).containsExactly(HAMMER);
+        assertThat(hero.isHeld()).isFalse();
+        assertThat(held.isHeldBy(bugbear)).isTrue();
+    }
+
+    /** What it holds with something else leaves the hand free for the Grab. */
+    @Test
+    void whoIsHeldWithSomethingElseTakesNoHand() {
+        Combatant bugbear = new Combatant(bugbear(AttackWhen.TARGET_HELD));
+        Combatant netted = new Combatant(spec("netted", Side.PARTY, new Cell(7, 5)).build());
+        Combatant hero = new Combatant(spec("hero", Side.PARTY, BESIDE).build());
+        netted.applyEffect(heldBy("bugbear", "Net", Condition.RESTRAINED));
+        hero.takeDamage(500);
+        assertThat(does(bugbear, hero, netted)).containsExactly(GRAB);
+        assertThat(hero.isHeldBy(bugbear)).isTrue();
+    }
+
+    // ---- the same with a Bonus Action --------------------------------------------------------------
+
+    private static final String QUICK_GRAPPLE = "Quick Grapple";
+    private static final String JAVELIN = "Javelin";
+    private static final String MORNINGSTAR = "Morningstar";
+
+    /** A bugbear stalker: a Javelin of 13, a Morningstar of 12 with Advantage against whom it holds, and a grapple nobody is safe from. */
+    private static CombatantSpec stalker(AttackWhen morningstarsAdvantage, Rider... onFail) {
+        AttackProfile javelin = AttackProfile.builder(JAVELIN, AttackKind.MELEE, 50, Dice.of(0, 1, 13), DamageType.PIERCING).reachFt(10).build();
+        AttackProfile morningstar = AttackProfile.builder(MORNINGSTAR, AttackKind.MELEE, 50, Dice.of(0, 1, 12), DamageType.PIERCING).reachFt(10)
+                .advantageWhen(morningstarsAdvantage).build();
+        AttackRoutine.Slot either = new AttackRoutine.Slot(List.of(javelin, morningstar));
+        return spec("stalker", Side.ENEMY, HERE, javelin, morningstar).routines(List.of(new AttackRoutine(List.of(either, either)))).extraAttacks(1)
+                .saveActions(List.of(new SaveAction(QUICK_GRAPPLE, SaveAction.Cost.BONUS_ACTION, new Area.Single(10), Ability.DEX, 60, null, null,
+                        List.of(), false, false, new Usage.AtWill(), List.of(onFail), null))).build();
+    }
+
+    /** It takes hold before it attacks, and the weaker weapon, which now has Advantage, is the better one. */
+    @Test
+    void aStalkerTakesHoldWithItsBonusActionBeforeItAttacks() {
+        Combatant stalker = new Combatant(stalker(AttackWhen.TARGET_HELD, HOLD));
+        Combatant hero = new Combatant(spec("hero", Side.PARTY, new Cell(10, 5)).build());
+        assertThat(does(stalker, hero)).as("it walks up first").containsExactly(QUICK_GRAPPLE, MORNINGSTAR, MORNINGSTAR);
+        assertThat(does(stalker, hero)).as("it holds the hero already").containsExactly(MORNINGSTAR, MORNINGSTAR);
+    }
+
+    /** "Either an action or a Bonus Action": it keeps the attacks. */
+    @Test
+    void aStalkerThatMayDoOnlyOneOfTheTwoAttacks() {
+        Combatant stalker = new Combatant(stalker(AttackWhen.TARGET_HELD, HOLD));
+        stalker.applyEffect(EffectSpec.of("dretch", "Fetid Cloud", Ending.OPEN).limiting(Limits.NONE.withActionOrBonus()));
+        Combatant hero = new Combatant(spec("hero", Side.PARTY, BESIDE).build());
+        assertThat(does(stalker, hero)).containsExactly(JAVELIN, JAVELIN);
+        assertThat(hero.isHeld()).isFalse();
+    }
+
+    /** Nothing is gained by a hold that gives no Advantage, by a save action that does not hold, nor by one at somebody immune to it. */
+    @Test
+    void aStalkerTakesHoldOnlyForTheAdvantageItGets() {
+        Rider slowed = new Rider(Set.of(), Rider.Until.OPEN, null, Limits.NONE.withSpeed(Limits.Speed.ZERO), null, false);
+        assertThat(does(new Combatant(stalker(null, HOLD)), new Combatant(spec("hero", Side.PARTY, BESIDE).build()))).containsExactly(JAVELIN, JAVELIN);
+        assertThat(does(new Combatant(stalker(AttackWhen.TARGET_HELD, slowed)), new Combatant(spec("hero", Side.PARTY, BESIDE).build())))
+                .containsExactly(JAVELIN, JAVELIN);
+        Combatant cannotBeHeld = new Combatant(spec("hero", Side.PARTY, BESIDE).conditionImmunities(Set.of(Condition.GRAPPLED)).build());
+        assertThat(does(new Combatant(stalker(AttackWhen.TARGET_HELD, HOLD)), cannotBeHeld)).containsExactly(JAVELIN, JAVELIN);
+    }
+
+    /** A hold that costs the action would cost it the attacks it is taken for. */
+    @Test
+    void aStalkerWhoseHoldCostsTheActionAttacks() {
+        CombatantSpec quick = stalker(AttackWhen.TARGET_HELD, HOLD);
+        SaveAction slow = quick.saveActions().getFirst().at(SaveAction.Cost.ACTION);
+        assertThat(does(new Combatant(quick.toBuilder().saveActions(List.of(slow)).build()), new Combatant(spec("hero", Side.PARTY, BESIDE).build())))
+                .containsExactly(JAVELIN, JAVELIN);
+    }
+
+    /** Its hand is full while it holds one hero: it does not try at a second. */
+    @Test
+    void aStalkerWithItsHandFullTakesHoldOfNobodyElse() {
+        Combatant stalker = new Combatant(stalker(AttackWhen.TARGET_HELD, HOLD));
+        Combatant held = new Combatant(spec("held", Side.PARTY, new Cell(7, 5)).build());
+        Combatant hero = new Combatant(spec("hero", Side.PARTY, BESIDE).build());
+        held.applyEffect(heldBy("stalker", QUICK_GRAPPLE, Condition.GRAPPLED));
+        hero.takeDamage(500);
+        assertThat(does(stalker, hero, held)).containsExactly(JAVELIN, JAVELIN);
+    }
+
+    /** Whom another holds gives it no Advantage: with its own hand full it keeps to the stronger weapon. */
+    @Test
+    void whomOnlyAnotherHoldsItStrikesAsAnybody() {
+        Combatant stalker = new Combatant(stalker(AttackWhen.TARGET_HELD, HOLD));
+        Combatant held = new Combatant(spec("held", Side.PARTY, new Cell(7, 5)).build());
+        Combatant hero = new Combatant(spec("hero", Side.PARTY, BESIDE).build());
+        Combatant other = new Combatant(spec("other", Side.ENEMY, new Cell(6, 6)).build());
+        held.applyEffect(heldBy("stalker", QUICK_GRAPPLE, Condition.GRAPPLED));
+        hero.applyEffect(grabbedBy(other.id()));
+        hero.takeDamage(500);
+        assertThat(does(stalker, hero, held, other)).containsExactly(JAVELIN, JAVELIN);
+        assertThat(hero.isHeldBy(other)).isTrue();
+    }
+
+    /** The hold reaches farther than the weapon that would gain by it, and the creature stands where its stronger one reaches. */
+    @Test
+    void aHoldIsForAWeaponThatReachesTheTarget() {
+        CombatantSpec stalker = stalker(AttackWhen.TARGET_HELD, HOLD);
+        AttackProfile javelin = stalker.attacks().getFirst();
+        AttackProfile shorter = AttackProfile.builder(MORNINGSTAR, AttackKind.MELEE, 50, Dice.of(0, 1, 12), DamageType.PIERCING).reachFt(5)
+                .advantageWhen(AttackWhen.TARGET_HELD).build();
+        AttackRoutine.Slot either = new AttackRoutine.Slot(List.of(javelin, shorter));
+        CombatantSpec shortArmed = stalker.toBuilder().attacks(List.of(javelin, shorter)).routines(List.of(new AttackRoutine(List.of(either, either)))).build();
+        assertThat(does(new Combatant(shortArmed), new Combatant(spec("hero", Side.PARTY, new Cell(7, 5)).build()))).containsExactly(JAVELIN, JAVELIN);
+        assertThat(does(new Combatant(shortArmed), new Combatant(spec("hero", Side.PARTY, BESIDE).build())))
+                .containsExactly(QUICK_GRAPPLE, MORNINGSTAR, MORNINGSTAR);
+    }
+
+    private static EffectSpec grabbedBy(String holder) {
+        return heldBy(holder, GRAB, Condition.GRAPPLED);
+    }
+
+    private static EffectSpec heldBy(String holder, String with, Condition condition) {
+        return EffectSpec.of(holder, with, Ending.OPEN, condition).limiting(Limits.NONE.withHold(new Limits.Hold(12, false, 10, 1, null)));
     }
 
     /** Whoever cannot be Grappled, or gives no Advantage for it, is struck. */

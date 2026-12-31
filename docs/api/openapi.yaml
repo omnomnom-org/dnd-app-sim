@@ -1029,9 +1029,12 @@ components:
 
         - an action that forces saving throws (a breath weapon, a roar), or what happens at its death
           (`Death Burst`, cost `none`). Logged after everything the damage caused (`down`, `death`,
-          `deathSave`, `concentrationBroken`);
+          `deathSave`, `concentrationBroken`). One that is a part of the monster's Multiattack stands among the
+          attacks of the turn, still at the cost `action`, and a turn may have more than one;
         - `Escape`: an action spent on breaking free, with 0 targets and 0 damage;
         - a rogue's `Steady Aim`, with 0 targets and 0 damage;
+        - a monster's `Charge`, `Rampage` or `Teleport`, with 0 targets and 0 damage. Logged before the `move` and the
+          `attack` that belong to it;
         - a parry (`Parry`, `Riposte`; cost `reaction`): the hit it turned into a miss follows as an event of
           its own. A counterattack counts in `targets` and `damage`: 0 and 0 when there was none;
         - `Legendary Resistance` (cost `none`): a failed save that the creature chose to succeed on, with 0
@@ -1060,7 +1063,7 @@ components:
         recharged: { type: boolean, description: 'Whether the roll was high enough, so the action can be used again.' }
     DashEvent:
       type: object
-      description: 'A creature took the Dash action: it spent its action to gain extra movement equal to its Speed for the turn. The move events that follow in the same turn show where it went. Its action is spent, so no attack event of that creature follows on that turn; a Bonus Action may still follow (a spell cast with one, a save action that costs one).'
+      description: 'A creature took the Dash action: it spent its action to gain extra movement equal to its Speed for the turn, on top of what a Charge of the same turn gave it. The move events that follow in the same turn show where it went. Its action is spent, so no attack event of that creature follows on that turn; a Bonus Action may still follow (a spell cast with one, a save action that costs one).'
       required: [kind, id]
       properties:
         kind: { const: dash }
@@ -1396,7 +1399,11 @@ components:
         hasAttack: { type: boolean, description: False for a monster with no attack roll the engine can make (non-combatants and save-only attackers); these are rejected as enemies. }
         legendaryActions: { type: integer, description: 'Legendary actions a round, when at least one of its legendary options is an attack or a save action the engine plays; otherwise 0.' }
         creatureType: { type: string, description: 'Creature type in lower case (humanoid, fiend, ...). A spell limited to a type, such as Hold Person, only takes hold of creatures of that type.', examples: [humanoid] }
-        attacksPerTurn: { type: integer, description: The most attacks its Attack action makes (its Multiattack); 0 for a monster without an attack. }
+        attacksPerTurn:
+          type: integer
+          description: >-
+            The most attacks its Attack action makes (its Multiattack); 0 for a monster without an attack. A part of the
+            Multiattack that is always a save action is not counted.
         fidelity: { $ref: '#/components/schemas/MonsterFidelity' }
     MonsterFidelity:
       type: object
@@ -1425,9 +1432,9 @@ components:
                 type: string
                 enum: [action, multiattack, bonus-action, reaction, legendary-action, trait, on-hit, on-fail]
                 description: >-
-                  Where the row sits in the stat block. `multiattack` is a part of the Multiattack that is not an
-                  attack roll; `on-hit` is what the named attack does on a hit beyond its damage; `on-fail` is what
-                  the named action that forces a saving throw does beyond its damage, the action itself being played.
+                  Where the row sits in the stat block. `multiattack` is a part of the Multiattack that is neither an
+                  attack roll nor a save action the engine plays; `on-hit` is what the named attack does on a hit
+                  beyond its damage; `on-fail` is what the named action that forces a saving throw does beyond its damage, the action itself being played.
                   For a legendary option that makes an attack and also forces a saving throw, `on-fail` is that saving
                   throw with whatever it does: the attack is played, the saving throw is not.
               name: { type: string, description: The row's name in the stat block., examples: [Fire Breath] }

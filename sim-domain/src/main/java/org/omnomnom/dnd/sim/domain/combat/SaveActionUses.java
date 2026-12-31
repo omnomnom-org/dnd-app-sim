@@ -6,14 +6,14 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * What one creature has used up of its save actions during one fight, and who has become immune to them. An action is
- * known by its name, as it is in the random streams and the events: a legendary option's save action with the name of
+ * What one creature has used up of its save actions and special moves during one fight, and who has become immune to them. An
+ * action is known by its name, as it is in the random streams and the events: a legendary option's save action with the name of
  * one of the creature's own save actions shares its uses and its immunities. Not thread-safe; it lives as long as the
  * fight.
  */
 final class SaveActionUses {
 
-    /** How many times the action of each name has been used since it was last ready. */
+    /** How many times the action or move of each name has been used since it was last ready. */
     private final Map<String, Integer> spent = new HashMap<>();
     /** The ids of the creatures that have become immune to the action of each name. */
     private final Map<String, Set<String>> immune = new HashMap<>();
@@ -22,7 +22,7 @@ final class SaveActionUses {
      * Whether the action's limit lets it be used now: always at will, a Recharge action until it is spent, a per-day
      * action while uses remain.
      */
-    boolean isAvailable(SaveAction action) {
+    boolean isAvailable(Limited action) {
         int used = spent.getOrDefault(action.name(), 0);
         return switch (action.usage()) {
             case SaveAction.Usage.AtWill atWill -> true;
@@ -32,12 +32,12 @@ final class SaveActionUses {
     }
 
     /** Count one use of the action against its limit. */
-    void spend(SaveAction action) {
+    void spend(Limited action) {
         spent.merge(action.name(), 1, Integer::sum);
     }
 
     /** The action is ready again. */
-    void recharge(SaveAction action) {
+    void recharge(Limited action) {
         spent.remove(action.name());
     }
 

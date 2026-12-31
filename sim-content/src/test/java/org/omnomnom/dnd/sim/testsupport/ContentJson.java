@@ -11,6 +11,7 @@ import org.omnomnom.dnd.sim.domain.combat.ExtraDamage;
 import org.omnomnom.dnd.sim.domain.combat.LegendaryOption;
 import org.omnomnom.dnd.sim.domain.combat.Rider;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
+import org.omnomnom.dnd.sim.domain.combat.SpecialMove;
 import org.omnomnom.dnd.sim.domain.content.ClassInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.ArmorInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
@@ -21,6 +22,7 @@ import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.grid.Area;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
@@ -31,6 +33,9 @@ import tools.jackson.databind.node.ObjectNode;
  */
 public final class ContentJson {
 
+    private static final String SAVE_ACTIONS = "saveActions";
+    private static final String USAGE = "usage";
+    private static final String ATTACKS = "attacks";
     private static final String NAME = "name";
     private static final String DAMAGE = "damage";
     private static final String TYPE = "type";
@@ -144,7 +149,7 @@ public final class ContentJson {
                 responses.put(type.code(), t.damageResponses().get(type).name().toLowerCase(Locale.ROOT));
             }
         }
-        ArrayNode attacks = n.putArray("attacks");
+        ArrayNode attacks = n.putArray(ATTACKS);
         t.attacks().forEach(a -> attacks.add(attack(a)));
         n.put("legendaryActions", t.legendaryActions());
         n.put("creatureType", t.creatureType());
@@ -157,13 +162,13 @@ public final class ContentJson {
         ArrayNode routines = n.putArray("routines");
         for (AttackRoutine routine : t.routines()) {
             ArrayNode slots = routines.addArray();
-            routine.slots().forEach(slot -> slots.add(attackRefs(t, slot.options())));
+            routine.slots().forEach(slot -> slots.add(slot(t, slot)));
         }
         ArrayNode options = n.putArray("legendaryOptions");
         for (LegendaryOption option : t.legendaryOptions()) {
             ObjectNode on = options.addObject();
             on.put(NAME, option.name());
-            on.set("attacks", attackRefs(t, option.attacks()));
+            on.set(ATTACKS, attackRefs(t, option.attacks()));
             on.put("moveFt", option.moveFt());
             on.put("provokes", option.provokes());
             on.put("oncePerRound", option.oncePerRound());
@@ -177,8 +182,35 @@ public final class ContentJson {
         fidelity.put("tier", t.fidelity().tier().code());
         ArrayNode gaps = fidelity.putArray("gaps");
         t.fidelity().gaps().forEach(g -> gaps.addObject().put("section", g.section()).put(NAME, g.name()));
-        ArrayNode saveActions = n.putArray("saveActions");
+        ArrayNode saveActions = n.putArray(SAVE_ACTIONS);
         t.saveActions().forEach(a -> saveActions.add(saveAction(a)));
+        if (!t.specialMoves().isEmpty()) {
+            ArrayNode moves = n.putArray("specialMoves");
+            t.specialMoves().forEach(m -> moves.add(specialMove(t, m)));
+        }
+        return n;
+    }
+
+    private static ObjectNode specialMove(MonsterTemplate t, SpecialMove move) {
+        ObjectNode n = obj().put(NAME, move.name()).put(TYPE, move.getClass().getSimpleName().toLowerCase(Locale.ROOT));
+        n.set(USAGE, usage(move.usage()));
+        return switch (move) {
+            case SpecialMove.Charge charge -> n.put("halfSpeed", charge.halfSpeed());
+            case SpecialMove.Rampage rampage -> n.set("attack", attackRefs(t, List.of(rampage.attack())));
+            case SpecialMove.Teleport teleport -> n.put("cost", teleport.cost().code()).put("rangeFt", teleport.rangeFt());
+        };
+    }
+
+    /** A part of a routine: the attacks it may be, and with them the names of the save actions it may be instead, if any. */
+    private static JsonNode slot(MonsterTemplate t, AttackRoutine.Slot slot) {
+        ArrayNode attacks = attackRefs(t, slot.options());
+        if (slot.saveActions().isEmpty()) {
+            return attacks;
+        }
+        ObjectNode n = obj();
+        n.set(ATTACKS, attacks);
+        ArrayNode uses = n.putArray(SAVE_ACTIONS);
+        slot.saveActions().forEach(a -> uses.add(a.name()));
         return n;
     }
 
@@ -196,6 +228,14 @@ public final class ContentJson {
             }
         }
         return out;
+    }
+
+    private static ObjectNode usage(SaveAction.Usage usage) {
+        return switch (usage) {
+            case SaveAction.Usage.AtWill() -> obj().put(TYPE, "at-will");
+            case SaveAction.Usage.Recharge(int min) -> obj().put(TYPE, "recharge").put("min", min);
+            case SaveAction.Usage.PerDay(int uses) -> obj().put(TYPE, "per-day").put("uses", uses);
+        };
     }
 
     private static ObjectNode saveAction(SaveAction a) {
@@ -216,11 +256,7 @@ public final class ContentJson {
         }
         n.put("halfOnSuccess", a.halfOnSuccess());
         n.put("immuneOnSuccess", a.immuneOnSuccess());
-        n.set("usage", switch (a.usage()) {
-            case SaveAction.Usage.AtWill() -> obj().put(TYPE, "at-will");
-            case SaveAction.Usage.Recharge(int min) -> obj().put(TYPE, "recharge").put("min", min);
-            case SaveAction.Usage.PerDay(int uses) -> obj().put(TYPE, "per-day").put("uses", uses);
-        });
+        n.set(USAGE, usage(a.usage()));
         return n;
     }
 

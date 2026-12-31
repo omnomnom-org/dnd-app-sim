@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Move;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Row;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Trait;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
@@ -42,11 +43,21 @@ class TraitsReaderTest {
         assertThat(read("{'kind':'parry','acBonus':3,'counter':'Rapier'}").trait()).isEqualTo(new Trait.Parry(3, "Rapier"));
     }
 
+    @Test
+    void movesSayHowFar() {
+        assertThat(read("{'kind':'charge','speed':'half'}")).isEqualTo(new Row("trait", "Name", "charge", new Move.Charge(true)));
+        assertThat(read("{'kind':'charge','speed':'full'}").trait()).isEqualTo(new Move.Charge(false));
+        assertThat(read("{'kind':'rampage','attack':'Rend'}").trait()).isEqualTo(new Move.Rampage("Rend"));
+        assertThat(read("{'kind':'teleport','rangeFt':40}").trait()).isEqualTo(new Move.Teleport(40));
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {
         "7", "{}", "{'uses':3}", "{'kind':'agile'}", "{'kind':'legendary-resistance'}", "{'kind':'legendary-resistance','uses':0}",
         "{'kind':'legendary-resistance','uses':'3'}", "{'kind':'legendary-resistance','uses':3,'perRound':1}", "{'kind':'absorption','uses':3}",
-        "{'kind':'parry','acBonus':2,'counter':''}", "{'kind':'parry','counter':'Rapier'}"})
+        "{'kind':'parry','acBonus':2,'counter':''}", "{'kind':'parry','counter':'Rapier'}",
+        "{'kind':'charge'}", "{'kind':'charge','speed':'double'}", "{'kind':'charge','speed':'half','rangeFt':5}", "{'kind':'rampage'}",
+        "{'kind':'teleport'}", "{'kind':'teleport','rangeFt':'far'}"})
     void whatDoesNotFitIsAnErrorThatNamesTheRow(String json) {
         assertThatThrownBy(() -> read(json)).isInstanceOf(IllegalStateException.class).hasMessageContaining("beast / Name");
     }

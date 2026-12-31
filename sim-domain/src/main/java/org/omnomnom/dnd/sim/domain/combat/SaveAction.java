@@ -4,6 +4,7 @@ import java.util.List;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Coded;
+import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.grid.Area;
@@ -29,6 +30,7 @@ import org.omnomnom.dnd.sim.domain.grid.Area;
  *     fight
  * @param usage how often it can be used
  * @param onFail what a failed save does beyond damage, in the stat block's order
+ * @param targetNeeds the state a creature must be in to be a target at all; null for an action that asks for none
  */
 public record SaveAction(
         String name,
@@ -42,7 +44,8 @@ public record SaveAction(
         boolean halfOnSuccess,
         boolean immuneOnSuccess,
         Usage usage,
-        List<Rider> onFail) {
+        List<Rider> onFail,
+        TargetState targetNeeds) implements Limited {
 
     /** What a creature pays to use a save action. */
     public enum Cost implements Coded {
@@ -63,6 +66,32 @@ public record SaveAction(
         @Override
         public String code() {
             return code;
+        }
+    }
+
+    /** A state that a save action may ask of its targets. The area passes over everybody who is not in it. */
+    public enum TargetState implements Coded {
+        /** "One creature ... that has the Prone condition." */
+        PRONE("prone"),
+        /** "One creature Grappled by the" creature that uses the action: it holds the target, with whatever attack or action. */
+        HELD_BY_SELF("held-by-self");
+
+        private final String code;
+
+        TargetState(String code) {
+            this.code = code;
+        }
+
+        @Override
+        public String code() {
+            return code;
+        }
+
+        private boolean holds(Combatant self, Combatant target) {
+            return switch (this) {
+                case PRONE -> target.hasCondition(Condition.PRONE);
+                case HELD_BY_SELF -> target.isHeldBy(self);
+            };
         }
     }
 
@@ -117,6 +146,20 @@ public record SaveAction(
         if (!ok) {
             throw new IllegalArgumentException(otherwise);
         }
+    }
+
+    /**
+     * The same action at another cost: a legendary option "uses" one of the creature's actions. It keeps the name, so the two
+     * share what has been used of it and who is immune to it.
+     */
+    public SaveAction at(Cost otherCost) {
+        return new SaveAction(name, otherCost, area, save, dc, damage, damageType, extraDamage, halfOnSuccess, immuneOnSuccess,
+                usage, onFail, targetNeeds);
+    }
+
+    /** Whether {@code target} is in the state the action asks of its targets when {@code self} uses it. */
+    public boolean mayTarget(Combatant self, Combatant target) {
+        return targetNeeds == null || targetNeeds.holds(self, target);
     }
 
     /** Whether it deals damage at all. */

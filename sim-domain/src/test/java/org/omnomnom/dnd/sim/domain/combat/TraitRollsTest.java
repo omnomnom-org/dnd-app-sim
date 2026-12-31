@@ -378,7 +378,7 @@ class TraitRollsTest {
         Asked asked = new Asked();
         Combatant victim = new Combatant(Skirmish.spec(HERO, Side.PARTY, 100, at(6, 5)).features(List.of(() -> asked)).build());
         SaveAction roar = new SaveAction("Roar", SaveAction.Cost.ACTION, new Area.Emanation(30), Ability.WIS, 10, Dice.of(0, 1, 5),
-                DamageType.THUNDER, List.of(), false, false, new SaveAction.Usage.AtWill(), riders);
+                DamageType.THUNDER, List.of(), false, false, new SaveAction.Usage.AtWill(), riders, null);
         Combatant beast = new Combatant(Skirmish.spec("beast", Side.ENEMY, 100, at(5, 5)).saveActions(List.of(roar)).build());
         Skirmish.on(OPEN, beast, victim).turnOf(beast, SPEED).useSaveAction(roar, at(5, 5));
         assertThat(asked.saves).as(what).containsExactly(new SavingThrow(Ability.WIS, 10, false, atStake));

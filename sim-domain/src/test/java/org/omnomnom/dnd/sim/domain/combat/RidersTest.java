@@ -276,7 +276,7 @@ class RidersTest {
 
     private static SaveAction roar(Dice damage, Rider... riders) {
         return new SaveAction(ROAR, SaveAction.Cost.ACTION, new Area.Emanation(30), Ability.CON, 15, damage, damage == null ? null : DamageType.THUNDER,
-                List.of(), true, false, new SaveAction.Usage.AtWill(), List.of(riders));
+                List.of(), true, false, new SaveAction.Usage.AtWill(), List.of(riders), null);
     }
 
     private static Combatant roaring(SaveAction action) {

@@ -44,24 +44,24 @@ class LegendarySaveActionTest {
     /** A legendary burst of flat Cold damage within 10 ft of the boss: Constitution save, nothing on a success, at will. */
     private static SaveAction burst(int damage) {
         return new SaveAction(BURST, Cost.LEGENDARY, new Area.Emanation(10), Ability.CON, 15, Dice.of(0, 1, damage),
-                DamageType.COLD, List.of(), false, false, new Usage.AtWill(), List.of());
+                DamageType.COLD, List.of(), false, false, new Usage.AtWill(), List.of(), null);
     }
 
     /** The same on one creature within 30 ft. */
     private static SaveAction bolt(int damage) {
         SaveAction a = burst(damage);
         return new SaveAction(a.name(), a.cost(), new Area.Single(30), a.save(), a.dc(), a.damage(), a.damageType(), a.extraDamage(),
-                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of());
+                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of(), null);
     }
 
     private static SaveAction named(SaveAction a, String name) {
         return new SaveAction(name, a.cost(), a.area(), a.save(), a.dc(), a.damage(), a.damageType(), a.extraDamage(),
-                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of());
+                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of(), null);
     }
 
     private static SaveAction limitedTo(SaveAction a, Usage usage) {
         return new SaveAction(a.name(), a.cost(), a.area(), a.save(), a.dc(), a.damage(), a.damageType(), a.extraDamage(),
-                a.halfOnSuccess(), a.immuneOnSuccess(), usage, List.of());
+                a.halfOnSuccess(), a.immuneOnSuccess(), usage, List.of(), null);
     }
 
     private static CombatantSpec.Builder bossSpec(String id, int dex, Cell at, int legendaryActions, LegendaryOption... options) {
@@ -210,7 +210,7 @@ class LegendarySaveActionTest {
     void aBossAimsItsSaveActionWhereItCatchesTheMost() {
         // A ball of 5 ft radius on a point within 60 ft.
         SaveAction ball = new SaveAction(BURST, Cost.LEGENDARY, new Area.Sphere(5, 60), Ability.CON, 15, Dice.of(0, 1, 8),
-                DamageType.COLD, List.of(), false, false, new Usage.AtWill(), List.of());
+                DamageType.COLD, List.of(), false, false, new Usage.AtWill(), List.of(), null);
         Combatant b = boss(3, LegendaryOption.of(ball, false));
         Combatant alone = hero("alone", new Cell(11, 10), FAILS); // the nearest, where an attack would go
         Combatant one = hero("one", new Cell(17, 10), FAILS);
@@ -291,7 +291,7 @@ class LegendarySaveActionTest {
         String gust = "Gust";
         Usage recharge = new Usage.Recharge(6);
         SaveAction own = new SaveAction(breath, Cost.ACTION, new Area.Emanation(10), Ability.CON, 15, Dice.of(0, 1, 5),
-                DamageType.COLD, List.of(), false, false, recharge, List.of());
+                DamageType.COLD, List.of(), false, false, recharge, List.of(), null);
         // The gust is listed before the burst, and the burst, worth more, is spent before the gust.
         Combatant b = new Combatant(bossSpec(3,
                         LegendaryOption.of(named(limitedTo(burst(8), recharge), gust), false),
@@ -338,7 +338,7 @@ class LegendarySaveActionTest {
     @Test
     void aCreatureThatSavedIsLeftAloneWhenTheActionMakesItImmune() {
         SaveAction gaze = new SaveAction(BURST, Cost.LEGENDARY, new Area.Emanation(10), Ability.CON, 15, Dice.of(0, 1, 8),
-                DamageType.COLD, List.of(), false, true, new Usage.AtWill(), List.of());
+                DamageType.COLD, List.of(), false, true, new Usage.AtWill(), List.of(), null);
         Combatant b = boss(3, LegendaryOption.of(gaze, false));
         Combatant saver = hero("saver", new Cell(9, 10), SAVES);
         Combatant far = hero("far", new Cell(25, 10), FAILS);
@@ -494,14 +494,14 @@ class LegendarySaveActionTest {
         String legendary = "legendary";
         // Once a day, whichever way it is used: the action on the boss's turn leaves none for the legendary option.
         SaveAction onceADay = new SaveAction(BURST, Cost.ACTION, new Area.Emanation(10), Ability.CON, 15, Dice.of(0, 1, 8),
-                DamageType.COLD, List.of(), false, false, new Usage.PerDay(1), List.of());
+                DamageType.COLD, List.of(), false, false, new Usage.PerDay(1), List.of(), null);
         SaveAction legendaryOnceADay = limitedTo(burst(8), new Usage.PerDay(1));
         assertThat(costsOfUses(onceADay, legendaryOnceADay, FAILS)).containsExactly(action);
         assertThat(costsOfUses(onceADay, named(legendaryOnceADay, "Aftershock"), FAILS)).containsExactly(action, legendary);
 
         // A hero that saved against the one is immune to the other, so the legendary option catches nobody.
         SaveAction gaze = new SaveAction(BURST, Cost.ACTION, new Area.Emanation(10), Ability.CON, 15, Dice.of(0, 1, 8),
-                DamageType.COLD, List.of(), false, true, new Usage.AtWill(), List.of());
+                DamageType.COLD, List.of(), false, true, new Usage.AtWill(), List.of(), null);
         assertThat(costsOfUses(gaze, burst(8), SAVES)).containsExactly(action);
         assertThat(costsOfUses(gaze, named(burst(8), "Aftershock"), SAVES)).containsExactly(action, legendary);
     }
@@ -509,7 +509,7 @@ class LegendarySaveActionTest {
     @Test
     void twoActionsOfOneNameRollOnceBetweenThemToComeBack() {
         SaveAction own = new SaveAction(BURST, Cost.ACTION, new Area.Emanation(10), Ability.CON, 15, Dice.of(0, 1, 8),
-                DamageType.COLD, List.of(), false, false, new Usage.Recharge(6), List.of());
+                DamageType.COLD, List.of(), false, false, new Usage.Recharge(6), List.of(), null);
         Combatant b = new Combatant(bossSpec(1, LegendaryOption.of(limitedTo(burst(8), new Usage.Recharge(6)), false))
                 .saveActions(List.of(own))
                 .build());
@@ -538,7 +538,7 @@ class LegendarySaveActionTest {
     @Test
     void actionsOfOneNameOnOneCreatureHaveTheSameLimit() {
         SaveAction ownOnceADay = new SaveAction(BURST, Cost.ACTION, new Area.Emanation(10), Ability.CON, 15, Dice.of(0, 1, 8),
-                DamageType.COLD, List.of(), false, false, new Usage.PerDay(1), List.of());
+                DamageType.COLD, List.of(), false, false, new Usage.PerDay(1), List.of(), null);
         LegendaryOption atWill = LegendaryOption.of(burst(8), false);
         LegendaryOption onceADay = LegendaryOption.of(limitedTo(burst(8), new Usage.PerDay(1)), false);
         LegendaryOption recharging = LegendaryOption.of(limitedTo(burst(20), new Usage.Recharge(5)), false);
@@ -579,7 +579,7 @@ class LegendarySaveActionTest {
                 .isInstanceOf(IllegalArgumentException.class);
         // It is paid for with the legendary action, so it cannot also cost an action.
         SaveAction onItsTurn = new SaveAction(BURST, Cost.ACTION, burst.area(), burst.save(), burst.dc(), burst.damage(),
-                burst.damageType(), List.of(), false, false, burst.usage(), List.of());
+                burst.damageType(), List.of(), false, false, burst.usage(), List.of(), null);
         assertThatThrownBy(() -> LegendaryOption.of(onItsTurn, false)).isInstanceOf(IllegalArgumentException.class);
     }
 }

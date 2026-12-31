@@ -13,6 +13,7 @@ import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCatalog;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterFidelity;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterTemplate;
+import org.omnomnom.dnd.sim.domain.grid.Area;
 
 /** The roster against its own eligibility rules, on the real seed. */
 class MonsterRosterTest {
@@ -43,7 +44,7 @@ class MonsterRosterTest {
     private static MonsterTemplate withoutAttacks(MonsterTemplate t) {
         return new MonsterTemplate(t.slug(), t.name(), t.cr(), t.ac(), t.maxHp(), t.abilities(), t.speedFt(), t.saveBonuses(),
                 t.damageResponses(), List.of(), t.legendaryActions(), t.creatureType(), t.conditionImmunities(), t.routines(),
-                t.legendaryOptions(), t.features(), t.fidelity(), t.saveActions());
+                t.legendaryOptions(), t.features(), t.fidelity(), t.saveActions(), t.specialMoves());
     }
 
     @Test
@@ -58,7 +59,7 @@ class MonsterRosterTest {
         assertThat(roster.entries()).extracting(e -> e.monster().cr()).isSorted();
         List<String> full = roster.entries().stream().map(MonsterRoster.Entry::monster)
                 .filter(m -> m.fidelity().tier() == MonsterFidelity.Tier.FULL).map(MonsterTemplate::slug).toList();
-        assertThat(full).hasSize(39);
+        assertThat(full).hasSize(40);
     }
 
     @Test
@@ -69,6 +70,18 @@ class MonsterRosterTest {
         assertThat(MonsterRoster.kindOf(monsters.require("dretch"))).isEqualTo(MonsterRoster.Kind.MELEE);
         assertThat(monsters.require("dust-mephit").saveActions()).isNotEmpty();
         assertThat(MonsterRoster.kindOf(monsters.require("dust-mephit"))).isEqualTo(MonsterRoster.Kind.MELEE);
+    }
+
+    /** "Trample. Dexterity Saving Throw: DC 18, one creature within 5 feet that has the Prone condition." An attack does as much. */
+    @Test
+    void whatHurtsOnlyOneCreatureMakesNoAreaMonster() {
+        assertThat(monsters.require("mammoth").saveActions()).singleElement().satisfies(trample -> {
+            assertThat(trample.dealsDamage()).isTrue();
+            assertThat(trample.area()).isInstanceOf(Area.Single.class);
+        });
+        assertThat(MonsterRoster.kindOf(monsters.require("mammoth"))).isEqualTo(MonsterRoster.Kind.MELEE);
+        // The behir constricts one creature and breathes lightning over a line of them.
+        assertThat(MonsterRoster.kindOf(monsters.require("behir"))).isEqualTo(MonsterRoster.Kind.AREA);
     }
 
     @Test

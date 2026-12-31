@@ -7,6 +7,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
@@ -154,7 +156,7 @@ class MonsterSaveActionsTest {
 
         MonsterMechanics.SaveAction build() {
             return new MonsterMechanics.SaveAction(section, name, shape, sizeFt, widthFt, rangeFt, halfOnSuccess,
-                    conditionalDamage, oncePerRound, immuneOnSuccess, onFail, unread, unsupported, onDeath);
+                    conditionalDamage, oncePerRound, immuneOnSuccess, onFail, unread, unsupported, onDeath, null);
         }
     }
 
@@ -216,7 +218,7 @@ class MonsterSaveActionsTest {
         MonsterTemplate t = compile(BREATH_ROW, prose());
         assertThat(t.saveActions()).containsExactly(new SaveAction(
                 BREATH, Cost.ACTION, new Area.Cone(30), Ability.DEX, 17, Dice.of(16, 6, 0), DamageType.FIRE, List.of(),
-                true, false, new Usage.Recharge(5), List.of()));
+                true, false, new Usage.Recharge(5), List.of(), null));
         // The action is played, so it is no longer missing, and nothing else of this stat block is.
         assertThat(t.fidelity().gaps()).isEmpty();
         assertThat(t.fidelity().tier()).isEqualTo(Tier.FULL);
@@ -486,7 +488,7 @@ class MonsterSaveActionsTest {
         assertThat(t.saveActions().get(0).cost()).isEqualTo(Cost.ACTION);
         assertThat(t.saveActions().get(1)).isEqualTo(new SaveAction(
                 BURST, Cost.BONUS_ACTION, new Area.Emanation(15), Ability.WIS, 15, Dice.of(8, 6, 0), DamageType.PSYCHIC, List.of(),
-                false, true, new Usage.Recharge(5), List.of()));
+                false, true, new Usage.Recharge(5), List.of(), null));
         assertThat(t.fidelity().gaps()).isEmpty();
         assertThat(t.legendaryOptions()).isEmpty();
         Combatant spawned = MonsterCompiler.spawn(t, new Placement("d", Side.ENEMY, new Cell(0, 0)));
@@ -494,7 +496,7 @@ class MonsterSaveActionsTest {
     }
 
     private static MonsterMechanics.LegendaryOption option(String name, String... attacks) {
-        return new MonsterMechanics.LegendaryOption(name, List.of(attacks), false, 0, false);
+        return new MonsterMechanics.LegendaryOption(name, List.of(attacks), false, 0, false, null, false);
     }
 
     /** A boss with a Bite, and a Burst (9d6 Cold, Constitution DC 20) among its legendary actions. */
@@ -514,7 +516,7 @@ class MonsterSaveActionsTest {
         MonsterTemplate t = MonsterCompiler.compile(boss(List.of(option("Teleport"), option(BURST)), burst().oncePerRound()));
         SaveAction expected = new SaveAction(
                 BURST, Cost.LEGENDARY, new Area.Emanation(20), Ability.CON, 20, Dice.of(9, 6, 0), DamageType.COLD, List.of(),
-                true, false, new Usage.AtWill(), List.of());
+                true, false, new Usage.AtWill(), List.of(), null);
         assertThat(t.legendaryOptions()).containsExactly(LegendaryOption.of(expected, true));
         // It is not one of the actions of its own turn, and it is no longer a gap; the option that is not played still is.
         assertThat(t.saveActions()).isEmpty();
@@ -724,29 +726,81 @@ class MonsterSaveActionsTest {
                 mechanics(routines, replacements, 0, List.of(), prose));
     }
 
-    @Test
-    void aMultiattackStepThatNamesAPlayedSaveActionStaysAGap() {
-        // "The drake makes one Bite attack and uses Fire Breath."
-        List<Routine> routines = List.of(new Routine(
-                List.of(new Step(1, List.of(BITE), List.of()), new Step(1, List.of(), List.of(BREATH))), null));
-        MonsterTemplate t = MonsterCompiler.compile(multiattacker(routines, List.of(), prose()));
-        // The action is played on its own, so it is not a missing action; inside the Multiattack it is not played.
-        assertThat(t.saveActions()).extracting(SaveAction::name).containsExactly(BREATH);
-        assertThat(t.fidelity().gaps()).containsExactly(new Gap(MonsterFidelity.SECTION_MULTIATTACK, BREATH));
-        assertThat(t.fidelity().tier()).isEqualTo(Tier.MINIMAL);
-        assertThat(t.routines().get(0).slots()).hasSize(1);
+    /** The names a slot goes by: its attacks, then the save actions it may be instead in brackets. */
+    private static List<String> parts(MonsterTemplate t, int routine) {
+        return t.routines().get(routine).slots().stream().map(slot -> Stream.concat(
+                slot.options().stream().map(AttackProfile::name),
+                slot.saveActions().stream().map(action -> "[" + action.name() + "]")).collect(Collectors.joining(" "))).toList();
     }
 
     @Test
-    void aMultiattackSwapThatNamesAPlayedSaveActionStaysAGap() {
-        // "It can replace one attack with a use of Fire Breath."
+    void aMultiattackStepThatUsesAPlayedSaveActionIsAPartOfTheRoutine() {
+        // "The drake makes one Bite attack and uses Fire Breath twice."
+        List<Routine> routines = List.of(new Routine(
+                List.of(new Step(1, List.of(BITE), List.of()), new Step(2, List.of(), List.of(BREATH))), null));
+        MonsterTemplate t = MonsterCompiler.compile(multiattacker(routines, List.of(), prose()));
+        assertThat(parts(t, 0)).containsExactly("Bite", "[Fire Breath]", "[Fire Breath]");
+        assertThat(t.routines()).hasSize(1);
+        // It is the monster's own action, which it can also use alone, and nothing is missing.
+        assertThat(t.routines().get(0).slots().get(1).saveActions()).isEqualTo(t.saveActions());
+        assertThat(t.fidelity()).isEqualTo(MonsterFidelity.of(List.of(), true));
+        // One attack; but its Attack action pays for three parts.
+        assertThat(t.attacksPerTurn()).isEqualTo(1);
+        assertThat(MonsterCompiler.spawn(t, new Placement("drake", Side.ENEMY, new Cell(0, 0))).extraAttacks()).isEqualTo(2);
+    }
+
+    @Test
+    void aMultiattackSwapPutsThePlayedSaveActionBesideTheAttackItReplaces() {
+        // "It can replace one attack with a use of Fire Breath.": of equal attacks the last.
         List<Routine> routines = List.of(new Routine(List.of(new Step(2, List.of(BITE), List.of())), null));
-        List<Replacement> swaps = List.of(new Replacement(1, null, List.of(), List.of(BREATH)));
-        MonsterTemplate t = MonsterCompiler.compile(multiattacker(routines, swaps, prose().unread("prone")));
-        assertThat(t.saveActions()).hasSize(1);
-        assertThat(t.fidelity().gaps()).containsExactly(
-                new Gap(MonsterFidelity.SECTION_MULTIATTACK, BREATH), new Gap(MonsterFidelity.SECTION_ON_FAIL, BREATH));
-        assertThat(t.fidelity().tier()).isEqualTo(Tier.MINIMAL);
+        MonsterTemplate one = MonsterCompiler.compile(multiattacker(
+                routines, List.of(new Replacement(1, null, List.of(), List.of(BREATH))), prose().unread("prone")));
+        assertThat(parts(one, 0)).containsExactly("Bite", "Bite [Fire Breath]");
+        assertThat(one.fidelity().gaps()).containsExactly(new Gap(MonsterFidelity.SECTION_ON_FAIL, BREATH));
+        assertThat(one.attacksPerTurn()).isEqualTo(2);
+        // "It can replace any attack": all of them; one that the text names: those.
+        assertThat(parts(MonsterCompiler.compile(multiattacker(
+                routines, List.of(new Replacement(0, null, List.of(), List.of(BREATH))), prose())), 0)).containsExactly("Bite [Fire Breath]", "Bite [Fire Breath]");
+        assertThat(parts(MonsterCompiler.compile(multiattacker(
+                routines, List.of(new Replacement(1, BITE, List.of(), List.of(BREATH))), prose())), 0)).containsExactly("Bite [Fire Breath]", "Bite [Fire Breath]");
+    }
+
+    @Test
+    void aSwapReplacesAnAttackAndNotAPartThatIsNone() {
+        // "The drake uses Fire Breath and makes one Bite attack. It can replace one attack with a use of Fire Breath."
+        List<Routine> routines = List.of(new Routine(
+                List.of(new Step(1, List.of(BITE), List.of()), new Step(1, List.of(), List.of(BREATH))), null));
+        for (int count : new int[] {0, 1, 2}) {
+            MonsterTemplate t = MonsterCompiler.compile(multiattacker(
+                    routines, List.of(new Replacement(count, null, List.of(), List.of(BREATH))), prose()));
+            assertThat(parts(t, 0)).containsExactly("Bite [Fire Breath]", "[Fire Breath]");
+        }
+    }
+
+    @Test
+    void aSaveActionThatIsNoActionIsNoPartOfAMultiattack() {
+        // A bonus action that a Multiattack names is not played in it: a routine pays with the Attack action.
+        List<Routine> routines = List.of(new Routine(
+                List.of(new Step(1, List.of(BITE), List.of()), new Step(1, List.of(), List.of(BREATH))), null));
+        ActionRow asABonusAction = saveRow(BREATH_ID, BONUS_ACTION, BREATH, DEX, 17, 5, null);
+        MonsterTemplate t = MonsterCompiler.compile(monster(List.of(BITE_ROW, asABonusAction), List.of(BITE_DAMAGE, BREATH_DAMAGE),
+                mechanics(routines, List.of(), 0, List.of(), prose().row(MonsterFidelity.SECTION_BONUS_ACTION, BREATH))));
+        assertThat(t.saveActions()).extracting(SaveAction::cost).containsExactly(Cost.BONUS_ACTION);
+        assertThat(parts(t, 0)).containsExactly("Bite");
+        assertThat(t.fidelity().gaps()).containsExactly(new Gap(MonsterFidelity.SECTION_MULTIATTACK, BREATH));
+    }
+
+    @Test
+    void aLegendaryOptionThatUsesASaveActionByNameIsThatActionAtALegendaryActionsCost() {
+        MonsterMechanics.LegendaryOption again = new MonsterMechanics.LegendaryOption("Again", List.of(), false, 0, false, BREATH, true);
+        MonsterMechanics.LegendaryOption unknown = new MonsterMechanics.LegendaryOption("Other", List.of(), false, 0, false, "Ice Breath", false);
+        MonsterTemplate t = MonsterCompiler.compile(monster(List.of(BITE_ROW, BREATH_ROW), List.of(BITE_DAMAGE, BREATH_DAMAGE),
+                mechanics(List.of(), List.of(), 3, List.of(again, unknown), prose())));
+        SaveAction breath = t.saveActions().get(0);
+        assertThat(t.legendaryOptions()).containsExactly(
+                new LegendaryOption("Again", List.of(), 0, false, breath.at(Cost.LEGENDARY), true));
+        assertThat(t.legendaryActions()).isEqualTo(3);
+        assertThat(t.fidelity().gaps()).containsExactly(new Gap(MonsterFidelity.SECTION_LEGENDARY_ACTION, "Other"));
     }
 
     @Test

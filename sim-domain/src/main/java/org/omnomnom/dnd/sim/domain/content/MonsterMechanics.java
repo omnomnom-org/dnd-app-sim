@@ -6,6 +6,7 @@ import java.util.Set;
 import org.omnomnom.dnd.sim.domain.combat.AttackWhen;
 import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.Rider;
+import org.omnomnom.dnd.sim.domain.combat.SaveAction.TargetState;
 import org.omnomnom.dnd.sim.domain.core.Coded;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
@@ -141,8 +142,11 @@ public record MonsterMechanics(
      * @param halfSpeedMove the creature may first move up to half its Speed
      * @param moveFt a move of a stated distance before the attack (a teleport), in feet; 0 for none
      * @param provokes whether the move provokes opportunity attacks
+     * @param use the action of the stat block that the option uses ("The kraken uses Lightning Strike"); null when it names none
+     * @param oncePerRound an option that uses an action cannot be taken again until the start of the creature's next turn
      */
-    public record LegendaryOption(String name, List<String> attacks, boolean halfSpeedMove, int moveFt, boolean provokes) {
+    public record LegendaryOption(
+            String name, List<String> attacks, boolean halfSpeedMove, int moveFt, boolean provokes, String use, boolean oncePerRound) {
         public LegendaryOption {
             attacks = List.copyOf(attacks);
         }
@@ -229,7 +233,7 @@ public record MonsterMechanics(
         }
     }
 
-    /** A trait or reaction the transcription recognized by its name and its whole text. */
+    /** A trait, a reaction or a {@link Move} the transcription recognized by its name and its whole text. */
     public sealed interface Trait {
 
         /** Those of which the name says it all; the code is the {@link Row#kind()} in the mechanics file. */
@@ -274,6 +278,26 @@ public record MonsterMechanics(
         record Parry(int acBonus, String counter) implements Trait {}
     }
 
+    /** An action or Bonus Action that moves the creature, recognized the same way. How often it can be used is the seed's to say. */
+    public sealed interface Move extends Trait {
+
+        /**
+         * "The troll moves up to half its Speed straight toward an enemy it can see."
+         *
+         * @param halfSpeed half its Speed; else all of it
+         */
+        record Charge(boolean halfSpeed) implements Move {}
+
+        /**
+         * "Immediately after dealing damage to a creature that is already Bloodied, the gnoll moves up to half its Speed, and
+         * it makes one Rend attack."
+         */
+        record Rampage(String attack) implements Move {}
+
+        /** "The dog teleports up to 40 feet to an unoccupied space it can see." */
+        record Teleport(int rangeFt) implements Move {}
+    }
+
     /**
      * What the prose of an action that forces a saving throw (and is not an attack roll) says beyond the seed's columns.
      *
@@ -294,10 +318,11 @@ public record MonsterMechanics(
      *     two facts above are components of their own and are never among them
      * @param unsupported why the engine cannot play this action from the transcription, or null when it can
      * @param onDeath it is no action at all: it happens at the moment the creature dies ("The mephit explodes when it dies")
+     * @param targetNeeds the state the text asks of a target ("one creature Grappled by the chuul"); null for none
      */
     public record SaveAction(String section, String name, Shape shape, int sizeFt, int widthFt, int rangeFt,
             boolean halfOnSuccess, List<Integer> conditionalDamage, boolean oncePerRound, boolean immuneOnSuccess,
-            List<Effect> onFail, List<String> unread, String unsupported, boolean onDeath) {
+            List<Effect> onFail, List<String> unread, String unsupported, boolean onDeath, TargetState targetNeeds) {
 
         public SaveAction {
             conditionalDamage = List.copyOf(conditionalDamage);
