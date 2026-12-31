@@ -90,7 +90,8 @@ public final class CasterCompiler {
                 .wornBonuses(spec.items().worn())
                 .spellcasting(HabitCasting.of(
                         new SpellcastingSpec(spec.spellAbility(), slots, spec.cantrips(), spec.spells(), spec.shortRestSlots()),
-                        spec.habits()))
+                        spec.habits(),
+                        new HabitCasting.Carried(spec.classInfo().slug(), spec.weapon(), spec.shield())))
                 .speedFt(CharacterCompiler.speedFt(spec.armor(), spec.abilities()))
                 .position(spec.position())
                 .build());

@@ -4,6 +4,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -469,7 +470,36 @@ public final class SpellCatalog {
         return new Spell(spell.id(), spell.name(), spell.level(), spell.action(), spell.rangeFt(), spell.concentration(), kind);
     }
 
+    /** What of a spell asks for a hand: nothing, its Somatic component, or a Material one that has to be got at. */
+    public enum Hands {
+        NONE,
+        SOMATIC,
+        MATERIAL
+    }
+
+    /** The spells with a Material component, whatever else they have. */
+    private static final Set<String> MATERIAL = ids(BEFUDDLEMENT, BLESS, CHAIN_LIGHTNING, CIRCLE_OF_DEATH, CONE_OF_COLD, DISINTEGRATE,
+            FIREBALL, FLAME_STRIKE, HASTE, HEX, HOLD_MONSTER, HOLD_PERSON, HYPNOTIC_PATTERN, ICE_STORM, MOONBEAM, SPIKE_GROWTH, SUNBURST,
+            VITRIOLIC_SPHERE);
+
+    /** The spells with a Somatic component and no Material one. */
+    private static final Set<String> SOMATIC = ids(BLIGHT, BURNING_HANDS, CURE_WOUNDS, ELDRITCH_BLAST, ENTANGLE, FINGER_OF_DEATH,
+            FIRE_BOLT, FIRE_STORM, GUIDING_BOLT, HARM, HEAL, MASS_CURE_WOUNDS, MASS_HEAL, METEOR_SWARM, MIND_SPIKE, PRODUCE_FLAME,
+            RAY_OF_FROST, SACRED_FLAME, SCORCHING_RAY, SHIELD, STARRY_WISP, WEIRD);
+
+    private static Set<String> ids(Spell... spells) {
+        return Stream.of(spells).map(Spell::id).collect(Collectors.toUnmodifiableSet());
+    }
+
     private SpellCatalog() {}
+
+    /** What of the spell with this id asks for a hand, by the seed's columns; nothing for a spell that is not listed here. */
+    public static Hands hands(String spellId) {
+        if (MATERIAL.contains(spellId)) {
+            return Hands.MATERIAL;
+        }
+        return SOMATIC.contains(spellId) ? Hands.SOMATIC : Hands.NONE;
+    }
 
     /** The spell as a hero casts it that gets more from a higher slot; the very same where its row does already. */
     public static Spell fromHigherSlots(Spell spell) {

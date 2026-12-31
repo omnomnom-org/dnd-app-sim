@@ -33,4 +33,14 @@ public record SpellcastingSpec(
     public boolean marksByWeapons() {
         return ways != null && ways.marksByWeapons();
     }
+
+    /** Whether the caster needs a free hand for the spell and has none while its weapon is out ({@link CastingWays.FullHands}). */
+    public boolean needsAHandFor(Spell spell) {
+        return ways != null && ways.fullHands() != null && ways.fullHands().spellsNeedingAHand().contains(spell.id());
+    }
+
+    /** Whether this is the attack with the weapon that fills one of two full hands. */
+    public boolean fillsAHand(String attack) {
+        return ways != null && ways.fullHands() != null && ways.fullHands().weapon().equals(attack);
+    }
 }

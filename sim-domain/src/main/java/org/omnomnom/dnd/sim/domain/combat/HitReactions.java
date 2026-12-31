@@ -58,7 +58,7 @@ final class HitReactions {
         }
         return target.spells().stream()
                 .filter(spell -> spell.kind() instanceof SpellKind.Ward(int acBonus) && total < target.effectiveAc() + acBonus)
-                .filter(spell -> slotFor(target, spell).isPresent())
+                .filter(spell -> !target.handsAreFullFor(spell) && slotFor(target, spell).isPresent())
                 .filter(spell -> ctx.ownTurnOf(target).map(TurnResources::sparesASlot).orElse(true))
                 .findFirst();
     }

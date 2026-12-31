@@ -559,7 +559,8 @@ public final class CharacterCompiler {
                 .speedFt(speedFt(spec))
                 .position(spec.position());
         if (spec.spellcasting() != null) {
-            b.spellcasting(HabitCasting.of(spec.spellcasting(), spec.habits()));
+            b.spellcasting(HabitCasting.of(spec.spellcasting(), spec.habits(), new HabitCasting.Carried(spec.classInfo().slug(),
+                    spec.weapon(), spec.shield() || spec.items().protection().shield())));
         }
         return new Combatant(b.build());
     }

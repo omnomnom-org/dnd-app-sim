@@ -79,7 +79,7 @@ class MarkPolicyTest {
     private static Combatant rangerWithSlots(boolean countsItsWeapon, int uses, int damage, Spell... cantrips) {
         return new Combatant(spec(ACTOR, Side.PARTY, at(5, 5), 60).attacks(List.of(sword(damage)))
                 .spellcasting(new SpellcastingSpec(Ability.WIS, List.of(new SpellcastingSpec.Slot(1, 2)), List.of(cantrips),
-                        List.of(SpellCatalog.HUNTERS_MARK), false, new CastingWays(false, countsItsWeapon)))
+                        List.of(SpellCatalog.HUNTERS_MARK), false, new CastingWays(false, countsItsWeapon, null)))
                 .resources(List.of(ResourceSpec.longRest(ResourceIds.HUNTERS_MARK, uses))).build());
     }
 

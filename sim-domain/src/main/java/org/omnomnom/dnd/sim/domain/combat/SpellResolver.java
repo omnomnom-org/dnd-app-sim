@@ -213,6 +213,9 @@ final class SpellResolver {
             }
             resources.levelledSpellCast = true;
         }
+        if (self.handsAreFullFor(spell)) {
+            self.stowWeapon();
+        }
         if (spell.concentration()) {
             self.setConcentratingOn(spell.id());
         }
