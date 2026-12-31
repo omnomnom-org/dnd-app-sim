@@ -63,13 +63,17 @@ final class ItemRefusals {
         List<ItemProblem> problems = new ArrayList<>();
         List<ItemChoice> items = choices.items();
         List<String> slugs = items.stream().map(ItemChoice::slug).toList();
+        List<ItemChoice> had = new ArrayList<>();
         for (int i = 0; i < items.size(); i++) {
             List<Fault> faults = faults(items.get(i), items.subList(0, i), slugs, choices, wearing);
+            if (faults.stream().noneMatch(fault -> TWICE.equals(fault.code()))) {
+                had.add(items.get(i));
+            }
             for (Fault fault : faults) {
                 problems.add(new ItemProblem(fault.code(), i, fault.part(), fault.text()));
             }
         }
-        tooManyAttuned(items).ifPresent(problems::add);
+        tooManyAttuned(had).ifPresent(problems::add);
         return problems;
     }
 
@@ -92,23 +96,28 @@ final class ItemRefusals {
 
     private static List<Fault> choiceFaults(ItemChoice choice) {
         List<Fault> faults = new ArrayList<>();
-        String nothing = choice.name() + " has nothing to choose";
+        boolean weapon = choice.effect(ItemEffect.Weapon.class).isPresent();
+        List<String> bases = choice.effect(ItemEffect.IsArmor.class).map(ItemEffect.IsArmor::armors).orElse(List.of());
         if (choice.on() != null) {
-            if (choice.effect(ItemEffect.Weapon.class).isEmpty()) {
-                faults.add(new Fault(CHOICE, ON, nothing));
+            if (!weapon) {
+                faults.add(new Fault(CHOICE, ON, noSuchChoice(choice, bases.size() > 1 ? "base" : null, "on")));
             } else if (!ItemChoice.MAIN.equals(choice.on()) && !ItemChoice.SECOND.equals(choice.on())) {
                 faults.add(new Fault(CHOICE, ON, "on is main or second"));
             }
         }
         if (choice.base() != null) {
-            List<String> bases = choice.effect(ItemEffect.IsArmor.class).map(ItemEffect.IsArmor::armors).orElse(List.of());
             if (bases.size() < 2) {
-                faults.add(new Fault(CHOICE, BASE, nothing));
+                faults.add(new Fault(CHOICE, BASE, noSuchChoice(choice, weapon ? "on" : null, "base")));
             } else if (!bases.contains(choice.base())) {
                 faults.add(new Fault(CHOICE, BASE, "base is " + String.join(" or ", bases)));
             }
         }
         return faults;
+    }
+
+    /** A choice made of an item that does not have it, which names the one it has, if it has one. */
+    private static String noSuchChoice(ItemChoice choice, String has, String made) {
+        return choice.name() + (has == null ? " has nothing to choose" : " has " + has + " to choose, not " + made);
     }
 
     /** Whether the classes the item asks for, or the item it asks for, are not to be had. */

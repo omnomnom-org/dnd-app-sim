@@ -134,6 +134,9 @@ class HeroItemsTest {
                         "a hero can be attuned to 3 items; these need it: Cloak of Protection, Ring of Protection, "
                                 + "Stone of Good Luck, Amulet of Health; leave 1 out"),
                 Arguments.of(with(5, fighter, CLOAK, CLOAK), "item-twice", second, "the Cloak of Protection is named twice"),
+                // Named twice, it is had once, and so these are three attuned items and not four.
+                Arguments.of(with(5, fighter, CLOAK, CLOAK, RING, STONE), "item-twice", second,
+                        "the Cloak of Protection is named twice"),
                 Arguments.of(with(5, fighter, HILL_BELT, "belt-of-giant-strength-fire"), "item-twice", second,
                         "the Belt of Giant Strength is named twice, in two kinds"),
                 Arguments.of(with(5, fighter, CLOAK, "cloak-of-displacement"), "item-place-taken", second,
@@ -162,7 +165,11 @@ class HeroItemsTest {
                         "this hero carries no second weapon"),
                 Arguments.of(hero(5, fighter, madeAs(CLOAK, "Chain Shirt")), choice, base,
                         "Cloak of Protection has nothing to choose"),
-                Arguments.of(hero(5, fighter, madeAs(ELVEN, "Plate Armor")), choice, base, "base is Chain Shirt or Chain Mail"));
+                Arguments.of(hero(5, fighter, madeAs(ELVEN, "Plate Armor")), choice, base, "base is Chain Shirt or Chain Mail"),
+                Arguments.of(hero(5, fighter, madeAs(WEAPON_1, "Chain Shirt")), choice, base,
+                        "Weapon, +1 has on to choose, not base"),
+                Arguments.of(hero(5, fighter, on(ELVEN, "main")), choice, onWeapon,
+                        "Elven Chain has base to choose, not on"));
     }
 
     @ParameterizedTest
