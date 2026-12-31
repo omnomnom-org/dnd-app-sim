@@ -15,24 +15,40 @@ public final class AttackResolver {
 
     private AttackResolver() {}
 
-    public record AttackParams(int attackBonus, int targetAc, Advantage advantage, int critRange) {
+    /** @param rerollsOnes the attacker rolls a 1 on the d20 again (Luck) */
+    public record AttackParams(int attackBonus, int targetAc, Advantage advantage, int critRange, boolean rerollsOnes) {
+
+        /** For an attacker who keeps every face. */
+        public AttackParams(int attackBonus, int targetAc, Advantage advantage, int critRange) {
+            this(attackBonus, targetAc, advantage, critRange, false);
+        }
 
         public static AttackParams of(int attackBonus, int targetAc) {
             return new AttackParams(attackBonus, targetAc, Advantage.NORMAL, AttackProfile.DEFAULT_CRIT_RANGE);
         }
 
         public AttackParams withAdvantage(Advantage adv) {
-            return new AttackParams(attackBonus, targetAc, adv, critRange);
+            return new AttackParams(attackBonus, targetAc, adv, critRange, rerollsOnes);
         }
 
         public AttackParams withCritRange(int range) {
-            return new AttackParams(attackBonus, targetAc, advantage, range);
+            return new AttackParams(attackBonus, targetAc, advantage, range, rerollsOnes);
+        }
+
+        public AttackParams withRerollsOnes(boolean yes) {
+            return new AttackParams(attackBonus, targetAc, advantage, critRange, yes);
         }
     }
 
     public record AttackResult(int d20, int total, boolean hit, boolean crit) {}
 
-    public record SaveParams(int saveBonus, int dc, Advantage advantage) {
+    /** @param rerollsOnes the saver rolls a 1 on the d20 again (Luck) */
+    public record SaveParams(int saveBonus, int dc, Advantage advantage, boolean rerollsOnes) {
+
+        /** For a saver who keeps every face. */
+        public SaveParams(int saveBonus, int dc, Advantage advantage) {
+            this(saveBonus, dc, advantage, false);
+        }
 
         public static SaveParams of(int saveBonus, int dc) {
             return new SaveParams(saveBonus, dc, Advantage.NORMAL);
@@ -54,7 +70,7 @@ public final class AttackResolver {
     }
 
     public static AttackResult resolveAttack(Rng rng, AttackParams params) {
-        int d20 = Dice.rollD20(rng, params.advantage());
+        int d20 = Dice.rollD20(rng, params.advantage(), params.rerollsOnes());
         int total = d20 + params.attackBonus();
         if (d20 == 1) {
             return new AttackResult(d20, total, false, false);
@@ -68,16 +84,16 @@ public final class AttackResolver {
     /** Probability an attack hits (crit included), accounting for the natural-1 auto-miss and natural-20 auto-hit. */
     public static double chanceAttackHits(AttackParams params) {
         int needed = Math.clamp((long) params.targetAc() - params.attackBonus(), 2, 20);
-        return Dice.chanceToHit(needed, params.advantage());
+        return Dice.chanceToHit(needed, params.advantage(), params.rerollsOnes());
     }
 
     /** Probability an attack is a Critical Hit. */
     public static double chanceAttackCrits(AttackParams params) {
-        return Dice.chanceToHit(params.critRange(), params.advantage());
+        return Dice.chanceToHit(params.critRange(), params.advantage(), params.rerollsOnes());
     }
 
     public static SaveResult resolveSave(Rng rng, SaveParams params) {
-        int d20 = Dice.rollD20(rng, params.advantage());
+        int d20 = Dice.rollD20(rng, params.advantage(), params.rerollsOnes());
         int total = d20 + params.saveBonus();
         return new SaveResult(d20, total, total >= params.dc());
     }
@@ -85,6 +101,6 @@ public final class AttackResolver {
     /** Probability a saving throw succeeds. */
     public static double chanceSaveSucceeds(SaveParams params) {
         int needed = Math.clamp((long) params.dc() - params.saveBonus(), 1, 21);
-        return Dice.chanceToHit(needed, params.advantage());
+        return Dice.chanceToHit(needed, params.advantage(), params.rerollsOnes());
     }
 }

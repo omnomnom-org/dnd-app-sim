@@ -38,6 +38,11 @@ final class Skirmish {
         return new Skirmish(grid, SEED, all);
     }
 
+    /** The same with dice of another seed, for a test that needs a face. */
+    static Skirmish seeded(long seed, Grid grid, Combatant... all) {
+        return new Skirmish(grid, seed, all);
+    }
+
     FightContext ctx() {
         return ctx;
     }

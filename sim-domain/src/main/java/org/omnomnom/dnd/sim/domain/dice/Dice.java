@@ -79,6 +79,27 @@ public record Dice(int count, int sides, int bonus) {
         return adv == Advantage.ADVANTAGE ? Math.max(a, b) : Math.min(a, b);
     }
 
+    /**
+     * The same for a roller who rolls a 1 again and uses the new face (Luck): a die that shows a 1 is rolled once more on
+     * the same stream, and of two dice only one of them.
+     */
+    public static int rollD20(Rng rng, Advantage adv, boolean rerollsOnes) {
+        if (!rerollsOnes) {
+            return rollD20(rng, adv);
+        }
+        int a = rollDie(rng, 20);
+        if (adv == Advantage.NORMAL) {
+            return a == 1 ? rollDie(rng, 20) : a;
+        }
+        int b = rollDie(rng, 20);
+        if (a == 1) {
+            a = rollDie(rng, 20);
+        } else if (b == 1) {
+            b = rollDie(rng, 20);
+        }
+        return adv == Advantage.ADVANTAGE ? Math.max(a, b) : Math.min(a, b);
+    }
+
     /** Rolls a d20 with no (dis)advantage. */
     public static int rollD20(Rng rng) {
         return rollD20(rng, Advantage.NORMAL);
@@ -96,6 +117,27 @@ public record Dice(int count, int sides, int bonus) {
             case ADVANTAGE -> 13.825;
             case DISADVANTAGE -> 7.175;
             case NORMAL -> 10.5;
+        };
+    }
+
+    /**
+     * The same for a roller who rolls a 1 again and uses the new face ({@link #rollD20(Rng, Advantage, boolean)}). A target
+     * that every face reaches is reached.
+     */
+    public static double chanceToHit(int target, Advantage adv, boolean rerollsOnes) {
+        double without = chanceToHit(target, adv);
+        if (!rerollsOnes || target <= 1) {
+            return without;
+        }
+        // The share of the faces of one die that miss, and the share a single face has.
+        double miss = Math.min(target - 1, 20) / 20.0;
+        double face = 1 / 20.0;
+        return switch (adv) {
+            case NORMAL -> without * (1 + face);
+            // Both dice miss with a 1 among them, and the new face of that one reaches the target.
+            case ADVANTAGE -> without + (miss * miss - (miss - face) * (miss - face)) * (1 - miss);
+            // Exactly one die shows a 1, the other reaches the target, and so does the new face.
+            case DISADVANTAGE -> without + 2 * face * (1 - miss) * (1 - miss);
         };
     }
 

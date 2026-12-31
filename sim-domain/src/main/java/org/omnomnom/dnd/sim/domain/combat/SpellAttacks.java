@@ -74,7 +74,8 @@ final class SpellAttacks {
         var atkStream = ctx.rng().stream(self.id() + ":" + c.spell().id() + ":" + target.id() + ":atk:" + ray);
         AttackResult result = AttackResolver.resolveAttack(atkStream, AttackParams.of(
                         self.spellAttackBonus() + boosts.total() - rolls.offAttack(self, tag), target.effectiveAc())
-                .withAdvantage(rolls.attackCircumstances(self, target).and(rolls.rangedInCloseCombat(self)).net()));
+                .withAdvantage(rolls.attackCircumstances(self, target).and(rolls.rangedInCloseCombat(self)).net())
+                .withRerollsOnes(self.rerollsOnes()));
         // A spell attack is made at range: no Parry turns it. A Critical Hit hits whatever the Armor Class.
         Optional<Spell> ward = result.hit() && !result.crit() ? applier.reactions().wardAgainst(target, result.total()) : Optional.empty();
         if (!result.hit() || ward.isPresent()) {

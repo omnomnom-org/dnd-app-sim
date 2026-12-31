@@ -172,6 +172,16 @@ public final class Combatant {
         return activeForm == null ? features : activeForm.features();
     }
 
+    /** Whether a d20 of its that shows a 1 is rolled again; never in the form of a Beast. */
+    public boolean rerollsOnes() {
+        return activeForm == null && features.stream().anyMatch(Feature::rerollsOnes);
+    }
+
+    /** Whether it has Advantage on a check to get out of a creature's grip; never in the form of a Beast. */
+    boolean advantageOnGrips() {
+        return activeForm == null && features.stream().anyMatch(Feature::advantageOnGrips);
+    }
+
     /** Whether anything of it may ever keep the condition from an ally. */
     boolean mayWardAllies(Condition condition) {
         return warding().conditions().contains(condition);

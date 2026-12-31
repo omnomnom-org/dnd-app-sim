@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.IntBinaryOperator;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -383,7 +384,7 @@ class TraitRollsTest {
                 .onHit(riders.stream().map(r -> r.after(save)).toArray(Rider[]::new)).build();
         Skirmish.on(OPEN, beast, victim).turnOf(beast, SPEED).attack(victim, claw);
         assertThat(asked.saves).as(what)
-                .isEqualTo(riders.isEmpty() ? List.of() : List.of(new SavingThrow(Ability.WIS, 10, false, atStake, worthARoll, riders.contains(FEAR), false, 0)));
+                .isEqualTo(riders.isEmpty() ? List.of() : List.of(new SavingThrow(Ability.WIS, 10, false, atStake, worthARoll, conditionsOf(riders), false, 0)));
     }
 
     @ParameterizedTest(name = "{0}")
@@ -395,7 +396,12 @@ class TraitRollsTest {
                 DamageType.THUNDER, List.of(), false, false, new SaveAction.Usage.AtWill(), riders, null, null);
         Combatant beast = new Combatant(Skirmish.spec("beast", Side.ENEMY, 100, at(5, 5)).saveActions(List.of(roar)).build());
         Skirmish.on(OPEN, beast, victim).turnOf(beast, SPEED).useSaveAction(roar, at(5, 5));
-        assertThat(asked.saves).as(what).containsExactly(new SavingThrow(Ability.WIS, 10, false, atStake, worthARoll, riders.contains(FEAR), false, 5));
+        assertThat(asked.saves).as(what).containsExactly(new SavingThrow(Ability.WIS, 10, false, atStake, worthARoll, conditionsOf(riders), false, 5));
+    }
+
+    /** Every condition a failure brings, which is what the save is against. */
+    private static Set<Condition> conditionsOf(List<Rider> riders) {
+        return riders.stream().flatMap(rider -> rider.conditions().stream()).collect(Collectors.toSet());
     }
 
     @Test
