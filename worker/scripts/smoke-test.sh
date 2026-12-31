@@ -28,16 +28,25 @@ fail() {
 	exit 1
 }
 
+wait_for_health() {
+	local attempt status
+	for attempt in $(seq 1 40); do
+		status="$(call GET /actuator/health || true)"
+		if [ "$status" = 200 ] && jq -e '.status == "UP"' "$body" >/dev/null; then
+			echo "health: UP"
+			return
+		fi
+		[ "$attempt" = 40 ] && fail "health returned $status"
+		sleep 15
+	done
+}
+
 echo "Waiting for $base/actuator/health (first request after a deploy starts the container)"
-for attempt in $(seq 1 40); do
-	status="$(call GET /actuator/health || true)"
-	if [ "$status" = 200 ] && jq -e '.status == "UP"' "$body" >/dev/null; then
-		echo "health: UP"
-		break
-	fi
-	[ "$attempt" = 40 ] && fail "health returned $status"
-	sleep 15
-done
+wait_for_health
+# The Worker restarts a running container once after its keys change. Code from before the deploy may still answer for a
+# moment, so health is asked again: the restart then falls here, where it is waited for.
+sleep 30
+wait_for_health
 
 encounter='{"level":3,"party":[{"type":"build","genome":{"classSlug":"fighter","weaponName":"Longsword","armorName":"Chain Mail","shield":true,"fightingStyle":"defense"}}],"enemies":[{"monsterSlug":"goblin-warrior","count":2}],"map":"open-field","runs":5,"seed":7}'
 status="$(call POST /api/v1/simulate/encounter -H 'Content-Type: application/json' -d "$encounter")"
@@ -47,13 +56,24 @@ status="$(keyed POST /api/v1/simulate/encounter -H 'Content-Type: application/js
 jq -e '.runs == 5 and (.winRate.point | type == "number")' "$body" >/dev/null || fail "unexpected encounter response"
 echo "encounter: winRate $(jq -r .winRate.point "$body")"
 
-status="$(keyed POST /api/v1/simulate/optimize -H 'Content-Type: application/json' \
-	-d '{"level":3,"ga":{"populationSize":4,"generations":1,"evalRuns":2},"seed":7}')"
-[ "$status" = 202 ] || fail "optimize returned $status"
-job="$(jq -r .id "$body")"
-echo "optimize: job $job"
+submit_optimize() {
+	status="$(keyed POST /api/v1/simulate/optimize -H 'Content-Type: application/json' \
+		-d '{"level":3,"ga":{"populationSize":4,"generations":1,"evalRuns":2},"seed":7}')"
+	[ "$status" = 202 ] || fail "optimize returned $status"
+	job="$(jq -r .id "$body")"
+	echo "optimize: job $job"
+}
+submit_optimize
+resubmitted=no
 for attempt in $(seq 1 60); do
 	status="$(keyed GET "/api/v1/jobs/$job")"
+	# Jobs are held in the container's memory: one that restarted meanwhile no longer knows this one.
+	if [ "$status" = 404 ] && [ "$resubmitted" = no ]; then
+		echo "optimize: job $job is gone, submitting once more"
+		resubmitted=yes
+		submit_optimize
+		continue
+	fi
 	[ "$status" = 200 ] || fail "job poll returned $status"
 	state="$(jq -r .status "$body")"
 	case "$state" in

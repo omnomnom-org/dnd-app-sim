@@ -50,6 +50,16 @@
 			}
 		]
 	},
+	// The party page's entrance (PartyPage in src/party-page.ts). Any value but "on" shuts it.
+	"vars": {
+		"PARTY_PAGE": "on"
+	},
+	// Per visitor of that page: fights and list reads a minute. Counted per Cloudflare location and roughly: a brake, not a
+	// limit on the bill. The namespace ids only have to differ from others in the account.
+	"ratelimits": [
+		{ "name": "PAGE_RUNS", "namespace_id": "20241201", "simple": { "limit": 12, "period": 60 } },
+		{ "name": "PAGE_READS", "namespace_id": "20241202", "simple": { "limit": 60, "period": 60 } }
+	],
 	"upload_source_maps": true,
 	"exports": {
 		"SimContainer": {
