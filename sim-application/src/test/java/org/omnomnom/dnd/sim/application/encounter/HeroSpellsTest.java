@@ -1,0 +1,329 @@
+package org.omnomnom.dnd.sim.application.encounter;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
+import org.omnomnom.dnd.sim.application.content.ContentCatalogs;
+import org.omnomnom.dnd.sim.application.content.ContentService;
+import org.omnomnom.dnd.sim.application.error.UnprocessableException;
+import org.omnomnom.dnd.sim.application.evaluation.GenomeInput;
+import org.omnomnom.dnd.sim.application.execution.SimulationExecutor;
+import org.omnomnom.dnd.sim.domain.combat.Combatant;
+import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
+import org.omnomnom.dnd.sim.domain.content.build.SpellList;
+import org.omnomnom.dnd.sim.domain.content.build.SpellPicks;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellEntry;
+import org.omnomnom.dnd.sim.domain.grid.Cell;
+import org.omnomnom.dnd.sim.domain.opt.genome.BuildClass;
+
+/** A hero whose spells a person chose: the standard lists change nothing, and what was named is played or said not to be. */
+class HeroSpellsTest {
+
+    private static final String SHIELD = "shield";
+    private static final String FIREBALL = "fireball";
+    private static final String BLESS = "bless";
+    private static final String CURE_WOUNDS = "cure-wounds";
+    private static final String DIVINE_SMITE = "divine-smite";
+    private static final String MAGE_ARMOR = "mage-armor";
+    private static final String NOT_PLAYED = "not-played";
+
+    static ContentCatalogs catalogs;
+    static SimulationExecutor executor;
+    static EncounterService service;
+
+    @BeforeAll
+    static void load() {
+        try (SqliteContentSource source = SqliteContentSource.open()) {
+            catalogs = ContentCatalogs.load(source);
+        }
+        executor = new SimulationExecutor(1, 4);
+        service = new EncounterService(catalogs, executor);
+    }
+
+    @AfterAll
+    static void close() {
+        executor.close();
+    }
+
+    // ---- helpers -------------------------------------------------------------------------------
+
+    private static PartyMemberSpec.Hero hero(int level, BuildClass c, SpellPicks picks) {
+        List<PartyMemberSpec.SpellsChoice> spells = picks == null ? List.of() : List.of(new PartyMemberSpec.SpellsChoice(null, picks));
+        return new PartyMemberSpec.Hero(null, null, level, null, null, GenomeInput.of(c), spells);
+    }
+
+    private static SpellPicks prepared(String... ids) {
+        return new SpellPicks(null, List.of(ids), null);
+    }
+
+    private static HeroResolver.Resolved resolved(PartyMemberSpec.Hero spec) {
+        return HeroResolver.resolve(spec, "hero", "party[0]", catalogs.heroes(spec.level()).martial());
+    }
+
+    private static Combatant built(PartyMemberSpec.Hero spec) {
+        return resolved(spec).make().apply(new Cell(1, 1));
+    }
+
+    /** The ids of everything the built hero casts. */
+    private static List<String> held(PartyMemberSpec.Hero spec) {
+        Combatant hero = built(spec);
+        return Stream.concat(hero.cantrips().stream(), hero.spells().stream()).map(Spell::id).toList();
+    }
+
+    private static List<String> slugs() {
+        try (SqliteContentSource source = SqliteContentSource.open()) {
+            return source.spells().stream().map(SpellEntry::slug).sorted().toList();
+        }
+    }
+
+    private static SpellPicks standard(int level, BuildClass c) {
+        return catalogs.heroes(level).martial().kitFor(c).spellRules().standard();
+    }
+
+    private static EncounterResult fight(List<? extends PartyMemberSpec> party) {
+        return service.simulate(new EncounterCommand(null, List.copyOf(party),
+                List.of(new EncounterCommand.EnemyGroup("troll", 1)), null, null, 4, 11L, 30, true, 0));
+    }
+
+    private static HeroView.SpellEntry entry(PartyMemberSpec.Hero spec) {
+        return resolved(spec).view().spells().get(0);
+    }
+
+    private static HeroView.Graded graded(PartyMemberSpec.Hero spec, String name) {
+        return resolved(spec).view().fidelity().entries().stream()
+                .filter(e -> e.name().equals(name))
+                .findFirst()
+                .orElseThrow();
+    }
+
+    // ---- naming the standard lists ---------------------------------------------------------------
+
+    static Stream<Arguments> casters() {
+        return Stream.of(BuildClass.values())
+                .filter(c -> catalogs().heroes(1).martial().kitFor(c).spellRules().casts())
+                .flatMap(c -> Stream.of(1, 5, 11, 17).map(level -> Arguments.of(c, level)));
+    }
+
+    private static ContentCatalogs catalogs() {
+        if (catalogs == null) {
+            load();
+        }
+        return catalogs;
+    }
+
+    @ParameterizedTest
+    @MethodSource("casters")
+    void namingTheStandardListsGivesTheStandardHerosFight(BuildClass c, int level) {
+        SpellPicks lists = standard(level, c);
+        PartyMemberSpec.Hero named = hero(level, c, lists);
+        PartyMemberSpec.Hero silent = hero(level, c, null);
+
+        if (c == BuildClass.CLERIC && level >= 3) {
+            // The one difference: the Life domain always prepares Bless, which the standard list does not hold.
+            List<String> both = new ArrayList<>(held(silent));
+            both.add(BLESS);
+            assertThat(held(named)).containsExactlyInAnyOrderElementsOf(both);
+            return;
+        }
+        EncounterResult chosen = fight(List.of(named));
+        EncounterResult plain = fight(List.of(silent));
+
+        assertThat(chosen.log().events()).isNotEmpty().isEqualTo(plain.log().events());
+        assertThat(chosen.members().get(0).avgDamageDealt()).isEqualTo(plain.members().get(0).avgDamageDealt());
+        assertThat(chosen.winRate()).isEqualTo(plain.winRate());
+    }
+
+    @Test
+    void theOrderInWhichTheSpellsAreSentDoesNotChangeTheFight() {
+        SpellPicks lists = standard(11, BuildClass.WIZARD);
+        SpellPicks backwards = new SpellPicks(lists.cantrips().reversed(), lists.prepared().reversed(), null);
+
+        assertThat(backwards.prepared()).isNotEqualTo(lists.prepared());
+        assertThat(fight(List.of(hero(11, BuildClass.WIZARD, backwards))).log().events())
+                .isNotEmpty()
+                .isEqualTo(fight(List.of(hero(11, BuildClass.WIZARD, lists))).log().events());
+    }
+
+    @Test
+    void anEntryThatNamesNoListChangesNothingAndSaysStandard() {
+        PartyMemberSpec.Hero empty = hero(5, BuildClass.WIZARD, new SpellPicks(null, null, null));
+
+        assertThat(fight(List.of(empty)).log().events())
+                .isNotEmpty()
+                .isEqualTo(fight(List.of(hero(5, BuildClass.WIZARD, null))).log().events());
+        assertThat(resolved(empty).view().from().spells()).isEqualTo(HeroView.Source.STANDARD);
+        assertThat(entry(empty).from().prepared()).isEqualTo(HeroView.Source.STANDARD);
+        assertThat(entry(empty).prepared()).contains(MAGE_ARMOR);
+    }
+
+    // ---- what is named is what is played ---------------------------------------------------------
+
+    @Test
+    void aNamedListIsNotToppedUp() {
+        PartyMemberSpec.Hero onlyShield = hero(5, BuildClass.WIZARD, prepared(SHIELD));
+        Combatant hero = built(onlyShield);
+
+        assertThat(hero.spells()).extracting(Spell::id).containsExactly(SHIELD);
+        assertThat(hero.ac()).isLessThan(built(hero(5, BuildClass.WIZARD, null)).ac());
+        assertThat(hero.cantrips()).extracting(Spell::id).containsExactlyElementsOf(standard(5, BuildClass.WIZARD).cantrips());
+        assertThat(graded(onlyShield, "spells").text()).contains("1 of 9 prepared spells");
+        assertThat(entry(onlyShield).prepared()).containsExactly(SHIELD);
+        assertThat(entry(onlyShield).from().prepared()).isEqualTo(HeroView.Source.USER);
+        assertThat(entry(onlyShield).from().cantrips()).isEqualTo(HeroView.Source.STANDARD);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+        "fire-bolt|fireball scorching-ray mage-armor|full",
+        "fire-bolt|fireball magic-missile|partial",
+        "|magic-missile|not-played",
+    })
+    void theLineForTheWholeSaysHowMuchIsPlayed(String cantrips, String named, String grade) {
+        SpellPicks picks = new SpellPicks(cantrips == null ? List.of() : List.of(cantrips), List.of(named.split(" ")), null);
+
+        assertThat(graded(hero(5, BuildClass.WIZARD, picks), "spells").grade()).isEqualTo(grade);
+    }
+
+    @Test
+    void slotsAboveTheHighestSpellPlayedAreSaidToGoLower() {
+        assertThat(graded(hero(9, BuildClass.WIZARD, prepared(FIREBALL)), "spells").text())
+                .endsWith(" Slots above level 3 go to lower spells.");
+        assertThat(graded(hero(5, BuildClass.WIZARD, prepared(FIREBALL)), "spells").text()).doesNotContain("Slots above").isNotEmpty();
+    }
+
+    @Test
+    void divineSmiteNamedAtTheFirstLevelIsNotPlayedAndFromTheSecondItIs() {
+        assertThat(graded(hero(1, BuildClass.PALADIN, prepared(DIVINE_SMITE)), DIVINE_SMITE).grade()).isEqualTo(NOT_PLAYED);
+        assertThat(graded(hero(2, BuildClass.PALADIN, prepared()), DIVINE_SMITE))
+                .extracting(HeroView.Graded::grade, HeroView.Graded::from)
+                .containsExactly("full", "standard");
+    }
+
+    @Test
+    void mageArmorThatWouldNotHelpIsSaidToHaveNoEffect() {
+        assertThat(graded(hero(3, BuildClass.SORCERER, prepared(MAGE_ARMOR)), MAGE_ARMOR).grade()).isEqualTo("no-effect");
+    }
+
+    @Test
+    void theRangersCureWoundsIsAcceptedNotPlayedAndChangesNothing() {
+        PartyMemberSpec.Hero named = hero(5, BuildClass.RANGER, prepared(CURE_WOUNDS));
+
+        assertThat(graded(named, CURE_WOUNDS))
+                .extracting(HeroView.Graded::grade, HeroView.Graded::text)
+                .containsExactly(NOT_PLAYED, "The simulator does not play the ranger's spell slots yet, so this spell is not cast.");
+        assertThat(held(named)).isNotEmpty().containsExactlyElementsOf(held(hero(5, BuildClass.RANGER, null)));
+        assertThat(fight(List.of(named)).log().events())
+                .isNotEmpty()
+                .isEqualTo(fight(List.of(hero(5, BuildClass.RANGER, null))).log().events());
+    }
+
+    // ---- what the catalog offers -----------------------------------------------------------------
+
+    private static boolean accepted(int level, BuildClass c, SpellList list, String slug) {
+        SpellPicks alone = switch (list) {
+            case CANTRIPS -> new SpellPicks(List.of(slug), null, null);
+            case PREPARED -> new SpellPicks(null, List.of(slug), null);
+            case DISCOVERIES -> new SpellPicks(null, null, List.of(slug));
+        };
+        try {
+            HeroSpellCheck.require(List.of(hero(level, c, alone)), catalogs);
+            return true;
+        } catch (UnprocessableException refused) {
+            return false;
+        }
+    }
+
+    @Test
+    void theCatalogOffersExactlyWhatARequestMayName() {
+        ContentService content = new ContentService(catalogs);
+        List<String> slugs = slugs();
+        assertThat(slugs).hasSize(339);
+        for (BuildClass c : BuildClass.values()) {
+            for (int level = 1; level <= 20; level++) {
+                List<ContentService.SpellView> offered = content.spells(c, level).spells();
+                for (SpellList list : SpellList.values()) {
+                    List<String> listed = offered.stream()
+                            .filter(spell -> spell.usableIn().contains(list.code()))
+                            .map(ContentService.SpellView::slug)
+                            .sorted()
+                            .toList();
+                    int at = level;
+                    assertThat(slugs.stream().filter(slug -> accepted(at, c, list, slug)).toList())
+                            .as("%s %d %s", c, level, list)
+                            .isEqualTo(listed);
+                }
+            }
+        }
+    }
+
+    // ---- refusals --------------------------------------------------------------------------------
+
+    private static void assertRefused(List<PartyMemberSpec> party, String... codeAndPath) {
+        List<org.assertj.core.groups.Tuple> expected = new ArrayList<>();
+        for (String pair : codeAndPath) {
+            String[] parts = pair.split("@");
+            expected.add(tuple(parts[0], parts[1]));
+        }
+        assertThatThrownBy(() -> fight(party)).isInstanceOfSatisfying(UnprocessableException.class, e -> {
+            assertThat(e.errors()).extracting(f -> f.code(), f -> f.field()).containsExactlyElementsOf(expected);
+            assertThat(e.code()).isEqualTo(expected.get(0).toList().get(0));
+        });
+    }
+
+    static Stream<Arguments> faults() {
+        return Stream.of(
+                Arguments.of(BuildClass.WIZARD, 5, prepared("nonsense"), "unknown-spell@party[0].spells[0].prepared[0]"),
+                Arguments.of(BuildClass.WIZARD, 5, prepared(CURE_WOUNDS), "spell-not-on-list@party[0].spells[0].prepared[0]"),
+                Arguments.of(BuildClass.WIZARD, 5, prepared("fire-bolt"), "wrong-spell-level@party[0].spells[0].prepared[0]"),
+                Arguments.of(BuildClass.WIZARD, 3, prepared(SHIELD, FIREBALL),
+                        "spell-level-too-high@party[0].spells[0].prepared[1]"),
+                Arguments.of(BuildClass.WIZARD, 5, new SpellPicks(List.of("fire-bolt", "fire-bolt"), null, null),
+                        "duplicate-spell@party[0].spells[0].cantrips[1]"),
+                Arguments.of(BuildClass.PALADIN, 5, new SpellPicks(List.of("fire-bolt"), null, null),
+                        "too-many-spells@party[0].spells[0].cantrips"),
+                Arguments.of(BuildClass.BARD, 5, new SpellPicks(null, null, List.of(FIREBALL)),
+                        "discoveries-not-available@party[0].spells[0].magicalDiscoveries"),
+                Arguments.of(BuildClass.FIGHTER, 5, prepared(SHIELD), "class-has-no-spells@party[0].spells[0]"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("faults")
+    void aListThatCannotBePlayedIsRefusedWithItsCodeAndPath(BuildClass c, int level, SpellPicks picks, String expected) {
+        assertRefused(List.of(hero(level, c, picks)), expected);
+    }
+
+    @Test
+    void anEntryForAnotherClassOrASecondOneForTheSameIsRefused() {
+        PartyMemberSpec.Hero other = new PartyMemberSpec.Hero(null, null, 5, null, null, GenomeInput.of(BuildClass.WIZARD),
+                List.of(new PartyMemberSpec.SpellsChoice(BuildClass.BARD, prepared(SHIELD))));
+        PartyMemberSpec.Hero twice = new PartyMemberSpec.Hero(null, null, 5, null, null, GenomeInput.of(BuildClass.WIZARD),
+                List.of(new PartyMemberSpec.SpellsChoice(BuildClass.WIZARD, prepared(SHIELD)),
+                        new PartyMemberSpec.SpellsChoice(null, prepared(FIREBALL))));
+
+        assertRefused(List.of(other), "class-not-of-hero@party[0].spells[0].class");
+        assertRefused(List.of(twice), "duplicate-class@party[0].spells[1]");
+    }
+
+    @Test
+    void everyFaultOfTheWholePartyIsNamedAtOnceAndNoMoreThanTen() {
+        List<PartyMemberSpec> two = List.of(hero(5, BuildClass.WIZARD, prepared("nonsense")),
+                hero(5, BuildClass.CLERIC, prepared(SHIELD)));
+        assertRefused(two, "unknown-spell@party[0].spells[0].prepared[0]", "spell-not-on-list@party[1].spells[0].prepared[0]");
+
+        List<String> many = java.util.stream.IntStream.range(0, 14).mapToObj(i -> "nonsense-" + i).toList();
+        assertThatThrownBy(() -> fight(List.of(hero(5, BuildClass.WIZARD, new SpellPicks(null, many, null)))))
+                .isInstanceOfSatisfying(UnprocessableException.class, e -> assertThat(e.errors()).hasSize(10));
+    }
+}
