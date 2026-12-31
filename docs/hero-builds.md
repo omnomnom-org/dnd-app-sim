@@ -86,8 +86,9 @@ The feat levels are read from the seed: 4, 8, 12, 16 and 19 for every class, wit
 10 for the rogue. Level 19 is the Epic Boon, which is not modelled and counts as one more increase.
 
 Two equal scores are served in the order Strength, Dexterity, Constitution, Intelligence, Wisdom, Charisma; for a hero
-who names a background or a feat, the ability its class goes by first and then Constitution come before that order. The
-standard array has no two equal numbers, rolled scores often do.
+who names a background or a feat, and for one with its own scores, the ability its class goes by first and then
+Constitution come before that order. No two scores of the standard array are ever equal where this decides, so the array
+given as own scores makes the same hero as the array assigned.
 
 **The allocation is a fixed function of the scores and the level, not a gene.** A hero always raises what it is best
 at. A person who puts a hero together may choose instead ([Picking feats](#picking-feats)); for every other hero, and

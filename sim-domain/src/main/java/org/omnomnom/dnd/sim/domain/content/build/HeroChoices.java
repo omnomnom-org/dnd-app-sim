@@ -11,7 +11,8 @@ import org.omnomnom.dnd.sim.domain.core.AbilityScores;
  * @param spells the spells chosen for the hero's class; null for the standard ones
  * @param feats the background and feats named; {@link FeatChoices#NONE} for neither
  * @param baseScores the scores the hero was created with (rolled, or bought with points), before its background and the
- *     increases of its levels; null for the array of its build
+ *     increases of its levels; null for the array of its build. Equal ones are served by the class's ability and then
+ *     Constitution ({@link AbilityProgression#walk})
  */
 public record HeroChoices(AbilityScores sheetScores, SpellPicks spells, FeatChoices feats, AbilityScores baseScores) {
 

@@ -20,6 +20,8 @@ import org.omnomnom.dnd.sim.application.error.SimException.FieldError;
 import org.omnomnom.dnd.sim.application.error.UnprocessableException;
 import org.omnomnom.dnd.sim.application.evaluation.GenomeInput;
 import org.omnomnom.dnd.sim.application.execution.SimulationExecutor;
+import org.omnomnom.dnd.sim.domain.content.build.ClassKit;
+import org.omnomnom.dnd.sim.domain.content.build.HeroChoices;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.opt.genome.BuildClass;
@@ -126,24 +128,24 @@ class HeroBaseScoresTest {
 
     @ParameterizedTest
     @CsvSource({
-        // Strength rolled; Strength and Dexterity after the background; after the increase at level 4.
+        // Strength rolled; Strength and Constitution after the background; after the increase at level 4.
         "18, 20, 15, 20, 17",
         "17, 19, 15, 20, 16",
         "16, 18, 15, 20, 15"})
-    void theBackgroundComesFirstAndThenTheIncreases(int rolled, int str, int dex, int laterStr, int laterDex) {
+    void theBackgroundComesFirstAndThenTheIncreases(int rolled, int str, int con, int laterStr, int laterCon) {
         AbilityScores base = scores(rolled, 14, 14, 10, 10, 10);
 
         assertThat(view(hero(1, BuildClass.FIGHTER, base, null)).abilityScores())
-                .isEqualTo(scores(str, dex, 14, 10, 10, 10));
+                .isEqualTo(scores(str, 14, con, 10, 10, 10));
         assertThat(view(hero(4, BuildClass.FIGHTER, base, null)).abilityScores())
-                .isEqualTo(scores(laterStr, laterDex, 14, 10, 10, 10));
+                .isEqualTo(scores(laterStr, 14, laterCon, 10, 10, 10));
     }
 
     @Test
     void theCapstoneOfLevel20ComesOnTop() {
-        // Strength gets the background's two points and all five increases, Constitution nothing but the capstone.
+        // Strength gets the background's two points and all five increases, Constitution its one point and the capstone.
         assertThat(view(hero(20, BuildClass.BARBARIAN, scores(3, 3, 3, 3, 3, 3), null)).abilityScores())
-                .isEqualTo(scores(19, 4, 7, 3, 3, 3));
+                .isEqualTo(scores(19, 3, 8, 3, 3, 3));
     }
 
     @Test
@@ -151,7 +153,7 @@ class HeroBaseScoresTest {
         HeroView view = view(hero(1, BuildClass.WIZARD, scores(8, 8, 8, 18, 8, 8), null));
 
         assertThat(view.from().abilityScores()).isEqualTo(HeroView.Source.USER);
-        assertThat(view.abilityScores()).isEqualTo(scores(9, 8, 8, 20, 8, 8));
+        assertThat(view.abilityScores()).isEqualTo(scores(8, 8, 9, 20, 8, 8));
         assertThat(view.notes()).extracting(HeroView.Note::code).containsExactly("mage-armor");
     }
 
@@ -182,6 +184,93 @@ class HeroBaseScoresTest {
         assertThat(view.maxHp()).isPositive();
         assertThat(view.abilityScores().get(Ability.CHA)).isGreaterThanOrEqualTo(score);
         assertThat(result.log().events()).isNotEmpty();
+    }
+
+    // ---- equal scores --------------------------------------------------------------------------
+
+    @Test
+    void aWizardWithTwoFifteensGetsTheTwoOnIntelligenceWhateverItNames() {
+        AbilityScores base = scores(8, 15, 14, 15, 10, 8);
+
+        assertThat(view(hero(1, BuildClass.WIZARD, base, null)).abilityScores())
+                .isEqualTo(scores(8, 16, 14, 17, 10, 8))
+                .isEqualTo(view(hero(1, BuildClass.WIZARD, base, null, other("skilled"))).abilityScores());
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "barbarian, STR", "bard, CHA", "cleric, WIS", "druid, WIS", "fighter, STR", "monk, DEX",
+        "paladin, STR", "ranger, DEX", "rogue, DEX", "sorcerer, CHA", "warlock, CHA", "wizard, INT"})
+    void withAllSixEqualTheMainAbilityGetsTheTwoAndConstitutionTheOne(String classSlug, Ability main) {
+        BuildClass c = BuildClass.ALL_CLASSES.stream().filter(one -> one.code().equals(classSlug)).findFirst().orElseThrow();
+
+        AbilityScores grown = view(hero(1, c, scores(10, 10, 10, 10, 10, 10), null)).abilityScores();
+
+        for (Ability ability : Ability.values()) {
+            int added = ability == main ? 2 : ability == Ability.CON ? 1 : 0;
+            assertThat(grown.get(ability)).as("%s", ability).isEqualTo(10 + added);
+        }
+    }
+
+    @Test
+    void whereTheMainAbilityEqualsConstitutionTheMainAbilityComesFirst() {
+        assertThat(view(hero(1, BuildClass.WIZARD, scores(8, 10, 15, 15, 8, 8), null)).abilityScores())
+                .isEqualTo(scores(8, 10, 16, 17, 8, 8));
+    }
+
+    @Test
+    void aFighterWithDexterityEqualToConstitutionGetsTheOneOnConstitution() {
+        assertThat(view(hero(1, BuildClass.FIGHTER, scores(15, 14, 14, 8, 8, 8), null)).abilityScores())
+                .isEqualTo(scores(17, 14, 15, 8, 8, 8));
+    }
+
+    @Test
+    void equalScoresThatAnIncreaseMeetsLaterGoTheSameWay() {
+        // Strength and Dexterity reach 20 by level 4; at level 8 Constitution and Intelligence are both at 14.
+        assertThat(view(hero(8, BuildClass.WIZARD, scores(18, 17, 14, 14, 8, 8), null)).abilityScores())
+                .isEqualTo(scores(20, 20, 14, 16, 8, 8));
+    }
+
+    @Test
+    void aHeroWithoutItsOwnScoresKeepsTheOrderABuildAssignsThem() {
+        for (BuildClass c : BuildClass.ALL_CLASSES) {
+            assertThat(catalogs.heroes(1).martial().kitFor(c).scores(scores(10, 10, 10, 10, 10, 10)))
+                    .as("%s", c)
+                    .isEqualTo(scores(12, 11, 10, 10, 10, 10));
+        }
+    }
+
+    /** The array ties nowhere on the way up, so the other rule for equal scores makes no difference to it. */
+    @Test
+    void everyOrderOfTheStandardArrayGrowsTheSameAsNumbersAndAsAnAssignment() {
+        List<AbilityScores> orders = new ArrayList<>();
+        order(new ArrayList<>(List.of(15, 14, 13, 12, 10, 8)), new ArrayList<>(), orders);
+        assertThat(orders).hasSize(720).doesNotHaveDuplicates();
+
+        for (BuildClass c : BuildClass.ALL_CLASSES) {
+            for (int level = 1; level <= 20; level++) {
+                ClassKit kit = catalogs.heroes(level).martial().kitFor(c);
+                for (AbilityScores order : orders) {
+                    ClassKit own = kit.with(new HeroChoices(null, null, null, order));
+                    assertThat(own.scores(scores(3, 3, 3, 3, 3, 3)))
+                            .as("%s %s %s", c, level, order)
+                            .isEqualTo(kit.scores(order));
+                }
+            }
+        }
+    }
+
+    private static void order(List<Integer> left, List<Integer> taken, List<AbilityScores> into) {
+        if (left.isEmpty()) {
+            into.add(scores(taken.get(0), taken.get(1), taken.get(2), taken.get(3), taken.get(4), taken.get(5)));
+            return;
+        }
+        for (int i = 0; i < left.size(); i++) {
+            List<Integer> rest = new ArrayList<>(left);
+            taken.add(rest.remove(i));
+            order(rest, taken, into);
+            taken.removeLast();
+        }
     }
 
     // ---- prerequisites and refusals ------------------------------------------------------------

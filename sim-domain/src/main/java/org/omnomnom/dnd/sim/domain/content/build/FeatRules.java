@@ -260,7 +260,7 @@ public final class FeatRules {
     /** A feat of a class is checked at the level the class gives it, any other at the hero's own. */
     private void checkPrerequisites(HeroChoices choices, AbilityScores base, List<FeatProblem> problems) {
         List<AbilityProgression.Step> steps = choices.sheetScores() == null
-                ? AbilityProgression.walk(choices.startingFrom(base), choices.feats(), classInfo, level).steps()
+                ? AbilityProgression.walk(base, choices, classInfo, level).steps()
                 : List.of();
         List<FeatChoice> feats = choices.feats().feats();
         for (int i = 0; i < feats.size(); i++) {

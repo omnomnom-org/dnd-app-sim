@@ -244,10 +244,9 @@ public final class ClassKit {
         if (choices.sheetScores() != null) {
             return choices.sheetScores();
         }
-        AbilityScores start = choices.startingFrom(base);
-        AbilityScores grown = FeatChoices.NONE.equals(choices.feats())
-                ? AbilityProgression.at(start, classInfo.featLevels(), level)
-                : AbilityProgression.walk(start, choices.feats(), classInfo, level).scores();
+        AbilityScores grown = choices.baseScores() == null && FeatChoices.NONE.equals(choices.feats())
+                ? AbilityProgression.at(base, classInfo.featLevels(), level)
+                : AbilityProgression.walk(base, choices, classInfo, level).scores();
         return AbilityProgression.withClassFeatures(grown, classInfo, level);
     }
 
