@@ -12,7 +12,9 @@ import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
+import org.omnomnom.dnd.sim.domain.combat.EffectSpec;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
+import org.omnomnom.dnd.sim.domain.combat.Ending;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
@@ -20,6 +22,7 @@ import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
+import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
@@ -80,6 +83,18 @@ class EntanglePolicyTest {
         Combatant[] enemies = foes == 1 ? new Combatant[] {foe("one", 15)} : new Combatant[] {foe("one", 15), foe("two", 16)};
 
         assertThat(does(caster, enemies)).containsExactly(done);
+    }
+
+    /** A second hold takes nothing more from them, however many there are. */
+    @Test
+    void itIsNotCastOnFoesThatAreRestrainedAlready() {
+        Combatant caster = caster(List.of(SureBlow.usual(AC, BOW, AttackKind.RANGED, BLOW, DamageType.PIERCING).rangeFt(120).build()));
+        Combatant[] enemies = {foe("one", 15), foe("two", 16), foe("three", 17)};
+        for (Combatant foe : enemies) {
+            foe.applyEffect(EffectSpec.of("other", "Net", Ending.OPEN, Condition.RESTRAINED));
+        }
+
+        assertThat(does(caster, enemies)).containsExactly(BOW);
     }
 
     /** Whoever casts it is not caught, so the plants may come up around them. */

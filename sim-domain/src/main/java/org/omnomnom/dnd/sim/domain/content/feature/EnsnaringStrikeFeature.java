@@ -52,7 +52,7 @@ public final class EnsnaringStrikeFeature implements Feature {
     private static boolean isAtItsMoment(OnHitContext ctx) {
         Combatant self = ctx.self();
         Combatant target = ctx.target();
-        return ctx.turn() != null && !ctx.reaction() && self.canCastSpells() && self.concentratingOn() == null
+        return ctx.turn() != null && self.canCastSpells() && self.concentratingOn() == null
                 && target.hp() >= WORTH_HOLDING_HP && !target.isHeld() && !target.isImmuneTo(STRIKE.condition());
     }
 }
