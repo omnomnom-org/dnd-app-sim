@@ -22,6 +22,9 @@ final class AlwaysPrepared {
     private static final String OATH_SPELLS = "devotion-oath-of-devotion-spells";
     private static final String CIRCLE_SPELLS_FEATURE = "land-circle-of-the-land-spells";
 
+    private static final String BURNING_HANDS = "burning-hands";
+    private static final String FIREBALL = "fireball";
+
     /** The spells a class has from a level of a feature. */
     record Row(String classSlug, String feature, int level, List<String> spells) {}
 
@@ -30,8 +33,8 @@ final class AlwaysPrepared {
             row(CLERIC, LIFE_DOMAIN_SPELLS, 5, "mass-healing-word", "revivify"),
             row(CLERIC, LIFE_DOMAIN_SPELLS, 7, "aura-of-life", "death-ward"),
             row(CLERIC, LIFE_DOMAIN_SPELLS, 9, "greater-restoration", "mass-cure-wounds"),
-            row(WARLOCK, FIEND_SPELLS, 3, "burning-hands", "command", "scorching-ray", "suggestion"),
-            row(WARLOCK, FIEND_SPELLS, 5, "fireball", "stinking-cloud"),
+            row(WARLOCK, FIEND_SPELLS, 3, BURNING_HANDS, "command", "scorching-ray", "suggestion"),
+            row(WARLOCK, FIEND_SPELLS, 5, FIREBALL, "stinking-cloud"),
             row(WARLOCK, FIEND_SPELLS, 7, "fire-shield", "wall-of-fire"),
             row(WARLOCK, FIEND_SPELLS, 9, "geas", "insect-plague"),
             row(WARLOCK, "warlock-contact-patron", 9, "contact-other-plane"),
@@ -52,16 +55,16 @@ final class AlwaysPrepared {
 
     /** The druid's Circle of the Land Spells, of all four kinds of land. No request can choose a land yet. */
     static final List<Row> CIRCLE_SPELLS = List.of(
-            row(DRUID, CIRCLE_SPELLS_FEATURE, 3, "blur", "burning-hands", "fire-bolt", "fog-cloud", "hold-person",
+            row(DRUID, CIRCLE_SPELLS_FEATURE, 3, "blur", BURNING_HANDS, "fire-bolt", "fog-cloud", "hold-person",
                     "misty-step", "acid-splash", "ray-of-sickness", "web"),
-            row(DRUID, CIRCLE_SPELLS_FEATURE, 5, "fireball", "sleet-storm", "lightning-bolt", "stinking-cloud"),
+            row(DRUID, CIRCLE_SPELLS_FEATURE, 5, FIREBALL, "sleet-storm", "lightning-bolt", "stinking-cloud"),
             row(DRUID, CIRCLE_SPELLS_FEATURE, 7, "blight", "ice-storm", "freedom-of-movement", "polymorph"),
             row(DRUID, CIRCLE_SPELLS_FEATURE, 9, "wall-of-stone", "cone-of-cold", "tree-stride", "insect-plague"));
 
     /** Of those, the ones of the Arid land: what a druid has whose habits give it its Circle Spells. */
     static final List<Row> ARID_LAND = List.of(
-            row(DRUID, CIRCLE_SPELLS_FEATURE, 3, "blur", "burning-hands", "fire-bolt"),
-            row(DRUID, CIRCLE_SPELLS_FEATURE, 5, "fireball"),
+            row(DRUID, CIRCLE_SPELLS_FEATURE, 3, "blur", BURNING_HANDS, "fire-bolt"),
+            row(DRUID, CIRCLE_SPELLS_FEATURE, 5, FIREBALL),
             row(DRUID, CIRCLE_SPELLS_FEATURE, 7, "blight"),
             row(DRUID, CIRCLE_SPELLS_FEATURE, 9, "wall-of-stone"));
 
