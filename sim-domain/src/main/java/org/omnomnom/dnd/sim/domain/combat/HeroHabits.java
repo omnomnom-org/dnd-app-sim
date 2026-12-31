@@ -11,14 +11,15 @@ package org.omnomnom.dnd.sim.domain.combat;
  * @param rangerSlots a ranger has the spell slots of its class table
  * @param freeHands a spell with a Somatic or a Material component needs a free hand
  * @param circleSpells a druid has the spells of its circle's land
+ * @param weaponMastery a hero of a class that has Weapon Mastery uses the property of the weapons it has learned
  */
-public record HeroHabits(boolean higherSlots, boolean rangerSlots, boolean freeHands, boolean circleSpells) {
+public record HeroHabits(boolean higherSlots, boolean rangerSlots, boolean freeHands, boolean circleSpells, boolean weaponMastery) {
 
     /** None of them. */
-    public static final HeroHabits RULES_25 = new HeroHabits(false, false, false, false);
+    public static final HeroHabits RULES_25 = new HeroHabits(false, false, false, false, false);
 
     /** All of them. */
-    public static final HeroHabits RULES_26 = new HeroHabits(true, true, true, true);
+    public static final HeroHabits RULES_26 = new HeroHabits(true, true, true, true, true);
 
     /** What every hero is built with, unless a test or a measurement builds it with others. */
     public static final HeroHabits STANDARD = RULES_25;

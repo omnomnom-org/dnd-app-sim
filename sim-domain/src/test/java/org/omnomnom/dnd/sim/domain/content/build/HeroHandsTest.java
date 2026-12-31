@@ -28,7 +28,7 @@ import org.omnomnom.dnd.sim.domain.grid.Cell;
 /** Which heroes have both their hands full, and for which of their spells that matters. */
 class HeroHandsTest {
 
-    private static final HeroHabits FREE_HANDS = new HeroHabits(false, false, true, false);
+    private static final HeroHabits FREE_HANDS = new HeroHabits(false, false, true, false, false);
     /** Of the spells below, those with a Somatic component and no Material one, and those with a Material one. */
     private static final List<String> SOMATIC_ONLY = List.of("cure-wounds", "shield", "sacred-flame", "starry-wisp", "fire-bolt");
     private static final List<String> MATERIAL = List.of("bless", "hold-person");
@@ -129,7 +129,7 @@ class HeroHandsTest {
     /** The one spell the engine plays for a ranger is spoken: full hands stand in the way of nothing. */
     @Test
     void aRangersMarkAsksForNoHand() {
-        Combatant ranger = martial("ranger", source.weapon("Longsword"), true, new HeroHabits(false, true, true, false));
+        Combatant ranger = martial("ranger", source.weapon("Longsword"), true, new HeroHabits(false, true, true, false, false));
 
         assertThat(knownOf(ranger, List.of("hunters-mark"))).isNotEmpty();
         assertThat(fullHands(ranger)).isNull();
@@ -139,7 +139,7 @@ class HeroHandsTest {
     @ParameterizedTest
     @CsvSource({"paladin, Greatsword, false", "paladin, Longsword, false"})
     void whoHasAHandFreeCastsAsEver(String classSlug, String weapon, boolean shield) {
-        Combatant hero = martial(classSlug, source.weapon(weapon), shield, new HeroHabits(false, true, true, false));
+        Combatant hero = martial(classSlug, source.weapon(weapon), shield, new HeroHabits(false, true, true, false, false));
 
         assertThat(fullHands(hero)).isNull();
     }
