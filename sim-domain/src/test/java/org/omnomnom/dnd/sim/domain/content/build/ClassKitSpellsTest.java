@@ -42,6 +42,10 @@ class ClassKitSpellsTest {
         return kit.casterPackage().spells().stream().map(Spell::id).toList();
     }
 
+    private static List<String> gishSpells(ClassKit kit) {
+        return kit.gishSpellcasting().spells().stream().map(Spell::id).toList();
+    }
+
     private static List<String> cantrips(ClassKit kit) {
         return kit.casterPackage().cantrips().stream().map(Spell::id).toList();
     }
@@ -78,18 +82,36 @@ class ClassKitSpellsTest {
 
         ClassKit own = kit.with(new HeroChoices(null, standard));
         if (kit.casterPackage() == null) {
-            assertThat(own.gishSpellcasting()).as(hero).isEqualTo(kit.gishSpellcasting());
+            assertThat(own.gishSpellcasting()).as(hero).usingRecursiveComparison().ignoringFields("spells").isEqualTo(kit.gishSpellcasting());
+            assertThat(standardOnly(own.gishSpellcasting().spells(), kit)).as(hero).isEqualTo(kit.gishSpellcasting().spells());
             return;
         }
-        boolean lifeCleric = "cleric".equals(kit.spellRules().classSlug()) && kit.spellRules().level() >= 3;
-        List<Spell> spells = own.casterPackage().spells().stream()
-                .filter(spell -> !lifeCleric || !"bless".equals(spell.id()))
-                .toList();
-        assertThat(spells).as(hero).isEqualTo(kit.casterPackage().spells());
+        assertThat(standardOnly(own.casterPackage().spells(), kit)).as(hero).isEqualTo(kit.casterPackage().spells());
         assertThat(own.casterPackage().cantrips()).as(hero).isEqualTo(kit.casterPackage().cantrips());
         // Draconic Resilience is as good as Mage Armor, so the standard list leaves it out.
         boolean resilient = kit.casterPackage().unarmoredAcAbility() != null;
         assertThat(own.casterPackage().mageArmor()).as(hero).isEqualTo(kit.casterPackage().mageArmor() && !resilient);
+    }
+
+    private static List<Spell> standardOnly(List<Spell> spells, ClassKit kit) {
+        return spells.stream().filter(spell -> !spell.id().equals(onlyBesideNamedSpells(kit))).toList();
+    }
+
+    /** An always prepared spell that today's standard list leaves out: whoever names spells has it, whoever names none does not. */
+    private static String onlyBesideNamedSpells(ClassKit kit) {
+        int level = kit.spellRules().level();
+        return switch (kit.spellRules().classSlug()) {
+            case "cleric" -> level >= 3 ? "bless" : null;
+            case "paladin" -> level >= 17 ? "flame-strike" : null;
+            default -> null;
+        };
+    }
+
+    @Test
+    void aDevotionPaladinWhoChoosesPreparedSpellsHasFlameStrikeBesideThem() {
+        assertThat(gishSpells(choosing(kit("paladin", 17), null, List.of("bless"), null))).containsExactlyInAnyOrder("bless", "flame-strike");
+        assertThat(gishSpells(choosing(kit("paladin", 16), null, List.of("bless"), null))).containsExactly("bless");
+        assertThat(gishSpells(kit("paladin", 17))).containsExactly("bless", "cure-wounds");
     }
 
     @Test

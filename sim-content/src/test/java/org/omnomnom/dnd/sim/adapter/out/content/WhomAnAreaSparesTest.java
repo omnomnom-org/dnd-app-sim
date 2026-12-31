@@ -136,8 +136,10 @@ class WhomAnAreaSparesTest {
                 }
             }
         }
-        assertThat(withAnArea).containsExactlyInAnyOrder("Burning Hands", "Fireball", "Hypnotic Pattern", "Moonbeam");
-        assertThat(evocations).containsExactlyInAnyOrderElementsOf(SpellCatalog.EVOCATIONS_WITH_AN_AREA);
+        assertThat(withAnArea).containsExactlyInAnyOrder("Burning Hands", "Fireball", "Hypnotic Pattern", "Moonbeam", "Vitriolic Sphere",
+                "Ice Storm", "Cone of Cold", "Flame Strike", "Circle of Death", "Fire Storm", "Meteor Swarm");
+        assertThat(evocations).containsExactlyInAnyOrderElementsOf(Stream
+                .concat(SpellCatalog.EVOCATIONS_WITH_AN_AREA.stream(), SpellCatalog.HIGHER_EVOCATIONS_WITH_AN_AREA.stream()).toList());
     }
 
     // ---- in a fight ------------------------------------------------------------------------------

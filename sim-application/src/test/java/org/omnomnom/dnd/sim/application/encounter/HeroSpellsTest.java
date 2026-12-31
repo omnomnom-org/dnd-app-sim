@@ -124,6 +124,14 @@ class HeroSpellsTest {
         return catalogs;
     }
 
+    /** The two differences: what the Life domain and the Oath of Devotion always prepare and the standard lists do not hold. */
+    private static List<String> alwaysPreparedBesideTheStandardList(BuildClass c, int level) {
+        if (c == BuildClass.CLERIC && level >= 3) {
+            return List.of(BLESS);
+        }
+        return c == BuildClass.PALADIN && level >= 17 ? List.of("flame-strike") : List.of();
+    }
+
     @ParameterizedTest
     @MethodSource("casters")
     void namingTheStandardListsGivesTheStandardHerosFight(BuildClass c, int level) {
@@ -131,10 +139,10 @@ class HeroSpellsTest {
         PartyMemberSpec.Hero named = hero(level, c, lists);
         PartyMemberSpec.Hero silent = hero(level, c, null);
 
-        if (c == BuildClass.CLERIC && level >= 3) {
-            // The one difference: the Life domain always prepares Bless, which the standard list does not hold.
+        List<String> always = alwaysPreparedBesideTheStandardList(c, level);
+        if (!always.isEmpty()) {
             List<String> both = new ArrayList<>(held(silent));
-            both.add(BLESS);
+            both.addAll(always);
             assertThat(held(named)).containsExactlyInAnyOrderElementsOf(both);
             return;
         }

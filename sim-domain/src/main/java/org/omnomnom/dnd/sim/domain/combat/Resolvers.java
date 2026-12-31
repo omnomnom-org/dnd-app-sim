@@ -21,7 +21,7 @@ record Resolvers(
         applier.atDeath(saveActions::useAtDeath);
         WeaponAttackResolver weapons = new WeaponAttackResolver(ctx, rolls, applier, riders);
         MovementResolver movement = new MovementResolver(ctx, weapons, effects);
-        return new Resolvers(ctx, rolls, weapons, movement, new SpellResolver(ctx, rolls, applier, riders, effects),
+        return new Resolvers(ctx, rolls, weapons, movement, new SpellResolver(ctx, rolls, applier, riders, effects, later),
                 saveActions, new SpecialMoves(ctx, movement, weapons, saveActions), effects, concentration,
                 new StartOfTurn(ctx, applier, saveActions), later, new MonsterSpells(ctx, weapons, saveActions, riders, concentration), new Compulsions(ctx, effects));
     }

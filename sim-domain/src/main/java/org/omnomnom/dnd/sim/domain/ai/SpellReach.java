@@ -21,7 +21,7 @@ final class SpellReach {
     static boolean hurts(SpellKind kind, Combatant target) {
         return switch (kind) {
             case SpellKind.AttackDamage ad -> !target.isUnhurtBy(ad.damageType()) && !target.isProofAgainstMagic();
-            case SpellKind.SaveDamage sd -> !target.isUnhurtBy(sd.damageType())
+            case SpellKind.SaveDamage sd -> canBeHurtByAKindOf(sd, target)
                     && (sd.onSuccess() == SpellKind.OnSuccess.HALF || !target.isProofAgainstMagic());
             case SpellKind.Control ctl -> false;
             case SpellKind.Heal heal -> false;
@@ -29,6 +29,11 @@ final class SpellReach {
             case SpellKind.Mark mark -> false;
             case SpellKind.Ward ward -> false;
         };
+    }
+
+    /** Whether {@code target} is hurt by the damage of the spell, or by the second kind that comes with it. */
+    private static boolean canBeHurtByAKindOf(SpellKind.SaveDamage sd, Combatant target) {
+        return !target.isUnhurtBy(sd.damageType()) || sd.also() != null && !target.isUnhurtBy(sd.also().type());
     }
 
     /**
@@ -41,6 +46,9 @@ final class SpellReach {
 
     /** How likely {@code target} is to fail the save against this damage spell of {@code caster}, as the engine would roll it. */
     static double chanceToFailASave(Outlook outlook, Combatant caster, SpellKind.SaveDamage sd, Combatant target) {
+        if (sd.isFailedByEvery(target.creatureType())) {
+            return 1;
+        }
         return outlook.chanceToFail(target, SavingThrow.askedBy(sd, caster.spellSaveDc()));
     }
 
