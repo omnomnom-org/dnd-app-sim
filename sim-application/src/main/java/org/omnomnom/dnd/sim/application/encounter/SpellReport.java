@@ -13,6 +13,7 @@ import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.build.ClassKit;
 import org.omnomnom.dnd.sim.domain.content.build.SpellPicks;
 import org.omnomnom.dnd.sim.domain.content.build.SpellRules;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellEntry;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellGrade;
 
@@ -100,8 +101,9 @@ final class SpellReport {
             return entry(id, from, spell.grade(), spell.text());
         }
         if (MAGE_ARMOR.equals(id)) {
-            return entry(id, from, SpellGrade.NO_EFFECT,
-                    "Changes nothing: the hero's Armor Class without it is at least as high.");
+            return entry(id, from, SpellGrade.NO_EFFECT, view.armorName() != null
+                    ? "Not cast: it works only on someone without armor, and the hero wears some."
+                    : "Changes nothing: the hero's Armor Class without it is at least as high.");
         }
         if (!spell.grade().isPlayed()) {
             return entry(id, from, spell.grade(), spell.text());
@@ -160,15 +162,17 @@ final class SpellReport {
         return grades.stream().allMatch(SpellGrade.FULL.code()::equals) ? SpellGrade.FULL : SpellGrade.PARTIAL;
     }
 
-    /** A word on the slots above the highest spell the hero casts. */
+    /** A word on the slots above the highest spell the hero casts. Shield takes none of them: it is cast from level 1 slots only. */
     private String spareSlots() {
         List<SpellcastingSpec.Slot> slots = kit.casterPackage() != null
                 ? kit.casterPackage().slots()
                 : kit.gishSpellcasting().slots();
         int highestSlot = slots.stream().mapToInt(SpellcastingSpec.Slot::level).max().orElse(0);
         int highestSpell = hero.spells().stream().mapToInt(Spell::level).max().orElse(0);
-        return highestSpell > 0 && highestSlot > highestSpell
-                ? " Slots above level " + highestSpell + " go to lower spells."
-                : "";
+        if (highestSpell == 0 || highestSlot <= highestSpell) {
+            return "";
+        }
+        boolean shieldAlone = hero.spells().stream().map(Spell::id).allMatch(SpellCatalog.SHIELD.id()::equals);
+        return " Slots above level " + highestSpell + (shieldAlone ? " stay unused." : " go to lower spells.");
     }
 }
