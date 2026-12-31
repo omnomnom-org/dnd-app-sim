@@ -31,4 +31,11 @@ public record CasterPackage(
         int extraHp,
         Ability unarmoredAcAbility,
         boolean shortRestSlots,
-        boolean mageArmor) {}
+        boolean mageArmor) {
+
+    /** The same package with the spells a person chose. */
+    CasterPackage with(SpellRules.Played chosen) {
+        return new CasterPackage(spellAbility, chosen.cantrips(), chosen.spells(), weapon, shield, slots, resources, features,
+                extraHp, unarmoredAcAbility, shortRestSlots, chosen.mageArmor());
+    }
+}
