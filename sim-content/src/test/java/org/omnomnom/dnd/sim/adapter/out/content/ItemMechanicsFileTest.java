@@ -65,11 +65,18 @@ class ItemMechanicsFileTest {
     }
 
     @Test
-    void twentyTwoArePlayedAndFiftyEightDoNothingInAFight() {
+    void twentyTwoArePlayedAndFiftyFourDoNothingInAFight() {
         Map<SpellGrade, Long> grades = ITEMS.stream()
                 .collect(Collectors.groupingBy(item -> item.play().grade(), Collectors.counting()));
-        assertThat(grades).containsOnly(Map.entry(SpellGrade.FULL, 22L), Map.entry(SpellGrade.NOT_PLAYED, 178L),
-                Map.entry(SpellGrade.NO_EFFECT, 58L));
+        assertThat(grades).containsOnly(Map.entry(SpellGrade.FULL, 22L), Map.entry(SpellGrade.NOT_PLAYED, 182L),
+                Map.entry(SpellGrade.NO_EFFECT, 54L));
+    }
+
+    /** A claw that strikes, a trap, a poison and a deck of fates all change a fight. */
+    @ParameterizedTest
+    @ValueSource(strings = {"apparatus-of-the-crab", "mirror-of-life-trapping", "potion-of-poison", "mysterious-deck"})
+    void anItemThatCouldChangeAFightIsNotSaidToDoNothing(String slug) {
+        assertThat(bySlug().get(slug).play().grade()).isEqualTo(SpellGrade.NOT_PLAYED);
     }
 
     @Test

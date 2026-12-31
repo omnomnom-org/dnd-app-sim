@@ -498,7 +498,7 @@ place when named as prepared. The wizard's spellbook is not asked for.
 Such a member may name its magic items (the request is in [api/README.md](api/README.md#chosen-items)). Nobody else
 has any: the optimizer, the fillers, the reference builds and so every scenario figure are without magic items.
 
-Of the 258 magic items of the SRD 5.2.1, 22 are played, 58 would change nothing in a fight here and 178 are not played
+Of the 258 magic items of the SRD 5.2.1, 22 are played, 54 would change nothing in a fight here and 182 are not played
 yet. `mechanics/item-mechanics.json` says of each which it is and why.
 
 | Item | What it does here |
