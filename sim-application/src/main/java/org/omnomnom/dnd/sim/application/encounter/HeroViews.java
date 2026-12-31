@@ -2,6 +2,7 @@ package org.omnomnom.dnd.sim.application.encounter;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import org.omnomnom.dnd.sim.application.evaluation.GenomeInput;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
@@ -53,7 +54,7 @@ final class HeroViews {
                 held.weaponName(), held.armorName(), held.shield(), held.twoHanded(), style(played),
                 hero.maxHp(), hero.ac(), hero.speedFt(), spells, from(spec, played, !spells.isEmpty(), items),
                 notes(spec, played, own, held.armorName(), scores, kit.castMageArmor(hero)),
-                FidelityReport.of(features(spec, c, own), FidelityReport.Feats.NONE), null, null, null, null);
+                FidelityReport.of(features(spec, c, own), FidelityReport.Feats.NONE), null, null, null, null, null);
     }
 
     /** How much of the class features the hero has at its level is played. */
@@ -123,7 +124,8 @@ final class HeroViews {
                 HeroItemCheck.putsShieldOn(items) ? HeroView.Source.USER : userElse(given.shield(), gear),
                 userElse(given.twoHanded(), gear),
                 ownStyle ? HeroView.Source.USER : gear,
-                casts ? HeroView.Source.STANDARD : null);
+                casts ? HeroView.Source.STANDARD : null,
+                spec.namesSpecies() ? HeroView.Source.USER : null);
     }
 
     private static HeroView.Source userElse(Object given, HeroView.Source filled) {
@@ -168,7 +170,7 @@ final class HeroViews {
 
     private static void addRoleNotes(List<HeroView.Note> notes, BuildClass c, PartyMemberSpec.Hero spec) {
         Role role = spec.role();
-        notes.add(new HeroView.Note("role", "role-incomplete", notChosen(spec)));
+        notChosen(spec).ifPresent(text -> notes.add(new HeroView.Note("role", "role-incomplete", text)));
         Genome row = HeroKits.forRole(c, role).orElseThrow();
         List<Role> alike = HeroKits.roles(c).stream()
                 .filter(other -> HeroKits.forRole(c, other).orElseThrow().equals(row))
@@ -179,8 +181,8 @@ final class HeroViews {
         }
     }
 
-    /** What a role would choose and nobody has, leaving out what the person named. */
-    private static String notChosen(PartyMemberSpec.Hero spec) {
+    /** What a role would choose and nobody has, leaving out what the person named; empty if nothing is left. */
+    private static Optional<String> notChosen(PartyMemberSpec.Hero spec) {
         List<String> missing = new ArrayList<>();
         if (spec.feats().isEmpty()) {
             missing.add("feats");
@@ -188,9 +190,17 @@ final class HeroViews {
         if (!spec.namesItems()) {
             missing.add("items");
         }
-        if (missing.isEmpty()) {
-            return "the species of the role is not chosen yet";
+        if (!spec.namesSpecies()) {
+            missing.add("species");
         }
-        return String.join(", ", missing) + " and species of the role are not chosen yet";
+        if (missing.equals(List.of("species"))) {
+            return Optional.of("the species of the role is not chosen yet");
+        }
+        if (missing.isEmpty()) {
+            return Optional.empty();
+        }
+        String last = missing.removeLast();
+        String what = missing.isEmpty() ? last : String.join(", ", missing) + " and " + last;
+        return Optional.of(what + " of the role are not chosen yet");
     }
 }

@@ -118,8 +118,8 @@ class OpenApiConformanceTest {
         assertThat(members.get(3).get("hero").get("fightingStyle").isNull()).isTrue();
         // The interpreter does look into a hero.
         ObjectNode changed = (ObjectNode) members.get(0).get("hero").deepCopy();
-        changed.put("species", "elf");
-        assertThat(OpenApiSchema.violations(changed, "HeroView")).containsExactly("HeroView.species: property is not declared in the schema");
+        changed.put("effects", "elf");
+        assertThat(OpenApiSchema.violations(changed, "HeroView")).containsExactly("HeroView.effects: property is not declared in the schema");
     }
 
     @Test
@@ -508,6 +508,31 @@ class OpenApiConformanceTest {
         }
         conforms(call(get("/api/v1/content/items?class=wizard"), 400), "Problem");
         conforms(call(get("/api/v1/content/items?class=artificer&level=3"), 400), "Problem");
+    }
+
+    @Test
+    void chosenSpeciesAndTheSpeciesListConform() throws Exception {
+        String party = """
+                {"party":[
+                  {"type":"build","level":5,"genome":{"classSlug":"fighter"},
+                   "species":{"species":"goliath","option":"giant-ancestry-fires-burn"}},
+                  {"type":"build","level":1,"genome":{"classSlug":"wizard"},"species":{"species":"human"},
+                   "feats":[{"feat":"alert","from":"species"}]},
+                  {"type":"build","level":9,"genome":{"classSlug":"rogue"},"species":{"species":"dwarf"}}],
+                 "enemies":[{"monsterSlug":"troll","count":1}],"runs":2,"seed":7}""";
+
+        JsonNode answer = send("/api/v1/simulate/encounter", party, 200);
+
+        conforms(answer, "EncounterResponse");
+        for (int i = 0; i < 3; i++) {
+            JsonNode hero = answer.get("members").get(i).get("hero");
+            conforms(hero, "HeroView");
+            assertThat(hero.has("species")).isTrue();
+        }
+        for (String query : new String[] {"class=fighter&level=5", "class=wizard&level=1", "class=druid&level=3"}) {
+            conforms(call(get("/api/v1/content/species?" + query), 200), "SpeciesCatalog");
+        }
+        conforms(call(get("/api/v1/content/species?class=wizard"), 400), "Problem");
     }
 
     @Test

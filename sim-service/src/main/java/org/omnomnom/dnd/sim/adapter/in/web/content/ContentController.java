@@ -54,6 +54,13 @@ class ContentController {
         return content.feats(heroClass(heroClass), level);
     }
 
+    @GetMapping("/species")
+    ContentService.SpeciesListView species(
+            @RequestParam("class") String heroClass,
+            @RequestParam @Min(ContentCatalogs.LOWEST_LEVEL) @Max(ContentCatalogs.HIGHEST_LEVEL) int level) {
+        return content.species(heroClass(heroClass), level);
+    }
+
     @GetMapping("/items")
     ContentService.ItemsView items(
             @RequestParam("class") String heroClass,

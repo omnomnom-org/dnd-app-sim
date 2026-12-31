@@ -85,8 +85,12 @@ public final class SimJacksonModule extends SimpleModule {
         // A hero who named no background, feats or items is told of none of them; its other nulls are printed.
         setMixInAnnotation(HeroView.class, HeroViewMixin.class);
         setMixInAnnotation(HeroView.BackgroundEntry.class, OmitNulls.class);
+        setMixInAnnotation(HeroView.SpeciesEntry.class, OmitNulls.class);
         setMixInAnnotation(HeroView.FeatEntry.class, FeatEntryMixin.class);
         setMixInAnnotation(ContentService.FeatsView.class, OfClassMixin.class);
+        setMixInAnnotation(ContentService.SpeciesListView.class, OfClassMixin.class);
+        setMixInAnnotation(ContentService.SpeciesView.class, OmitNulls.class);
+        setMixInAnnotation(ContentService.SpeciesTraitView.class, OmitNulls.class);
         setMixInAnnotation(ContentService.FeatView.class, OmitNulls.class);
         // Only a magic weapon is on one of a hero's weapons.
         setMixInAnnotation(HeroView.ItemEntry.class, OmitNulls.class);
@@ -185,6 +189,9 @@ public final class SimJacksonModule extends SimpleModule {
 
         @JsonInclude(JsonInclude.Include.NON_NULL)
         abstract List<HeroView.AttackEntry> attacks();
+
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        abstract HeroView.SpeciesEntry species();
     }
 
     @JsonInclude(JsonInclude.Include.NON_NULL)

@@ -161,7 +161,7 @@ final class SimulateRequests {
                     .filter(i -> party.get(i).lacksItsLevel())
                     .mapToObj(i -> new FieldError(memberPath(i) + "." + LEVEL_FIELD,
                             "is required: " + heroOnly(party.get(i).namesBaseScores(), party.get(i).namesFeats(),
-                                    party.get(i).namesItems(), "and")
+                                    party.get(i).namesItems(), party.get(i).namesSpecies(), "and")
                                     + " are for a member with a level",
                             LEVEL_REQUIRED))
                     .toList();
@@ -169,13 +169,15 @@ final class SimulateRequests {
                 boolean base = party.stream().anyMatch(member -> member.lacksItsLevel() && member.namesBaseScores());
                 boolean feats = party.stream().anyMatch(member -> member.lacksItsLevel() && member.namesFeats());
                 boolean items = party.stream().anyMatch(member -> member.lacksItsLevel() && member.namesItems());
+                boolean species = party.stream().anyMatch(member -> member.lacksItsLevel() && member.namesSpecies());
                 throw new UnprocessableException(LEVEL_REQUIRED,
-                        "a member with a " + heroOnly(base, feats, items, "or") + " needs its level", errors);
+                        "a member with a " + heroOnly(base, feats, items, species, "or") + " needs its level", errors);
             }
         }
 
         /** The fields only a member with a level has; those of a later kind are named only where one was sent. */
-        private static String heroOnly(boolean baseScores, boolean feats, boolean items, String joint) {
+        private static String heroOnly(
+                boolean baseScores, boolean feats, boolean items, boolean species, String joint) {
             List<String> fields = new ArrayList<>(List.of("name", "role", "abilityScores"));
             if (baseScores) {
                 fields.add("baseScores");
@@ -186,6 +188,9 @@ final class SimulateRequests {
             }
             if (items) {
                 fields.add("items");
+            }
+            if (species) {
+                fields.add("species");
             }
             int last = fields.size() - 1;
             return String.join(", ", fields.subList(0, last)) + " " + joint + " " + fields.get(last);

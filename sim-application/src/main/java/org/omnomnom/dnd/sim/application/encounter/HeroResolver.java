@@ -26,8 +26,8 @@ import org.omnomnom.dnd.sim.domain.opt.genome.MartialCatalog;
  * build of the class; armor is chosen by the rule for the hero's own scores. Nothing is drawn at random, and what was
  * named is played as named or the request is refused.
  *
- * <p>What is laid on a hero is laid on in one order, which whatever is added here keeps. Of it, several classes, items
- * and species do not exist yet.
+ * <p>What is laid on a hero is laid on in one order, which whatever is added here keeps. Of it, several classes do not
+ * exist yet. A species is laid on the compiled hero and changes no score.
  * <ol>
  * <li>class and level (later several classes);
  * <li>each field left empty: the person's, else the role's, else the standard build's;
@@ -121,12 +121,20 @@ final class HeroResolver {
         if (spec.namesItems()) {
             ItemReport.Told told = ItemReport.of(spec, played, own, view, hero);
             items = told.fidelity();
-            view = view.withItems(told.items(), told.attacks(), told.notes(), FidelityReport.of(features, feats, items));
+            view = view.withItems(told.items(), told.attacks(), told.notes(),
+                    FidelityReport.of(features, new FidelityReport.Named(feats, items, FidelityReport.Traits.NONE)));
+        }
+        FidelityReport.Traits traits = FidelityReport.Traits.NONE;
+        if (spec.namesSpecies()) {
+            SpeciesReport.Told told = SpeciesReport.of(spec, own.kitFor(played.classSlug()));
+            traits = told.fidelity();
+            view = view.withSpecies(told.species(),
+                    FidelityReport.of(features, new FidelityReport.Named(feats, items, traits)));
         }
         return spec.spells().isEmpty()
                 ? view
                 : SpellReport.of(view, own.kitFor(played.classSlug()), hero, picksOf(spec), features,
-                        new FidelityReport.Named(feats, items));
+                        new FidelityReport.Named(feats, items, traits));
     }
 
     /** What was chosen for the hero's class; {@link HeroSpellCheck} has seen that no entry names another. */
@@ -138,18 +146,18 @@ final class HeroResolver {
     }
 
     /**
-     * The catalog the hero is built from: its level's, with its own scores, spells, background, feats and magic items in
-     * the kit of its class if it has any of them.
+     * The catalog the hero is built from: its level's, with its own scores, spells, background, feats, magic items and
+     * species in the kit of its class if it has any of them.
      */
     private static MartialCatalog catalogOf(PartyMemberSpec.Hero spec, MartialCatalog level, Picked named) {
         SpellPicks picks = picksOf(spec);
         if (spec.abilityScores() == null && spec.baseScores() == null && picks == null && !spec.namesFeats()
-                && !spec.namesItems()) {
+                && !spec.namesItems() && !spec.namesSpecies()) {
             return level;
         }
         BuildClass c = spec.genome().classSlug();
-        HeroChoices choices =
-                new HeroChoices(spec.abilityScores(), picks, named.feats(), spec.baseScores(), named.items());
+        HeroChoices choices = new HeroChoices(spec.abilityScores(), picks, named.feats(), spec.baseScores(), named.items(),
+                HeroSpeciesCheck.choiceOf(spec));
         return level.with(c, level.kitFor(c).with(choices));
     }
 

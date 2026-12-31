@@ -23,6 +23,7 @@ import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponProperty;
 import org.omnomnom.dnd.sim.domain.content.feature.AlertFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.SavageAttackerFeature;
+import org.omnomnom.dnd.sim.domain.content.species.Species;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
@@ -149,7 +150,9 @@ public final class ClassKit {
 
     /** What a hero of the class and level has of a magic item. */
     public ItemRules itemRules() {
-        return new ItemRules(new ClassLevel(classInfo, subclass(), level), isCaster(), spellRules(), choices.feats());
+        boolean dwarf = choices.species() != null && choices.species().species() == Species.DWARF;
+        ClassLevel of = new ClassLevel(classInfo, subclass(), level);
+        return new ItemRules(of, isCaster(), spellRules(), choices.feats(), dwarf);
     }
 
     /**

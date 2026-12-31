@@ -86,7 +86,7 @@ aside still counts as a big thing played if at least one of these spells is play
 ### Chosen feats
 
 For a member that names a background or a feat, each of those feats has an entry, the background's among them
-(`of`: `feat`; `from`: `background`, `other` or the class). The feats that the rules pick for the class have none. Its
+(`of`: `feat`; `from`: `background`, `species`, `other` or the class). The feats that the rules pick for the class have none. Its
 grade and text are those `GET /content/feats` shows for it, except where the hero's gear makes it `no-effect`.
 
 They count in the line and the tier by the rule of the chosen spells, beside them:
@@ -110,6 +110,18 @@ druid, sorcerer, warlock and wizard, whom the simulator then has strike where ca
 
 They count in the line and the tier by the same rule as the chosen feats, beside them: a third or more `not-played` is
 one big gap, "N of the M chosen magic items", named after that of the feats and before that of the spells.
+
+### Chosen species
+
+For a member that names a [species](species.md), each trait the hero has at its level has an entry (`of`: `trait`;
+`from`: `user`), also one that does nothing in a fight, after the chosen items and before the chosen spells. Its grade
+and text are those `GET /content/species` shows for the class and level, but for Versatile, which says which feat was
+named.
+
+A trait is never a big gap: the most a trait was ever measured to give is about .055 of the win rate, most give .01 to
+.035. One `partial` or `not-played` is a small gap, `full` and `no-effect` are none, and a full trait never counts as a
+big thing played. So a species can turn `full` into `partial`, never into `minimal`. The feat of Versatile counts at
+its own entry, as [a chosen feat](#chosen-feats), not a second time at the trait's.
 
 ## What favours every hero
 

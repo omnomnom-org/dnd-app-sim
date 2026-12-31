@@ -128,8 +128,7 @@ class HeroItemsTest {
                         "only a Spellcaster can attune to a Wand of the War Mage: a hero of a class that casts, or with a feat"
                                 + " that gives a spell"),
                 Arguments.of(with(5, fighter, "dwarven-thrower"), attunement, first,
-                        "Dwarven Thrower: a species cannot be named yet, so only a wearer of the Belt of Dwarvenkind"
-                                + " can attune to it"),
+                        "only a dwarf or a wearer of the Belt of Dwarvenkind can attune to it"),
                 Arguments.of(with(5, fighter, CLOAK, RING, STONE, AMULET), "too-many-attuned", "items",
                         "a hero can be attuned to 3 items; these need it: Cloak of Protection, Ring of Protection, "
                                 + "Stone of Good Luck, Amulet of Health; leave 1 out"),

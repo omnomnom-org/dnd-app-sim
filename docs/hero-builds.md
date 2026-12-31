@@ -569,6 +569,8 @@ be named at any level, whatever its rarity or bonus.
 - **Feats.** A feat level that no person names is an Ability Score Improvement, the Epic Boon included. Magic Initiate
   and Two-Weapon Fighting do nothing, Grappler and the boons only raise a score, and only the four backgrounds of the
   SRD are there.
+- **Species.** A role chooses none, so no tuned scenario, optimizer or reference party has one. The traits that ask
+  for a decision or for spells are not played ([species.md](species.md)), and no monster knows of a species.
 - **Archery and a bow carried beside another weapon.** The style goes by the main weapon, so it gives nothing to a bow
   that a hero with a melee main weapon also carries. The answer says so (`no-effect`).
 - **Dueling** is absent because the content lacks it. If the seed gains it, it is built then.
