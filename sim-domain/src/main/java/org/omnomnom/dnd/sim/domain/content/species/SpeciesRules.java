@@ -30,8 +30,12 @@ public record SpeciesRules(String classSlug, int level, boolean caster) {
     private static final String RESISTANCE_TO = "They have Resistance to %s damage.";
     private static final String ADVANTAGE_AGAINST = "They have Advantage on saving throws to avoid or end the %s condition.";
     private static final String NOT_CAST = "%s %s not cast here.";
+    /** What is said of each spell of a lineage or a legacy that is cast. */
+    private static final Map<String, String> CAST = Map.of("Hellish Rebuke",
+            "Once between Long Rests they cast Hellish Rebuke, never with a spell slot, at the first damage from a creature that"
+                    + " they see within 60 feet and that Fire hurts.");
 
-    /** A spell that a lineage or a legacy brings from a level on. None of them is cast here yet. */
+    /** A spell that a lineage or a legacy brings from a level on. */
     private record Gift(int fromLevel, String spell) {}
 
     private static final Map<SpeciesOption, List<Gift>> SPELLS = Map.of(
@@ -139,8 +143,10 @@ public record SpeciesRules(String classSlug, int level, boolean caster) {
                     .formatted(timesADay()));
             case HILLS_TUMBLE -> full(name, ("They knock a Large or smaller creature Prone with a hit in melee, %s, when they have"
                     + " another attack on that turn or a friend stands within 5 feet of it.").formatted(timesADay()));
-            case STONES_ENDURANCE -> notPlayed(name, "They take the full damage of every hit here.");
-            case STORMS_THUNDER -> notPlayed(name, "They deal no Thunder damage back here.");
+            case STONES_ENDURANCE -> full(name, ("When damage is large enough for it, or would drop them, they take 1d12 plus their"
+                    + " Constitution modifier less of it with their Reaction, %s.").formatted(timesADay()));
+            case STORMS_THUNDER -> full(name, ("The first time in a round that a creature within 60 feet hurts them while their"
+                    + " Reaction is free, they deal it 1d8 Thunder damage, %s.").formatted(timesADay()));
             default -> throw new IllegalArgumentException("no gift of the giants: " + gift);
         };
     }
@@ -178,12 +184,23 @@ public record SpeciesRules(String classSlug, int level, boolean caster) {
     }
 
     private List<SpeciesTrait> tiefling(SpeciesOption legacy) {
-        List<String> spells = spellsOf(legacy);
         return List.of(
                 darkvision(),
-                partial("Fiendish Legacy: " + legacy.title(), "Their Resistance to " + damageOf(legacy) + " damage is played. "
-                        + NOT_CAST.formatted(named(spells), verb(spells))),
+                fiendishLegacy(legacy),
                 noEffect("Otherworldly Presence", "Thaumaturgy does nothing in a fight."));
+    }
+
+    /** The Resistance is played, and of the spells those that there is a sentence for. */
+    private SpeciesTrait fiendishLegacy(SpeciesOption legacy) {
+        String name = "Fiendish Legacy: " + legacy.title();
+        List<String> spells = spellsOf(legacy);
+        List<String> not = spells.stream().filter(spell -> !CAST.containsKey(spell)).toList();
+        StringBuilder text = new StringBuilder("Their Resistance to " + damageOf(legacy) + " damage is played.");
+        spells.stream().filter(CAST::containsKey).forEach(spell -> text.append(' ').append(CAST.get(spell)));
+        if (not.isEmpty()) {
+            return full(name, text.toString());
+        }
+        return partial(name, text.append(' ').append(NOT_CAST.formatted(named(not), verb(not))).toString());
     }
 
     /** The spells a lineage or a legacy has brought by the hero's level. */

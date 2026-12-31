@@ -108,10 +108,7 @@ final class WeaponAttackResolver {
         String label = self.id() + ":" + profile.name() + ":" + target.id();
         AttackParams params = new AttackParams(profile.attackBonus() + mods.toHit() + dice, target.effectiveAc(), adv,
                 profile.critRangeOrDefault(), self.rerollsOnes());
-        AttackResult first = AttackResolver.resolveAttack(ctx.rng().stream(label), params);
-        AttackResult result = first.hit() || source != Source.ACTION
-                ? first
-                : rolls.againAfterAMiss(self, params, label, turn).orElse(first);
+        AttackResult result = rolled(self, params, label, source, turn);
         damage.rolledAgainstBy(self);
 
         // A d20 in the critical range hits whatever the Armor Class.
@@ -143,6 +140,18 @@ final class WeaponAttackResolver {
 
         applyOnHitEffects(hit, dealt.damage());
         return Optional.of(new Blow(true, dealt));
+    }
+
+    /**
+     * The attack roll. One that misses with the last attack of a turn of its own may be rolled again
+     * ({@link Rolls#againAfterAMiss}).
+     */
+    private AttackResult rolled(Combatant self, AttackParams params, String label, Source source, TurnResources turn) {
+        AttackResult first = AttackResolver.resolveAttack(ctx.rng().stream(label), params);
+        if (first.hit() || source != Source.ACTION || turn == null || turn.hasAnotherAttack(self.extraAttacks())) {
+            return first;
+        }
+        return rolls.againAfterAMiss(self, params, label).orElse(first);
     }
 
     /**

@@ -79,8 +79,8 @@ final class LaterDamage {
         Combatant source = ctx.roster().find(effect.source()).orElseThrow();
         boolean up = bearer.isConscious();
         int amount = toll.dice().roll(ctx.rng().stream(source.id() + ":" + effect.name() + ":repeat:" + bearer.id()));
-        Dealt dealt = applier.deal(source, bearer, Damage.of(toll.type(), amount));
-        ctx.logTurnCost(source, bearer, effect.name(), up, dealt);
+        applier.answers().after(() -> ctx.logTurnCost(
+                source, bearer, effect.name(), up, applier.deal(source, bearer, Damage.of(toll.type(), amount))));
     }
 
     /**
@@ -93,8 +93,8 @@ final class LaterDamage {
             if (!c.dead()) {
                 boolean up = c.isConscious();
                 int amount = now.damage().damage().roll(ctx.rng().stream(now.source().id() + ":" + now.spell() + ":later:" + c.id()));
-                Dealt dealt = applier.deal(now.source(), c, now.of(amount));
-                ctx.logTurnCost(now.source(), c, now.spell(), up, dealt);
+                applier.answers().after(() -> ctx.logTurnCost(
+                        now.source(), c, now.spell(), up, applier.deal(now.source(), c, now.of(amount))));
             }
         }
     }

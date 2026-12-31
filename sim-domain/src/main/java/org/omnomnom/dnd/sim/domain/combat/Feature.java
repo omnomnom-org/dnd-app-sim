@@ -383,6 +383,28 @@ public interface Feature {
         return Optional.empty();
     }
 
+    /**
+     * How the owner takes less of any damage that comes at it, as a Reaction (Stone's Endurance): of a hit that
+     * {@link #bluntsHit} took nothing off, and of a spell, a breath or an aura. Asked only when it has a Reaction to take.
+     * An answer is used, so what it costs of a pool it pays here.
+     *
+     * @param source who deals the damage
+     * @param types what kinds of damage are in what comes at it
+     * @param coming what its defenses would leave of the whole
+     */
+    default Optional<Blunting> bluntsDamage(Combatant self, Combatant source, Set<DamageType> types, int coming) {
+        return Optional.empty();
+    }
+
+    /**
+     * What the owner deals back, as a Reaction, to an opponent that has just hurt it. Asked once whatever dealt the damage
+     * is over, and only when the owner has a Reaction to take and the other is there and alive. An answer is used, so what
+     * it costs of a pool it pays here.
+     */
+    default Optional<StrikeBack> strikesBack(Combatant self, Combatant source, int distanceFt) {
+        return Optional.empty();
+    }
+
     /** Whether attacks against the owner currently have advantage (for example Reckless Attack). */
     default boolean grantsAttackersAdvantage(Combatant self) {
         return false;

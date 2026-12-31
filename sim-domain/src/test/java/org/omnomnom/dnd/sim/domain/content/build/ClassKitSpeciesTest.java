@@ -15,10 +15,12 @@ import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Feature;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
+import org.omnomnom.dnd.sim.domain.content.feature.HellishRebukeFeature;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCatalog;
 import org.omnomnom.dnd.sim.domain.content.species.Species;
 import org.omnomnom.dnd.sim.domain.content.species.SpeciesChoice;
 import org.omnomnom.dnd.sim.domain.content.species.SpeciesOption;
+import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.DamageResponse;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
@@ -92,6 +94,34 @@ class ClassKitSpeciesTest {
         assertThat(dwarf.hp()).isEqualTo(dwarf.maxHp());
         assertThat(dwarf.damageResponseFor(DamageType.POISON)).isEqualTo(DamageResponse.RESISTANT);
         assertThat(features(dwarf)).containsAll(features(plain)).contains("dwarven-resilience");
+    }
+
+    /** A wizard uses the ability of its spells, a fighter the best of the three that a species lets it choose. */
+    @ParameterizedTest
+    @CsvSource({"wizard, INT", "fighter, WIS"})
+    void anInfernalTieflingSetsTheDifficultyOfItsRebukeByTheAbilityOfItsSpells(String classSlug, Ability ability) {
+        AbilityScores sheet = AbilityScores.of(14, 14, 14, 16, 20, 8);
+        Combatant tiefling = standard(MartialCatalog.load(source, monsters, 5), BuildClass.fromCode(classSlug), sheet,
+                chosen(SpeciesOption.INFERNAL));
+
+        assertThat(tiefling.features()).filteredOn(HellishRebukeFeature.class::isInstance)
+                .containsExactly(new HellishRebukeFeature(8 + 3 + tiefling.abilityMod(ability)));
+        assertThat(tiefling.abilityMod(Ability.WIS)).isGreaterThan(tiefling.abilityMod(Ability.INT));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"2, 0", "3, 1", "20, 1"})
+    void theRebukeComesAtLevelThreeAndOnceADay(int level, int uses) {
+        Combatant tiefling = standard("fighter", level, chosen(SpeciesOption.INFERNAL));
+
+        assertThat(tiefling.resourceCount(HellishRebukeFeature.ID)).isEqualTo(uses);
+        assertThat(features(tiefling).contains(HellishRebukeFeature.ID)).isEqualTo(uses == 1);
+    }
+
+    @ParameterizedTest
+    @EnumSource(names = {"STONES_ENDURANCE", "STORMS_THUNDER"})
+    void theGiftsOfAReactionAreBuilt(SpeciesOption gift) {
+        assertThat(features(standard("fighter", 5, chosen(gift)))).contains(ResourceIds.GIANT_ANCESTRY);
     }
 
     @Test

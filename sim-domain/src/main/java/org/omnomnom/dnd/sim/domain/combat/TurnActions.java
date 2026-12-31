@@ -199,7 +199,8 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
             return OptionalInt.empty();
         }
         boolean bloodied = target.isBloodied();
-        OptionalInt dealt = resolvers.attack(self, target, profile, thenAt, resources, funding == Funding.EXTRA_ACTION);
+        boolean ofHaste = funding == Funding.EXTRA_ACTION;
+        OptionalInt dealt = resolvers.answered(() -> resolvers.attack(self, target, profile, thenAt, resources, ofHaste));
         if (dealt.isPresent()) {
             if (bloodied && dealt.getAsInt() > 0) {
                 resources.hasHurtTheBloodied();
@@ -255,7 +256,8 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
         if (!canAct()) {
             return OptionalInt.empty();
         }
-        OptionalInt dealt = resolvers.spells().cast(self, spell, target, slotLevel, resources, quickened, thenAt);
+        OptionalInt dealt = resolvers
+                .answered(() -> resolvers.spells().cast(self, spell, target, slotLevel, resources, quickened, thenAt));
         mayWalkAgain();
         return dealt;
     }
@@ -265,7 +267,8 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
         if (!canAct()) {
             return OptionalInt.empty();
         }
-        OptionalInt dealt = resolvers.spells().castAtAPoint(self, spell, point, slotLevel, resources, quickened);
+        OptionalInt dealt = resolvers
+                .answered(() -> resolvers.spells().castAtAPoint(self, spell, point, slotLevel, resources, quickened));
         mayWalkAgain();
         return dealt;
     }
@@ -343,7 +346,8 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
 
     @Override
     public boolean rampage(SpecialMove.Rampage rampage, Combatant target, Route walk) {
-        boolean done = canAct() && resolvers.specialMoves().rampage(self, rampage, target, walk, resources);
+        boolean done = canAct()
+                && resolvers.answered(() -> resolvers.specialMoves().rampage(self, rampage, target, walk, resources));
         mayWalkAgain();
         return done;
     }

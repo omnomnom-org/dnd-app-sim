@@ -68,13 +68,21 @@ class SpeciesRulesTest {
                 SpellGrade.NOT_PLAYED, SpellGrade.NO_EFFECT, SpellGrade.FULL);
     }
 
-    @ParameterizedTest
-    @CsvSource({"CLOUDS_JAUNT", "STONES_ENDURANCE", "STORMS_THUNDER"})
-    void threeGiftsOfTheGiantsAreNotPlayed(SpeciesOption gift) {
-        SpeciesTrait ancestry = trait(FIGHTER, gift, "Giant Ancestry");
+    @Test
+    void oneGiftOfTheGiantsIsNotPlayed() {
+        SpeciesTrait ancestry = trait(FIGHTER, SpeciesOption.CLOUDS_JAUNT, "Giant Ancestry");
 
         assertThat(ancestry.grade()).isEqualTo(SpellGrade.NOT_PLAYED);
         assertThat(ancestry.text()).endsWith("here.");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"STONES_ENDURANCE, Constitution modifier", "STORMS_THUNDER, 1d8 Thunder"})
+    void theGiftsOfAReactionArePlayed(SpeciesOption gift, String said) {
+        SpeciesTrait ancestry = trait(FIGHTER, gift, "Giant Ancestry");
+
+        assertThat(ancestry.grade()).isEqualTo(SpellGrade.FULL);
+        assertThat(ancestry.text()).contains(said);
     }
 
     @Test
@@ -145,7 +153,10 @@ class SpeciesRulesTest {
     @CsvSource({
         "ABYSSAL, 1, 'Their Resistance to Poison damage is played. Poison Spray is not cast here.'",
         "CHTHONIC, 3, 'Their Resistance to Necrotic damage is played. Chill Touch and False Life are not cast here.'",
-        "INFERNAL, 5, 'Their Resistance to Fire damage is played. Fire Bolt, Hellish Rebuke and Darkness are not cast here.'"})
+        "INFERNAL, 1, 'Their Resistance to Fire damage is played. Fire Bolt is not cast here.'",
+        "INFERNAL, 5, 'Their Resistance to Fire damage is played. Once between Long Rests they cast Hellish Rebuke, never with a"
+                + " spell slot, at the first damage from a creature that they see within 60 feet and that Fire hurts. Fire Bolt and"
+                + " Darkness are not cast here.'"})
     void aTieflingIsToldTheSpellsOfItsLegacyByItsLevel(SpeciesOption legacy, int level, String text) {
         SpeciesTrait trait = trait(new SpeciesRules("fighter", level, false), legacy, "Fiendish Legacy");
 

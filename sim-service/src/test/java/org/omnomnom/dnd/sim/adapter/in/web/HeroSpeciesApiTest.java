@@ -76,7 +76,7 @@ class HeroSpeciesApiTest {
                         .filter(entry -> "trait".equals(entry.get("of").asString()))
                         .map(entry -> entry.get("name").asString() + " " + entry.get("from").asString() + " "
                                 + entry.get("grade").asString()))
-                .containsExactly("Giant Ancestry: Fire's Burn user partial", "Large Form user not-played",
+                .containsExactly("Giant Ancestry: Fire's Burn user full", "Large Form user not-played",
                         "Powerful Build user full");
     }
 

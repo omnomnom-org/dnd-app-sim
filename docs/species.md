@@ -36,7 +36,9 @@ row for each case. The sentences of an answer are built in `SpeciesRules`, the o
 | goliath | Giant Ancestry: Fire's Burn | 1d10 Fire damage more on a hit with a weapon, an Unarmed Strike or a spell that attacks, as many times a day as the Proficiency Bonus | `full` | |
 | goliath | Giant Ancestry: Frost's Chill | 1d6 Cold damage more on such a hit, and the creature is 10 ft slower until the goliath's next turn, as many times a day | `full` | |
 | goliath | Giant Ancestry: Hill's Tumble | a Large or smaller creature falls Prone on a hit of a melee weapon or an Unarmed Strike that can be followed up, as many times a day | `full` | |
-| goliath | Giant Ancestry: the other three | nothing | `not-played` | each is a choice to make in the fight: Cloud's Jaunt (a Bonus Action), Stone's Endurance and Storm's Thunder (a Reaction) |
+| goliath | Giant Ancestry: Stone's Endurance | a Reaction to damage of any kind takes 1d12 plus the Constitution modifier off it, when the damage is at least 6 plus that modifier or would drop the goliath, as many times a day | `full` | |
+| goliath | Giant Ancestry: Storm's Thunder | a Reaction deals 1d8 Thunder damage to a creature within 60 ft that has hurt the goliath, at the first such damage in a round for which the Reaction is free, as many times a day | `full` | |
+| goliath | Giant Ancestry: Cloud's Jaunt | nothing | `not-played` | a teleport to choose as a Bonus Action |
 | goliath | Large Form (level 5) | nothing | `not-played` | a Bonus Action, and a larger creature on the map |
 | goliath | Powerful Build | Advantage on checks to end the Grappled condition | `full` | carrying has no place in a fight |
 | halfling | Brave | Advantage on saving throws to avoid or end Frightened | `full` | |
@@ -48,7 +50,7 @@ row for each case. The sentences of an answer are built in `SpeciesRules`, the o
 | human | Versatile | the Origin feat that the person names, `from: "species"` | `full` with one, else `not-played` | no feat is chosen for them |
 | orc | Adrenaline Rush | nothing | `not-played` | a Bonus Action to choose |
 | orc | Relentless Endurance | once between Long Rests, 1 Hit Point instead of 0, unless the damage kills outright | `full` | |
-| tiefling | Fiendish Legacy | Resistance to Poison (Abyssal), Necrotic (Chthonic) or Fire (Infernal) damage | `partial` | the spells of the legacy are not cast |
+| tiefling | Fiendish Legacy | Resistance to Poison (Abyssal), Necrotic (Chthonic) or Fire (Infernal) damage; the infernal tiefling's Hellish Rebuke from level 3, once a day, as a Reaction | `partial` | the other spells of the legacy are not cast |
 | tiefling | Otherworldly Presence | nothing | `no-effect` | Thaumaturgy does nothing in a fight |
 
 Size is not asked, as nothing that is played depends on it.
@@ -61,6 +63,11 @@ Size is not asked, as nothing that is played depends on it.
 - **Fire's Burn and Frost's Chill are used at the first hits of the day**, Opportunity Attacks and each ray or beam of a
   spell included, and never on a target that is immune to the damage or absorbs it. A Critical Hit doubles the die.
   Frost's Chill slows only when damage is done, and two chills slow no more than one.
+- **Stone's Endurance comes after a feature of the class** that lessens the same damage, as that one costs no use of the
+  day. It is taken off before a Resistance halves what is left, and lost Hit Points that are no damage are not lessened.
+- **What answers damage waits until the whole attack, spell, breath or aura is over**, so that all it hurts are hurt
+  before anybody answers. One who is killed by an answer in their own turn does nothing more in it. An answer is not
+  answered.
 - **Hill's Tumble is used on a hit somebody can follow up**: the goliath has another attack this turn, or a friend
   stands within 5 ft of the target. On an Opportunity Attack only the friend counts. There is no saving throw, and no
   use is spent on a creature that lies Prone already, is immune to it or is larger than Large. Never on a spell attack or

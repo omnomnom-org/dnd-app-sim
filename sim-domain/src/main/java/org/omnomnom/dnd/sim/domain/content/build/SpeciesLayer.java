@@ -13,12 +13,15 @@ import org.omnomnom.dnd.sim.domain.combat.FeatureFactory;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 import org.omnomnom.dnd.sim.domain.combat.ResourceSpec;
 import org.omnomnom.dnd.sim.domain.content.feature.GiftOfAHit;
+import org.omnomnom.dnd.sim.domain.content.feature.HellishRebukeFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.HeroicInspirationFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.HillsTumbleFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.LuckFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.PowerfulBuildFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.RelentlessEnduranceFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.SaveAdvantageFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.StonesEnduranceFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.StormsThunderFeature;
 import org.omnomnom.dnd.sim.domain.content.species.Species;
 import org.omnomnom.dnd.sim.domain.content.species.SpeciesChoice;
 import org.omnomnom.dnd.sim.domain.content.species.SpeciesOption;
@@ -36,12 +39,14 @@ import org.omnomnom.dnd.sim.domain.core.DamageType;
  */
 final class SpeciesLayer {
 
+    private static final int HELLISH_REBUKE_LEVEL = 3;
+
     private SpeciesLayer() {}
 
     static CombatantSpec lay(CombatantSpec hero, SpeciesChoice choice) {
         List<FeatureFactory> features = new ArrayList<>();
         List<ResourceSpec> pools = new ArrayList<>(hero.resources());
-        traits(choice, hero.level(), features, pools);
+        traits(choice, hero, features, pools);
         List<FeatureFactory> all = new ArrayList<>(hero.features());
         all.addAll(features);
         return hero.toBuilder()
@@ -61,7 +66,7 @@ final class SpeciesLayer {
         return responses;
     }
 
-    private static void traits(SpeciesChoice choice, int level, List<FeatureFactory> features, List<ResourceSpec> pools) {
+    private static void traits(SpeciesChoice choice, CombatantSpec hero, List<FeatureFactory> features, List<ResourceSpec> pools) {
         switch (choice.species()) {
             case DWARF -> features.add(shared(against("dwarven-resilience", Condition.POISONED)));
             case ELF -> features.add(shared(against("fey-ancestry", Condition.CHARMED)));
@@ -71,7 +76,7 @@ final class SpeciesLayer {
                 features.add(shared(new PowerfulBuildFeature()));
                 ancestry(choice.picked()).ifPresent(gift -> {
                     features.add(gift);
-                    pools.add(ResourceSpec.longRest(ResourceIds.GIANT_ANCESTRY, CoreRules.proficiencyBonus(level)));
+                    pools.add(ResourceSpec.longRest(ResourceIds.GIANT_ANCESTRY, CoreRules.proficiencyBonus(hero.level())));
                 });
             }
             case HALFLING -> {
@@ -86,8 +91,14 @@ final class SpeciesLayer {
                 features.add(shared(new RelentlessEnduranceFeature()));
                 pools.add(ResourceSpec.longRest(ResourceIds.RELENTLESS_ENDURANCE, 1));
             }
-            case DRAGONBORN, TIEFLING -> {
-                // Their one played trait is the Resistance, which stands among the damage responses.
+            case TIEFLING -> {
+                if (choice.picked() == SpeciesOption.INFERNAL && hero.level() >= HELLISH_REBUKE_LEVEL) {
+                    features.add(shared(new HellishRebukeFeature(spellSaveDc(hero))));
+                    pools.add(ResourceSpec.longRest(HellishRebukeFeature.ID, 1));
+                }
+            }
+            case DRAGONBORN -> {
+                // Its one played trait is the Resistance, which stands among the damage responses.
             }
         }
     }
@@ -98,8 +109,22 @@ final class SpeciesLayer {
             case FIRES_BURN -> Optional.of(GiftOfAHit::firesBurn);
             case FROSTS_CHILL -> Optional.of(GiftOfAHit::frostsChill);
             case HILLS_TUMBLE -> Optional.of(shared(new HillsTumbleFeature()));
+            case STONES_ENDURANCE -> Optional.of(shared(new StonesEnduranceFeature()));
+            case STORMS_THUNDER -> Optional.of(shared(new StormsThunderFeature()));
             default -> Optional.empty();
         };
+    }
+
+    /**
+     * The difficulty of the saves against the spells of a lineage or legacy: by the ability of the hero's class where it
+     * casts spells, and else by the best of Intelligence, Wisdom and Charisma, which a species lets its member choose.
+     */
+    private static int spellSaveDc(CombatantSpec hero) {
+        int ability = hero.spellcasting() != null
+                ? hero.abilities().modifier(hero.spellcasting().ability())
+                : Math.max(hero.abilities().modifier(Ability.CHA),
+                        Math.max(hero.abilities().modifier(Ability.INT), hero.abilities().modifier(Ability.WIS)));
+        return 8 + CoreRules.proficiencyBonus(hero.level()) + ability;
     }
 
     private static FeatureFactory shared(Feature stateless) {

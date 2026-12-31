@@ -8,6 +8,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.IntBinaryOperator;
+import java.util.function.Supplier;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent.ConditionChange;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.core.Ability;
@@ -28,6 +29,7 @@ final class DamageApplier {
     private final Concentration concentration;
     private final Effects effects;
     private final HitReactions reactions;
+    private final Answers answers;
     private Consumer<Combatant> atDeath = dead -> {};
 
     DamageApplier(FightContext ctx, Rolls rolls, Concentration concentration, Effects effects) {
@@ -36,6 +38,7 @@ final class DamageApplier {
         this.concentration = concentration;
         this.effects = effects;
         this.reactions = new HitReactions(ctx, effects);
+        this.answers = new Answers(ctx, rolls, this);
     }
 
     /** What to do last when damage has killed a creature. What that sets off deals damage itself, so it is told afterwards. */
@@ -50,6 +53,16 @@ final class DamageApplier {
     /** {@code attacker} has made an attack roll, which is over for what hid it, whether or not it hits. */
     void rolledAgainstBy(Combatant attacker) {
         concentration.afterADeedOf(attacker);
+    }
+
+    /** What those who are hurt do about it afterwards. */
+    Answers answers() {
+        return answers;
+    }
+
+    /** Carry out {@code use}, and then let those answer whom it has hurt. */
+    <T> T answered(Supplier<T> use) {
+        return answers.after(use);
     }
 
     /** What the target of an attack roll does about a hit. */
@@ -89,7 +102,8 @@ final class DamageApplier {
 
     /** The damage lands and is followed up at once: that of a spell or of a save action. */
     Dealt deal(Combatant source, Combatant target, Damage damage) {
-        return followUp(source, target, land(target, damage));
+        return followUp(source, target,
+                land(target, damage, (hit, left) -> reactions.lessened(target, source, damage, hit, left)));
     }
 
     /** Follow up damage of a spell or a save action that has landed: nothing follows damage of which nothing was left. */
@@ -268,6 +282,9 @@ final class DamageApplier {
         }
         if (outcome.died()) {
             atDeath.accept(target);
+        }
+        if (dealt > 0) {
+            answers.hurt(target, source);
         }
     }
 

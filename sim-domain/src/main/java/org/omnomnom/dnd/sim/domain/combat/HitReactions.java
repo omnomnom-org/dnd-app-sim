@@ -9,7 +9,7 @@ import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 
 /**
- * What a creature does with its Reaction about an attack roll that has hit it. Every attack roll of a fight comes by here,
+ * What a creature does with its Reaction about damage that is on its way, above all about an attack roll that has hit it. Every attack roll of a fight comes by here,
  * whatever it is made with and on whoever's turn: a weapon's, an opportunity attack's, a legendary attack's, a spell's. The
  * creature is asked twice. Once the roll is known: whether it turns the hit into a miss (Parry, Shield). And once the damage is:
  * whether it takes less of it (Uncanny Dodge, Deflect Attacks).
@@ -97,12 +97,33 @@ final class HitReactions {
         for (Feature f : target.features()) {
             Optional<Blunting> how = f.bluntsHit(target, attacker, typesOf(damage));
             if (how.isPresent()) {
-                ctx.reactions().spend(target);
-                ctx.log(CombatEvent.AbilityUse.harmless(target.id(), how.get().name(), CombatEvent.AbilityUse.REACTION));
-                return hit - how.get().leaves(hit, dice -> dice.roll(ctx.rng().stream(target.id() + ":" + f.id())));
+                return takenOff(target, f, how.get(), hit);
+            }
+        }
+        return lessened(target, attacker, damage, hit, left);
+    }
+
+    /**
+     * The same for any damage at all, by what a creature has for that ({@link Feature#bluntsDamage}); of a hit it is asked
+     * when nothing that is for hits alone has answered, which costs no use of a day.
+     */
+    int lessened(Combatant target, Combatant source, Damage damage, int hit, int left) {
+        if (left <= 0 || !canReact(target)) {
+            return 0;
+        }
+        for (Feature f : target.features()) {
+            Optional<Blunting> how = f.bluntsDamage(target, source, typesOf(damage), left);
+            if (how.isPresent()) {
+                return takenOff(target, f, how.get(), hit);
             }
         }
         return 0;
+    }
+
+    private int takenOff(Combatant target, Feature f, Blunting how, int hit) {
+        ctx.reactions().spend(target);
+        ctx.log(CombatEvent.AbilityUse.harmless(target.id(), how.name(), CombatEvent.AbilityUse.REACTION));
+        return hit - how.leaves(hit, dice -> dice.roll(ctx.rng().stream(target.id() + ":" + f.id())));
     }
 
     private static Set<DamageType> typesOf(Damage damage) {

@@ -2,12 +2,13 @@ package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.List;
 import java.util.OptionalInt;
+import java.util.function.Supplier;
 
 /** The parts of a fight that carry out what a turn, a legendary action or the round asks for. */
 record Resolvers(
         FightContext ctx, Rolls rolls, WeaponAttackResolver weapons, MovementResolver movement, SpellResolver spells,
         SaveActionResolver saveActions, SpecialMoves specialMoves, Effects effects, Concentration concentration,
-        StartOfTurn startOfTurn, LaterDamage later, MonsterSpells monsterSpells, Compulsions compulsions) {
+        StartOfTurn startOfTurn, LaterDamage later, MonsterSpells monsterSpells, Compulsions compulsions, DamageApplier applier) {
 
     /** Wire the parts together over one fight's shared context. */
     static Resolvers create(FightContext ctx) {
@@ -22,10 +23,15 @@ record Resolvers(
         SaveActionResolver saveActions = new SaveActionResolver(ctx, new SaveActionStrike(ctx, rolls, applier, riders, later));
         applier.atDeath(saveActions::useAtDeath);
         WeaponAttackResolver weapons = new WeaponAttackResolver(ctx, rolls, applier, riders);
-        MovementResolver movement = new MovementResolver(ctx, weapons, effects, ground);
+        MovementResolver movement = new MovementResolver(ctx, weapons, effects, ground, applier.answers());
         return new Resolvers(ctx, rolls, weapons, movement, new SpellResolver(ctx, rolls, applier, riders, effects, later),
                 saveActions, new SpecialMoves(ctx, movement, weapons, saveActions), effects, concentration,
-                new StartOfTurn(ctx, applier, saveActions), later, new MonsterSpells(ctx, weapons, saveActions, riders, concentration), new Compulsions(ctx, effects));
+                new StartOfTurn(ctx, applier, saveActions), later, new MonsterSpells(ctx, weapons, saveActions, riders, concentration), new Compulsions(ctx, effects), applier);
+    }
+
+    /** Carry out {@code use}, and then let those answer whom it has hurt. */
+    <T> T answered(Supplier<T> use) {
+        return applier.answered(use);
     }
 
     /**

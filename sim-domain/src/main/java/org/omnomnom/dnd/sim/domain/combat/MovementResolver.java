@@ -21,12 +21,14 @@ final class MovementResolver {
     private final WeaponAttackResolver weapons;
     private final Effects effects;
     private final GroundDamage ground;
+    private final Answers answers;
 
-    MovementResolver(FightContext ctx, WeaponAttackResolver weapons, Effects effects, GroundDamage ground) {
+    MovementResolver(FightContext ctx, WeaponAttackResolver weapons, Effects effects, GroundDamage ground, Answers answers) {
         this.ctx = ctx;
         this.weapons = weapons;
         this.effects = effects;
         this.ground = ground;
+        this.answers = answers;
     }
 
     /** How {@code self} may cross the grid right now ({@link TurnApi#passage}). */
@@ -300,6 +302,10 @@ final class MovementResolver {
 
         /** One opportunity attack, made while the mover still stands on the cell it is leaving. */
         private void strike(Threat threat) {
+            answers.after(() -> opportunity(threat));
+        }
+
+        private void opportunity(Threat threat) {
             ctx.reactions().spend(threat.creature());
             var blow = weapons.blow(threat.creature(), mover, threat.weapon(), WeaponAttackResolver.Source.OPPORTUNITY);
             Dealt dealt = blow.map(WeaponAttackResolver.Blow::dealt).orElse(Dealt.NOTHING);
