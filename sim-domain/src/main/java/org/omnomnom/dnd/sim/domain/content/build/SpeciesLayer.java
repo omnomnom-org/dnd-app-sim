@@ -84,8 +84,9 @@ final class SpeciesLayer {
                 features.add(new RelentlessEnduranceFeature());
                 pools.add(ResourceSpec.longRest(ResourceIds.RELENTLESS_ENDURANCE, 1));
             }
-            // Their one played trait is the Resistance above.
-            case DRAGONBORN, TIEFLING -> { }
+            case DRAGONBORN, TIEFLING -> {
+                // Their one played trait is the Resistance, which stands among the damage responses.
+            }
         }
     }
 

@@ -32,7 +32,6 @@ import org.omnomnom.dnd.sim.domain.opt.genome.MartialCatalog;
 /** What a species lays over the hero that a kit builds: its numbers and features, and nothing else moved. */
 class ClassKitSpeciesTest {
 
-    private static final AbilityScores BASE = AbilityScores.of(12, 14, 13, 8, 10, 15);
     private static final List<Integer> LEVELS = List.of(1, 2, 3, 5, 10, 11, 17, 20);
 
     private static SqliteContentSource source;
