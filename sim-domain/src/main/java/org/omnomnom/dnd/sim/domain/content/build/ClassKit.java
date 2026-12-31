@@ -418,7 +418,7 @@ public final class ClassKit {
             throw new IllegalArgumentException(classInfo.slug() + " is built from its caster package");
         }
         if (MONK.equals(classInfo.slug())) {
-            return CharacterCompiler.compile(BuildSpec.builder(name, classInfo, level, scores(base), monkUnarmedStrike())
+            return ofItsSpecies(CharacterCompiler.compile(BuildSpec.builder(name, classInfo, level, scores(base), monkUnarmedStrike())
                     .id(id).side(side).subclass(subclass())
                     .secondWeapon(monkSecondWeapon())
                     .unarmoredDefense(UnarmoredDefense.MONK)
@@ -426,10 +426,10 @@ public final class ClassKit {
                     .position(position)
                     .featGrants(featGrants())
                     .items(carried())
-                    .build());
+                    .build()));
         }
         requireLegal(loadout);
-        return CharacterCompiler.compile(martialSpec(id, name, side, position, base, loadout));
+        return ofItsSpecies(CharacterCompiler.compile(martialSpec(id, name, side, position, base, loadout)));
     }
 
     /**
@@ -476,7 +476,8 @@ public final class ClassKit {
             throw new IllegalArgumentException(classInfo.slug() + " has no caster package");
         }
         CasterPackage pkg = magic.casterPackage();
-        return CasterCompiler.compile(CasterBuildSpec.builder(name, classInfo, level, scores(base), pkg.weapon(), pkg.spellAbility())
+        CasterBuildSpec.Builder spec = CasterBuildSpec.builder(name, classInfo, level, scores(base), pkg.weapon(), pkg.spellAbility());
+        return ofItsSpecies(CasterCompiler.compile(spec
                 .id(id).side(side).subclass(subclass())
                 .armor(asWorn(armorFor(base))).shield(pkg.shield() || items.protection().shield())
                 .items(carried())
@@ -486,7 +487,12 @@ public final class ClassKit {
                 .unarmoredAcAbility(pkg.unarmoredAcAbility())
                 .mageArmor(pkg.mageArmor())
                 .position(position)
-                .build());
+                .build()));
+    }
+
+    /** The compiled hero with the traits of the species that was named for it, if one was. */
+    private Combatant ofItsSpecies(Combatant hero) {
+        return choices.species() == null ? hero : new Combatant(SpeciesLayer.lay(hero.spec(), choices.species()));
     }
 
     /** The armor as the hero wears it: without its Strength requirement where an item takes that away. */

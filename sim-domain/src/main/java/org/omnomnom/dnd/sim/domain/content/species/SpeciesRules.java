@@ -1,0 +1,224 @@
+package org.omnomnom.dnd.sim.domain.content.species;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellGrade;
+import org.omnomnom.dnd.sim.domain.core.CoreRules;
+
+/**
+ * What the traits of a species are to a hero of one class at one level: the one place that knows the grade and the
+ * sentence of a trait. The list of species and the answer about a hero both ask here, so the list never promises more
+ * than an answer does. The seed is no source for this; a test holds the names against it.
+ *
+ * @param classSlug the hero's class
+ * @param level its level
+ * @param caster it is built with a caster's spells and gear
+ */
+public record SpeciesRules(String classSlug, int level, boolean caster) {
+
+    /** The level from which a druid may take the form of a Beast. */
+    private static final int WILD_SHAPE_LEVEL = 2;
+    /** The level from which a druid of the land is immune to Poisoned. */
+    private static final int NATURES_WARD_LEVEL = 10;
+    private static final int LARGE_AND_FLIGHT_LEVEL = 5;
+    private static final String DRUID = "druid";
+
+    private static final String VERSATILE = "Versatile";
+    private static final String DARKVISION = "Darkvision";
+    private static final String RESISTANCE_TO = "They have Resistance to %s damage.";
+    private static final String ADVANTAGE_AGAINST = "They have Advantage on saving throws to avoid or end the %s condition.";
+    private static final String NOT_CAST = "%s %s not cast here.";
+
+    /** A spell that a lineage or a legacy brings from a level on. None of them is cast here yet. */
+    private record Gift(int fromLevel, String spell) {}
+
+    private static final Map<SpeciesOption, List<Gift>> SPELLS = Map.of(
+            SpeciesOption.DROW, List.of(new Gift(3, "Faerie Fire"), new Gift(5, "Darkness")),
+            SpeciesOption.HIGH_ELF, List.of(new Gift(1, "Their Wizard cantrip"), new Gift(3, "Detect Magic"), new Gift(5, "Misty Step")),
+            SpeciesOption.WOOD_ELF, List.of(new Gift(3, "Longstrider"), new Gift(5, "Pass without Trace")),
+            SpeciesOption.ABYSSAL, List.of(new Gift(1, "Poison Spray"), new Gift(3, "Ray of Sickness"), new Gift(5, "Hold Person")),
+            SpeciesOption.CHTHONIC, List.of(new Gift(1, "Chill Touch"), new Gift(3, "False Life"), new Gift(5, "Ray of Enfeeblement")),
+            SpeciesOption.INFERNAL, List.of(new Gift(1, "Fire Bolt"), new Gift(3, "Hellish Rebuke"), new Gift(5, "Darkness")));
+
+    /** Every trait that a hero with these picks has or will have, in the order of the SRD. */
+    public List<SpeciesTrait> listed(Species species, SpeciesOption option) {
+        return switch (species) {
+            case DRAGONBORN -> dragonborn(option);
+            case DWARF -> dwarf();
+            case ELF -> elf(option);
+            case GNOME -> gnome(option);
+            case GOLIATH -> goliath(option);
+            case HALFLING -> halfling();
+            case HUMAN -> human(Optional.empty());
+            case ORC -> orc();
+            case TIEFLING -> tiefling(option);
+        };
+    }
+
+    /**
+     * The traits a hero has at its level.
+     *
+     * @param versatileFeat the name of the feat the person named for Versatile; empty if none was named
+     */
+    public List<SpeciesTrait> of(SpeciesChoice choice, Optional<String> versatileFeat) {
+        List<SpeciesTrait> traits = choice.species() == Species.HUMAN ? human(versatileFeat) : listed(choice.species(), choice.option());
+        return traits.stream().filter(trait -> trait.fromLevel() <= level).toList();
+    }
+
+    private List<SpeciesTrait> dragonborn(SpeciesOption ancestor) {
+        String damage = damageOf(ancestor);
+        return List.of(
+                noEffect("Draconic Ancestry: " + ancestor.title(), "Their ancestry only decides the type of their other traits."),
+                notPlayed("Breath Weapon", "They do not breathe on their enemies here."),
+                full("Damage Resistance", RESISTANCE_TO.formatted(damage)),
+                darkvision(),
+                new SpeciesTrait("Draconic Flight", LARGE_AND_FLIGHT_LEVEL, SpellGrade.NOT_PLAYED, "Heroes do not fly here."));
+    }
+
+    private List<SpeciesTrait> dwarf() {
+        String resilience = RESISTANCE_TO.formatted("Poison") + " " + (classSlug.equals(DRUID) && level >= NATURES_WARD_LEVEL
+                ? "Their Nature's Ward already makes them immune to the Poisoned condition."
+                : ADVANTAGE_AGAINST.formatted("Poisoned"));
+        return List.of(
+                darkvision(),
+                full("Dwarven Resilience", resilience),
+                new SpeciesTrait("Dwarven Toughness", 1, SpellGrade.FULL,
+                        "Their Hit Point maximum is %d higher at level %d.".formatted(level, level)),
+                noEffect("Stonecunning", "Every fight is in the open and in sight."));
+    }
+
+    private List<SpeciesTrait> elf(SpeciesOption lineage) {
+        return List.of(
+                darkvision(),
+                elvenLineage(lineage),
+                full("Fey Ancestry", ADVANTAGE_AGAINST.formatted("Charmed")),
+                noEffect("Keen Senses", "There are no skills in a fight."),
+                noEffect("Trance", "No spell that puts to sleep is played."));
+    }
+
+    private SpeciesTrait elvenLineage(SpeciesOption lineage) {
+        String name = "Elven Lineage: " + lineage.title();
+        List<String> spells = spellsOf(lineage);
+        if (lineage == SpeciesOption.WOOD_ELF) {
+            return spells.isEmpty()
+                    ? full(name, "Their Speed is 35 feet.")
+                    : partial(name, "Their Speed of 35 feet is played. " + named(spells) + " " + verb(spells) + " not.");
+        }
+        return spells.isEmpty()
+                ? noEffect(name, "Their lineage only makes light, and every fight is in bright light.")
+                : notPlayed(name, NOT_CAST.formatted(named(spells), verb(spells)));
+    }
+
+    private List<SpeciesTrait> gnome(SpeciesOption lineage) {
+        return List.of(
+                darkvision(),
+                full("Gnomish Cunning", "They have Advantage on Intelligence, Wisdom and Charisma saving throws."),
+                noEffect("Gnomish Lineage: " + lineage.title(), "The spells of their lineage do nothing in a fight."));
+    }
+
+    private List<SpeciesTrait> goliath(SpeciesOption gift) {
+        return List.of(
+                giantAncestry(gift),
+                new SpeciesTrait("Large Form", LARGE_AND_FLIGHT_LEVEL, SpellGrade.NOT_PLAYED, "They never grow Large here."),
+                full("Powerful Build", "They have Advantage on checks to end the Grappled condition."));
+    }
+
+    private SpeciesTrait giantAncestry(SpeciesOption gift) {
+        String name = "Giant Ancestry: " + gift.title();
+        return switch (gift) {
+            case FIRES_BURN -> partial(name, ("When they hit with a weapon or an Unarmed Strike, they deal 1d10 Fire damage more, %d times"
+                    + " a day. Not on attacks with spells.").formatted(CoreRules.proficiencyBonus(level))
+                    + (caster ? " They seldom hit with a weapon." : ""));
+            case CLOUDS_JAUNT -> notPlayed(name, "They do not teleport here.");
+            case FROSTS_CHILL -> notPlayed(name, "Their hits deal no Cold damage and slow nobody here.");
+            case HILLS_TUMBLE -> notPlayed(name, "Their hits knock nobody Prone here.");
+            case STONES_ENDURANCE -> notPlayed(name, "They take the full damage of every hit here.");
+            case STORMS_THUNDER -> notPlayed(name, "They deal no Thunder damage back here.");
+            default -> throw new IllegalArgumentException("no gift of the giants: " + gift);
+        };
+    }
+
+    private List<SpeciesTrait> halfling() {
+        return List.of(
+                full("Brave", ADVANTAGE_AGAINST.formatted("Frightened")),
+                notPlayed("Halfling Nimbleness", "Nobody walks through a larger creature here."),
+                full("Luck", "When they roll a 1 on the d20 of a D20 Test, they roll it again and use the new roll."),
+                notPlayed("Naturally Stealthy", "Nobody hides behind a creature here."));
+    }
+
+    private List<SpeciesTrait> human(Optional<String> versatileFeat) {
+        return List.of(
+                partial("Resourceful", "After each Long Rest they reroll one failed saving throw with Heroic Inspiration, not a"
+                        + " missed attack."),
+                noEffect("Skillful", "There are no skills in a fight."),
+                // A feat stays in the form of a Beast, so this one never rests.
+                versatileFeat.map(feat -> new SpeciesTrait(VERSATILE, 1, SpellGrade.FULL, "They have " + feat + " from it."))
+                        .orElseGet(() -> notPlayed(VERSATILE, "They get one Origin feat, and none is named.")));
+    }
+
+    private List<SpeciesTrait> orc() {
+        return List.of(
+                notPlayed("Adrenaline Rush", "This trait gives them no Dash and no Temporary Hit Points here."),
+                darkvision(),
+                full("Relentless Endurance", "Once between Long Rests, they drop to 1 Hit Point instead of 0, unless the damage kills"
+                        + " them outright."));
+    }
+
+    private List<SpeciesTrait> tiefling(SpeciesOption legacy) {
+        List<String> spells = spellsOf(legacy);
+        return List.of(
+                darkvision(),
+                partial("Fiendish Legacy: " + legacy.title(), "Their Resistance to " + damageOf(legacy) + " damage is played. "
+                        + NOT_CAST.formatted(named(spells), verb(spells))),
+                noEffect("Otherworldly Presence", "Thaumaturgy does nothing in a fight."));
+    }
+
+    /** The spells a lineage or a legacy has brought by the hero's level. */
+    private List<String> spellsOf(SpeciesOption option) {
+        return SPELLS.get(option).stream().filter(gift -> gift.fromLevel() <= level).map(Gift::spell).toList();
+    }
+
+    private static String damageOf(SpeciesOption option) {
+        String type = option.damage().orElseThrow().code();
+        return Character.toUpperCase(type.charAt(0)) + type.substring(1);
+    }
+
+    /** "A", "A and B" or "A, B and C". */
+    private static String named(List<String> names) {
+        List<String> before = new ArrayList<>(names);
+        String last = before.removeLast();
+        return before.isEmpty() ? last : String.join(", ", before) + " and " + last;
+    }
+
+    private static String verb(List<String> names) {
+        return names.size() == 1 ? "is" : "are";
+    }
+
+    private static SpeciesTrait darkvision() {
+        return noEffect(DARKVISION, "Every fight is in bright light.");
+    }
+
+    private SpeciesTrait full(String name, String text) {
+        return played(name, SpellGrade.FULL, text);
+    }
+
+    private SpeciesTrait partial(String name, String text) {
+        return played(name, SpellGrade.PARTIAL, text);
+    }
+
+    /** A trait that does something in a fight. Traits are not among what a druid keeps in the form of a Beast. */
+    private SpeciesTrait played(String name, SpellGrade grade, String text) {
+        boolean shifts = classSlug.equals(DRUID) && level >= WILD_SHAPE_LEVEL;
+        return new SpeciesTrait(name, 1, grade, shifts ? text + " In Beast form this trait rests." : text);
+    }
+
+    private static SpeciesTrait noEffect(String name, String text) {
+        return new SpeciesTrait(name, 1, SpellGrade.NO_EFFECT, text);
+    }
+
+    private static SpeciesTrait notPlayed(String name, String text) {
+        return new SpeciesTrait(name, 1, SpellGrade.NOT_PLAYED, text);
+    }
+}

@@ -1,10 +1,11 @@
 package org.omnomnom.dnd.sim.domain.content.build;
 
+import org.omnomnom.dnd.sim.domain.content.species.SpeciesChoice;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 
 /**
  * What a person chose for a hero that changes what its class is built from: the ability scores of its sheet or those it
- * was created with, the spells it casts, its background, its feats and its magic items.
+ * was created with, the spells it casts, its background, its feats, its magic items and its species.
  *
  * @param sheetScores the final scores of a sheet, taken as they are (no background, no increase of a level and no
  *     capstone is added to them); null for a hero whose scores follow the rules
@@ -14,13 +15,25 @@ import org.omnomnom.dnd.sim.domain.core.AbilityScores;
  *     increases of its levels; null for the array of its build. Equal ones are served by the class's ability and then
  *     Constitution ({@link AbilityProgression#walk})
  * @param items the magic items named; {@link ItemChoices#NONE} for none
+ * @param species the species named; null if none was, and then the hero has no trait of any
  */
 public record HeroChoices(
-        AbilityScores sheetScores, SpellPicks spells, FeatChoices feats, AbilityScores baseScores, ItemChoices items) {
+        AbilityScores sheetScores,
+        SpellPicks spells,
+        FeatChoices feats,
+        AbilityScores baseScores,
+        ItemChoices items,
+        SpeciesChoice species) {
 
     public HeroChoices {
         feats = feats == null ? FeatChoices.NONE : feats;
         items = items == null ? ItemChoices.NONE : items;
+    }
+
+    /** The choices of a hero for whom no species was named. */
+    public HeroChoices(
+            AbilityScores sheetScores, SpellPicks spells, FeatChoices feats, AbilityScores baseScores, ItemChoices items) {
+        this(sheetScores, spells, feats, baseScores, items, null);
     }
 
     /** The choices of a hero whose scores at creation are those of its build, and who has no magic item. */
