@@ -139,8 +139,8 @@ final class Rolls {
         boolean hindered = atDisadvantage
                 || creature.hasCondition(Condition.POISONED)
                 || Conditions.fears(creature, ctx.roster()::isThere);
-        int strength = creature.abilityMod(Ability.STR);
-        int dexterity = creature.abilityMod(Ability.DEX);
+        int strength = creature.abilityMod(Ability.STR) + creature.worn().checks();
+        int dexterity = creature.abilityMod(Ability.DEX) + creature.worn().checks();
         Advantage withStrength = Circumstances.disadvantageIf(hindered || creature.effects().hindersStrength()).net();
         Advantage withDexterity = Circumstances.disadvantageIf(hindered).net();
         boolean byStrength = strengthOnly || Dice.chanceToHit(escapeDc - strength, withStrength) >= Dice.chanceToHit(escapeDc - dexterity, withDexterity);
@@ -328,7 +328,7 @@ final class Rolls {
      */
     DeathSaveOutcome deathSave(Combatant dying) {
         String label = "death:" + dying.id();
-        int bonus = everySaveBonus(dying, "death");
+        int bonus = everySaveBonus(dying, "death") + dying.worn().saves();
         for (Feature f : dying.features()) {
             bonus += f.deathSaveBonus(dying);
         }

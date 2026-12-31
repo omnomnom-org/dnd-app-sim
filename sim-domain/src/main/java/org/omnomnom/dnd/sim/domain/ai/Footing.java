@@ -10,6 +10,7 @@ import org.omnomnom.dnd.sim.domain.combat.DamageOnTop;
 import org.omnomnom.dnd.sim.domain.combat.Outlook;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
+import org.omnomnom.dnd.sim.domain.combat.WeaponKnowledge;
 import org.omnomnom.dnd.sim.domain.dice.Circumstances;
 
 /**
@@ -87,7 +88,10 @@ record Footing(Combatant self, boolean beset, boolean hasBonusAction, Combatant 
         if (target == null) {
             return weapon.averageDamage();
         }
-        double whole = feared ? weapon.averageDamage() : weapon.averageDamageTo(target);
+        // what is feared is reckoned by the one who fears it, who may not know yet that the weapon is magic
+        double whole = feared
+                ? weapon.averageDamage() - WeaponKnowledge.unseenBonus(attacker, weapon, target)
+                : weapon.averageDamageTo(target);
         double onAHit = Math.max(0, whole + DamageOnTop.ofEveryHit(attacker, weapon, target));
         double chance = chanceOf(weapon);
         double besides = weapon.isASpell() ? besidesTheHit(weapon, chance) : 0;

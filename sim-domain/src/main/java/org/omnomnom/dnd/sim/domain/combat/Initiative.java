@@ -46,7 +46,7 @@ final class Initiative {
     }
 
     private static int bonusOf(Combatant c) {
-        return c.abilityMod(Ability.DEX) + c.features().stream().mapToInt(f -> f.initiativeBonus(c)).sum();
+        return c.abilityMod(Ability.DEX) + c.features().stream().mapToInt(f -> f.initiativeBonus(c)).sum() + c.worn().checks();
     }
 
     /**

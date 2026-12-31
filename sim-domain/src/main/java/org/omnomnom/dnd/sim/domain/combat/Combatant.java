@@ -2,6 +2,7 @@ package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -51,6 +52,8 @@ public final class Combatant {
 
     private String concentratingOn;
     private String markedTarget;
+    /** The weapons whose magic it knows of, for having been hit with them. */
+    private final Set<KnownWeapon> knownMagic = new HashSet<>();
     private ActiveForm activeForm;
     /** What of its own features, and what of those it has in the form of a Beast, may keep something from an ally. */
     private final Warding ownWarding;
@@ -183,6 +186,9 @@ public final class Combatant {
         return activeForm == null ? ownWarding : formWarding;
     }
 
+    /** A weapon as one creature tells it from another: who bears it, and what it is. */
+    private record KnownWeapon(String bearerId, String name) {}
+
     /**
      * The features of a creature that may keep something from an ally, and all that they may keep: sorted out once, when the creature
      * is made or takes a form, for it is asked about all the time.
@@ -211,7 +217,7 @@ public final class Combatant {
      * or saving throw modifier in the Beast's stat block is higher than yours, use the one in the stat block."
      */
     public int saveBonus(Ability ability) {
-        int own = ownSaveBonus(ability);
+        int own = ownSaveBonus(ability) + worn().saves();
         return activeForm == null ? own : Math.max(own, activeForm.saveBonus(ability));
     }
 
@@ -534,7 +540,23 @@ public final class Combatant {
 
     /** Spell attack bonus: proficiency + spellcasting modifier (0 for non-casters). */
     public int spellAttackBonus() {
-        return spellAbility == null ? 0 : proficiencyBonus + abilityMod(spellAbility);
+        return spellAbility == null ? 0 : proficiencyBonus + abilityMod(spellAbility) + worn().spellAttack();
+    }
+
+    /** What the magic it wears adds to its rolls now: nothing while it has the form of a Beast. */
+    WornBonuses worn() {
+        return activeForm == null ? spec.wornBonuses() : WornBonuses.NONE;
+    }
+
+    boolean knowsMagicOf(Combatant bearer, AttackProfile weapon) {
+        return knownMagic.contains(new KnownWeapon(bearer.id(), weapon.name()));
+    }
+
+    /** The weapon has hit this creature, which now knows of whatever magic it has. */
+    void learnsMagicOf(Combatant bearer, AttackProfile weapon) {
+        if (weapon.magicBonus() != 0) {
+            knownMagic.add(new KnownWeapon(bearer.id(), weapon.name()));
+        }
     }
 
     /** Remaining slots of a given spell level. */
