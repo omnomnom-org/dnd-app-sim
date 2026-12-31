@@ -69,7 +69,7 @@ final class SpecialMoves {
             movement.move(self, walk, new TurnResources(halfSpeedFt, 0));
         }
         if (Conditions.canAct(self)) {
-            weapons.resolve(self, target, rampage.attack(), WeaponAttackResolver.Source.ACTION, turn);
+            weapons.attackOnItsTurn(self, target, rampage.attack(), turn, false);
         }
         return true;
     }
@@ -91,6 +91,6 @@ final class SpecialMoves {
             turn.spendBonus();
         }
         uses.spend(self, move);
-        ctx.log(new CombatEvent.AbilityUse(self.id(), move.name(), cost.code(), 0, 0));
+        ctx.log(CombatEvent.AbilityUse.harmless(self.id(), move.name(), cost.code()));
     }
 }

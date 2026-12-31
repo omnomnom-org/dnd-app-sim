@@ -70,7 +70,7 @@ class RoutineSaveActionTest {
         assertThat(uses(CONSTRICT)).isFalse();
         assertThat(skirmish.of(CombatEvent.Attack.class)).hasSize(2);
         assertThat(skirmish.of(CombatEvent.AbilityUse.class))
-                .containsExactly(new CombatEvent.AbilityUse("behir", "Constrict", "action", 1, SAVE_DAMAGE));
+                .containsExactly(new CombatEvent.AbilityUse("behir", "Constrict", "action", 1, SAVE_DAMAGE, SAVE_DAMAGE));
     }
 
     /** First in the routine it is the Attack action itself: it leaves the other two parts, and no action. */

@@ -126,6 +126,7 @@ public final class EvaluatorGoldens {
         n.put("avgHeroDamage", r.avgHeroDamage());
         n.put("avgHeroHealing", r.avgHeroHealing());
         n.put("avgHeroBuffAssists", r.avgHeroBuffAssists());
+        n.put("avgHeroBoosted", r.avgHeroBoosted());
         n.put("avgHeroSupport", r.avgHeroSupport());
         n.put("avgHeroActionsDenied", r.avgHeroActionsDenied());
         n.put("avgHeroHpFracRetained", r.avgHeroHpFracRetained());

@@ -10,10 +10,11 @@ import org.omnomnom.dnd.sim.domain.combat.event.EventSink;
 final class HeroTally implements EventSink {
 
     private final String id;
-    private double damage;
+    private double taken;
     private double healing;
     private int denied;
     private int buffAssists;
+    private double boosted;
 
     HeroTally(String id) {
         this.id = id;
@@ -22,24 +23,31 @@ final class HeroTally implements EventSink {
     @Override
     public void accept(CombatEvent event) {
         switch (event) {
-            case CombatEvent.Attack a when a.attacker().equals(id) -> damage += a.damage();
-            case CombatEvent.Opportunity o when o.attacker().equals(id) -> damage += o.damage();
+            case CombatEvent.Attack a when a.attacker().equals(id) -> taken += a.taken();
+            case CombatEvent.Opportunity o when o.attacker().equals(id) -> taken += o.taken();
             case CombatEvent.SpellCast s when s.caster().equals(id) -> {
-                damage += s.damage();
+                taken += s.taken();
                 healing += s.healing();
             }
+            case CombatEvent.AbilityUse u when u.source().equals(id) -> taken += u.taken();
             case CombatEvent.Heal h when h.source().equals(id) -> healing += h.amount(); // Lay on Hands
             case CombatEvent.ControlDenied c when c.source().equals(id) -> denied++;
-            case CombatEvent.BuffBoost b when b.source().equals(id) -> buffAssists++;
+            case CombatEvent.BuffBoost b when b.source().equals(id) -> {
+                buffAssists++;
+                boosted += b.taken();
+            }
             default -> {
                 // every other event carries nothing to tally
             }
         }
     }
 
-    /** Damage dealt by attacks, opportunity attacks and spells. */
-    double damage() {
-        return damage;
+    /**
+     * The Hit Points its attacks, opportunity attacks, spells and abilities took away, temporary ones included. Damage beyond
+     * what a target had left counts for nothing: it brought nobody nearer to the end of the fight.
+     */
+    double taken() {
+        return taken;
     }
 
     /** Healing from spells and Lay on Hands. */
@@ -52,8 +60,13 @@ final class HeroTally implements EventSink {
         return denied;
     }
 
-    /** Boosted ally attacks and Haste attacks the hero delivered. */
+    /** Attack rolls the hero's buffs added to, whatever came of them, and attacks its Haste gave: how many there were. */
     int buffAssists() {
         return buffAssists;
+    }
+
+    /** The Hit Points those attacks took away that would have missed without the buff, and those of the attacks Haste gave. */
+    double boosted() {
+        return boosted;
     }
 }

@@ -435,6 +435,22 @@ class WildShapeTest {
         assertThat(druid.tempHp()).as("the points it has left stay").isEqualTo(LEVEL);
     }
 
+    /** Whatever gave the form: leaving it is a Bonus Action, and whoever cannot act takes none. */
+    @Test
+    void whoCannotActDoesNotLeaveAFormEither() {
+        Combatant ogre = anOgre();
+        ogre.enterForm(beastSpec().build());
+        ogre.addCondition(Condition.INCAPACITATED);
+        TurnApi turn = Skirmish.on(OPEN, ogre).turnOf(ogre, OWN_SPEED);
+
+        assertThat(turn.leaveForm()).isFalse();
+        assertThat(ogre.activeForm()).isNotNull();
+        assertThat(turn.resources().bonus()).isTrue();
+
+        ogre.removeCondition(Condition.INCAPACITATED);
+        assertThat(turn.leaveForm()).isTrue();
+    }
+
     /** At 0 Hit Points it is Unconscious or, by a blow of twice its Hit Points, dead. */
     @ParameterizedTest
     @ValueSource(ints = {40 + LEVEL, 200})

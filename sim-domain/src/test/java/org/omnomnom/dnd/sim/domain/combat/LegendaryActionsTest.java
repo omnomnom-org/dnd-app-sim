@@ -449,7 +449,7 @@ class LegendaryActionsTest {
                 .toList();
         assertThat(afterTheFirstTurn.subList(0, 3)).containsExactly(
                 new CombatEvent.Move("boss", new Cell(5, 5), new Cell(6, 5), 5, cells(5, 5, 6, 5)),
-                new CombatEvent.Opportunity("sentry", "boss", true, 7),
+                new CombatEvent.Opportunity("sentry", "boss", true, 7, 7),
                 new CombatEvent.Move("boss", new Cell(6, 5), new Cell(7, 5), 5, cells(6, 5, 7, 5)));
         assertThat(afterTheFirstTurn.get(3)).isInstanceOf(CombatEvent.Legendary.class);
     }
@@ -488,7 +488,7 @@ class LegendaryActionsTest {
         assertThat(log.of(CombatEvent.Move.class))
                 .startsWith(new CombatEvent.Move("boss", new Cell(5, 5), new Cell(6, 5), 5, cells(5, 5, 6, 5)))
                 .hasSize(endsOnColumn - 5);
-        assertThat(log.of(CombatEvent.Opportunity.class)).containsExactly(new CombatEvent.Opportunity("sentry", "boss", true, 7));
+        assertThat(log.of(CombatEvent.Opportunity.class)).containsExactly(new CombatEvent.Opportunity("sentry", "boss", true, 7, 7));
         assertThat(log.of(CombatEvent.Legendary.class)).isEmpty();
         assertThat(targetsHitPoints[0]).isEqualTo(90);
     }

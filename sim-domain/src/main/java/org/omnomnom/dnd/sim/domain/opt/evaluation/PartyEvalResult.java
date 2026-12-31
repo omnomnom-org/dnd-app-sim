@@ -3,8 +3,12 @@ package org.omnomnom.dnd.sim.domain.opt.evaluation;
 /**
  * A hero's metrics inside the reference parties.
  *
- * @param avgHeroBuffAssists mean buff assists the hero delivered (boosted ally attacks plus Haste attacks)
- * @param avgHeroSupport healing done plus buff assists
+ * @param avgHeroDamage mean Hit Points the hero took away per fight, temporary ones included: offense, as {@link EvalResult} has it
+ * @param avgHeroBuffAssists mean buff assists the hero delivered (boosted attack rolls plus Haste attacks): how
+ *     many, whatever came of them. No part of the support
+ * @param avgHeroBoosted mean Hit Points taken away by attacks that would have missed without the hero's buff, or that its Haste
+ *     gave. An attack of the hero's own that its buff helped is in here and in {@code avgHeroDamage}
+ * @param avgHeroSupport mean Hit Points the hero restored, plus {@code avgHeroBoosted}
  * @param avgHeroActionsDenied mean enemy actions the hero denied via control conditions
  * @param avgRounds mean rounds the fights lasted, won or lost
  * @param avgRoundsEffective mean rounds, counting a loss as the round cap
@@ -18,6 +22,7 @@ public record PartyEvalResult(
         double avgHeroDamage,
         double avgHeroHealing,
         double avgHeroBuffAssists,
+        double avgHeroBoosted,
         double avgHeroSupport,
         double avgHeroActionsDenied,
         double avgHeroHpFracRetained,

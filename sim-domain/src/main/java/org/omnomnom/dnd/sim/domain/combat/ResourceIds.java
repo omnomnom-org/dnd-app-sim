@@ -26,6 +26,12 @@ public final class ResourceIds {
     public static final String FREE_DIVINE_SMITE = "divine-smite";
     public static final String WILD_SHAPE = "wild-shape";
 
+    /** The one use a day of Arcane Recovery (wizard) or Natural Recovery (druid): expended slots back at a Short Rest. */
+    public static final String SLOT_RECOVERY = "slot-recovery";
+
+    /** The one use a day of Sorcerous Restoration (sorcerer): Sorcery Points back at a Short Rest. */
+    public static final String SORCEROUS_RESTORATION = "sorcerous-restoration";
+
     /**
      * How far Lay on Hands reaches. The seed: "As a Bonus Action, you can touch a creature (which could be yourself)".
      * A touch is the 5 feet of an unarmed reach.

@@ -299,7 +299,7 @@ class RidersTest {
         assertThat(saves.conditionList()).isEmpty();
         assertThat(skirmish.events()).containsExactly(
                 new CombatEvent.Down("falls"),
-                new CombatEvent.AbilityUse(BEAST, ROAR, "action", 3, 25),
+                new CombatEvent.AbilityUse(BEAST, ROAR, "action", 3, 25, 25),
                 gained("stands", Condition.PRONE, ROAR));
     }
 
@@ -316,7 +316,7 @@ class RidersTest {
         assertThat(roar.averageDamageTo(fails)).isZero();
         assertThat(fails.hp() + saves.hp()).isEqualTo(80);
         assertThat(skirmish.events()).containsExactly(
-                new CombatEvent.AbilityUse(BEAST, ROAR, "action", 2, 0), gained("fails", Condition.FRIGHTENED, ROAR));
+                new CombatEvent.AbilityUse(BEAST, ROAR, "action", 2, 0, 0), gained("fails", Condition.FRIGHTENED, ROAR));
     }
 
     @Test

@@ -22,9 +22,9 @@ class EventJsonTest {
 
     @Test
     void anAbilityUse() {
-        CombatEvent event = new CombatEvent.AbilityUse("dragon", "Fire Breath", "bonus-action", 2, 31);
+        CombatEvent event = new CombatEvent.AbilityUse("dragon", "Fire Breath", "bonus-action", 2, 31, 24);
         assertThat(EventJson.toJson(MAPPER, event)).isEqualTo(MAPPER.readTree(
-                "{\"kind\":\"ability\",\"source\":\"dragon\",\"ability\":\"Fire Breath\",\"cost\":\"bonus-action\",\"targets\":2,\"damage\":31}"));
+                "{\"kind\":\"ability\",\"source\":\"dragon\",\"ability\":\"Fire Breath\",\"cost\":\"bonus-action\",\"targets\":2,\"damage\":31,\"taken\":24}"));
     }
 
     @Test

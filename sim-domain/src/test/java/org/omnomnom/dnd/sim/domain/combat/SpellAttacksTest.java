@@ -68,7 +68,7 @@ class SpellAttacksTest {
         assertThat(next.hp()).isEqualTo(100 - 2 * EACH);
         assertThat(List.of(tooFar.hp(), ally.hp(), after.hp())).containsOnly(100);
         assertThat(down.deathFailures()).isZero();
-        assertThat(cast(skirmish)).isEqualTo(new CombatEvent.SpellCast(MAGE, "Rays", 2, 2, RAYS * EACH, 0));
+        assertThat(cast(skirmish)).isEqualTo(new CombatEvent.SpellCast(MAGE, "Rays", 2, 2, RAYS * EACH, RAYS * EACH, 0));
     }
 
     /** The first ray drops one, the second the next, and the third goes at the one after that. */

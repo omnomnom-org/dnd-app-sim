@@ -3,6 +3,7 @@ package org.omnomnom.dnd.sim.domain.opt.genome;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -11,6 +12,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -214,6 +216,121 @@ class CasterPackagesTest {
         assertThat(hero(BuildClass.CLERIC, CASTING_STAT_FIRST, 5).slotCount(1)).isEqualTo(4);
         assertThat(hero(BuildClass.BARD, CASTING_STAT_FIRST, 5).slotCount(1)).isEqualTo(4);
         assertThat(hero(BuildClass.DRUID, CASTING_STAT_FIRST, 5).slotCount(1)).isEqualTo(4);
+    }
+
+    // ---- what comes back at a Short Rest --------------------------------------------------------------------------
+
+    private static void expend(Combatant caster, int... levels) {
+        for (int level : levels) {
+            assertThat(caster.spendSlot(level)).as("a slot of level %d", level).isTrue();
+        }
+    }
+
+    /** The slots of each level from 1 to 9 the caster has expended. */
+    private static List<Integer> expended(Combatant caster, Combatant fresh) {
+        return IntStream.rangeClosed(1, 9).map(level -> fresh.slotCount(level) - caster.slotCount(level)).boxed().toList();
+    }
+
+    /**
+     * Arcane Recovery at level 5: three levels of slots, the highest that fits first, once. At level 11 six: the slot of level 5
+     * and one of level 1, for of level 6 or more none comes back.
+     */
+    @ParameterizedTest
+    @CsvSource({
+        "WIZARD, 3, 2 2 1, 1 1 0 0 0 0 0 0 0",
+        "WIZARD, 5, 3 3 2 1, 1 1 1 0 0 0 0 0 0",
+        "WIZARD, 5, 2 2 1, 0 1 0 0 0 0 0 0 0",
+        "WIZARD, 5, 1 1, 0 0 0 0 0 0 0 0 0",
+        "WIZARD, 11, 6 5 5 4 1 1, 1 0 0 1 1 1 0 0 0",
+        "WIZARD, 17, 9 8 7 6 5 5 4 4, 0 0 0 1 1 1 1 1 1",
+        "DRUID, 5, 3 2 1, 1 1 1 0 0 0 0 0 0",
+        "DRUID, 11, 6 4 4 3, 0 0 1 1 0 1 0 0 0",
+        "SORCERER, 11, 3 2 1, 1 1 1 0 0 0 0 0 0",
+        "CLERIC, 11, 3 2 1, 1 1 1 0 0 0 0 0 0"
+    })
+    void aWizardAndADruidOfTheLandGetSlotsBackAtTheLastShortRest(BuildClass c, int level, String spent, String left) {
+        Combatant fresh = hero(c, CASTING_STAT_FIRST, level);
+        Combatant caster = hero(c, CASTING_STAT_FIRST, level);
+        expend(caster, Arrays.stream(spent.split(" ")).mapToInt(Integer::parseInt).toArray());
+
+        caster.shortRest();
+
+        assertThat(expended(caster, fresh)).isEqualTo(Arrays.stream(left.split(" ")).map(Integer::valueOf).toList());
+    }
+
+    /**
+     * At a rest that others follow the feature is held until the highest expended slots that fit come to the full combined level
+     * (3, 6 and 9 at levels 5, 11 and 17). Two slots of level 2 are more than 3 levels expended, but only one of them could come
+     * back; and with 5, 4 and 2 expended the pick is the 5 and leaves a level over, though the 4 and the 2 would make the 6.
+     */
+    @ParameterizedTest
+    @CsvSource({
+        "WIZARD, 5, 2, false", "WIZARD, 5, 1 1, false", "WIZARD, 5, 2 2, false", "WIZARD, 5, 2 1, true", "WIZARD, 5, 3, true",
+        "WIZARD, 5, 3 3, true", "WIZARD, 11, 5, false", "WIZARD, 11, 6 5, false", "WIZARD, 11, 5 4 2, false", "WIZARD, 11, 5 1, true",
+        "WIZARD, 11, 3 3, true", "WIZARD, 17, 5 3, false", "WIZARD, 17, 5 4, true", "DRUID, 11, 4, false", "DRUID, 11, 4 2, true"
+    })
+    void theSlotsAreGivenBackWhenTheHighestThatFitComeToTheFullAmount(BuildClass c, int level, String spent, boolean used) {
+        Combatant fresh = hero(c, CASTING_STAT_FIRST, level);
+        Combatant caster = hero(c, CASTING_STAT_FIRST, level);
+        expend(caster, Arrays.stream(spent.split(" ")).mapToInt(Integer::parseInt).toArray());
+        List<Integer> before = expended(caster, fresh);
+
+        caster.shortRest(false);
+
+        assertThat(caster.resourceCount(ResourceIds.SLOT_RECOVERY)).isEqualTo(used ? 0 : 1);
+        assertThat(expended(caster, fresh).equals(before)).as("nothing came back").isNotEqualTo(used);
+
+        caster.shortRest(true);
+
+        assertThat(caster.resourceCount(ResourceIds.SLOT_RECOVERY)).as("the day's last rest").isZero();
+        assertThat(expended(caster, fresh)).isNotEqualTo(before);
+    }
+
+    @Test
+    void theSlotsComeBackOnceADay() {
+        Combatant fresh = hero(BuildClass.WIZARD, CASTING_STAT_FIRST, 5);
+        Combatant wizard = hero(BuildClass.WIZARD, CASTING_STAT_FIRST, 5);
+        wizard.shortRest(); // nothing is expended: the use is kept
+        expend(wizard, 1);
+        wizard.shortRest();
+        assertThat(expended(wizard, fresh)).containsOnly(0);
+        expend(wizard, 1);
+        wizard.shortRest();
+        assertThat(expended(wizard, fresh).get(0)).as("used, though it gave back one level of three").isEqualTo(1);
+        wizard.longRest();
+        expend(wizard, 3);
+        wizard.shortRest();
+        assertThat(expended(wizard, fresh)).as("the next day").containsOnly(0);
+    }
+
+    /** Sorcerous Restoration, from level 5: half the level in points, rounded down, once a day. */
+    @ParameterizedTest
+    @CsvSource({"3, 3, 0", "5, 5, 2", "5, 1, 1", "11, 11, 5", "17, 17, 8", "17, 4, 4"})
+    void aSorcererGetsPointsBackAtTheLastShortRest(int level, int spent, int back) {
+        Combatant sorcerer = hero(BuildClass.SORCERER, CASTING_STAT_FIRST, level);
+        sorcerer.shortRest(); // nothing is expended: the use is kept
+        sorcerer.spendResource(ResourceIds.SORCERY, spent);
+        sorcerer.shortRest();
+        assertThat(sorcerer.resourceCount(ResourceIds.SORCERY)).isEqualTo(level - spent + back);
+        sorcerer.spendResource(ResourceIds.SORCERY, 1);
+        int now = sorcerer.resourceCount(ResourceIds.SORCERY);
+        sorcerer.shortRest();
+        assertThat(sorcerer.resourceCount(ResourceIds.SORCERY)).as("the second rest").isEqualTo(now);
+        sorcerer.longRest();
+        assertThat(sorcerer.resourceCount(ResourceIds.SORCERY)).isEqualTo(level);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"5, 1, 0", "5, 2, 2", "5, 5, 2", "11, 4, 0", "11, 5, 5", "17, 7, 0", "17, 8, 8"})
+    void thePointsAreGivenBackWhenAsManyAreExpended(int level, int spent, int back) {
+        Combatant sorcerer = hero(BuildClass.SORCERER, CASTING_STAT_FIRST, level);
+        sorcerer.spendResource(ResourceIds.SORCERY, spent);
+
+        sorcerer.shortRest(false);
+        assertThat(sorcerer.resourceCount(ResourceIds.SORCERY)).isEqualTo(level - spent + back);
+
+        sorcerer.shortRest(true);
+        assertThat(sorcerer.resourceCount(ResourceIds.SORCERY)).as("the day's last rest").isEqualTo(level - spent + (back == 0 ? spent : back));
     }
 
     // ---- Wild Shape ---------------------------------------------------------------------------------------------

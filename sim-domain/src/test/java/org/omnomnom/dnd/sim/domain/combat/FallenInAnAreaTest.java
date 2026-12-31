@@ -99,7 +99,7 @@ class FallenInAnAreaTest {
         assertThat(down.dead()).isFalse();
         assertThat(skirmish.of(CombatEvent.DeathSave.class)).containsExactly(CombatEvent.DeathSave.failedByDamage(DOWN));
         // The cast reports the creature that stood, and nothing of the one that lay there.
-        assertThat(skirmish.of(CombatEvent.SpellCast.class)).containsExactly(new CombatEvent.SpellCast(MAGE, "Blast", 1, 1, FULL, 0));
+        assertThat(skirmish.of(CombatEvent.SpellCast.class)).containsExactly(new CombatEvent.SpellCast(MAGE, "Blast", 1, 1, FULL, FULL, 0));
         assertThat(up.hp()).isEqualTo(100 - FULL);
     }
 
@@ -228,7 +228,7 @@ class FallenInAnAreaTest {
 
         assertThat(down.dead()).isTrue();
         // One creature had to save and 20 damage was dealt: the fallen one is in neither figure.
-        assertThat(skirmish.of(CombatEvent.AbilityUse.class)).containsExactly(new CombatEvent.AbilityUse(DRAGON, BREATH, "action", 1, FULL));
+        assertThat(skirmish.of(CombatEvent.AbilityUse.class)).containsExactly(new CombatEvent.AbilityUse(DRAGON, BREATH, "action", 1, FULL, FULL));
         assertThat(skirmish.of(CombatEvent.Death.class)).containsExactly(new CombatEvent.Death(DOWN));
     }
 

@@ -223,7 +223,7 @@ class ReportsTest {
                 made.objectiveBounds(), made.weights(), made.paretoFront(), made.leaderboard(), null);
         assertThat(Reports.rescore(unstamped, RolePresets.weights("tank")).engine()).isNull();
         // An annotation writes into the report it is given and keeps its engine: the caller checks it is the running one.
-        assertThat(Campaign.annotate(old, catalog3, 1, Campaign.DEFAULT_SHORT_REST_HEAL_FRACTION).engine()).isEqualTo(earlier);
+        assertThat(Campaign.annotate(old, catalog3, 1).engine()).isEqualTo(earlier);
     }
 
     @Test
@@ -293,12 +293,12 @@ class ReportsTest {
 
     @Test
     void anAdventuringDayResultIsWellFormedAndDeterministic() {
-        Campaign.Result r = Campaign.evaluateAdventuringDay(BARBARIAN, catalog5, 8, 0.5);
+        Campaign.Result r = Campaign.evaluateAdventuringDay(BARBARIAN, catalog5, 8);
         assertThat(r.days()).isEqualTo(8);
         assertThat(r.encountersPerDay()).isEqualTo(catalog5.dayScenarios().size()).isEqualTo(4);
         assertThat(r.dayWinRate()).isBetween(0.0, 1.0);
         assertThat(r.avgEncountersCleared()).isLessThanOrEqualTo(r.encountersPerDay());
-        Campaign.Result again = Campaign.evaluateAdventuringDay(BARBARIAN, catalog5, 8, 0.5);
+        Campaign.Result again = Campaign.evaluateAdventuringDay(BARBARIAN, catalog5, 8);
         assertThat(again).isEqualTo(r);
     }
 
@@ -307,8 +307,8 @@ class ReportsTest {
         // The wizard dumps its limited slots early and has no at-will staying power; the barbarian lasts.
         EvalResult barbOne = SoloEvaluator.evaluate(id -> Genomes.build(BARBARIAN, catalog5, id), catalog5.scenarios(), 16);
         EvalResult wizOne = SoloEvaluator.evaluate(id -> Genomes.build(WIZARD, catalog5, id), catalog5.scenarios(), 16);
-        Campaign.Result barbDay = Campaign.evaluateAdventuringDay(BARBARIAN, catalog5, 16, 0.5);
-        Campaign.Result wizDay = Campaign.evaluateAdventuringDay(WIZARD, catalog5, 16, 0.5);
+        Campaign.Result barbDay = Campaign.evaluateAdventuringDay(BARBARIAN, catalog5, 16);
+        Campaign.Result wizDay = Campaign.evaluateAdventuringDay(WIZARD, catalog5, 16);
         assertThat(wizOne.winRate()).isGreaterThan(0.4);
         assertThat(barbOne.winRate()).isGreaterThan(0.4);
         assertThat(barbDay.avgEncountersCleared()).isGreaterThan(wizDay.avgEncountersCleared());
@@ -321,7 +321,7 @@ class ReportsTest {
                 Nsga2.Options.defaults().withPopulation(12).withGenerations(4).withEvalRuns(6));
         Reports.Report report = Reports.build(run, Map.of("level", 5), catalog5);
         assertThat(report.leaderboard().get(0).campaignDayWinRate()).isNull();
-        Reports.Report annotated = Campaign.annotate(report, catalog5, 6, 0.5);
+        Reports.Report annotated = Campaign.annotate(report, catalog5, 6);
         for (Reports.Entry e : java.util.stream.Stream.concat(annotated.paretoFront().stream(), annotated.leaderboard().stream()).toList()) {
             assertThat(e.campaignDayWinRate()).isBetween(0.0, 1.0);
         }

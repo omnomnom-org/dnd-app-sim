@@ -5,7 +5,8 @@ package org.omnomnom.dnd.sim.domain.opt.evaluation;
  *
  * @param fitness scalar fitness: win rate dominates, surviving HP breaks ties, faster is a small bonus
  * @param avgHpFracRetained mean HP fraction retained across all runs (0 when downed): survivability
- * @param avgDamageDealt mean damage the hero dealt per fight: offense
+ * @param avgDamageDealt mean Hit Points the hero took away per fight, temporary ones included: offense. Damage beyond what a
+ *     target had left is not in it
  * @param avgRoundsEffective mean rounds with a loss counted as the round cap, so "die fast" does not read as
  *     "efficient" (a gap NSGA-II exploited when efficiency was raw rounds)
  * @param avgActionsDenied mean enemy actions the hero denied via control conditions: control

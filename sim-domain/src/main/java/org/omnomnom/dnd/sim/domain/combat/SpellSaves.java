@@ -42,7 +42,7 @@ final class SpellSaves {
                 affected++;
             }
         }
-        return new Outcome(0, 0, affected);
+        return Outcome.on(affected);
     }
 
     /** Damage, rolled once for everybody in an area; each creature saves for itself. */
@@ -55,13 +55,13 @@ final class SpellSaves {
         int dc = c.self().spellSaveDc();
         // Area damage is rolled once and shared (2024 rule).
         int rolled = damage.roll(c.damageStream());
-        int total = 0;
+        Dealt total = Dealt.NOTHING;
         int hit = 0;
         for (Combatant v : victims) {
             boolean saved = savesAgainst(c, v, sd.save(), dc).success();
-            int dealt = applier.deal(c.self(), v, damageAfterSave(sd, rolled, saved));
-            total += dealt;
-            hit += dealt > 0 ? 1 : 0;
+            Dealt dealt = applier.deal(c.self(), v, damageAfterSave(sd, rolled, saved));
+            total = total.plus(dealt);
+            hit += dealt.damage() > 0 ? 1 : 0;
             if (sd.hindersNextAttack() && !saved && v.isConscious()) {
                 riders.hinderNextAttack(v, c.self(), c.spell());
             }

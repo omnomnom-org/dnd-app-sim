@@ -75,7 +75,6 @@ class OptimizerDetailsTest {
         assertThat(d.evalRunsPerScenario()).isEqualTo(16);
         assertThat(d.classes()).isNull();
         assertThat(Campaign.DEFAULT_DAYS).isEqualTo(16);
-        assertThat(Campaign.DEFAULT_SHORT_REST_HEAL_FRACTION).isEqualTo(0.5);
         assertThat(Campaign.evaluateAdventuringDay(Anchor.BENCHMARK, catalog3).days()).isEqualTo(16);
     }
 
@@ -91,7 +90,7 @@ class OptimizerDetailsTest {
 
     @Test
     void zeroDaysIsAnEmptyResult() {
-        Campaign.Result r = Campaign.evaluateAdventuringDay(Anchor.BENCHMARK, catalog3, 0, 0.5);
+        Campaign.Result r = Campaign.evaluateAdventuringDay(Anchor.BENCHMARK, catalog3, 0);
         assertThat(r.dayWinRate()).isZero();
         assertThat(r.avgEncountersCleared()).isZero();
         assertThat(r.days()).isZero();
@@ -103,12 +102,12 @@ class OptimizerDetailsTest {
         // A Dexterity barbarian with a shortsword clears the level-5 day under the fixed day-0 seed (found by search among
         // random builds, of which few do), so one day is a 100% rate.
         Genome shortswordBarbarian = new Genome(BuildClass.BARBARIAN, List.of(1, 0, 3, 2, 5, 4), "Shortsword", null, false, false, null);
-        Campaign.Result one = Campaign.evaluateAdventuringDay(shortswordBarbarian, catalog5, 1, 0.5);
+        Campaign.Result one = Campaign.evaluateAdventuringDay(shortswordBarbarian, catalog5, 1);
         assertThat(one.days()).isEqualTo(1);
         assertThat(one.dayWinRate()).isEqualTo(1.0);
         assertThat(one.avgEncountersCleared()).isEqualTo(catalog5.dayScenarios().size()).isEqualTo(4);
         // The benchmark does not clear the level-3 day-0 seed.
-        assertThat(Campaign.evaluateAdventuringDay(Anchor.BENCHMARK, catalog3, 1, 0.5).dayWinRate()).isZero();
+        assertThat(Campaign.evaluateAdventuringDay(Anchor.BENCHMARK, catalog3, 1).dayWinRate()).isZero();
     }
 
     // ---- the benchmark and the catalog -------------------------------------------------------------------------

@@ -11,7 +11,6 @@ import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.grid.Area;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
-import org.omnomnom.dnd.sim.domain.rng.Rng;
 
 /**
  * Resolves a {@link SaveAction} (a breath weapon, a burst, a gaze): who the area catches, the damage rolled once and
@@ -206,7 +205,7 @@ final class SaveActionResolver {
      *     use drops is not hit twice
      */
     private int carryOut(Combatant self, SaveAction action, List<Combatant> victims, List<Combatant> fallen) {
-        Damage rolled = rollDamage(self, action);
+        Damage rolled = action.rollDamage(ctx.rng().stream(self.id() + ":" + action.name() + ":dmg"));
         // Every victim saves before anybody is hurt: an aura or a buff that is in place when the action is used helps
         // them all, whoever the same action drops or shakes out of concentration.
         boolean[] saved = new boolean[victims.size()];
@@ -217,21 +216,22 @@ final class SaveActionResolver {
         for (int i = 0; i < fallenSaved.length; i++) {
             fallenSaved[i] = saves(self, action, fallen.get(i));
         }
-        int total = 0;
+        Dealt total = Dealt.NOTHING;
         for (int i = 0; i < saved.length; i++) {
-            total += hurt(self, action, victims.get(i), saved[i], rolled);
+            total = total.plus(hurt(self, action, victims.get(i), saved[i], rolled));
         }
         // What the fallen take removes no Hit Points: it is not part of the damage dealt, and they are not counted.
         for (int i = 0; i < fallenSaved.length; i++) {
             hurt(self, action, fallen.get(i), fallenSaved[i], rolled);
         }
-        ctx.log(new CombatEvent.AbilityUse(self.id(), action.name(), action.cost().code(), victims.size(), total));
+        ctx.log(new CombatEvent.AbilityUse(
+                self.id(), action.name(), action.cost().code(), victims.size(), total.damage(), total.taken()));
         for (int i = 0; i < saved.length; i++) {
             if (!saved[i] && victims.get(i).isConscious()) {
                 riders.onFailedSave(victims.get(i), self, action);
             }
         }
-        return total;
+        return total.damage();
     }
 
     /**
@@ -259,20 +259,6 @@ final class SaveActionResolver {
         return action.mayTarget(self, target) && (uses == null || !uses.isImmune(action, target));
     }
 
-    /** Every component of the damage, rolled once and shared by all the victims (2024 rule); nothing for an action without any. */
-    private Damage rollDamage(Combatant self, SaveAction action) {
-        if (!action.dealsDamage()) {
-            return new Damage(List.of(), false);
-        }
-        Rng stream = ctx.rng().stream(self.id() + ":" + action.name() + ":dmg");
-        List<Damage.Component> rolled = new ArrayList<>();
-        rolled.add(new Damage.Component(action.damageType(), action.damage().roll(stream)));
-        for (ExtraDamage extra : action.extraDamage()) {
-            rolled.add(new Damage.Component(extra.type(), extra.damage().roll(stream)));
-        }
-        return new Damage(rolled, false);
-    }
-
     /** One victim's saving throw, from a stream of its own; a success may make it immune from now on. */
     private boolean saves(Combatant self, SaveAction action, Combatant victim) {
         String label = self.id() + ":" + action.name() + ":" + victim.id() + Rolls.SAVE_SUFFIX;
@@ -287,11 +273,11 @@ final class SaveActionResolver {
 
     /**
      * What one victim takes: on a success each component is halved (rounded down) or dropped, and each is then reduced
-     * by the victim's response to its type. Returns the damage dealt.
+     * by the victim's response to its type.
      */
-    private int hurt(Combatant self, SaveAction action, Combatant victim, boolean saved, Damage rolled) {
+    private Dealt hurt(Combatant self, SaveAction action, Combatant victim, boolean saved, Damage rolled) {
         if (saved && !action.halfOnSuccess()) {
-            return 0;
+            return Dealt.NOTHING;
         }
         return applier.deal(self, victim, saved ? rolled.halved() : rolled);
     }

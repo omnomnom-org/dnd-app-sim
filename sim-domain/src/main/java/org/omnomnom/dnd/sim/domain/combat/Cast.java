@@ -15,10 +15,28 @@ import org.omnomnom.dnd.sim.domain.rng.Rng;
 record Cast(Combatant self, Spell spell, Combatant target, List<Combatant> thenAt, int slotLevel, Rng damageStream) {
 
     /** What a cast achieved, for the {@code SpellCast} event. */
-    record Outcome(int damage, int healing, int targetsHit) {
+    record Outcome(Dealt dealt, int healing, int targetsHit) {
 
         /** Nothing at all. */
-        static final Outcome NOTHING = new Outcome(0, 0, 0);
+        static final Outcome NOTHING = new Outcome(Dealt.NOTHING, 0, 0);
+
+        /** A cast that hurts nobody and heals nobody. */
+        static Outcome on(int targets) {
+            return new Outcome(Dealt.NOTHING, 0, targets);
+        }
+
+        /** A cast that heals one creature. */
+        static Outcome healed(int amount) {
+            return new Outcome(Dealt.NOTHING, amount, 1);
+        }
+
+        int damage() {
+            return dealt.damage();
+        }
+
+        int taken() {
+            return dealt.taken();
+        }
     }
 
     /** The caster when its concentration holds the spell; else null. */

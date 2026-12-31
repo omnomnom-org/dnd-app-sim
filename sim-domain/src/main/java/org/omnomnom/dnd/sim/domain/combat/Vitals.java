@@ -129,22 +129,24 @@ final class Vitals {
             return new DamageOutcome(toHp, absorbedByTemp, false, false, 0);
         }
 
-        // Reduced to 0. Massive damage: if the overflow equals or exceeds max HP, die.
+        // Reduced to 0: it loses the Hit Points it had, whatever the damage was. Massive damage: if the overflow equals or
+        // exceeds max HP, die.
+        int hpLost = hp;
         int overflow = -newHp;
         hp = 0;
         if (overflow >= maxHp) {
             dead = true;
-            return new DamageOutcome(maxHp, absorbedByTemp, true, true, 0);
+            return new DamageOutcome(hpLost, absorbedByTemp, true, true, 0);
         }
         if (diesAtZero) {
             dead = true;
-            return new DamageOutcome(toHp, absorbedByTemp, true, true, 0);
+            return new DamageOutcome(hpLost, absorbedByTemp, true, true, 0);
         }
         // Drop to 0: unconscious, death saves reset.
         deathSuccesses = 0;
         deathFailures = 0;
         stable = false;
-        return new DamageOutcome(toHp, absorbedByTemp, true, false, 0);
+        return new DamageOutcome(hpLost, absorbedByTemp, true, false, 0);
     }
 
     /** Restore HP. Healing from 0 revives: clears dying/stable and resets death saves. Returns HP restored. */

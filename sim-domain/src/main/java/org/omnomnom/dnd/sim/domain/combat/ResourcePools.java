@@ -51,6 +51,21 @@ final class ResourcePools {
         return true;
     }
 
+    /** How many uses of a resource are spent (0 if the pool is undefined). */
+    int resourceSpent(String id) {
+        ResourcePool pool = pools.get(id);
+        return pool == null ? 0 : pool.max - pool.current;
+    }
+
+    /** Get back up to {@code n} spent uses of a resource; returns how many there were to get back. */
+    int regainResource(String id, int n) {
+        int regained = Math.min(n, resourceSpent(id));
+        if (regained > 0) {
+            pools.get(id).current += regained;
+        }
+        return regained;
+    }
+
     /** Restore short-rest resources (and Pact Magic slots, for a Warlock). */
     void shortRest() {
         for (ResourcePool pool : pools.values()) {
@@ -116,6 +131,21 @@ final class ResourcePools {
             return false;
         }
         pool.current -= 1;
+        return true;
+    }
+
+    /** How many slots of the given level are expended (0 for a level it has no slot of). */
+    int slotsExpended(int level) {
+        SlotPool pool = slots.get(level);
+        return pool == null ? 0 : pool.max - pool.current;
+    }
+
+    /** Get back one expended slot of the given level; returns whether there was one. */
+    boolean regainSlot(int level) {
+        if (slotsExpended(level) == 0) {
+            return false;
+        }
+        slots.get(level).current += 1;
         return true;
     }
 

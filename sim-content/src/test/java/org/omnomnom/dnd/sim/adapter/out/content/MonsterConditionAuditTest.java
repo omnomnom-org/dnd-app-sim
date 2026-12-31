@@ -245,7 +245,7 @@ class MonsterConditionAuditTest {
                 };
                 for (boolean victimSaves : new boolean[] {false, true}) {
                     List<CombatEvent> log = fight(with(t, List.of(action)), uses, victimSaves);
-                    assertThat(log.stream().filter(e -> e instanceof CombatEvent.AbilityUse(var who, var what, var cost, var targets, var damage)
+                    assertThat(log.stream().filter(e -> e instanceof CombatEvent.AbilityUse(var who, var what, var cost, var targets, var damage, var taken)
                             && who.equals(MONSTER) && what.equals(action.name()))).as(t.slug() + " / " + action.name()).isNotEmpty();
                     Reading reading = new Reading(t.slug(), differences);
                     reading.follow(log, Map.of(), onFail, victimSaves);

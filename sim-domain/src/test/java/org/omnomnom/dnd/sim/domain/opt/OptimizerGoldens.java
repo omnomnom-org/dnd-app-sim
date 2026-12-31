@@ -190,7 +190,7 @@ public final class OptimizerGoldens {
             ObjectNode rescored = entry.putObject("rescored");
             rescored.set("tank", json(Reports.rescore(report, RolePresets.weights("tank"))));
             rescored.set("healer", json(Reports.rescore(report, RolePresets.weights("healer"))));
-            entry.set("annotated", json(Campaign.annotate(report, cat, 3, Campaign.DEFAULT_SHORT_REST_HEAL_FRACTION)));
+            entry.set("annotated", json(Campaign.annotate(report, cat, 3)));
         }
         return out;
     }
@@ -201,7 +201,7 @@ public final class OptimizerGoldens {
         for (JsonNode c : input.get(CAMPAIGN_CASES)) {
             MartialCatalog cat = catalog(c.get(LEVEL).asInt());
             Genome g = GenomeJson.read(c.get(GENOME));
-            Campaign.Result r = Campaign.evaluateAdventuringDay(g, cat, DAYS_A_CASE, Campaign.DEFAULT_SHORT_REST_HEAL_FRACTION);
+            Campaign.Result r = Campaign.evaluateAdventuringDay(g, cat, DAYS_A_CASE);
             ObjectNode entry = out.addObject();
             entry.put(LEVEL, c.get(LEVEL).asInt());
             entry.put("class", g.classSlug().code());

@@ -161,7 +161,12 @@ class SaveActionTest {
     }
 
     private static CombatEvent.AbilityUse use(String cost, int targets, int damage) {
-        return new CombatEvent.AbilityUse(DRAGON, BREATH, cost, targets, damage);
+        return use(cost, targets, damage, damage);
+    }
+
+    /** A use on creatures that had fewer Hit Points left than the damage: together they lost {@code taken}. */
+    private static CombatEvent.AbilityUse use(String cost, int targets, int damage, int taken) {
+        return new CombatEvent.AbilityUse(DRAGON, BREATH, cost, targets, damage, taken);
     }
 
     /** The stream the engine names for one of the dragon's rolls, from the fight's seed. */
@@ -538,7 +543,7 @@ class SaveActionTest {
         int used = indexOf(events, 0, e -> e instanceof CombatEvent.AbilityUse);
         assertThat(used).isGreaterThan(indexOf(events, 0, e -> e instanceof CombatEvent.ConcentrationBroken))
                 .isGreaterThan(indexOf(events, 0, e -> e instanceof CombatEvent.Death));
-        assertThat(uses(log)).containsExactly(use("action", 4, 4 * FLAT));
+        assertThat(uses(log)).containsExactly(use("action", 4, 4 * FLAT, 15 + 10 + 2 * FLAT)); // the first two had 15 and 10
     }
 
     @Test
@@ -561,7 +566,7 @@ class SaveActionTest {
         assertThat(seen).containsExactly(0);
         assertThat(log.of(CombatEvent.Down.class)).containsExactly(new CombatEvent.Down("weak"));
         assertThat(log.of(CombatEvent.ConcentrationBroken.class)).containsExactly(new CombatEvent.ConcentrationBroken("caster"));
-        assertThat(uses(log)).containsExactly(use("action", 2, 200));
+        assertThat(uses(log)).containsExactly(use("action", 2, 200, 10 + 100));
     }
 
     /** An aura that lends every ally within 10 ft a bonus of 100 to saves while its owner stands. */
@@ -591,7 +596,7 @@ class SaveActionTest {
                     : fight(1, api -> api.useSaveAction(FIRE_BREATH, EAST), dragon, friend, paladin);
             assertThat(paladin.isConscious()).as("paladin first: %s", paladinFirst).isFalse();
             assertThat(friend.hp()).as("paladin first: %s", paladinFirst).isEqualTo(HERO_HP - 10);
-            assertThat(uses(log)).containsExactly(use("action", 2, 5 + 21 - 5 + 10));
+            assertThat(uses(log)).containsExactly(use("action", 2, FLAT + 10, 5 + 10));
         }
     }
 
@@ -777,7 +782,7 @@ class SaveActionTest {
         }, dragon(burst, FIRE_BREATH), hero);
         assertThat(seen).containsExactly(
                 List.of(), OptionalInt.empty(), OptionalInt.empty(), true, List.of(burst, FIRE_BREATH), OptionalInt.of(FLAT));
-        assertThat(uses(log)).containsExactly(new CombatEvent.AbilityUse(DRAGON, "Burst", "action", 1, FLAT));
+        assertThat(uses(log)).containsExactly(new CombatEvent.AbilityUse(DRAGON, "Burst", "action", 1, FLAT, FLAT));
     }
 
     @Test

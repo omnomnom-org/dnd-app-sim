@@ -233,6 +233,9 @@ from level 7.
   two Unarmed Strikes for a Focus Point, three from level 10; without it the monk makes one bonus strike.
 - **Champion.** A critical hit on 19 or 20 from level 3 and on 18 to 20 from level 15.
 - **Druid.** The uses of Wild Shape are those of the class table (2, 3 from level 6, 4 from 17), one of them back on a Short Rest.
+- **Recoveries at a Short Rest**, each once a day: Arcane Recovery (wizard), the half of Natural Recovery that gives slots back (druid of
+  the Land, from level 6) and Sorcerous Restoration (sorcerer, from level 5). They matter only in [the adventuring
+  day](scenarios.md#the-adventuring-day): a hero of a single fight begins it with everything.
 
 ### Caster packages
 
@@ -368,8 +371,9 @@ the class's list or named by the subclass feature's text, and both are read from
   Insect Plague) are not spells the engine plays for any class.
 - **The Heavy weapon property** (Disadvantage with a heavy weapon below Strength or Dexterity 13) is in the seed and
   not played.
-- **Elemental Fury** (from level 7 the druid's Wisdom modifier on its cantrips, or 1d8 on a weapon's or a form's hit), **Natural
-  Recovery** (spell slots back on a Short Rest, once a day), **Nature's Ward** and what else a use of Wild Shape pays for ([hero-play.md](hero-play.md#what-the-policy-deliberately-does-not-do)) are in the
+- **Elemental Fury** (from level 7 the druid's Wisdom modifier on its cantrips, or 1d8 on a weapon's or a form's hit), the
+  half of **Natural Recovery** that is a free cast (one of the Circle's spells a day without a slot; the package holds none of them),
+  **Nature's Ward** and what else a use of Wild Shape pays for ([hero-play.md](hero-play.md#what-the-policy-deliberately-does-not-do)) are in the
   seed and not played.
 - **The monk's Unarmored Movement** is in the seed and not played. It belongs with the movement work.
 - **The turn policy does not know Great Weapon Fighting**: it values the weapon at its plain average.

@@ -252,7 +252,7 @@ public final class JobService {
             Reports.Report report = Reports.build(result, config, level.martial(), weights, 20);
             if (cmd.campaign()) {
                 job.progress(STAGE_CAMPAIGN, 0, 1);
-                report = Campaign.annotate(report, level.martial(), settings.campaignDays(), Campaign.DEFAULT_SHORT_REST_HEAL_FRACTION, seed);
+                report = Campaign.annotate(report, level.martial(), settings.campaignDays(), seed);
                 job.progress(STAGE_CAMPAIGN, 1, 1);
             }
             if (job.cancelRequested()) {
@@ -281,7 +281,7 @@ public final class JobService {
         Job job = new Job(JobView.Kind.CAMPAIGN, daySeed, List.of());
         return submit(job, () -> {
             job.progress(STAGE_CAMPAIGN, 0, 1);
-            Reports.Report annotated = Campaign.annotate(report, content.martial(), simulatedDays, Campaign.DEFAULT_SHORT_REST_HEAL_FRACTION, daySeed);
+            Reports.Report annotated = Campaign.annotate(report, content.martial(), simulatedDays, daySeed);
             if (job.cancelRequested()) {
                 throw new Nsga2.CancelledException();
             }

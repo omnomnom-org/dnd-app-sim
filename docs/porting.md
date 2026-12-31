@@ -171,15 +171,16 @@ the reason new behaviour had to be switched on by data only the service's monste
   and 11, one generation). Measuring 40 seeds a slot showed that **a run of several generations ends with every build
   on one front whatever the library**: the selection keeps the front. So the two long slots (level 3, four
   generations, four classes; level 5, six generations) are recorded for the breeding chain and asked only to end with
-  four builds. The seeds chosen are all 1; the short runs end on 7, 5, 7 and 9 ranks. Of the 48 builds
-  a level, 4, 11, 24 and 5 clear the day on some of their eight days at levels 3, 5, 11 and 17. `OptimizerGoldenTest`
+  four builds. The seeds chosen are 1, but for the long run at level 3, which takes 3: under 1 and 2 it ends with three
+  builds. The short runs end on 8, 4, 6 and 9 ranks. Of the 48 builds
+  a level, 5, 12, 21 and 3 clear the day on some of their eight days at levels 3, 5, 11 and 17. `OptimizerGoldenTest`
   checks all of this on the recorded file (four runs on three fronts, two long runs with four builds, at every level
   a build that clears a day and one that never does). When a run no longer holds what it should, it names the task
   that chooses another seed. When a level's builds all clear the day or none does there is nothing to choose again,
   the day cases being every build of the input: that is a finding about the day, and
   [scenarios.md](scenarios.md#when-the-day-tells-nobody-apart) says what to do with it. What a
   report entry carries and how much a short rest heals also have unit tests that depend on no fight (`ReportsTest`
-  on a population made by hand, `CampaignTest`).
+  on a population made by hand, `CampaignTest`, `HitDiceTest`).
 - **Seed tables**: what the content source reads from the seed, which is the source of truth for content. A synced
   seed that changes a weapon, a class or a slot table changes this file, and is recorded and explained like any other
   change. A flat-damage weapon (the Blowgun) has no dice in the seed and is recorded with none: it deals only the
@@ -297,7 +298,7 @@ combatants are what they were, so the figures carry over. For the build sweep, t
 neither the inputs nor the monsters are what they were (the monsters are the service's, and the scenarios package
 chose all three inputs again and built the libraries they are played on), so the old catch rates were not measured on
 what is pinned today. Two samples have been taken on the golden tests since: of 24 hand-made engine mutants 23 were caught, 21 of
-them by a golden test, and the one that survived (how a short rest rounds) has a unit test now; of 14 optimizer
+them by a golden test, and the one that survived (how a short rest rounded, before the hero had Hit Dice) got a unit test; of 14 optimizer
 mutants 13 are caught, and the survivor is the equivalent mutant of the day-clear test named under Phase 9 below.
 For the AI, 33 of 37 mutants are caught. The 4 survivors are *equivalent mutants*, changes that cannot alter behavior with the
 real catalog: the `max(1, rangeFt/5)` clamp in `approach` (the shortest upstream spell range is 5 ft), the

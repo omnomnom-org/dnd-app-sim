@@ -86,7 +86,7 @@ class ConcentrationTest {
         assertThat(wizard.concentratingOn()).isEqualTo(PATTERN);
         // The hold ended before the pattern was cast: its end is in the log before the cast.
         assertThat(skirmish.events()).containsSubsequence(
-                new CombatEvent.ConcentrationBroken(WIZARD), new CombatEvent.SpellCast(WIZARD, "Hypnotic Pattern", 3, 2, 0, 0));
+                new CombatEvent.ConcentrationBroken(WIZARD), new CombatEvent.SpellCast(WIZARD, "Hypnotic Pattern", 3, 2, 0, 0, 0));
     }
 
     @Test
