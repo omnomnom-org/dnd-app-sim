@@ -3,6 +3,7 @@ package org.omnomnom.dnd.sim.domain.combat;
 import java.util.List;
 import java.util.OptionalInt;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
+import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Passage;
 import org.omnomnom.dnd.sim.domain.grid.Route;
@@ -137,7 +138,9 @@ public interface TurnApi extends Outlook {
      *     a spell of level 1 or higher this turn, and no such spell can follow it
      * @param thenAt for a spell that makes several attack rolls: when the creature a ray is about to go at is no longer
      *     conscious, that ray and those after it go at the first of these that is a conscious opponent within the spell's
-     *     range; with none they are lost
+     *     range; with none they are lost. For a spell that goes on from its target to further creatures
+     *     ({@link SpellKind.FurtherTargets}): the further ones, the first first, of which those count that are conscious
+     *     opponents near enough to the target, as many as the slot gives
      */
     OptionalInt castSpell(Spell spell, Combatant target, Integer slotLevel, boolean quickened, List<Combatant> thenAt);
 
