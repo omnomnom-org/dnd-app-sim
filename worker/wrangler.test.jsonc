@@ -6,6 +6,15 @@
 	"compatibility_flags": ["nodejs_compat"],
 	// Unit tests replace only the container and namespace boundaries.
 	// Keep Docker out of these tests; exercise the real image with wrangler dev.
+	// The key is made up. The limits are copies of wrangler.jsonc, for the tests that run through the runtime.
+	"vars": {
+		"PARTY_PAGE": "on",
+		"SIM_API_KEYS": "key-1,key-2"
+	},
+	"ratelimits": [
+		{ "name": "PAGE_RUNS", "namespace_id": "20241201", "simple": { "limit": 12, "period": 60 } },
+		{ "name": "PAGE_READS", "namespace_id": "20241202", "simple": { "limit": 60, "period": 60 } }
+	],
 	"durable_objects": {
 		"bindings": [{ "name": "SIM_CONTAINER", "class_name": "SimContainer" }]
 	},
