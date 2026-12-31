@@ -1881,8 +1881,10 @@ components:
       additionalProperties: false
       description: |
         What the fights of a request came to, counted over all of its runs. Every number is a sum over the fights, except
-        `rounds.min` and `rounds.max`, so that the stories of several requests for one matchup add up field by field.
-      required: [ladder, rounds, endedIn, nodes]
+        `rounds.min`, `rounds.max` and `hp.hpMax`, so that the stories of several requests for one matchup add up: field by
+        field, `links` by `from` and `to`, `deeds` by `by` and `name` (`big` if it is in either), and each course of `hp`
+        entry by entry, the shorter array continued with its last value (an empty one with 0).
+      required: [ladder, rounds, endedIn, nodes, links, deeds, hp]
       properties:
         ladder:
           type: array
@@ -1920,6 +1922,96 @@ components:
             A node for every hero, keyed by its `id`, party first; then one for each kind of monster, keyed by its slug,
             with the monsters of that kind summed.
           additionalProperties: { $ref: '#/components/schemas/StoryNode' }
+        links:
+          type: array
+          description: |
+            What one node did to another, or to itself (`from` equals `to`): one entry for each pair with at least one number
+            above 0, in the order of `nodes`, by `from` and then by `to`. A link between two of one side is friendly fire or
+            help. The `damage` of the links into a node adds up to its `hpLost`.
+          items: { $ref: '#/components/schemas/StoryLink' }
+        deeds:
+          type: array
+          description: |
+            What each node used, in the order of `nodes` and then by name. The `damage` of a node's deeds adds up to that of
+            the links from it.
+          items: { $ref: '#/components/schemas/StoryDeed' }
+        hp: { $ref: '#/components/schemas/StoryHp' }
+    StoryLink:
+      type: object
+      additionalProperties: false
+      required: [from, to, damage, toZero, kills, healing, raised, turnsTaken]
+      properties:
+        from: { type: string, description: A key of `nodes`. }
+        to: { type: string, description: A key of `nodes`. }
+        damage: { type: integer, minimum: 0, description: 'Hit Points `from` really took from `to`, at once or later, counted as `hpLost` is.' }
+        toZero: { type: integer, minimum: 0, description: 'How often that brought one of `to` from above 0 Hit Points to 0, or killed it outright.' }
+        kills: { type: integer, minimum: 0, description: 'How often damage from `from` killed one of `to`, at once or lying at 0. A creature killed from above 0 counts here and in `toZero`; a death by a failed death saving throw is on no link.' }
+        healing: { type: integer, minimum: 0, description: 'Hit Points `from` gave back to `to`, as far as they were regained.' }
+        raised: { type: integer, minimum: 0, description: 'How often that brought one of `to` up from 0 Hit Points.' }
+        turnsTaken:
+          type: integer
+          minimum: 0
+          description: |
+            Turns `to` lost to a condition or a command of `from`. A turn that several hold down is one lost turn and goes to
+            the one whose hold is the oldest. A hold of the creature's own side is on no link, so the links into a node add up
+            to at most its `lost`.
+    StoryDeed:
+      type: object
+      additionalProperties: false
+      required: [by, name, uses, damage, big]
+      properties:
+        by: { type: string, description: A key of `nodes`. }
+        name:
+          type: string
+          description: |
+            The name of the spell, the weapon or the action. `Other damage` stands for damage that no deed has a name for.
+        uses:
+          type: integer
+          minimum: 0
+          description: |
+            One per casting, per attack roll with a weapon and per use of an action, on the creature's turn or outside it.
+            0 for an aura, which nobody uses.
+        damage:
+          type: integer
+          minimum: 0
+          description: |
+            Hit Points it really took, at once or later (a spell that burns on, ground that hurts). Extra dice of a hit (a
+            mark, Sneak Attack) go with the weapon. Divine Smite has its own name and its share, in proportion to the dice,
+            of what the target lost, rounded down.
+        big:
+          type: boolean
+          description: |
+            A spell cast with a slot (or a free casting of a leveled spell), or an ability that is no plain attack with a
+            weapon. True if it was so in any use.
+    StoryHp:
+      type: object
+      additionalProperties: false
+      required: [hpMax, won, lost, undecided]
+      properties:
+        hpMax:
+          type: object
+          additionalProperties: false
+          description: The maximum Hit Points of all creatures of each side together, in one fight. The same in every fight.
+          required: [party, monsters]
+          properties:
+            party: { type: integer, minimum: 0 }
+            monsters: { type: integer, minimum: 0 }
+        won: { $ref: '#/components/schemas/StoryCourse' }
+        lost: { $ref: '#/components/schemas/StoryCourse' }
+        undecided: { $ref: '#/components/schemas/StoryCourse' }
+    StoryCourse:
+      type: object
+      additionalProperties: false
+      description: |
+        The Hit Points the two sides had left in the fights that ended this way, summed over them: index 0 is the start of
+        the fight, index n the end of round n, 12 at most. A fight that is over keeps its last value, and the arrays end with
+        the longest of these fights. A creature at 0 has 0; Temporary Hit Points are not counted. The share of the maximum is
+        an entry divided by `fights` times `hpMax`.
+      required: [fights, party, monsters]
+      properties:
+        fights: { type: integer, minimum: 0 }
+        party: { type: array, maxItems: 13, items: { type: integer, minimum: 0 } }
+        monsters: { type: array, maxItems: 13, items: { type: integer, minimum: 0 } }
     StoryNode:
       type: object
       additionalProperties: false
