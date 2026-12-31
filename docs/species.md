@@ -83,7 +83,7 @@ Size is not asked, as nothing that is played depends on it.
   day. It is taken off before a Resistance halves what is left, and lost Hit Points that are no damage are not lessened.
 - **What answers damage waits until the whole attack, spell, breath or aura is over**, so that all it hurts are hurt
   before anybody answers. One who is killed by an answer in their own turn does nothing more in it. An answer is not
-  answered.
+  answered, and nobody answers one who has charmed them.
 - **Hill's Tumble is used on a hit somebody can follow up**: the goliath has another attack this turn, or a friend
   stands within 5 ft of the target. On an Opportunity Attack only the friend counts. There is no saving throw, and no
   use is spent on a creature that lies Prone already, is immune to it or is larger than Large. Never on a spell attack or

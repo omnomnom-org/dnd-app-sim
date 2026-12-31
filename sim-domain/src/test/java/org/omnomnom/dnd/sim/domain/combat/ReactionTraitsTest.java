@@ -242,6 +242,24 @@ class ReactionTraitsTest {
         assertThat(answers(skirmish)).isEmpty();
     }
 
+    /** "You can't attack the charmer or target the charmer with damaging abilities or magical effects." */
+    @ParameterizedTest
+    @CsvSource({"Storm's Thunder", "Hellish Rebuke"})
+    void nobodyStrikesBackAtWhoeverHasCharmedThem(String answer) {
+        Combatant hero = "Hellish Rebuke".equals(answer) ? tiefling() : goliath(new StormsThunderFeature());
+        Combatant charmer = foe();
+        Combatant other = new Combatant(Skirmish.spec("other", Side.ENEMY, HP, at(6, 6)).build());
+        hero.applyEffect(EffectSpec.of(FOE, "Charm", Ending.OPEN, Condition.CHARMED));
+        Skirmish skirmish = Skirmish.on(OPEN, hero, charmer, other);
+
+        deal(skirmish, charmer, hero, 20);
+        assertThat(answers(skirmish)).isEmpty();
+        assertThat(charmer.hp()).isEqualTo(HP);
+
+        deal(skirmish, other, hero, 20);
+        assertThat(answers(skirmish)).extracting(CombatEvent.AbilityUse::ability).containsExactly(answer);
+    }
+
     // ---- Hellish Rebuke ------------------------------------------------------------------------
 
     /** 12 squares are 60 feet. */

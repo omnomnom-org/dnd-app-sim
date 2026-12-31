@@ -70,18 +70,25 @@ final class Answers {
 
     private void answer() {
         answering = true;
-        while (!waiting.isEmpty()) {
-            answer(waiting.remove());
+        try {
+            while (!waiting.isEmpty()) {
+                answer(waiting.remove());
+            }
+        } finally {
+            answering = false;
         }
-        answering = false;
     }
 
-    /** The first way {@code hurt} has of striking back, if it has its Reaction to spare and the other is still there. */
+    /**
+     * The first way {@code hurt} has of striking back, if it has its Reaction to spare and the other is still there. Nobody strikes
+     * back at whoever has charmed them: "You can't attack the charmer or target the charmer with damaging abilities or magical
+     * effects."
+     */
     private void answer(Hurt hurt) {
         Combatant self = hurt.who();
         Combatant source = hurt.by();
         boolean spare = Conditions.canReact(self) && ctx.reactions().available(self) && !HitReactions.hasAWardAtHand(self);
-        if (source.dead() || source.isAway() || !spare) {
+        if (source.dead() || source.isAway() || self.isCharmedBy(source) || !spare) {
             return;
         }
         int distanceFt = ctx.distanceFt(self, source);
