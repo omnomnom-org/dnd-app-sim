@@ -180,19 +180,19 @@ class HeroPartyApiTest {
     // ---- reserved and unknown fields --------------------------------------------------------------
 
     @Test
-    void theContractsExampleWithASpeciesIsRefused() throws Exception {
-        JsonNode problem = send(ENCOUNTER, EXAMPLE.formatted(",\"species\":\"elf\""), 422);
+    void theContractsExampleWithEffectsIsRefused() throws Exception {
+        JsonNode problem = send(ENCOUNTER, EXAMPLE.formatted(",\"effects\":\"elf\""), 422);
 
         assertThat(problem).isEqualTo(mapper.readTree("""
                 {"type":"urn:dnd-app-sim:problem:not-built-yet","title":"Unprocessable request","status":422,
-                 "code":"not-built-yet","detail":"species is not played yet; leave the field out",
-                 "errors":[{"field":"party[1].species","message":"species is not played yet; leave the field out",
+                 "code":"not-built-yet","detail":"effects are not played yet; leave the field out",
+                 "errors":[{"field":"party[1].effects","message":"effects are not played yet; leave the field out",
                             "code":"not-built-yet"}]}"""));
     }
 
     @ParameterizedTest
     @ValueSource(strings = {
-        "species", "classes", "subclass", "effects", "equipment", "notPlayed"})
+        "classes", "subclass", "effects", "equipment", "notPlayed"})
     void eachReservedNameIsRefusedOnAMemberAndInItsGenome(String name) throws Exception {
         assertRefusal(encounter(hero(",\"" + name + "\":\"x\""), 422), "not-built-yet", "party[0]." + name);
         assertRefusal(encounter("{\"type\":\"filler\",\"level\":5,\"role\":\"tank\",\"" + name + "\":[1]}", 422),
@@ -320,7 +320,7 @@ class HeroPartyApiTest {
 
     @Test
     void aReservedFieldIsRefusedBeforeAnUnknownOne() throws Exception {
-        assertRefusal(encounter(hero(",\"feets\":1,\"species\":[1]"), 422), "not-built-yet", "party[0].species");
+        assertRefusal(encounter(hero(",\"feets\":1,\"effects\":[1]"), 422), "not-built-yet", "party[0].effects");
     }
 
     @ParameterizedTest

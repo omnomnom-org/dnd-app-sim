@@ -36,7 +36,7 @@ final class Initiative {
 
     static Result roll(List<Combatant> combatants, LabeledRandom rng) {
         List<Scored> scored = new ArrayList<>(combatants.stream()
-                .map(c -> new Scored(c, Dice.rollD20(rng.stream("initiative:" + c.id()), advantageFor(c)) + bonusOf(c)))
+                .map(c -> new Scored(c, Dice.rollD20(rng.stream("initiative:" + c.id()), advantageFor(c), c.rerollsOnes()) + bonusOf(c)))
                 .sorted(TURN_ORDER)
                 .toList());
         swap(scored);

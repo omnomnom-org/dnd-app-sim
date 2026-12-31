@@ -23,6 +23,9 @@ import org.omnomnom.dnd.sim.domain.content.spell.SpellGrade;
  *
  * <p>The feats and the magic items a person named are judged by the same rule, and each has an entry. With the feat of
  * level 19 named, the row of the Epic Boon steps aside.
+ *
+ * <p>Each trait of a species a person named has an entry too. A trait is never a big gap, and one that is played adds
+ * nothing to what the hero has played.
  */
 final class FidelityReport {
 
@@ -74,19 +77,32 @@ final class FidelityReport {
         static final Items NONE = new Items(List.of());
     }
 
-    /** What a person named for a hero besides its spells. */
-    record Named(Feats feats, Items items) {}
+    /**
+     * The traits of the species a person named.
+     *
+     * @param entries one entry for each trait the hero has
+     */
+    record Traits(List<HeroView.Graded> entries) {
 
-    /** The fidelity of a hero who chose no spells and no items. */
+        static final Traits NONE = new Traits(List.of());
+    }
+
+    /** What a person named for a hero besides its spells. */
+    record Named(Feats feats, Items items, Traits traits) {}
+
+    /** The fidelity of a hero who chose no spells, no items and no species. */
     static HeroView.Fidelity of(HeroFidelity features, Feats feats) {
-        return of(features, feats, Items.NONE);
+        return of(features, new Named(feats, Items.NONE, Traits.NONE));
     }
 
     /** The fidelity of a hero who chose no spells. */
-    static HeroView.Fidelity of(HeroFidelity features, Feats feats, Items items) {
+    static HeroView.Fidelity of(HeroFidelity features, Named named) {
+        Feats feats = named.feats();
+        Items items = named.items();
         HeroFidelity judged = features.instead(
-                row -> saidByFeats(row, feats), instead(feats), instead(items.entries(), "magic item"));
-        return fidelity(judged, Stream.concat(feats.entries().stream(), items.entries().stream()).toList());
+                row -> saidByFeats(row, feats), instead(feats), instead(items.entries(), "magic item"),
+                instead(named.traits()));
+        return fidelity(judged, entriesOf(named, List.of()));
     }
 
     /** The fidelity of a hero whose spells a person chose. */
@@ -95,8 +111,21 @@ final class FidelityReport {
         Items items = named.items();
         Predicate<FeatureFidelity> aside = row -> saidByFeats(row, feats) || saidBySpells(row, chosen);
         HeroFidelity judged = features.instead(
-                aside, instead(feats), instead(items.entries(), "magic item"), instead(features, aside, chosen));
-        return fidelity(judged, Stream.of(feats.entries(), items.entries(), chosen.entries()).flatMap(List::stream).toList());
+                aside, instead(feats), instead(items.entries(), "magic item"), instead(named.traits()),
+                instead(features, aside, chosen));
+        return fidelity(judged, entriesOf(named, chosen.entries()));
+    }
+
+    /** The entries of what was chosen, in their order: feats, items, traits and then spells. */
+    private static List<HeroView.Graded> entriesOf(Named named, List<HeroView.Graded> spells) {
+        return Stream.of(named.feats().entries(), named.items().entries(), named.traits().entries(), spells)
+                .flatMap(List::stream)
+                .toList();
+    }
+
+    /** What the traits add to the line and the tier: never a big gap, and nothing to what is played. */
+    private static HeroFidelity.Instead instead(Traits traits) {
+        return new HeroFidelity.Instead(null, traits.entries().stream().anyMatch(FidelityReport::misses), 0);
     }
 
     /** The features that are left and then what was chosen, under the line and tier drawn from both. */

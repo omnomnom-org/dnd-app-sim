@@ -32,17 +32,12 @@ public record RelentlessRageFeature(int level) implements Feature {
     @Override
     public Optional<LastStand> saveAgainstDropping(Combatant self, int dealt, Set<DamageType> types, boolean critical) {
         int dc = FIRST_DC + DC_STEP * self.resourceSpent(ResourceIds.RELENTLESS_RAGE);
-        return isRaging(self) && !diesOutright(self, dealt, types) && self.spendResource(ResourceIds.RELENTLESS_RAGE, 1)
+        return isRaging(self) && !LastStand.diesOutright(self, dealt, types) && self.spendResource(ResourceIds.RELENTLESS_RAGE, 1)
                 ? Optional.of(new LastStand(NAME, dc, 2 * level))
                 : Optional.empty();
     }
 
     private static boolean isRaging(Combatant self) {
         return self.features().stream().anyMatch(f -> f instanceof RageFeature rage && rage.isRaging());
-    }
-
-    /** What is left of the damage at 0 Hit Points kills when it comes to the Hit Point maximum. Hit Points lost without damage never do. */
-    private static boolean diesOutright(Combatant self, int dealt, Set<DamageType> types) {
-        return !types.isEmpty() && dealt - self.hp() - self.tempHp() >= self.maxHp();
     }
 }

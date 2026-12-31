@@ -56,15 +56,16 @@ public final class ItemRules {
 
     /**
      * @param caster whether heroes of the class are built from a fixed spell and gear package
+     * @param dwarf whether the hero was named a dwarf
      */
-    ItemRules(ClassLevel of, boolean caster, SpellRules spells, FeatChoices feats) {
+    ItemRules(ClassLevel of, boolean caster, SpellRules spells, FeatChoices feats, boolean dwarf) {
         this.of = of;
         this.caster = caster;
         this.spells = spells;
         this.featSpells = feats.giveASpell();
         this.refusals = new ItemRefusals(
                 new ItemRefusals.ClassInfoFacts(of.classInfo().slug(), of.classInfo().training(), spells.canCastASpell(feats),
-                        attunement()));
+                        attunement(), dwarf));
     }
 
     /** How many items a hero of the class and level can be attuned to. */

@@ -21,6 +21,8 @@ public record FeatChoice(Feat feat, Source from, Integer level, List<Ability> ra
         CLASS("class"),
         /** The feat its background brings. */
         BACKGROUND("background"),
+        /** The Origin feat that Versatile gives a human. */
+        SPECIES("species"),
         /** A gift, an invocation or anything else; it takes no place of another feat. */
         OTHER("other");
 

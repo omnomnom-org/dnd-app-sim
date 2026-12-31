@@ -129,7 +129,7 @@ public final class AbilityProgression {
         steps.add(backgroundStep(scores, choices, ties));
         classInfo.featLevels().stream().filter(l -> l <= level).sorted().forEach(l -> steps.add(levelStep(scores, choices, l, ties)));
         choices.feats().stream()
-                .filter(choice -> choice.from() == FeatChoice.Source.OTHER)
+                .filter(choice -> choice.from() == FeatChoice.Source.OTHER || choice.from() == FeatChoice.Source.SPECIES)
                 .forEach(choice -> steps.add(namedStep(scores, choice, null)));
         return new Walk(fromMap(scores), steps);
     }

@@ -86,9 +86,12 @@ class HitReactionsTest {
                 .containsExactly(tuple(true, taken, taken));
     }
 
-    /** The whole of the attack is halved once: 7 slashing and 5 fire are 12, and half of that 6, not 3 and 2. */
+    /**
+     * The whole of the attack is halved once: 7 slashing and 5 fire are 12, and half of that 6, not 3 and 2. What a
+     * Reaction takes off comes before the target's Vulnerability, as before its Resistance.
+     */
     @Test
-    void theAttackIsHalvedAsAWholeAfterTheDefensesOfItsTarget() {
+    void theAttackIsHalvedAsAWholeBeforeTheDefensesOfItsTarget() {
         AttackProfile brand = AttackProfile.builder("Brand", AttackKind.MELEE, 20, Dice.of(0, 1, 7), DamageType.SLASHING)
                 .extraDamage(List.of(new ExtraDamage(Dice.of(0, 1, 5), DamageType.FIRE))).build();
         Combatant rogue = aRogue();
@@ -96,7 +99,7 @@ class HitReactionsTest {
 
         AttackProfile club = Skirmish.melee("Club", 5, 15);
         Combatant vulnerable = aRogue(HP, b -> b.damageResponses(Map.of(DamageType.SLASHING, DamageResponse.VULNERABLE)));
-        assertThat(blow(Skirmish.on(OPEN, vulnerable, anOgre(club)), vulnerable, club)).as("30, then half").isEqualTo(15);
+        assertThat(blow(Skirmish.on(OPEN, vulnerable, anOgre(club)), vulnerable, club)).as("half of 15 is 7, then twice").isEqualTo(14);
         Combatant immune = aRogue(HP, b -> b.damageResponses(Map.of(DamageType.SLASHING, DamageResponse.IMMUNE)));
         Skirmish harmless = Skirmish.on(OPEN, immune, anOgre(club));
         assertThat(blow(harmless, immune, club)).isZero();

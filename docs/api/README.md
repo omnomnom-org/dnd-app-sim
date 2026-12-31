@@ -256,6 +256,7 @@ one: a role's shield gives way to a named two-handed weapon.
 | `genome` | the class, and any of its gear and style. A field the rules would change is `422 gear-does-not-fit`; a caster and a monk take no gear field (`422 gear-not-used`) |
 | `name` | shown in the answer. It is not an id, goes into no seed or report, and changes no die |
 | `role` | picks scores and gear that are not given. Feats, items and species are not chosen by it yet |
+| `species` | one of the nine species, with its option where it has one ([chosen species](#chosen-species)). Left out: none, and no traits |
 | `abilityScores` | the six scores on the sheet at this level, each 1 to 30, with nothing added. Not beside `genome.abilityAssignment` or `baseScores` |
 | `baseScores` | the six scores the hero was created with, rolled or bought with points, each 3 to 18; the rest is added to them ([rolled scores](#rolled-scores)) |
 
@@ -309,11 +310,45 @@ added:
   Without `level` it is `422 level-required`, and on a `filler` `422 unknown-field`.
 
 **Refused, never dropped.** A member of this endpoint, its `genome`, its `abilityScores` and its `baseScores` hold no
-field the service does not read: `422 unknown-field`, also on a member without `level`. The names `species`, `classes`,
+field the service does not read: `422 unknown-field`, also on a member without `level`. The names `classes`,
 `subclass`, `effects`, `equipment` and `notPlayed` are kept for what is not built yet and are `422 not-built-yet` with
 the field's path (`null` and `[]` count as left out). `eval`, `campaign` and `optimize` refuse the same names in the
 same way (`optimize` has a `classes` field of its own) and go on ignoring every other unknown field, as this endpoint
-does outside its members. They refuse `spells`, `background`, `feats` and `items` too, and so does a `genome`.
+does outside its members. They refuse `species`, `spells`, `background`, `feats` and `items` too, and so does a
+`genome`.
+
+### Chosen species
+
+A build with `level` may carry `species`:
+
+```json
+{"type": "build", "level": 5, "genome": {"classSlug": "fighter"},
+ "species": {"species": "goliath", "option": "giant-ancestry-fires-burn"}}
+```
+
+```json
+{"type": "build", "level": 5, "genome": {"classSlug": "cleric"}, "species": {"species": "human"},
+ "feats": [{"feat": "alert", "from": "species"}]}
+```
+
+- `species` is one of `dragonborn`, `dwarf`, `elf`, `gnome`, `goliath`, `halfling`, `human`, `orc` and `tiefling`.
+  `option` is the ancestry of a dragonborn, the lineage of an elf or a gnome, the giant ancestry of a goliath or the
+  legacy of a tiefling; it is needed for these five and left out for the others. Nothing else is asked: no size, no
+  ability, no cantrip.
+- A spell from a species does not yet make a Spellcaster for attunement: a High Elf fighter cannot attune to an item
+  that asks for one.
+- A human may name one Origin feat, with `from: "species"`: the one Versatile gives. Without it the human is played
+  without it.
+- The traits that need no decision are played. Which these are, and why the others are not, is in
+  [species.md](../species.md).
+- `GET /api/v1/content/species?class=fighter&level=5` lists the nine species with their options and, for a hero of this
+  class and level, the grade and text of every trait, a trait of a higher level with its `fromLevel`.
+- The answer's `hero.species` holds what was named, `maxHp` and `speedFt` count it, and `hero.fidelity` has one entry
+  for each trait the hero has at its level (`of: trait`), also for one that does nothing in a fight.
+- What cannot be read is refused with `422`, with the other faults of the party: `unknown-species`,
+  `species-option-missing`, `species-option-unknown`, and for a feat from a species `feat-not-for-slot` and
+  `slot-taken`. A request without `species` is answered as it was. `eval`, `campaign`, `optimize` and fillers refuse it
+  with `422 not-built-yet`.
 
 ### Chosen spells
 
@@ -356,7 +391,8 @@ A build with `level` may carry `background` and `feats`:
   three of its abilities, one of them twice and another once, or each once. It takes the place of the +2 and +1 that the
   rules pick.
 - A feat says where the hero has it: `class` (with the `level` of the class that gives it), `background` (only to say
-  what is chosen of the background's feat) or `other`. A feat of the class that is not named is the one the rules pick.
+  what is chosen of the background's feat), `species` (the feat of a human's Versatile) or `other`. A feat of the class
+  that is not named is the one the rules pick.
   A feat from `other` fills no place, and the answer notes that it is unexplained.
 - `choices` holds what a feat leaves open: `raise` (the scores it raises), `swap` (`auto` or `never`, Alert only) and
   `list` (`cleric`, `druid` or `wizard`, Magic Initiate only).
@@ -522,7 +558,8 @@ virtual threads would not help). Both limits above and the pool size are configu
 RFC 9457 `application/problem+json`. Stable `code` values include `unknown-monster`,
 `monster-has-no-attacks`, `over-capacity`, `unsupported-context` (party-context optimize), `unknown-role`,
 `invalid-seed`, `unknown-field`, `not-built-yet`, `level-required`, `two-ability-scores`, `gear-does-not-fit`,
-`gear-not-used`, `role-not-offered`, `no-fitting-monsters`, `too-expensive`, `payload-too-large`, and for chosen spells
+`gear-not-used`, `role-not-offered`, `no-fitting-monsters`, `too-expensive`, `payload-too-large`, for a species
+`unknown-species`, `species-option-missing`, `species-option-unknown`, and for chosen spells
 `unknown-spell`, `spell-not-on-list`, `wrong-spell-level`, `spell-level-too-high`, `too-many-spells`, `duplicate-spell`,
 `discoveries-not-available`, `class-has-no-spells`, `class-not-of-hero`, `duplicate-class`. `errors[]` carries field-level
 validation detail; there a `code` may be `invalid-challenge` (more than one of `cr`, `difficulty` and `xp`, or `percent` with

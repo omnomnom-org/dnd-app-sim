@@ -134,18 +134,21 @@ final class Rolls {
      *
      * @param atDisadvantage the grip itself makes escaping harder (the mimic's)
      * @param strengthOnly the check is one of Strength and no other
+     * @param inAGrip a creature's own body holds it, so that it has the Grappled condition: some have Advantage on the check
      */
-    boolean escapes(Combatant creature, int escapeDc, boolean atDisadvantage, boolean strengthOnly) {
+    boolean escapes(Combatant creature, int escapeDc, boolean atDisadvantage, boolean strengthOnly, boolean inAGrip) {
         boolean hindered = atDisadvantage
                 || creature.hasCondition(Condition.POISONED)
                 || Conditions.fears(creature, ctx.roster()::isThere);
         int strength = creature.abilityMod(Ability.STR) + creature.worn().checks();
         int dexterity = creature.abilityMod(Ability.DEX) + creature.worn().checks();
-        Advantage withStrength = Circumstances.disadvantageIf(hindered || creature.effects().hindersStrength()).net();
-        Advantage withDexterity = Circumstances.disadvantageIf(hindered).net();
+        Circumstances helped = Circumstances.advantageIf(inAGrip && creature.advantageOnGrips());
+        Advantage withStrength = helped.and(Circumstances.disadvantageIf(hindered || creature.effects().hindersStrength())).net();
+        Advantage withDexterity = helped.and(Circumstances.disadvantageIf(hindered)).net();
         boolean byStrength = strengthOnly || Dice.chanceToHit(escapeDc - strength, withStrength) >= Dice.chanceToHit(escapeDc - dexterity, withDexterity);
         int off = rolled(creature, "less-check", "escape", creature.effects().lesseningAttacksAndChecks(), Limits.Penalties::attacksAndChecks);
-        int d20 = Dice.rollD20(ctx.rng().stream(creature.id() + ":escape"), byStrength ? withStrength : withDexterity);
+        int d20 = Dice.rollD20(
+                ctx.rng().stream(creature.id() + ":escape"), byStrength ? withStrength : withDexterity, creature.rerollsOnes());
         return d20 + (byStrength ? strength : dexterity) - off >= escapeDc;
     }
 
@@ -228,19 +231,20 @@ final class Rolls {
     }
 
     /** What a save is rolled with, everything but the d20: what is added to it, the DC, and all that gives it Advantage or Disadvantage. */
-    private record Terms(int bonus, int dc, Circumstances with) {
+    private record Terms(int bonus, int dc, Circumstances with, boolean rerollsOnes) {
 
         Terms plus(int more) {
-            return new Terms(bonus + more, dc, with);
+            return new Terms(bonus + more, dc, with, rerollsOnes);
         }
 
         SaveParams params() {
-            return new SaveParams(bonus, dc, with.net());
+            return new SaveParams(bonus, dc, with.net(), rerollsOnes);
         }
 
         /** The same for a new roll, which has something more. */
         SaveParams again(SaveReroll more) {
-            return new SaveParams(bonus + more.bonus(), dc, with.and(Circumstances.advantageIf(more.withAdvantage())).net());
+            return new SaveParams(
+                    bonus + more.bonus(), dc, with.and(Circumstances.advantageIf(more.withAdvantage())).net(), rerollsOnes);
         }
     }
 
@@ -252,7 +256,7 @@ final class Rolls {
         for (Feature f : saver.features()) {
             all = all.and(f.incomingSave(saver, save));
         }
-        return new Terms(bonus, save.dc(), all);
+        return new Terms(bonus, save.dc(), all, saver.rerollsOnes());
     }
 
     /**
@@ -332,12 +336,12 @@ final class Rolls {
         for (Feature f : dying.features()) {
             bonus += f.deathSaveBonus(dying);
         }
-        int d20 = Dice.rollD20(ctx.rng().stream(label));
+        int d20 = Dice.rollD20(ctx.rng().stream(label), Advantage.NORMAL, dying.rerollsOnes());
         if (isWorthAReroll(dying, d20, bonus)) {
             Optional<SaveReroll> again = rerollOfItsOwn(dying);
             if (again.isPresent()) {
                 Advantage advantage = Circumstances.advantageIf(again.get().withAdvantage()).net();
-                return dying.deathSave(Dice.rollD20(ctx.rng().stream(label + REROLL_SUFFIX), advantage),
+                return dying.deathSave(Dice.rollD20(ctx.rng().stream(label + REROLL_SUFFIX), advantage, dying.rerollsOnes()),
                         bonus + again.get().bonus());
             }
         }

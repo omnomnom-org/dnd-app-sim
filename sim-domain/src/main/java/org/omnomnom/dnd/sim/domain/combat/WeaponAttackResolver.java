@@ -108,7 +108,7 @@ final class WeaponAttackResolver {
         var stream = ctx.rng().stream(self.id() + ":" + profile.name() + ":" + target.id());
         AttackResult result = AttackResolver.resolveAttack(stream,
                 new AttackParams(profile.attackBonus() + mods.toHit() + dice, target.effectiveAc(), adv,
-                        profile.critRangeOrDefault()));
+                        profile.critRangeOrDefault(), self.rerollsOnes()));
         damage.rolledAgainstBy(self);
 
         // A d20 in the critical range hits whatever the Armor Class.

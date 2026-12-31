@@ -82,30 +82,27 @@ final class HitReactions {
     // ---- less of the damage --------------------------------------------------------------------
 
     /**
-     * What {@code target} takes of the damage of an attack that hit it, once it has used its Reaction on it if it does. The use is
-     * logged before the attack is.
-     *
-     * <p>The Reaction comes after Resistance and Vulnerability here, and that is not the book's order. Not in the seed; the 2024 rules as
-     * remembered: adjustments such as bonuses, penalties and multipliers are applied first, "Resistance is applied second; and
-     * Vulnerability is applied third". No creature that has such a Reaction has either, so no fight can tell; the order has to be turned
-     * before a Resistance reaches one.
+     * How much of the damage of an attack that hit it {@code target} takes off with its Reaction, if it uses it; 0 otherwise.
+     * The use is logged before the attack is. What is taken off comes off before Resistance and Vulnerability: the SRD applies
+     * adjustments first and Resistance second.
      *
      * @param damage as it came at the target
-     * @param dealt what the target's defenses left of that
+     * @param hit the part of that which its defenses do not stop altogether
+     * @param left what its defenses would leave of the whole: a Reaction is offered only when that is something
      */
-    int blunted(Combatant target, Combatant attacker, Damage damage, int dealt) {
-        if (dealt <= 0 || !canReact(target)) {
-            return dealt;
+    int blunted(Combatant target, Combatant attacker, Damage damage, int hit, int left) {
+        if (left <= 0 || !canReact(target)) {
+            return 0;
         }
         for (Feature f : target.features()) {
             Optional<Blunting> how = f.bluntsHit(target, attacker, typesOf(damage));
             if (how.isPresent()) {
                 ctx.reactions().spend(target);
                 ctx.log(CombatEvent.AbilityUse.harmless(target.id(), how.get().name(), CombatEvent.AbilityUse.REACTION));
-                return how.get().leaves(dealt, dice -> dice.roll(ctx.rng().stream(target.id() + ":" + f.id())));
+                return hit - how.get().leaves(hit, dice -> dice.roll(ctx.rng().stream(target.id() + ":" + f.id())));
             }
         }
-        return dealt;
+        return 0;
     }
 
     private static Set<DamageType> typesOf(Damage damage) {

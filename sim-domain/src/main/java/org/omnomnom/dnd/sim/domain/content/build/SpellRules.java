@@ -116,8 +116,8 @@ public final class SpellRules {
 
     /**
      * Whether a hero of the class with these feats can cast at least one spell using its traits or features, which is all
-     * the SRD asks of a Spellcaster. The one place that asks: a species that gives a spell belongs here too, once one can be
-     * named.
+     * the SRD asks of a Spellcaster. The one place that asks. The spells of a species are not asked about here yet, since
+     * none of them is cast.
      */
     boolean canCastASpell(FeatChoices feats) {
         return casts() || feats.giveASpell();

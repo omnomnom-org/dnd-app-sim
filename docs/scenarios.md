@@ -938,7 +938,7 @@ runs a solo scenario and 16 a party scenario, the same fights on both engines:
 ### What going for the wizard changed
 
 Rules version 17 lets danger count up to 50 a turn where it ended at 30 ([whom a creature attacks](monster-fidelity.md#whom-a-creature-attacks)), so that monsters tell a wizard from
-a cleric. It also gives every hero the Speed of its species and its class, lets a rogue, a monk and some monsters Dash for a Bonus Action, lets a monster walk on to whom it fights
+a cleric. It also gives every hero the Speed of its class on top of the 30 ft that all of them had, lets a rogue, a monk and some monsters Dash for a Bonus Action, lets a monster walk on to whom it fights
 hand to hand after it has breathed or thrown its web, and counts a monk's strikes in what its turn is worth. No
 monster, roster, map or band was changed with it. Library mean win rates at levels 3 / 5 / 11 / 17, at the runs of the tables above; the fights with another winner with 48
 runs a solo scenario and 16 a party scenario, the same fights on both engines:
@@ -1630,8 +1630,8 @@ Two results are comparable only if they were made by the same rules on the same 
   changed](#what-the-chance-to-hit-and-the-casters-spells-changed)); 14 until heroes turned a hit aside, halved it or took less of it, rolled a failed save
   again, and a barbarian stood up from what would have dropped it ([What the heroes' reactions and saves
   changed](#what-the-heroes-reactions-and-saves-changed)); 15 until Frenzy and Radiant Strikes were played and what a hit adds counted in what a
-  turn is worth ([What the tanks' damage changed](#what-the-tanks-damage-changed)); 16 until danger counted up to 50 a turn, heroes had the Speed of their species
-  and class, a Dash could be a Bonus Action, a monster walked on after a breath, and a monk's strikes counted ([What going for the wizard changed](#what-going-for-the-wizard-changed));
+  turn is worth ([What the tanks' damage changed](#what-the-tanks-damage-changed)); 16 until danger counted up to 50 a turn, heroes had what their class adds to
+  their Speed, a Dash could be a Bonus Action, a monster walked on after a breath, and a monk's strikes counted ([What going for the wizard changed](#what-going-for-the-wizard-changed));
   17 until monsters cast the spells of their stat blocks, dragons weakened and banished, and a boss weighed its legendary options by what they are worth at that
   moment ([What the dragons' spells changed](#what-the-dragons-spells-changed)); 18 until heroes used what their classes have against being charmed,
   frightened or poisoned ([What meets fear, charm and poison changed](#what-meets-fear-charm-and-poison-changed)); 19 until a failed death save could

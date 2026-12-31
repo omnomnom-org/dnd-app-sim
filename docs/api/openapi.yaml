@@ -132,6 +132,36 @@ paths:
                     - { monsterSlug: troll, count: 1 }
                   runs: 200
                   seed: 7
+              heroesWithSpecies:
+                summary: A goliath, with the gift of Fire Giant ancestry, and an orc; the answer says of every trait what it does
+                value:
+                  party:
+                    - type: build
+                      level: 5
+                      genome: { classSlug: fighter }
+                      species: { species: goliath, option: giant-ancestry-fires-burn }
+                    - type: build
+                      level: 5
+                      genome: { classSlug: barbarian }
+                      species: { species: orc }
+                  enemies:
+                    - { monsterSlug: troll, count: 1 }
+                  runs: 200
+                  seed: 7
+              humanWithAFeat:
+                summary: A human, with the Origin feat that Versatile gives
+                value:
+                  party:
+                    - type: build
+                      level: 5
+                      genome: { classSlug: cleric }
+                      species: { species: human }
+                      feats:
+                        - { feat: alert, from: species }
+                  enemies:
+                    - { monsterSlug: troll, count: 1 }
+                  runs: 200
+                  seed: 7
               chosenSpells:
                 summary: A wizard, a Lore bard and a warlock with the spells a person chose
                 value:
@@ -639,6 +669,31 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '429': { $ref: '#/components/responses/Busy' }
 
+  /api/v1/content/species:
+    get:
+      tags: [Content]
+      operationId: listSpecies
+      summary: The nine species, and what a hero of one class and level gets of each.
+      parameters:
+        - name: class
+          in: query
+          required: true
+          schema: { $ref: '#/components/schemas/BuildClass' }
+        - name: level
+          in: query
+          required: true
+          description: Any level of a hero, not only a checkpoint.
+          schema: { type: integer, minimum: 1, maximum: 20 }
+      responses:
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '200':
+          description: The species, in the order of the alphabet.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SpeciesCatalog' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '429': { $ref: '#/components/responses/Busy' }
+
   /api/v1/content/maps:
     get:
       tags: [Content]
@@ -867,14 +922,14 @@ components:
         `422 unknown-field`, one `errors[]` entry each, at most 10, the name cut to 64 characters.
 
         Some names are kept for what the simulator does not play yet, and are refused with `422 not-built-yet` and the
-        field's path: `species`, `classes`, `subclass`, `effects`, `equipment` and `notPlayed`. They are refused
+        field's path: `classes`, `subclass`, `effects`, `equipment` and `notPlayed`. They are refused
         on a member and in its `genome`; `null` and an empty list count as left out. The shape agreed for later is
         `classes: [{class, level, subclass}]` (each class once, the first is `classSlug`, the levels add up to `level`,
         and a `subclass` beside it only without `classes`), on the member, beside `genome`.
 
-        `spells`, `background`, `feats` and `items` stand on the member too and are played (see `HeroSpellsChoice`,
-        `HeroBackgroundChoice`, `HeroFeatChoice` and `HeroItemChoice`); in `genome` they are still refused with
-        `422 not-built-yet`.
+        `species`, `spells`, `background`, `feats` and `items` stand on the member too and are played (see
+        `HeroSpeciesChoice`, `HeroSpellsChoice`, `HeroBackgroundChoice`, `HeroFeatChoice` and `HeroItemChoice`); in
+        `genome` they are still refused with `422 not-built-yet`.
       additionalProperties: false
       required: [type, genome]
       properties:
@@ -893,8 +948,8 @@ components:
           minimum: 1
           maximum: 20
           description: |
-            The level of the hero. `name`, `role`, `abilityScores`, `baseScores`, `spells`, `background`, `feats` and
-            `items` need it (`422 level-required`).
+            The level of the hero. `name`, `role`, `abilityScores`, `baseScores`, `spells`, `background`, `feats`,
+            `items` and `species` need it (`422 level-required`).
         name:
           type: string
           minLength: 1
@@ -942,6 +997,34 @@ components:
             The magic items the hero has. Each is worn or held and, if it asks for attunement, attuned. Left out, `null`
             or empty: none. `/api/v1/optimize`, `/api/v1/evaluate` and campaigns refuse them.
           items: { $ref: '#/components/schemas/HeroItemChoice' }
+        species:
+          oneOf:
+            - $ref: '#/components/schemas/HeroSpeciesChoice'
+            - { type: 'null' }
+          description: |
+            The species of the hero. Left out or `null`: none, and no traits. `/api/v1/optimize`, `/api/v1/evaluate` and
+            campaigns refuse it.
+    HeroSpeciesChoice:
+      type: object
+      description: |
+        A species, by its slug of `GET /api/v1/content/species`, and its one option where it has one. The traits that need
+        no decision are played; `hero.fidelity` says of every trait what it does. `maxHp` and `speedFt` of the answer count
+        the species. Nothing else is asked.
+
+        What cannot be read is refused with `422`, every fault of the party at once, at most 10, together with the faults
+        of feats, gear and items, each with its path (`party[1].species.option`): `unknown-species`,
+        `species-option-missing` and `species-option-unknown`. A string longer than 40 characters is `400 invalid-request`,
+        a value of the wrong type `400 malformed-json`, and any other field `422 unknown-field`.
+      additionalProperties: false
+      required: [species]
+      properties:
+        species: { type: string, maxLength: 40, description: 'A slug of `GET /api/v1/content/species`, as `goliath`.' }
+        option:
+          type: [string, 'null']
+          maxLength: 40
+          description: |
+            The ancestry, lineage or legacy, as `giant-ancestry-fires-burn`: needed for a dragonborn, elf, gnome, goliath
+            and tiefling, and left out for the others.
     HeroItemChoice:
       type: object
       description: |
@@ -989,8 +1072,9 @@ components:
       type: object
       description: |
         One feat of the hero. `from` says where the hero has it: `class` (then `level` names the level in the class that
-        gives it, and `class` may name the class), `background` (only to say what is chosen of the background's feat) or
-        `other` (a gift, a species, an invocation; it fills no place and needs its prerequisites at the hero's level).
+        gives it, and `class` may name the class), `background` (only to say what is chosen of the background's feat),
+        `species` (the Origin feat that Versatile gives a human, once) or `other` (a gift, an invocation; it fills no
+        place and needs its prerequisites at the hero's level).
 
         What cannot be played as it stands is refused with `422`, every fault of the party at once, at most 10, each
         with its path (`party[1].feats[0].choices.raise`): `unknown-feat`, `unknown-background`, `feat-source`,
@@ -1001,7 +1085,7 @@ components:
       required: [feat]
       properties:
         feat: { type: string, maxLength: 40, description: A slug of `GET /api/v1/content/feats`. }
-        from: { type: string, maxLength: 40, description: '`class`, `background` or `other`.' }
+        from: { type: string, maxLength: 40, description: '`class`, `background`, `species` or `other`.' }
         level: { type: integer, description: The level in the class whose feat this is; only with `from` class. }
         class: { type: string, maxLength: 40 }
         choices:
@@ -1256,6 +1340,54 @@ components:
         int: { type: integer, minimum: 3, maximum: 18 }
         wis: { type: integer, minimum: 3, maximum: 18 }
         cha: { type: integer, minimum: 3, maximum: 18 }
+    SpeciesCatalog:
+      type: object
+      description: The species there are, for a hero of one class and level.
+      required: [class, level, species]
+      additionalProperties: false
+      properties:
+        class: { $ref: '#/components/schemas/BuildClass' }
+        level: { type: integer, minimum: 1, maximum: 20 }
+        species:
+          type: array
+          items: { $ref: '#/components/schemas/SpeciesInfo' }
+    SpeciesInfo:
+      type: object
+      description: |
+        A species. A trait that differs by option stands in that option, any other in `traits`; together they are what an
+        answer says of such a hero, but for Versatile, which depends on the feat named, and the traits of a higher level.
+      required: [slug, name, speedFt, options, traits]
+      additionalProperties: false
+      properties:
+        slug: { type: string }
+        name: { type: string }
+        speedFt: { type: integer, description: The Speed of the species. }
+        optionName: { type: string, description: 'What the options are called, as `Giant Ancestry`; left out if there are none.' }
+        options:
+          type: array
+          items: { $ref: '#/components/schemas/SpeciesOptionInfo' }
+        traits:
+          type: array
+          items: { $ref: '#/components/schemas/SpeciesTraitInfo' }
+    SpeciesOptionInfo:
+      type: object
+      required: [slug, name, traits]
+      additionalProperties: false
+      properties:
+        slug: { type: string }
+        name: { type: string }
+        traits:
+          type: array
+          items: { $ref: '#/components/schemas/SpeciesTraitInfo' }
+    SpeciesTraitInfo:
+      type: object
+      required: [name, grade, text]
+      additionalProperties: false
+      properties:
+        name: { type: string }
+        fromLevel: { type: integer, minimum: 2, maximum: 20, description: The level from which a hero has it; left out for 1. }
+        grade: { type: string, enum: [full, partial, not-played, no-effect] }
+        text: { type: string, description: A sentence for a person to read. }
     FillerMember:
       type: object
       description: |
@@ -1476,6 +1608,18 @@ components:
             What the hero attacks with, the magic of the items counted. Left out if no item was named. `abilityScores`
             holds the scores with the items.
           items: { $ref: '#/components/schemas/HeroAttack' }
+        species:
+          $ref: '#/components/schemas/HeroSpecies'
+          description: Left out if the member named none.
+    HeroSpecies:
+      type: object
+      required: [species, name]
+      additionalProperties: false
+      properties:
+        species: { type: string, description: The slug that was named. }
+        name: { type: string }
+        option: { type: string, description: The slug of the option; left out for a species without one. }
+        optionName: { type: string }
     HeroItem:
       type: object
       required: [item, name, attuned]
@@ -1508,7 +1652,7 @@ components:
       properties:
         feat: { type: string }
         name: { type: string }
-        from: { type: string, enum: [background, class, other] }
+        from: { type: string, enum: [background, class, species, other] }
         class: { $ref: '#/components/schemas/BuildClass' }
         level: { type: integer, minimum: 1, maximum: 20 }
         raised: { type: array, description: Each name is +1., items: { type: string } }
@@ -1569,13 +1713,14 @@ components:
         twoHanded: { $ref: '#/components/schemas/ValueSource' }
         fightingStyle: { $ref: '#/components/schemas/ValueSource' }
         spells: { $ref: '#/components/schemas/ValueSource' }
+        species: { $ref: '#/components/schemas/ValueSource' }
     HeroNote:
       type: object
       description: |
         Something to know about the hero. `code` is `settled` (from the Champion's second Fighting Style on, every style
         that helps is had, whichever was named), `unusual` (a score above 20 below level 19, or armor too heavy for the
-        Strength), `role-incomplete` (with every `role`: feats, items and species are not chosen yet; `items` is left
-        out of that sentence for a hero with items named),
+        Strength), `role-incomplete` (with every `role`: feats, items and species are not chosen yet; whichever of
+        them the member named is left out of that sentence, and with all three named there is no such note),
         `role-same-hero` (the class plays several roles with one build) or `mage-armor` (Mage Armor was cast before the
         fight and is in the Armor Class, for one level 1 slot). A hero whose member named a background or feats may also
         have `increase-lost` (a raise fell on a score at its maximum), `feat-unexplained` (a feat from `other`),
@@ -1607,6 +1752,10 @@ components:
 
         For a hero with items named there is one entry for each of them (`of: item`, `name` the slug that was named),
         after the feats and before the spells, and `text` and `tier` count what the items lack by the same rule.
+
+        For a hero with a species there is one entry for each trait it has at its level (`of: trait`, `from: user`), also
+        for one that does nothing in a fight, after the items and before the spells. A trait that is `partial` or
+        `not-played` counts among the small gaps only, so a species can turn `full` into `partial`, never into `minimal`.
       required: [tier, text, entries]
       properties:
         tier:
@@ -1636,8 +1785,8 @@ components:
         from:
           type: string
           description: |
-            Who gave the hero the thing: `standard`, or `user` for a spell or an item the member named. For a feat, where
-            the hero has it from: `background`, `other`, or the class.
+            Who gave the hero the thing: `standard`, or `user` for a spell, an item or a trait of the species the member
+            named. For a feat, where the hero has it from: `background`, `species`, `other`, or the class.
         grade: { type: string, enum: [full, partial, not-played, no-effect] }
         text:
           type: string

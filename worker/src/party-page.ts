@@ -13,6 +13,7 @@ const LIST_PATHS: ReadonlySet<string> = new Set([
 	"/api/v1/content/spells",
 	"/api/v1/content/feats",
 	"/api/v1/content/items",
+	"/api/v1/content/species",
 ]);
 
 // The largest fight that is taken in. A Durable Object has little memory, and it serves the owner too.

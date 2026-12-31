@@ -44,6 +44,15 @@ public final class ResourceIds {
     /** The one use a day of Sorcerous Restoration (sorcerer): Sorcery Points back at a Short Rest. */
     public static final String SORCEROUS_RESTORATION = "sorcerous-restoration";
 
+    /** The one stand a day of an orc's Relentless Endurance. */
+    public static final String RELENTLESS_ENDURANCE = "relentless-endurance";
+
+    /** The goliath's uses a day of the gift of the giants it descends from. */
+    public static final String GIANT_ANCESTRY = "giant-ancestry";
+
+    /** The Heroic Inspiration a human gains when it finishes a Long Rest. */
+    public static final String HEROIC_INSPIRATION = "heroic-inspiration";
+
     /**
      * How far Lay on Hands reaches. The seed: "As a Bonus Action, you can touch a creature (which could be yourself)".
      * A touch is the 5 feet of an unarmed reach.

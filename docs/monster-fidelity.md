@@ -1391,14 +1391,14 @@ These are choices, not facts from the SRD. Each is visible in the overrides file
 - **The infernal wound is closed by nobody on purpose.** The Medicine check and the Holy Water of its text are offered
   to nobody: the simulator has neither skills nor flasks.
 - **An aura asks both sides**, as every area since rules version 21: the texts of Stench say "any creature", and a hezrou poisons the vrock that
-  starts its turn beside it. Nobody weighs that when it walks: a monster stands beside a ghast of its own side all the same. A hero's species is not
-  known; it counts as a Humanoid for the sea hag, as every hero does.
+  starts its turn beside it. Nobody weighs that when it walks: a monster stands beside a ghast of its own side all the same. A hero is a Humanoid for
+  the sea hag, whatever [species](species.md) it was given.
 - **A creature that cannot act loses the whole turn**, its movement too, also one that is Stunned and whose Speed the
   text leaves alone: the policy has nothing to walk for.
 - **An effect that lasts ten minutes or an hour lasts the fight**, and nothing that a fight did to a hero goes with it
   into the next fight of an adventuring day.
-- **The ghoul's exception is ignored.** Its claw does not paralyze "an Undead or elf": the engine does not know a hero's
-  species.
+- **The ghoul's exception is ignored.** Its claw does not paralyze "an Undead or elf". A hero can be an elf
+  ([species.md](species.md)), and the claw paralyzes them all the same: a monster knows nothing of a species.
 - **Regeneration stops at 0 Hit Points.** "The troll dies only if it starts its turn with 0 Hit Points and doesn't
   regenerate." The simulator's heroes do not know to burn a downed troll, so playing that rule would make trolls far harder
   than they are at a table. A troll dies at 0 Hit Points like any other monster, and its Regeneration is played while it

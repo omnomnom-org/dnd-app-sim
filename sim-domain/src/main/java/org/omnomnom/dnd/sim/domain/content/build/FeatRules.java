@@ -1,6 +1,7 @@
 package org.omnomnom.dnd.sim.domain.content.build;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
@@ -9,6 +10,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.omnomnom.dnd.sim.domain.content.ClassInfo;
+import org.omnomnom.dnd.sim.domain.content.species.Species;
+import org.omnomnom.dnd.sim.domain.content.species.SpeciesChoice;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 
@@ -112,7 +115,7 @@ public final class FeatRules {
         if (chosen.background() != null) {
             checkBackgroundRaise(chosen.background(), sheet, problems);
         }
-        checkPlaces(chosen, problems);
+        checkPlaces(chosen, choices.species(), problems);
         for (int i = 0; i < chosen.feats().size(); i++) {
             checkChoices(chosen, i, sheet, problems);
         }
@@ -139,8 +142,9 @@ public final class FeatRules {
 
     // ---- where each feat comes from ----------------------------------------------------------------
 
-    private void checkPlaces(FeatChoices chosen, List<FeatProblem> problems) {
+    private void checkPlaces(FeatChoices chosen, SpeciesChoice species, List<FeatProblem> problems) {
         List<Integer> taken = new ArrayList<>();
+        Feat versatile = null;
         boolean background = false;
         for (int i = 0; i < chosen.feats().size(); i++) {
             FeatChoice choice = chosen.feats().get(i);
@@ -157,8 +161,39 @@ public final class FeatRules {
                     problems.add(new FeatProblem(SLOT_TAKEN, i, "", "the feat of the background is named twice"));
                 }
                 background = true;
+            } else if (choice.from() == FeatChoice.Source.SPECIES) {
+                checkVersatile(species, choice, versatile, i, problems);
+                versatile = versatile == null ? choice.feat() : versatile;
             }
         }
+    }
+
+    /**
+     * The feat a species gives: only Versatile does, a human's trait, and it gives one Origin feat.
+     *
+     * @param named the feat named for Versatile already; null if this is the first
+     */
+    private static void checkVersatile(SpeciesChoice species, FeatChoice choice, Feat named, int index,
+            List<FeatProblem> problems) {
+        if (species == null || species.species() != Species.HUMAN) {
+            problems.add(new FeatProblem(NOT_FOR_SLOT, index, FEAT, "only a human gets a feat from their species"));
+        } else if (choice.feat().category() != Feat.Category.ORIGIN) {
+            problems.add(new FeatProblem(NOT_FOR_SLOT, index, FEAT,
+                    choice.feat().title() + " is no Origin feat: Versatile gives " + originFeats()));
+        } else if (named != null) {
+            problems.add(new FeatProblem(SLOT_TAKEN, index, "",
+                    "Versatile gives one feat, and " + named.title() + " is named for it already"));
+        }
+    }
+
+    /** "Alert, Magic Initiate, Savage Attacker or Skilled". */
+    private static String originFeats() {
+        List<String> titles = Arrays.stream(Feat.values())
+                .filter(feat -> feat.category() == Feat.Category.ORIGIN)
+                .map(Feat::title)
+                .toList();
+        String first = String.join(", ", titles.subList(0, titles.size() - 1));
+        return first + " or " + titles.get(titles.size() - 1);
     }
 
     private void checkSlot(FeatChoice choice, int index, List<Integer> taken, List<FeatProblem> problems) {
@@ -265,8 +300,8 @@ public final class FeatRules {
         List<FeatChoice> feats = choices.feats().feats();
         for (int i = 0; i < feats.size(); i++) {
             FeatChoice choice = feats.get(i);
-            if (choice.from() == FeatChoice.Source.BACKGROUND) {
-                continue; // a background's feat asks for nothing
+            if (choice.from() == FeatChoice.Source.BACKGROUND || choice.from() == FeatChoice.Source.SPECIES) {
+                continue; // a background's feat asks for nothing, and an Origin feat neither
             }
             Optional<String> missing = missing(choice.feat(), takenAt(choice));
             if (missing.isPresent()) {
