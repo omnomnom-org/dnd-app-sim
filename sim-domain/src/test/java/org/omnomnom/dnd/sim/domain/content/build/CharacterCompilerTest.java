@@ -15,6 +15,7 @@ import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Feature;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
+import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.BuildProgression;
 import org.omnomnom.dnd.sim.domain.content.ClassInfo;
@@ -23,6 +24,7 @@ import org.omnomnom.dnd.sim.domain.content.equipment.ArmorInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponProperty;
 import org.omnomnom.dnd.sim.domain.content.feature.CunningActionFeature;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
@@ -572,6 +574,23 @@ class CharacterCompilerTest {
         Combatant slotless = CharacterCompiler.compile(
                 BuildSpec.builder("P", PALADIN, 2, AbilityScores.allTens(), LONGSWORD).build());
         assertThat(slotless.features()).isEmpty();
+    }
+
+    /** Today's rangers have no slots: whoever gives them some gives them this with it, and nobody else has it. */
+    @Test
+    void ensnaringStrikeComesToARangerWhoHasTheSpellAndASlot() {
+        ClassInfo ranger = new ClassInfo("ranger", 10, List.of(Ability.STR, Ability.DEX), List.of(), ClassTraining.EVERYTHING, Map.of());
+        List<SpellcastingSpec.Slot> slots = List.of(new SpellcastingSpec.Slot(1, 2));
+
+        assertThat(rangerCasting(ranger, slots, SpellCatalog.HUNTERS_MARK, SpellCatalog.ENSNARING_STRIKE)).containsExactly("ensnaring-strike");
+        assertThat(rangerCasting(ranger, slots, SpellCatalog.HUNTERS_MARK)).isEmpty();
+        assertThat(rangerCasting(ranger, List.of(), SpellCatalog.HUNTERS_MARK, SpellCatalog.ENSNARING_STRIKE)).isEmpty();
+        assertThat(featureIds(BuildSpec.builder("H", ranger, 2, AbilityScores.allTens(), LONGBOW).build())).isEmpty();
+    }
+
+    private static List<String> rangerCasting(ClassInfo ranger, List<SpellcastingSpec.Slot> slots, Spell... spells) {
+        return featureIds(BuildSpec.builder("H", ranger, 2, AbilityScores.allTens(), LONGBOW)
+                .spellcasting(new SpellcastingSpec(Ability.WIS, slots, List.of(), List.of(spells), false)).build());
     }
 
     @Test

@@ -5,7 +5,9 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
+import java.util.List;
 import java.util.function.Function;
+import org.omnomnom.dnd.sim.application.content.ContentService;
 import org.omnomnom.dnd.sim.application.encounter.ChallengeView;
 import org.omnomnom.dnd.sim.application.encounter.EncounterResult;
 import org.omnomnom.dnd.sim.application.encounter.HeroView;
@@ -70,7 +72,11 @@ public final class SimJacksonModule extends SimpleModule {
         setMixInAnnotation(Genome.class, GenomeMixin.class);
         setMixInAnnotation(EncounterResult.class, EncounterResultMixin.class);
         setMixInAnnotation(HeroView.ClassEntry.class, OfClassMixin.class);
-        setMixInAnnotation(HeroView.SpellEntry.class, OfClassMixin.class);
+        setMixInAnnotation(HeroView.SpellEntry.class, SpellEntryMixin.class);
+        // Only a hero with Magical Discoveries has a source for them.
+        setMixInAnnotation(HeroView.SpellFrom.class, OmitNulls.class);
+        setMixInAnnotation(ContentService.SpellsView.class, OfClassMixin.class);
+        setMixInAnnotation(ContentService.SpellView.class, SpellViewMixin.class);
         // A hero that casts nothing has no source for its spells.
         setMixInAnnotation(HeroView.From.class, OmitNulls.class);
         setMixInAnnotation(AbilityScores.class, AbilityScoresMixin.class);
@@ -137,6 +143,18 @@ public final class SimJacksonModule extends SimpleModule {
     abstract static class OfClassMixin {
         @JsonProperty("class")
         abstract BuildClass ofClass();
+    }
+
+    /** A hero who chose no spells has only its lists. */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    abstract static class SpellEntryMixin {
+        @JsonProperty("class")
+        abstract BuildClass ofClass();
+    }
+
+    abstract static class SpellViewMixin {
+        @JsonProperty("for")
+        abstract List<String> usableIn();
     }
 
     abstract static class AbilityScoresMixin {

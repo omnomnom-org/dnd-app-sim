@@ -50,6 +50,9 @@ final class Riders {
             limits = limits.hangingOn(control.carrier());
             conditions = new Condition[] {control.carrier(), control.condition()};
         }
+        if (control.holds()) {
+            limits = limits.withHold(Limits.Hold.ofSpell(caster.spellSaveDc()));
+        }
         impose(victim, EffectSpec.of(caster.id(), spell.name(), new Ending.Rounds(control.rounds()), conditions)
                 .repeating(control.repeatSaveEndsEffect() ? new RepeatSave(control.save(), caster.spellSaveDc(), true, true) : null)
                 .limiting(control.endsOnDamage() ? limits.endingOnDamage() : limits)
@@ -148,26 +151,5 @@ final class Riders {
             return true;
         }
         return effects.countHeldBy(source, effect.name()) < hold.limbs();
-    }
-
-    /**
-     * What a feature of the attacker does on a hit (Stunning Strike): the target saves, and on a failure has the
-     * condition, on a success what is left of the effect. A target immune to the condition makes no save.
-     */
-    void onHit(Combatant attacker, Combatant target, Feature feature, HitEffect effect) {
-        Condition condition = effect.condition();
-        if (target.isImmuneTo(condition)) {
-            return;
-        }
-        String label = attacker.id() + ":" + feature.id() + ":" + target.id() + Rolls.SAVE_SUFFIX;
-        SavingThrow asked = SavingThrow.against(effect.save(), effect.dc()).withConditionAtStake(true);
-        Ending ending = Ending.startOfTurnOf(attacker.id());
-        if (!rolls.save(label, target, asked, feature.id()).success()) {
-            impose(target, EffectSpec.of(attacker.id(), feature.id(), ending, condition));
-            return;
-        }
-        for (Limits left : effect.onSuccess()) {
-            impose(target, EffectSpec.of(attacker.id(), feature.id(), ending).limiting(left));
-        }
     }
 }

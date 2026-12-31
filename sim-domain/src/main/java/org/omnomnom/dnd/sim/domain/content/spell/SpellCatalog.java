@@ -12,11 +12,12 @@ import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Tiers;
+import org.omnomnom.dnd.sim.domain.core.Size;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.grid.Area;
 
 /**
- * Authored spells for levels 3-5 and up, verified against the SRD 5.2.1 text. The numbers are hand-entered (never
+ * Authored spells, verified against the SRD 5.2.1 text. The numbers are hand-entered (never
  * parsed), per the effect-format spec: cantrips scale by caster level, leveled spells by the slot used. Covers the
  * damage, healing, control and buff families the caster roles exercise. Spells are immutable and shared by all fights.
  */
@@ -130,8 +131,127 @@ public final class SpellCatalog {
             SpellKind.SaveDamage.of(Ability.DEX, Spell.upcastDice(3, 8, 6), DamageType.FIRE, SpellKind.OnSuccess.HALF)
                     .over(new Area.Sphere(20, 150)));
 
-    /** Those of the spells with an area that are Evocations by the seed's school. */
+    // ---- Damage of level 4 to 9 ----------------------------------------------------------------
+
+    /**
+     * Vitriolic Sphere. The seed: "Each creature in that area makes a Dexterity saving throw. On a failed save, a creature takes
+     * 10d4 Acid damage and another 5d4 Acid damage at the end of its next turn. On a successful save, a creature takes half the
+     * initial damage only." and "The initial damage increases by 2d4 for each spell slot level above 4."
+     */
+    public static final Spell VITRIOLIC_SPHERE = new Spell("vitriolic-sphere", "Vitriolic Sphere", 4, CastingTime.ACTION, 150, false,
+            SpellKind.SaveDamage.of(Ability.DEX, Spell.upcastDice(4, 10, 4, 2), DamageType.ACID, SpellKind.OnSuccess.HALF)
+                    .dealingLater(Dice.of(5, 4), DamageType.ACID)
+                    .over(new Area.Sphere(20, 150)));
+
+    /**
+     * Blight. The seed: "taking 8d8 Necrotic damage on a failed save or half as much damage on a successful one. A Plant creature
+     * automatically fails the save." and "The damage increases by 1d8 for each spell slot level above 4." A plant that is no
+     * creature is not in the arena.
+     */
+    public static final Spell BLIGHT = new Spell("blight", "Blight", 4, CastingTime.ACTION, 30, false,
+            SpellKind.SaveDamage.of(Ability.CON, Spell.upcastDice(4, 8, 8), DamageType.NECROTIC, SpellKind.OnSuccess.HALF)
+                    .failedByEvery("plant"));
+
+    /**
+     * Ice Storm. The seed: "Each creature in the Cylinder makes a Dexterity saving throw. A creature takes 2d10 Bludgeoning damage
+     * and 4d6 Cold damage on a failed save or half as much damage on a successful one." and "The Bludgeoning damage increases by
+     * 1d10 for each spell slot level above 4." The Difficult Terrain the hail leaves is not played.
+     */
+    public static final Spell ICE_STORM = new Spell("ice-storm", "Ice Storm", 4, CastingTime.ACTION, 300, false,
+            SpellKind.SaveDamage.of(Ability.DEX, Spell.upcastDice(4, 2, 10), DamageType.BLUDGEONING, SpellKind.OnSuccess.HALF)
+                    .alsoDealing((slot, level) -> Dice.of(4, 6), DamageType.COLD)
+                    .over(new Area.Sphere(20, 300)));
+
+    /**
+     * Cone of Cold. The seed: "Each creature in a 60-foot Cone originating from you makes a Constitution saving throw, taking 8d8
+     * Cold damage on a failed save or half as much damage on a successful one." and "The damage increases by 1d8 for each spell
+     * slot level above 5."
+     */
+    public static final Spell CONE_OF_COLD = new Spell("cone-of-cold", "Cone of Cold", 5, CastingTime.ACTION, 60, false,
+            SpellKind.SaveDamage.of(Ability.CON, Spell.upcastDice(5, 8, 8), DamageType.COLD, SpellKind.OnSuccess.HALF)
+                    .over(new Area.Cone(60)));
+
+    /**
+     * Flame Strike. The seed: "Each creature in a 10-foot-radius, 40-foothigh Cylinder centered on a point within range makes a
+     * Dexterity saving throw, taking 5d6 Fire damage and 5d6 Radiant damage on a failed save or half as much damage on a successful
+     * one." and "The Fire damage and the Radiant damage increase by 1d6 for each spell slot level above 5."
+     */
+    public static final Spell FLAME_STRIKE = new Spell("flame-strike", "Flame Strike", 5, CastingTime.ACTION, 60, false,
+            SpellKind.SaveDamage.of(Ability.DEX, Spell.upcastDice(5, 5, 6), DamageType.FIRE, SpellKind.OnSuccess.HALF)
+                    .alsoDealing(Spell.upcastDice(5, 5, 6), DamageType.RADIANT)
+                    .over(new Area.Sphere(10, 60)));
+
+    /**
+     * Chain Lightning. The seed: "Three bolts then leap from that target to as many as three other targets of your choice, each of
+     * which must be within 30 feet of the first target." and "Each target makes a Dexterity saving throw, taking 10d8 Lightning
+     * damage on a failed save or half as much damage on a successful one." and "One additional bolt leaps from the first target to
+     * another target for each spell slot level above 6."
+     */
+    public static final Spell CHAIN_LIGHTNING = new Spell("chain-lightning", "Chain Lightning", 6, CastingTime.ACTION, 150, false,
+            SpellKind.SaveDamage.of(Ability.DEX, (slot, level) -> Dice.of(10, 8), DamageType.LIGHTNING, SpellKind.OnSuccess.HALF)
+                    .leapingTo(6, 3, 30));
+
+    /**
+     * Disintegrate. The seed: "On a failed save, the target takes 10d6 + 40 Force damage." and "The damage increases by 3d6 for
+     * each spell slot level above 6." A success takes nothing. That a creature it drops turns to dust is not played.
+     */
+    public static final Spell DISINTEGRATE = new Spell("disintegrate", "Disintegrate", 6, CastingTime.ACTION, 60, false,
+            SpellKind.SaveDamage.of(Ability.DEX, (slot, level) -> Dice.of(10 + 3 * Math.max(0, slot - 6), 6, 40), DamageType.FORCE,
+                    SpellKind.OnSuccess.NONE));
+
+    /**
+     * Circle of Death. The seed: "Each creature in that area makes a Constitution saving throw, taking 8d8 Necrotic damage on a
+     * failed save or half as much damage on a successful one." in a 60-foot-radius Sphere, and "The damage increases by 2d8 for
+     * each spell slot level above 6."
+     */
+    public static final Spell CIRCLE_OF_DEATH = new Spell("circle-of-death", "Circle of Death", 6, CastingTime.ACTION, 150, false,
+            SpellKind.SaveDamage.of(Ability.CON, Spell.upcastDice(6, 8, 8, 2), DamageType.NECROTIC, SpellKind.OnSuccess.HALF)
+                    .over(new Area.Sphere(60, 150)));
+
+    /**
+     * Harm. The seed: "On a failed save, it takes 14d6 Necrotic damage, and its Hit Point maximum is reduced by an amount equal to
+     * the Necrotic damage it took. On a successful save, it takes half as much damage only." The Hit Point maximum is not lowered
+     * here.
+     */
+    public static final Spell HARM = new Spell("harm", "Harm", 6, CastingTime.ACTION, 60, false,
+            SpellKind.SaveDamage.of(Ability.CON, (slot, level) -> Dice.of(14, 6), DamageType.NECROTIC, SpellKind.OnSuccess.HALF));
+
+    /**
+     * Finger of Death. The seed: "taking 7d8 + 30 Necrotic damage on a failed save or half as much damage on a successful one." No
+     * zombie rises here.
+     */
+    public static final Spell FINGER_OF_DEATH = new Spell("finger-of-death", "Finger of Death", 7, CastingTime.ACTION, 60, false,
+            SpellKind.SaveDamage.of(Ability.CON, (slot, level) -> Dice.of(7, 8, 30), DamageType.NECROTIC, SpellKind.OnSuccess.HALF));
+
+    /**
+     * Fire Storm. The seed: "Each creature in the area makes a Dexterity saving throw, taking 7d10 Fire damage on a failed save or
+     * half as much damage on a successful one." The area is "up to ten 10-foot Cubes" that the caster arranges, played as one
+     * sphere with a radius of 15 feet.
+     */
+    public static final Spell FIRE_STORM = new Spell("fire-storm", "Fire Storm", 7, CastingTime.ACTION, 150, false,
+            SpellKind.SaveDamage.of(Ability.DEX, (slot, level) -> Dice.of(7, 10), DamageType.FIRE, SpellKind.OnSuccess.HALF)
+                    .over(new Area.Sphere(15, 150)));
+
+    /**
+     * Meteor Swarm. The seed: "Each creature in a 40-foot-radius Sphere centered on each of those points makes a Dexterity saving
+     * throw. A creature takes 20d6 Fire damage and 20d6 Bludgeoning damage on a failed save or half as much damage on a successful
+     * one. A creature in the area of more than one fiery Sphere is affected only once." Range 1 mile. Of the four Spheres one is
+     * played.
+     */
+    public static final Spell METEOR_SWARM = new Spell("meteor-swarm", "Meteor Swarm", 9, CastingTime.ACTION, 5280, false,
+            SpellKind.SaveDamage.of(Ability.DEX, (slot, level) -> Dice.of(20, 6), DamageType.FIRE, SpellKind.OnSuccess.HALF)
+                    .alsoDealing((slot, level) -> Dice.of(20, 6), DamageType.BLUDGEONING)
+                    .over(new Area.Sphere(40, 5280)));
+
+    /** Those of the spells with an area, up to level 3, that are Evocations by the seed's school: the ones a hero's sheet names. */
     public static final Set<String> EVOCATIONS_WITH_AN_AREA = Set.of(BURNING_HANDS.id(), MOONBEAM.id(), FIREBALL.id());
+
+    /**
+     * The Evocations with an area of level 4 and up. An evoker sculpts them as the others, but no sheet names them: the sheets of
+     * today's heroes, none of whom has one of these spells, stay as they are.
+     */
+    public static final Set<String> HIGHER_EVOCATIONS_WITH_AN_AREA = Set.of(VITRIOLIC_SPHERE.id(), ICE_STORM.id(), CONE_OF_COLD.id(),
+            FLAME_STRIKE.id(), FIRE_STORM.id(), METEOR_SWARM.id());
 
     // ---- Healing -------------------------------------------------------------------------------
 
@@ -188,14 +308,34 @@ public final class SpellCatalog {
      */
     public static final Spell SHIELD = new Spell("shield", "Shield", 1, CastingTime.REACTION, 0, false, new SpellKind.Ward(5));
 
+    // ---- The ranger's holds --------------------------------------------------------------------
+
+    /**
+     * Ensnaring Strike by its text (the seed): a Bonus Action "immediately after hitting a creature with a weapon", a Strength save
+     * that "a Large or larger creature has Advantage on", on a failure Restrained and 1d6 Piercing damage at the start of each of
+     * its turns, one d6 more for each slot level above 1. Nobody else's action helps the one held out of it.
+     */
+    public static final Spell ENSNARING_STRIKE = new Spell("ensnaring-strike", "Ensnaring Strike", 1, CastingTime.BONUS, 0, true,
+            new SpellKind.Strike(Ability.STR, Condition.RESTRAINED, 10, Size.LARGE, Spell.upcastDice(1, 1, 6), DamageType.PIERCING));
+
     private static final Map<String, Spell> BY_ID = new LinkedHashMap<>();
+
+    /**
+     * Entangle: the seed's 20-foot square is played as a circle of 10 feet, on this grid a square of 25 feet. It holds whoever stands there when it is cast, but the
+     * ground is not Difficult Terrain: it does not slow.
+     */
+    public static final Spell ENTANGLE = new Spell("entangle", "Entangle", 1, CastingTime.ACTION, 90, true,
+            new SpellKind.Control(Ability.STR, Condition.RESTRAINED, 10, false, new Area.Sphere(10, 90), null).holding());
 
     static {
         for (Spell s : List.of(FIRE_BOLT, RAY_OF_FROST, ELDRITCH_BLAST, SACRED_FLAME, PRODUCE_FLAME, STARRY_WISP, VICIOUS_MOCKERY, GUIDING_BOLT,
-                BURNING_HANDS, HUNTERS_MARK, HEX, SCORCHING_RAY, MOONBEAM, MIND_SPIKE, FIREBALL, CURE_WOUNDS, HEALING_WORD, HOLD_PERSON,
-                HYPNOTIC_PATTERN, BLESS, HASTE, SHIELD)) {
+                BURNING_HANDS, HUNTERS_MARK, HEX, SCORCHING_RAY, MOONBEAM, MIND_SPIKE, FIREBALL, VITRIOLIC_SPHERE, BLIGHT, ICE_STORM,
+                CONE_OF_COLD, FLAME_STRIKE, CHAIN_LIGHTNING, DISINTEGRATE, CIRCLE_OF_DEATH, HARM, FINGER_OF_DEATH, FIRE_STORM,
+                METEOR_SWARM, CURE_WOUNDS, HEALING_WORD, HOLD_PERSON, HYPNOTIC_PATTERN, BLESS, HASTE, SHIELD)) {
             BY_ID.put(s.id(), s);
         }
+        BY_ID.put(ENSNARING_STRIKE.id(), ENSNARING_STRIKE);
+        BY_ID.put(ENTANGLE.id(), ENTANGLE);
     }
 
     private SpellCatalog() {}

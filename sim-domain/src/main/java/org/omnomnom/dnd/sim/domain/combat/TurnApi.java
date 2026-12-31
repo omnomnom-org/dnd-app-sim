@@ -3,6 +3,7 @@ package org.omnomnom.dnd.sim.domain.combat;
 import java.util.List;
 import java.util.OptionalInt;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
+import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Passage;
 import org.omnomnom.dnd.sim.domain.grid.Route;
@@ -60,7 +61,7 @@ public interface TurnApi extends Outlook {
 
     /**
      * Use the action to break free of what holds the creature (a monster's bite, "escape DC 17"): a Strength or
-     * Dexterity check, the better of the two, against the highest of the escape DCs. On a success everything that held
+     * Dexterity check, the better of the two, or Strength alone against a spell's hold, against the highest of the escape DCs. On a success everything that held
      * it is over and it has the movement its Speed now gives it, less what it has spent, as it has whenever a Speed of 0
      * ends during its turn (the death of whoever held it). Returns whether it is free.
      * Nothing is spent when the attempt is not legal: the creature is not held, cannot act or has no action left.
@@ -137,7 +138,9 @@ public interface TurnApi extends Outlook {
      *     a spell of level 1 or higher this turn, and no such spell can follow it
      * @param thenAt for a spell that makes several attack rolls: when the creature a ray is about to go at is no longer
      *     conscious, that ray and those after it go at the first of these that is a conscious opponent within the spell's
-     *     range; with none they are lost
+     *     range; with none they are lost. For a spell that goes on from its target to further creatures
+     *     ({@link SpellKind.FurtherTargets}): the further ones, the first first, of which those count that are conscious
+     *     opponents near enough to the target, as many as the slot gives
      */
     OptionalInt castSpell(Spell spell, Combatant target, Integer slotLevel, boolean quickened, List<Combatant> thenAt);
 

@@ -4,6 +4,7 @@ import java.util.function.IntUnaryOperator;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
+import org.omnomnom.dnd.sim.domain.core.Size;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.grid.Area;
 
@@ -62,11 +63,49 @@ public sealed interface SpellKind {
     }
 
     /**
+     * Damage of a second kind that comes with that of a spell with a save (Flame Strike's Radiant beside its Fire). It is rolled once for
+     * all as the first is, saved against with it, and halved, resisted or shrugged off by its own kind.
+     */
+    record Also(DamageScaling damage, DamageType type) {}
+
+    /**
+     * What a spell with a save still does to a creature that failed it, at the end of that creature's next turn ("and another 5d4 Acid
+     * damage at the end of its next turn").
+     */
+    record Later(Dice damage, DamageType type) {}
+
+    /**
+     * The further creatures that a spell cast at one creature goes to ("three bolts then leap from that target"), opponents of the caster
+     * that it names. Each saves for itself against the one damage roll.
+     *
+     * @param fromSlot the slot level at which it goes to {@code count} further ones, one more for each level above it
+     * @param withinFt how near the first target each of them has to be
+     */
+    record FurtherTargets(int fromSlot, int count, int withinFt) {
+
+        /** How many further creatures a cast from this slot goes to. */
+        public int at(int slotLevel) {
+            return count + Math.max(0, slotLevel - fromSlot);
+        }
+    }
+
+    /**
+     * What a spell with a save has beyond one kind of damage. Each of them may be absent (null).
+     *
+     * @param failsIt the creature type that fails the save without a roll (Blight: "A Plant creature automatically fails the save")
+     */
+    record Extras(Also also, Later later, FurtherTargets targets, String failsIt) {
+
+        static final Extras NONE = new Extras(null, null, null, null);
+    }
+
+    /**
      * Save-or-take-damage (Fireball, Burning Hands, Moonbeam, Vicious Mockery).
      *
      * @param area what it covers, from the caster (a cone) or about a point it chooses (a sphere); null for a spell at one creature
      * @param hindersNextAttack a creature that fails the save has Disadvantage on the next attack roll it makes before
      *     the end of its next turn (Vicious Mockery)
+     * @param extras what else it has; further targets only for a spell without an area
      */
     record SaveDamage(
             Ability save,
@@ -74,20 +113,77 @@ public sealed interface SpellKind {
             DamageType damageType,
             OnSuccess onSuccess,
             Area area,
-            boolean hindersNextAttack)
+            boolean hindersNextAttack,
+            Extras extras)
             implements SpellKind {
+
+        public SaveDamage {
+            if (area != null && extras.targets() != null) {
+                throw new IllegalArgumentException("a spell with an area goes to no further targets");
+            }
+        }
+
+        /** A spell with nothing beyond its damage. */
+        public SaveDamage(
+                Ability save, DamageScaling damage, DamageType damageType, OnSuccess onSuccess, Area area, boolean hindersNextAttack) {
+            this(save, damage, damageType, onSuccess, area, hindersNextAttack, Extras.NONE);
+        }
 
         public static SaveDamage of(Ability save, DamageScaling damage, DamageType damageType, OnSuccess onSuccess) {
             return new SaveDamage(save, damage, damageType, onSuccess, null, false);
         }
 
         public SaveDamage over(Area v) {
-            return new SaveDamage(save, damage, damageType, onSuccess, v, hindersNextAttack);
+            return new SaveDamage(save, damage, damageType, onSuccess, v, hindersNextAttack, extras);
         }
 
         /** The same spell, which also hinders the next attack roll of a creature that fails its save. */
         public SaveDamage hinderingTheNextAttack() {
-            return new SaveDamage(save, damage, damageType, onSuccess, area, true);
+            return new SaveDamage(save, damage, damageType, onSuccess, area, true, extras);
+        }
+
+        /** The second kind of damage that comes with the first; null for none. */
+        public Also also() {
+            return extras.also();
+        }
+
+        /** What it still does to a creature that failed its save; null for a spell that is over at once. */
+        public Later later() {
+            return extras.later();
+        }
+
+        /** The further creatures it goes to; null for a spell that goes to one creature or covers an area. */
+        public FurtherTargets targets() {
+            return extras.targets();
+        }
+
+        /** Whether a creature of this type fails the save without a roll; the type may be null, for one that has none. */
+        public boolean isFailedByEvery(String creatureType) {
+            return extras.failsIt() != null && extras.failsIt().equals(creatureType);
+        }
+
+        /** The same spell with a second kind of damage. */
+        public SaveDamage alsoDealing(DamageScaling dice, DamageType type) {
+            return with(new Extras(new Also(dice, type), later(), targets(), extras.failsIt()));
+        }
+
+        /** The same spell, which hurts a creature that failed its save once more at the end of its next turn. */
+        public SaveDamage dealingLater(Dice dice, DamageType type) {
+            return with(new Extras(also(), new Later(dice, type), targets(), extras.failsIt()));
+        }
+
+        /** The same spell, which goes on from its target to further ones ({@link FurtherTargets}). */
+        public SaveDamage leapingTo(int fromSlot, int count, int withinFt) {
+            return with(new Extras(also(), later(), new FurtherTargets(fromSlot, count, withinFt), extras.failsIt()));
+        }
+
+        /** The same spell, whose save every creature of this type fails. */
+        public SaveDamage failedByEvery(String creatureType) {
+            return with(new Extras(also(), later(), targets(), creatureType));
+        }
+
+        private SaveDamage with(Extras more) {
+            return new SaveDamage(save, damage, damageType, onSuccess, area, hindersNextAttack, more);
         }
     }
 
@@ -106,6 +202,8 @@ public sealed interface SpellKind {
      *     hangs on this one; a creature immune to it is unaffected; may be null
      * @param endsOnDamage the effect ends for a creature that takes any damage (Hypnotic Pattern)
      * @param speedZero a creature under the effect has a Speed of 0 (Hypnotic Pattern)
+     * @param holds the spell itself holds whom it takes: they get free with an action and a Strength check, not by a save or by
+     *     getting away, and whoever casts it is not caught (Entangle)
      */
     record Control(
             Ability save,
@@ -116,14 +214,15 @@ public sealed interface SpellKind {
             String onlyType,
             Condition carrier,
             boolean endsOnDamage,
-            boolean speedZero)
+            boolean speedZero,
+            boolean holds)
             implements SpellKind {
 
         /** A control effect that damage does not end and that leaves the creature's Speed as its condition has it. */
         public Control(
                 Ability save, Condition condition, int rounds, boolean repeatSaveEndsEffect, Area area, String onlyType,
                 Condition carrier) {
-            this(save, condition, rounds, repeatSaveEndsEffect, area, onlyType, carrier, false, false);
+            this(save, condition, rounds, repeatSaveEndsEffect, area, onlyType, carrier, false, false, false);
         }
 
         /** A control effect delivered through its own condition. */
@@ -134,12 +233,17 @@ public sealed interface SpellKind {
 
         /** The same effect, ended for a creature by any damage it takes. */
         public Control endingOnDamage() {
-            return new Control(save, condition, rounds, repeatSaveEndsEffect, area, onlyType, carrier, true, speedZero);
+            return new Control(save, condition, rounds, repeatSaveEndsEffect, area, onlyType, carrier, true, speedZero, holds);
         }
 
         /** The same effect, holding the Speed of a creature under it at 0. */
         public Control withSpeedZero() {
-            return new Control(save, condition, rounds, repeatSaveEndsEffect, area, onlyType, carrier, endsOnDamage, true);
+            return new Control(save, condition, rounds, repeatSaveEndsEffect, area, onlyType, carrier, endsOnDamage, true, holds);
+        }
+
+        /** The same effect as the hold of a spell ({@code holds}). */
+        public Control holding() {
+            return new Control(save, condition, rounds, repeatSaveEndsEffect, area, onlyType, carrier, endsOnDamage, speedZero, true);
         }
     }
 
@@ -196,4 +300,16 @@ public sealed interface SpellKind {
      * @param acBonus bonus to Armor Class
      */
     record Ward(int acBonus) implements SpellKind {}
+
+    /**
+     * A spell cast for a Bonus Action as a weapon hit of the caster's lands, on the creature hit (Ensnaring Strike): that one saves,
+     * and on a failure has the condition, held by the spell. No policy casts it as it casts other spells: the feature that comes
+     * with it does.
+     *
+     * @param rounds duration in rounds (a minute is 10 rounds)
+     * @param advantageFrom creatures of this size and larger save with Advantage
+     * @param ongoing what the creature held takes at the start of each of its turns
+     */
+    record Strike(Ability save, Condition condition, int rounds, Size advantageFrom, DamageScaling ongoing, DamageType ongoingType)
+            implements SpellKind {}
 }

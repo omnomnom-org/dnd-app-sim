@@ -217,7 +217,7 @@ final class WeaponAttackResolver {
         Combatant target = hit.target();
         if (target.isConscious()) {
             for (Feature f : self.features()) {
-                f.onHitEffect(hit.context(ctx)).ifPresent(effect -> riders.onHit(self, target, f, effect));
+                f.onHitEffect(hit.context(ctx)).ifPresent(effect -> new FeatureHits(riders, rolls, damage.concentration()).onHit(self, target, f, effect));
             }
         }
         riders.onHit(self, target, hit.profile(), hit.situation());

@@ -22,9 +22,12 @@ import org.omnomnom.dnd.sim.domain.content.ContentIds;
 import org.omnomnom.dnd.sim.domain.content.ContentSource;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics;
 import org.omnomnom.dnd.sim.domain.content.MonsterSource;
+import org.omnomnom.dnd.sim.domain.content.SpellCounts;
 import org.omnomnom.dnd.sim.domain.content.equipment.ArmorInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponProperty;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellEntry;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellGrade;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 
 /**
@@ -458,6 +461,50 @@ public final class SqliteContentSource implements ContentSource, AutoCloseable {
                 SELECT s.spellSlug g FROM SpellClass sc JOIN Spell s USING (spellID)
                 WHERE sc.classID = (SELECT classID FROM Class WHERE classSlug = ?)""",
                 rs -> rs.getString("g"), slug));
+    }
+
+    @Override
+    public synchronized List<SpellEntry> spells() {
+        record Row(String slug, String name, int level, String classSlug) {}
+        List<Row> rows = query(
+                """
+                SELECT s.spellSlug g, s.spellName n, s.spellLevel l, c.classSlug c
+                FROM Spell s
+                LEFT JOIN SpellClass sc ON sc.spellID = s.spellID
+                LEFT JOIN Class c ON c.classID = sc.classID
+                ORDER BY s.spellLevel, s.spellSlug""",
+                rs -> new Row(rs.getString("g"), rs.getString("n"), rs.getInt("l"), rs.getString("c")));
+        Map<String, Set<String>> classes = new LinkedHashMap<>();
+        Map<String, Row> heads = new LinkedHashMap<>();
+        for (Row row : rows) {
+            heads.put(row.slug(), row);
+            Set<String> of = classes.computeIfAbsent(row.slug(), slug -> new HashSet<>());
+            if (row.classSlug() != null) {
+                of.add(row.classSlug());
+            }
+        }
+        Map<String, SpellFidelityFile.Fidelity> fidelity = SpellFidelityFile.load();
+        SpellFidelityFile.Fidelity unwritten =
+                new SpellFidelityFile.Fidelity(SpellGrade.NOT_PLAYED, SpellEntry.NOT_PLAYED_TEXT);
+        List<SpellEntry> out = new ArrayList<>(heads.size());
+        for (Row head : heads.values()) {
+            SpellFidelityFile.Fidelity written = fidelity.getOrDefault(head.slug(), unwritten);
+            out.add(new SpellEntry(head.slug(), head.name(), head.level(), classes.get(head.slug()), written.grade(),
+                    written.text()));
+        }
+        Set<String> unknown = new HashSet<>(fidelity.keySet());
+        unknown.removeAll(heads.keySet());
+        if (!unknown.isEmpty()) {
+            throw new IllegalStateException(SpellFidelityFile.RESOURCE + " grades spells the seed does not have: " + unknown);
+        }
+        return List.copyOf(out);
+    }
+
+    @Override
+    public synchronized SpellCounts spellCounts(String slug, int level) {
+        return new SpellCounts(
+                numberOrZero(classValue(slug, level, "cantripsKnown")),
+                numberOrZero(classValue(slug, level, "preparedSpells")));
     }
 
     @Override

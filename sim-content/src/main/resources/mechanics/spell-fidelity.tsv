@@ -1,0 +1,39 @@
+slug	grade	text
+fire-bolt	full	Played by its rules.
+eldritch-blast	full	Played by its rules.
+sacred-flame	full	Played by its rules.
+produce-flame	full	Played by its rules.
+starry-wisp	full	Played by its rules.
+vicious-mockery	full	Played by its rules.
+burning-hands	full	Played by its rules.
+scorching-ray	full	Played by its rules.
+fireball	full	Played by its rules.
+cure-wounds	full	Played by its rules.
+hunters-mark	full	Played by its rules.
+mind-spike	full	Played by its rules.
+mage-armor	full	Played by its rules.
+divine-smite	full	Played by its rules.
+ray-of-frost	partial	Deals its damage, but does not slow the target.
+guiding-bolt	partial	Deals its damage, but the next attack gets no Advantage.
+moonbeam	partial	Strikes once; the beam does not stay.
+healing-word	partial	Heals no more from a higher slot.
+hold-person	partial	Holds one target from any slot.
+bless	partial	Blesses three creatures from any slot.
+hex	partial	Adds its damage, but gives no Disadvantage on ability checks.
+haste	partial	Speed is not doubled, no Advantage on Dexterity saves.
+hypnotic-pattern	partial	Nobody shakes a sleeper awake; the cube is played as a circle.
+shield	partial	Cast only from a level 1 slot.
+vitriolic-sphere	full	Played by its rules.
+blight	full	Played by its rules.
+ice-storm	partial	Deals its damage, but leaves no Difficult Terrain.
+cone-of-cold	full	Played by its rules.
+flame-strike	full	Played by its rules.
+chain-lightning	full	Played by its rules.
+disintegrate	partial	Deals its damage, but turns nobody to dust.
+circle-of-death	full	Played by its rules.
+harm	partial	Deals its damage, but does not lower the Hit Point maximum.
+finger-of-death	partial	Deals its damage, but no zombie rises.
+fire-storm	partial	Its ten cubes are played as one circle of 15 feet.
+meteor-swarm	partial	Two kinds of damage in one sphere; the other three spheres are not played.
+ensnaring-strike	partial	Holds and hurts the target, but nobody else helps it break free.
+entangle	partial	Holds whoever stands there, but does not slow; the square is played a little larger.

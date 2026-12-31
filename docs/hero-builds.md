@@ -288,7 +288,8 @@ from level 7.
 
 ### Caster packages
 
-A caster is built from a fixed package (spell selection is not evolved). Every spell is on the class's list in the
+A caster is built from a fixed package (spell selection is not evolved; a person who puts a party together may
+[pick them](#picking-spells)). Every spell is on the class's list in the
 seed or is one the seed's text gives the subclass built here, and a package holds only the spells the class has a slot
 for at the level.
 
@@ -404,6 +405,50 @@ refused. The hero is built from a catalog of its own, its class kit with the sco
 fields come from `HeroKits` (the role's build, else the standard build of the class, which is also the reference build
 the libraries are measured with); no build names armor, which the armor rule chooses at the hero's own scores. The
 scores of a sheet are final: no background, increase or capstone is added to them.
+
+### Picking spells
+
+Such a member may name its spells (the request is in [api/README.md](api/README.md#chosen-spells)). They replace lists
+of the class's package or, for paladin and ranger, of its spellcasting; the optimizer, the fillers and the reference
+builds keep the standard ones, and naming the standard lists gives the standard hero's fight. There are two
+exceptions. From level 3 the Life domain always prepares Bless, and from level 17 the Oath of Devotion always prepares
+Flame Strike. The standard lists do not hold them, and a cleric or paladin who names their prepared spells has them too.
+
+- **Counts** are the class table's (`cantripsKnown`, `preparedSpells`), with two corrections where the seed differs
+  from the SRD 5.2.1: a wizard prepares 18, 19, 21, 22, 23, 24 and 25 spells at levels 14 to 20, and a druid knows 3
+  cantrips at level 7 and 4 at level 16. A spell must be of a level the class has a slot for (a warlock's 6th level
+  and higher spells are Mystic Arcanum, which is not played). Spells always prepared take no place.
+- **Magical Secrets** (bard 10): spells of the cleric, druid and wizard lists among the prepared ones, at level *n* at
+  most prepared(*n*) - prepared(9) + *n* - 9 of them. **Magical Discoveries** (Lore bard 6): two of those lists,
+  cantrips or spells with a slot, which take no place; left out, they are Bless and Haste.
+- **Mage Armor** is cast only if it is among the named prepared spells and helps, and then takes a place.
+- **What is played** is read from the hero that is built. A spell the engine does not play may be named; the answer
+  says so, and the hero does without it. **For a paladin and a ranger, picking changes little yet**: few of their
+  spells are played, and the ranger's spell slots are not, so of a ranger's picks nothing is cast. Today's picks
+  make a difference for sorcerer (20 spells and cantrips played, and Mage Armor), wizard (19, and Mage Armor), druid
+  (11), cleric (9), bard and warlock (6 each). The bard casts most damage spells of level 4 and higher only through
+  Magical Secrets and Magical Discoveries.
+
+**What the choice does to fights**, measured on a prototype of the feature over the solo and party scenarios (changes
+in win rate; it was not measured again on the code as built, and the ranger was not measured):
+
+| Pick | Effect |
+| --- | --- |
+| Adding any other legal spell to the standard list | at most -.02 |
+| Druid with Healing Word | solo -.06 at level 9, -.03 at 11, -.07 at 17; party within .03 |
+| Sorcerer or wizard with Haste | party -.01 to -.02; up to -.14 on lists without Fireball |
+| Sorcerer or wizard with Mind Spike | solo +.14, and +.07 at level 17: the standard list is not the best |
+| Without Fireball, Shield, Guiding Bolt (cleric) or Moonbeam (druid) | solo -.08 to -.34, -.10 to -.17, -.14 to -.22, -.19 to -.45 |
+| Wizard without Mage Armor | solo -.09, party -.06 to -.11 from level 3; no worse at level 1 |
+| Neither spells nor cantrips | wizard solo from .74 to .00, sorcerer from .89 to .01, both at level 5 |
+| Bard with Fireball and Shield as discoveries | solo .24 to .83 at level 7, .18 to .66 at 11, .10 to .51 at 17; party +.03, -.06, +.02 |
+
+Haste is seldom worth its slot here, and Shield is cast only from a level 1 slot.
+
+**Not in this step:** spells the engine does not play yet; the ranger's spell slots; higher slots for Healing Word,
+Bless and Hold Person; the Circle Spells of a druid; Mystic Arcanum; the extra cantrip of Thaumaturge and Magician;
+Spell Mastery (18) and Signature Spells (20), so the wizard's extra always-prepared spells are left out and take a
+place when named as prepared. The wizard's spellbook is not asked for.
 
 ## Known gaps
 
