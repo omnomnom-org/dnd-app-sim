@@ -93,7 +93,7 @@ class HeroKitsTest {
 
     @Test
     void everyClassOffersTheRoleItsReferenceBuildTakesAndAssignsEveryScoreOnce() {
-        assertThat(ReferenceBuilds.ALL).hasSize(BuildClass.ALL_CLASSES.size()).allSatisfy(build -> {
+        assertThat(ReferenceBuilds.ALL).isNotEmpty().hasSize(BuildClass.ALL_CLASSES.size()).allSatisfy(build -> {
             BuildClass c = build.genome().classSlug();
             assertThat(HeroKits.roles(c)).contains(build.role());
             assertThat(Stream.concat(Stream.of(HeroKits.standard(c)), HeroKits.roles(c).stream()
