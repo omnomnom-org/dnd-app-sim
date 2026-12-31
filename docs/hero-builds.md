@@ -480,7 +480,15 @@ place when named as prepared. The wizard's spellbook is not asked for.
 - **The Heavy weapon property** (Disadvantage with a heavy weapon below Strength or Dexterity 13) is in the seed and
   not played.
 - **Class features** that are not played, or only in part, are listed hero by hero in the answer (`hero.fidelity`) and
-  in the table behind it: see [hero-fidelity.md](hero-fidelity.md).
+  in the table behind it: see [hero-fidelity.md](hero-fidelity.md). Some of them would cost the hero nothing, or a use
+  that nothing else here wants, so a class with much of this is weaker in the simulator than at the table; how much
+  weaker is not measured. These are Indomitable Might (barbarian, 18), Disciple of Life (cleric, 3), Blessed Healer (6),
+  Blessed Strikes (7, more at 14) and Supreme Healing (17), Survivor (fighter, 18), Sacred Weapon (paladin, 3, for a use
+  of Channel Divinity) and Aura Expansion (18), Defensive Tactics (ranger, 7), Superior Hunter's Prey (11), Feral Senses
+  (18) and Foe Slayer (20), Elusive (rogue, 18), Elemental Affinity (sorcerer, 6), Fiendish Resilience (warlock, 10),
+  and Potent Cantrip (wizard, 3) and Empowered Evocation (10).
+- **The Resistance of Nature's Ward** (druid of the Land, 10) is not given: it depends on the kind of land, which no
+  build names.
 - **The turn policy does not know Great Weapon Fighting**: it values the weapon at its plain average.
 - **Hex is all the warlock's slots can do against the iron golem**, which is immune to fire, to psychic damage and to
   charms and which parties of three and six meet at level 17. Against the stone golem its Fiend fire spells are left as
