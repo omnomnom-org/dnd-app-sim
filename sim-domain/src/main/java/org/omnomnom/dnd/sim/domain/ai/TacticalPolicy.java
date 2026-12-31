@@ -279,7 +279,8 @@ public final class TacticalPolicy {
             Combatant c, Spell spell, int slotLevel, Combatant victim, double hits, ToDoubleFunction<SpellKind.SaveDamage> share) {
         return switch (spell.kind()) {
             case SpellKind.AttackDamage ad -> raysOf(c, spell, ad, slotLevel) * averageRay(c, ad, slotLevel, victim) * hits;
-            case SpellKind.SaveDamage sd -> averageRoll(c, sd, slotLevel) * share.applyAsDouble(sd) / ASSUMED_HIT;
+            case SpellKind.SaveDamage sd -> (AverageRoll.of(c, sd, slotLevel).whole() * share.applyAsDouble(sd)
+                    + later(sd, victim) * ASSUMED_SAVE_FAIL) / ASSUMED_HIT;
             case SpellKind.Control ctl -> 0;
             case SpellKind.Heal heal -> 0;
             case SpellKind.Buff buff -> 0;
@@ -653,8 +654,9 @@ public final class TacticalPolicy {
             case SpellKind.Control ctl when isNoGain(ctl, enemies) -> only(target, 0);
             case SpellKind.Control ctl when ctl.area() == null -> only(target, controlValue(outlook, ctl, target));
             case SpellKind.Control ctl -> cast.area().best(target, new Controlled(outlook, ctl));
-            case SpellKind.SaveDamage sd when sd.area() == null -> only(target, saveDamageValue(outlook, sd, slotLevel, target));
-            case SpellKind.SaveDamage sd -> cast.area().best(target, new Damaged(outlook, sd, averageRoll(outlook.self(), sd, slotLevel)));
+            case SpellKind.SaveDamage sd when sd.area() == null -> only(target,
+                    singleTargetValue(outlook, AverageRoll.of(outlook.self(), sd, slotLevel), slotLevel, target, enemies));
+            case SpellKind.SaveDamage sd -> cast.area().best(target, new Damaged(outlook, AverageRoll.of(outlook.self(), sd, slotLevel)));
             case SpellKind.Heal heal -> only(target, 0); // healing, buffs and marks are valued by their own steps
             case SpellKind.Buff buff -> only(target, 0);
             case SpellKind.Mark mark -> only(target, 0);
@@ -679,9 +681,32 @@ public final class TacticalPolicy {
         return ad.beams() == null ? Spell.raysAt(ad, slotLevel, Math.max(1, spell.level())) : ad.beams().applyAsInt(self.level());
     }
 
-    /** What the one damage roll of a spell with a save comes to on average, for everybody it catches: less from a caster that is weakened. */
-    private static double averageRoll(Combatant self, SpellKind.SaveDamage sd, int slotLevel) {
-        return Math.max(0, sd.damage().at(slotLevel, self.level()).mean() - DamageOnTop.offARoll(self));
+    /**
+     * The one damage roll of a spell with a save, on average: what it comes to of the first kind of damage and of the second, which is
+     * nothing for a spell that has but one. What weakens the caster comes off the first, and off the second what the first did not have.
+     */
+    private record AverageRoll(SpellKind.SaveDamage sd, double first, double second) {
+
+        static AverageRoll of(Combatant caster, SpellKind.SaveDamage sd, int slotLevel) {
+            double first = sd.damage().at(slotLevel, caster.level()).mean() - DamageOnTop.offARoll(caster);
+            double second = sd.also() == null ? 0 : sd.also().damage().at(slotLevel, caster.level()).mean() + Math.min(0, first);
+            return new AverageRoll(sd, Math.max(0, first), Math.max(0, second));
+        }
+
+        double whole() {
+            return first + second;
+        }
+
+        /** What of it can hurt {@code target}: the kinds that it is neither immune to nor absorbs. */
+        double against(Combatant target) {
+            double hurting = target.isUnhurtBy(sd.damageType()) ? 0 : first;
+            return second == 0 || target.isUnhurtBy(sd.also().type()) ? hurting : hurting + second;
+        }
+    }
+
+    /** What the spell is expected to do to {@code target} later, if that one fails the save; 0 for a spell that is over at once. */
+    private static double later(SpellKind.SaveDamage sd, Combatant target) {
+        return sd.later() == null || target.isUnhurtBy(sd.later().type()) ? 0 : sd.later().damage().mean();
     }
 
     /** What one of its rays deals on average when it hits {@code target}, with the caster's mark if that is on it. */
@@ -713,22 +738,57 @@ public final class TacticalPolicy {
     }
 
     /** What a spell that deals damage to whoever is in its area is worth: per target after the save, capped per target's HP. */
-    private record Damaged(Outlook outlook, SpellKind.SaveDamage sd, double mean) implements AreaSpellTactics.Measure {
+    private record Damaged(Outlook outlook, AverageRoll roll) implements AreaSpellTactics.Measure {
 
         @Override
         public double worth(Combatant opponent) {
-            return SpellReach.hurts(sd, opponent) ? damageAfterASave(outlook, sd, mean, opponent) - costOfWaking(outlook, opponent) : 0;
+            return SpellReach.hurts(roll.sd(), opponent) ? damageAfterASave(outlook, roll, opponent) - costOfWaking(outlook, opponent) : 0;
         }
 
         @Override
         public double harm(Combatant friend) {
-            double damage = SpellReach.hurts(sd, friend) ? mean : 0;
+            SpellKind.SaveDamage sd = roll.sd();
+            boolean hurts = SpellReach.hurts(sd, friend);
+            double damage = hurts ? roll.against(friend) : 0;
+            double whenFailed = damage + (hurts ? later(sd, friend) : 0);
             boolean half = sd.onSuccess() == SpellKind.OnSuccess.HALF;
             boolean evades = half && friend.evades(sd.save());
-            OwnSide.Blow blow = new OwnSide.Blow(evades ? damage / 2 : damage, half && !evades ? damage / 2 : 0,
+            OwnSide.Blow blow = new OwnSide.Blow(evades ? whenFailed / 2 : whenFailed, half && !evades ? damage / 2 : 0,
                     SpellReach.chanceToFailASave(outlook, outlook.self(), sd, friend));
-            return OwnSide.harm(outlook, friend, damageAfterASave(outlook, sd, mean, friend), blow);
+            return OwnSide.harm(outlook, friend, damageAfterASave(outlook, roll, friend), blow);
         }
+    }
+
+    /** What a damage spell without an area is worth: at its target, and at the further creatures it goes on to. */
+    private static double singleTargetValue(
+            Outlook outlook, AverageRoll roll, int slotLevel, Combatant target, List<Combatant> enemies) {
+        double value = saveDamageValue(outlook, roll, target);
+        for (Scored further : furtherTargets(outlook, roll, slotLevel, target, enemies)) {
+            value += further.score();
+        }
+        return value;
+    }
+
+    /**
+     * Whom a spell that goes on from its target is sent to, as many as the slot gives it: of the opponents near enough to the target,
+     * those on whom it is worth the most, the most first, the first of equals before the others, and none on whom it is worth nothing.
+     * A spell that goes to one creature has none.
+     */
+    private static List<Scored> furtherTargets(
+            Outlook outlook, AverageRoll roll, int slotLevel, Combatant target, List<Combatant> enemies) {
+        SpellKind.FurtherTargets further = roll.sd().targets();
+        if (further == null) {
+            return List.of();
+        }
+        int cellFt = outlook.grid().cellFt();
+        return enemies.stream()
+                .filter(e -> e != target && e.isInTheFight() && !outlook.self().isCharmedBy(e))
+                .filter(e -> GridMath.distanceFt(target.position(), e.position(), cellFt) <= further.withinFt())
+                .map(e -> new Scored(e, saveDamageValue(outlook, roll, e) - costOfWaking(outlook, e)))
+                .filter(scored -> scored.score() > 0)
+                .sorted(Comparator.comparingDouble(Scored::score).reversed())
+                .limit(further.at(slotLevel))
+                .toList();
     }
 
     /**
@@ -736,20 +796,27 @@ public final class TacticalPolicy {
      * attack roll of a creature that fails (Vicious Mockery), what that is expected to take from its strongest attack, which hits
      * only {@link #ASSUMED_HIT} of the time.
      */
-    private static double saveDamageValue(Outlook outlook, SpellKind.SaveDamage sd, int slotLevel, Combatant target) {
-        Combatant self = outlook.self();
+    private static double saveDamageValue(Outlook outlook, AverageRoll roll, Combatant target) {
+        SpellKind.SaveDamage sd = roll.sd();
         double hindered = sd.hindersNextAttack()
-                ? SpellReach.chanceToFailASave(outlook, self, sd, target) * SaveActionTactics.SHARE_HINDERED * ASSUMED_HIT * strongestAttack(target)
+                ? SpellReach.chanceToFailASave(outlook, outlook.self(), sd, target)
+                        * SaveActionTactics.SHARE_HINDERED * ASSUMED_HIT * strongestAttack(target)
                 : 0;
-        return damageAfterASave(outlook, sd, averageRoll(self, sd, slotLevel), target) + hindered;
+        return damageAfterASave(outlook, roll, target) + hindered;
     }
 
-    /** What {@code target} is expected to take of the {@code mean} damage of the creature's own spell. */
-    private static double damageAfterASave(Outlook outlook, SpellKind.SaveDamage sd, double mean, Combatant target) {
+    /** What {@code target} is expected to take of the damage of the creature's own spell, at once and later. */
+    private static double damageAfterASave(Outlook outlook, AverageRoll roll, Combatant target) {
+        SpellKind.SaveDamage sd = roll.sd();
         if (!SpellReach.hurts(sd, target)) {
             return 0;
         }
-        return Math.min(mean * shareAfterASave(outlook, outlook.self(), sd, target), target.hp());
+        boolean half = sd.onSuccess() == SpellKind.OnSuccess.HALF;
+        boolean evades = half && target.evades(sd.save());
+        double fails = SpellReach.chanceToFailASave(outlook, outlook.self(), sd, target);
+        double damage = roll.against(target) * SaveActionTactics.shareTaken(fails, half, evades)
+                + later(sd, target) * (evades ? fails / 2 : fails);
+        return Math.min(damage, target.hp());
     }
 
     /** The share of the damage of a spell of {@code caster} with a save that {@code target} is expected to take. */
@@ -1309,10 +1376,16 @@ public final class TacticalPolicy {
     /**
      * Whom the rest of a spell's rays go at when {@code target} has dropped: the other enemies that stand and that it can
      * hurt, the best-scored first. One that is held by something damage ends is among them only when all of the others are.
-     * Nobody is looked for when the spell has no ray to go on with.
+     * Nobody is looked for when the spell has no ray to go on with. For a spell that goes on from its target to further
+     * creatures, those are {@link #furtherTargets}.
      */
     private static List<Combatant> thenAt(
             TurnApi api, Spell spell, int slotLevel, Combatant target, List<Combatant> enemies, TacticsWeights weights) {
+        if (spell.kind() instanceof SpellKind.SaveDamage sd && sd.targets() != null) {
+            return furtherTargets(api, AverageRoll.of(api.self(), sd, slotLevel), slotLevel, target, enemies).stream()
+                    .map(Scored::enemy)
+                    .toList();
+        }
         return spell.kind() instanceof SpellKind.AttackDamage ad && raysOf(api.self(), spell, ad, slotLevel) > 1
                 ? thenAt(api, target, standing(enemies).stream().filter(e -> SpellReach.hurts(ad, e)).toList(), weights)
                 : List.of();
