@@ -121,7 +121,7 @@ the reason new behaviour had to be switched on by data only the service's monste
 | --- | --- | --- | --- |
 | `EncounterGoldenTest` | `scenarios.json` | `golden/encounters.json` | 9 hand-written fights, event for event (887 events, all 18 kinds the TypeScript engine has, `dash`, `condition` and `caughtFriends`), and every final state |
 | `SweepGoldenTest` | `sweep.json.gz` | `golden/sweep.json` | 360 generated fights (14,998 events): rounds, winner, number of events and a SHA-256 of each fight |
-| `BuildSweepGoldenTest` | `build-sweep.json.gz` | `golden/build-sweep.json` | 220 chosen fights of content-built combatants (11,485 events, all 23 kinds), the same way; every hero is a legal character |
+| `BuildSweepGoldenTest` | `build-sweep.json.gz` | `golden/build-sweep.json` | 220 chosen fights of content-built combatants (11,538 events, all 23 kinds), the same way; every hero is a legal character |
 | `EvaluatorGoldenTest` | `eval-input.json` | `golden/eval.json` | the solo and party evaluators for 48 heroes, one of each class at each checkpoint level: every metric, interval and run count |
 | `OptimizerGoldenTest` | `opt-input.json` | `golden/opt.json` | 90 chains of genome operators, 192 builds through the solo evaluator, the NSGA-II sort and crowding cores on 6 sets of points, six NSGA-II runs with their reports, the adventuring day for the 192 builds, the anchor |
 | `SheetGoldenTest` | none: the reference builds | `golden/sheets.json` | the sheets of the 12 reference heroes at every level from 1 to 20: Hit Points, Armor Class, speed, scores and saves, attacks, pools with what a rest gives back, features with their numbers, slots and spells, and the Beast form |

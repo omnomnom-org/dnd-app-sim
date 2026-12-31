@@ -1,6 +1,6 @@
 {
  "about": "Recorded from this engine by ./gradlew recordGoldenFiles. Do not edit. Record it again only when the engine is meant to behave differently: that is a behaviour change that must be explained in the pull request.",
- "stamp": {"rulesVersion":24,"libraryVersion":3,"input":"93b36093d3297704b5e883aa426a58873aa4e0ec063cdb9b2a78111b11548c4f"},
+ "stamp": {"rulesVersion":25,"libraryVersion":3,"input":"1e10d86eef701a0b540136e953ee94b7c567291d708abe20826a9ee20e67969f"},
  "operators": [
   {
    "g": {
@@ -114,8 +114,8 @@
     "twoHanded": true,
     "fightingStyle": "defense"
    },
-   "g2": {"classSlug":"rogue","abilityAssignment":[2,3,1,4,0,5],"weaponName":"Longsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
-   "x": {"classSlug":"wizard","abilityAssignment":[1,3,5,0,4,2],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
+   "g2": {"classSlug":"rogue","abilityAssignment":[2,3,1,4,0,5],"weaponName":"Rapier","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "x": {"classSlug":"wizard","abilityAssignment":[1,3,5,0,4,2],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":false},
    "keys": ["wizard|135042","fighter|135042|Greataxe|Chain Mail|-|2H|defense","wizard|135042"]
   },
   {
@@ -231,9 +231,9 @@
    "keys": ["fighter|450132|Greataxe|Scale Mail|-|2H|great-weapon","fighter|450132|Greataxe|Scale Mail|-|2H|defense","paladin|450132|Rapier|Scale Mail|-|1H|defense"]
   },
   {
-   "g": {"classSlug":"rogue","abilityAssignment":[1,2,3,0,4,5],"weaponName":"Longsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
-   "m": {"classSlug":"rogue","abilityAssignment":[1,2,3,4,0,5],"weaponName":"Longsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
-   "m2": {"classSlug":"rogue","abilityAssignment":[1,2,3,4,5,0],"weaponName":"Longsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "g": {"classSlug":"rogue","abilityAssignment":[1,2,3,0,4,5],"weaponName":"Rapier","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "m": {"classSlug":"rogue","abilityAssignment":[1,2,3,4,0,5],"weaponName":"Rapier","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "m2": {"classSlug":"rogue","abilityAssignment":[1,2,3,4,5,0],"weaponName":"Rapier","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
    "g2": {
     "classSlug": "fighter",
     "abilityAssignment": [3,0,4,2,1,5],
@@ -245,8 +245,8 @@
    },
    "x": {"classSlug":"rogue","abilityAssignment":[1,2,3,0,4,5],"weaponName":"Shortsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
    "keys": [
-    "rogue|123045|Longsword|Studded Leather Armor|-|1H|-",
-    "rogue|123405|Longsword|Studded Leather Armor|-|1H|-",
+    "rogue|123045|Rapier|Studded Leather Armor|-|1H|-",
+    "rogue|123405|Rapier|Studded Leather Armor|-|1H|-",
     "rogue|123045|Shortsword|Studded Leather Armor|-|1H|-"
    ]
   },
@@ -734,12 +734,12 @@
     "twoHanded": true,
     "fightingStyle": "great-weapon"
    },
-   "g2": {"classSlug":"rogue","abilityAssignment":[4,3,0,5,2,1],"weaponName":"Longsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
-   "x": {"classSlug":"rogue","abilityAssignment":[4,3,0,5,2,1],"weaponName":"Longsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "g2": {"classSlug":"rogue","abilityAssignment":[4,3,0,5,2,1],"weaponName":"Rapier","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "x": {"classSlug":"rogue","abilityAssignment":[4,3,0,5,2,1],"weaponName":"Rapier","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
    "keys": [
     "ranger|324150|Greatsword|Scale Mail|-|2H|great-weapon",
     "ranger|324150|Greatsword|Scale Mail|-|2H|great-weapon",
-    "rogue|430521|Longsword|Studded Leather Armor|-|2H|-"
+    "rogue|430521|Rapier|Studded Leather Armor|-|1H|-"
    ]
   },
   {
@@ -1378,13 +1378,9 @@
    "g": {"classSlug":"rogue","abilityAssignment":[0,2,5,4,3,1],"weaponName":"Handaxe","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
    "m": {"classSlug":"rogue","abilityAssignment":[0,2,5,4,3,1],"weaponName":"Handaxe","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
    "m2": {"classSlug":"druid","abilityAssignment":[0,2,5,4,3,1],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":false},
-   "g2": {"classSlug":"rogue","abilityAssignment":[3,2,0,5,1,4],"weaponName":"Longsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
-   "x": {"classSlug":"rogue","abilityAssignment":[3,2,0,5,1,4],"weaponName":"Longsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
-   "keys": [
-    "rogue|025431|Handaxe|Studded Leather Armor|-|1H|-",
-    "rogue|025431|Handaxe|Studded Leather Armor|-|1H|-",
-    "rogue|320514|Longsword|Studded Leather Armor|-|1H|-"
-   ]
+   "g2": {"classSlug":"rogue","abilityAssignment":[3,2,0,5,1,4],"weaponName":"Rapier","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "x": {"classSlug":"rogue","abilityAssignment":[3,2,0,5,1,4],"weaponName":"Rapier","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "keys": ["rogue|025431|Handaxe|Studded Leather Armor|-|1H|-","rogue|025431|Handaxe|Studded Leather Armor|-|1H|-","rogue|320514|Rapier|Studded Leather Armor|-|1H|-"]
   },
   {
    "g": {"classSlug":"barbarian","abilityAssignment":[3,4,2,5,0,1],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
@@ -1806,8 +1802,8 @@
    "g": {"classSlug":"bard","abilityAssignment":[3,4,2,1,0,5],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
    "m": {"classSlug":"bard","abilityAssignment":[3,4,2,1,0,5],"weaponName":"Longsword","armorName":null,"shield":false,"twoHanded":true},
    "m2": {"classSlug":"bard","abilityAssignment":[3,4,2,1,0,5],"weaponName":"Longsword","armorName":null,"shield":false,"twoHanded":true,"fightingStyle":"defense"},
-   "g2": {"classSlug":"rogue","abilityAssignment":[5,1,4,0,3,2],"weaponName":"Longsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
-   "x": {"classSlug":"bard","abilityAssignment":[3,4,2,1,0,5],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
+   "g2": {"classSlug":"rogue","abilityAssignment":[5,1,4,0,3,2],"weaponName":"Rapier","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "x": {"classSlug":"bard","abilityAssignment":[3,4,2,1,0,5],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":false},
    "keys": ["bard|342105","bard|342105","bard|342105"]
   },
   {
@@ -2030,21 +2026,21 @@
   },
   {
    "level": 3,
-   "key": "rogue|524310|Longsword|Studded Leather Armor|-|2H|-",
+   "key": "rogue|524310|Rapier|Studded Leather Armor|-|1H|-",
    "result": {
-    "fitness": 20.258119658119657,
-    "winRate": 0.15384615384615385,
-    "avgHpFracOnWin": 0.513888888888889,
-    "avgHpFracRetained": 0.07905982905982907,
-    "avgDamageDealt": 12.538461538461538,
-    "avgRounds": 2.6538461538461537,
-    "avgRoundsEffective": 42.84615384615385,
+    "fitness": 40.171699905033236,
+    "winRate": 0.34615384615384615,
+    "avgHpFracOnWin": 0.5802469135802469,
+    "avgHpFracRetained": 0.20085470085470086,
+    "avgDamageDealt": 16.884615384615383,
+    "avgRounds": 2.4615384615384617,
+    "avgRoundsEffective": 33.65384615384615,
     "avgActionsDenied": 0.0,
     "runs": 26,
     "ci": {
-     "winRate": {"point":0.15384615384615385,"lo":0.06150033680770284,"hi":0.3353119949351658,"halfWidth":0.13690582906373147},
-     "damage": {"point":12.538461538461538,"lo":7.969367073428079,"hi":17.107556003495,"halfWidth":4.5690944650334595},
-     "hpRetained": {"point":0.07905982905982907,"lo":-0.007666284533568921,"hi":0.16578594265322705,"halfWidth":0.08672611359339799}
+     "winRate": {"point":0.34615384615384615,"lo":0.1941223023049913,"hi":0.5377942895807281,"halfWidth":0.1718359936378684},
+     "damage": {"point":16.884615384615383,"lo":12.165239808605023,"hi":21.603990960625744,"halfWidth":4.71937557601036},
+     "hpRetained": {"point":0.20085470085470086,"lo":0.08034627603728939,"hi":0.32136312567211234,"halfWidth":0.12050842481741147}
     }
    }
   },
@@ -3010,21 +3006,21 @@
   },
   {
    "level": 5,
-   "key": "rogue|341205|Longsword|Studded Leather Armor|-|2H|-",
+   "key": "rogue|341205|Rapier|Studded Leather Armor|-|1H|-",
    "result": {
-    "fitness": 26.8359022556391,
-    "winRate": 0.21428571428571427,
-    "avgHpFracOnWin": 0.5789473684210527,
-    "avgHpFracRetained": 0.12406015037593986,
-    "avgDamageDealt": 22.75,
-    "avgRounds": 3.8214285714285716,
-    "avgRoundsEffective": 40.464285714285715,
+    "fitness": 31.97537593984962,
+    "winRate": 0.25,
+    "avgHpFracOnWin": 0.7293233082706767,
+    "avgHpFracRetained": 0.18233082706766918,
+    "avgDamageDealt": 28.857142857142858,
+    "avgRounds": 3.1785714285714284,
+    "avgRoundsEffective": 38.464285714285715,
     "avgActionsDenied": 0.0,
     "runs": 28,
     "ci": {
-     "winRate": {"point":0.21428571428571427,"lo":0.10212460273388577,"hi":0.3953858580886689,"halfWidth":0.14663062767739155},
-     "damage": {"point":22.75,"lo":16.092267277196576,"hi":29.407732722803424,"halfWidth":6.657732722803423},
-     "hpRetained": {"point":0.12406015037593986,"lo":0.024202434038462728,"hi":0.22391786671341699,"halfWidth":0.09985771633747713}
+     "winRate": {"point":0.25,"lo":0.12676494850621306,"hi":0.4335567047135223,"halfWidth":0.15339587810365463},
+     "damage": {"point":28.857142857142858,"lo":22.47523439240762,"hi":35.239051321878094,"halfWidth":6.381908464735236},
+     "hpRetained": {"point":0.18233082706766918,"lo":0.059380832073449616,"hi":0.3052808220618887,"halfWidth":0.12294999499421956}
     }
    }
   },
@@ -4910,61 +4906,61 @@
   },
   {
    "level": 17,
-   "key": "rogue|145230|Longsword|Studded Leather Armor|-|2H|-",
+   "key": "rogue|145230|Rapier|Studded Leather Armor|-|1H|-",
    "result": {
-    "fitness": -0.25833333333333336,
-    "winRate": 0.0,
-    "avgHpFracOnWin": 0.0,
-    "avgHpFracRetained": 0.0,
-    "avgDamageDealt": 38.833333333333336,
-    "avgRounds": 2.5833333333333335,
-    "avgRoundsEffective": 50.0,
+    "fitness": 13.50170187793427,
+    "winRate": 0.08333333333333333,
+    "avgHpFracOnWin": 0.5422535211267605,
+    "avgHpFracRetained": 0.04518779342723004,
+    "avgDamageDealt": 57.083333333333336,
+    "avgRounds": 2.5416666666666665,
+    "avgRoundsEffective": 46.083333333333336,
     "avgActionsDenied": 0.0,
     "runs": 24,
     "ci": {
-     "winRate": {"point":0.0,"lo":0.0,"hi":0.13797620655132792,"halfWidth":0.06898810327566396},
-     "damage": {"point":38.833333333333336,"lo":26.392228057658212,"hi":51.274438609008456,"halfWidth":12.441105275675124},
-     "hpRetained": {"point":0.0,"lo":0.0,"hi":0.0,"halfWidth":0.0}
+     "winRate": {"point":0.08333333333333333,"lo":0.023158815087796644,"hi":0.2584880237049766,"halfWidth":0.11766460430858997},
+     "damage": {"point":57.083333333333336,"lo":42.184263770878395,"hi":71.98240289578828,"halfWidth":14.899069562454942},
+     "hpRetained": {"point":0.04518779342723004,"lo":-0.0160672150339249,"hi":0.10644280188838498,"halfWidth":0.06125500846115494}
     }
    }
   },
   {
    "level": 17,
-   "key": "rogue|354021|Longsword|Studded Leather Armor|-|1H|-",
+   "key": "rogue|354021|Rapier|Studded Leather Armor|-|1H|-",
    "result": {
-    "fitness": -0.2791666666666667,
-    "winRate": 0.0,
-    "avgHpFracOnWin": 0.0,
-    "avgHpFracRetained": 0.0,
-    "avgDamageDealt": 31.5,
-    "avgRounds": 2.7916666666666665,
-    "avgRoundsEffective": 50.0,
-    "avgActionsDenied": 0.0,
-    "runs": 24,
-    "ci": {
-     "winRate": {"point":0.0,"lo":0.0,"hi":0.13797620655132792,"halfWidth":0.06898810327566396},
-     "damage": {"point":31.5,"lo":19.294760211922892,"hi":43.70523978807711,"halfWidth":12.205239788077106},
-     "hpRetained": {"point":0.0,"lo":0.0,"hi":0.0,"halfWidth":0.0}
-    }
-   }
-  },
-  {
-   "level": 17,
-   "key": "rogue|321504|Longsword|Studded Leather Armor|-|2H|-",
-   "result": {
-    "fitness": 6.06941233140655,
+    "fitness": 10.141666666666666,
     "winRate": 0.041666666666666664,
-    "avgHpFracOnWin": 0.24277456647398843,
-    "avgHpFracRetained": 0.010115606936416185,
-    "avgDamageDealt": 52.375,
-    "avgRounds": 5.25,
-    "avgRoundsEffective": 48.208333333333336,
+    "avgHpFracOnWin": 0.625,
+    "avgHpFracRetained": 0.026041666666666668,
+    "avgDamageDealt": 51.916666666666664,
+    "avgRounds": 2.75,
+    "avgRoundsEffective": 48.041666666666664,
     "avgActionsDenied": 0.0,
     "runs": 24,
     "ci": {
      "winRate": {"point":0.041666666666666664,"lo":0.007393456083597233,"hi":0.20241806658845338,"halfWidth":0.09751230525242807},
-     "damage": {"point":52.375,"lo":37.710908562404704,"hi":67.03909143759529,"halfWidth":14.664091437595296},
-     "hpRetained": {"point":0.010115606936416185,"lo":-0.009710618497109842,"hi":0.02994183236994221,"halfWidth":0.019826225433526027}
+     "damage": {"point":51.916666666666664,"lo":37.75762520584801,"hi":66.07570812748531,"halfWidth":14.159041460818656},
+     "hpRetained": {"point":0.026041666666666668,"lo":-0.024999062500000026,"hi":0.07708239583333336,"halfWidth":0.051040729166666694}
+    }
+   }
+  },
+  {
+   "level": 17,
+   "key": "rogue|321504|Rapier|Studded Leather Armor|-|1H|-",
+   "result": {
+    "fitness": 40.86710019267823,
+    "winRate": 0.375,
+    "avgHpFracOnWin": 0.3892100192678227,
+    "avgHpFracRetained": 0.14595375722543352,
+    "avgDamageDealt": 127.04166666666667,
+    "avgRounds": 5.25,
+    "avgRoundsEffective": 33.416666666666664,
+    "avgActionsDenied": 0.0,
+    "runs": 24,
+    "ci": {
+     "winRate": {"point":0.375,"lo":0.21159367459047676,"hi":0.5729003770473553,"halfWidth":0.18065335122843929},
+     "damage": {"point":127.04166666666667,"lo":106.69996859678346,"hi":147.38336473654988,"halfWidth":20.341698069883208},
+     "hpRetained": {"point":0.14595375722543352,"lo":0.04478184978879114,"hi":0.24712566466207592,"halfWidth":0.10117190743664238}
     }
    }
   },
@@ -14145,7 +14141,7 @@
    "class": "rogue",
    "result": {
     "dayWinRate": 0.0,
-    "avgEncountersCleared": 1.0,
+    "avgEncountersCleared": 1.875,
     "encountersPerDay": 4,
     "days": 8,
     "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
@@ -14684,7 +14680,7 @@
    "class": "rogue",
    "result": {
     "dayWinRate": 0.0,
-    "avgEncountersCleared": 2.0,
+    "avgEncountersCleared": 2.5,
     "encountersPerDay": 4,
     "days": 8,
     "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
@@ -15729,7 +15725,7 @@
    "class": "rogue",
    "result": {
     "dayWinRate": 0.0,
-    "avgEncountersCleared": 0.125,
+    "avgEncountersCleared": 1.125,
     "encountersPerDay": 4,
     "days": 8,
     "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
@@ -15740,7 +15736,7 @@
    "class": "rogue",
    "result": {
     "dayWinRate": 0.0,
-    "avgEncountersCleared": 0.125,
+    "avgEncountersCleared": 1.0,
     "encountersPerDay": 4,
     "days": 8,
     "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
@@ -15751,7 +15747,7 @@
    "class": "rogue",
    "result": {
     "dayWinRate": 0.0,
-    "avgEncountersCleared": 0.625,
+    "avgEncountersCleared": 2.0,
     "encountersPerDay": 4,
     "days": 8,
     "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}

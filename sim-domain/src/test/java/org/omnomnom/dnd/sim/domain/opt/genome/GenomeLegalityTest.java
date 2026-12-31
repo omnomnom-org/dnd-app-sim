@@ -117,7 +117,7 @@ class GenomeLegalityTest {
         ClassTraining rogue = catalog.classByName(BuildClass.ROGUE).training();
         assertThat(rogue.armor()).containsExactly(ArmorInfo.Category.LIGHT);
         assertThat(rogue.weaponCategories()).containsExactly(WeaponInfo.Category.SIMPLE);
-        assertThat(rogue.weapons()).containsExactlyInAnyOrder("Longsword", "Rapier", "Scimitar", "Shortsword", "Whip", "Hand Crossbow");
+        assertThat(rogue.weapons()).containsExactlyInAnyOrder("Rapier", "Scimitar", "Shortsword", "Whip", "Hand Crossbow");
         ClassTraining ranger = catalog.classByName(BuildClass.RANGER).training();
         assertThat(ranger.armor()).containsExactlyInAnyOrder(ArmorInfo.Category.LIGHT, ArmorInfo.Category.MEDIUM, ArmorInfo.Category.SHIELD);
         assertThat(catalog.classByName(BuildClass.MONK).training().armor()).isEmpty();
@@ -134,9 +134,11 @@ class GenomeLegalityTest {
         assertThat(repaired.weaponName()).isEqualTo("Shortbow"); // the catalog's first ranged weapon a rogue is proficient with
         assertThat(repaired.armorName()).isEqualTo("Studded Leather Armor");
         assertThat(repaired.shield()).isFalse();
-        // A melee weapon gives way to a melee weapon.
+        // A melee weapon gives way to a melee weapon, and to one with Finesse, which Sneak Attack asks for.
         assertThat(Genomes.repair(new Genome(BuildClass.ROGUE, IDENTITY, "Greataxe", null, false, true, null), catalog).weaponName())
-                .isEqualTo("Longsword");
+                .isEqualTo("Rapier");
+        assertThat(Genomes.repair(new Genome(BuildClass.ROGUE, IDENTITY, "Longsword", null, false, true, null), catalog).weaponName())
+                .isEqualTo("Rapier");
         assertThat(Genomes.repair(new Genome(BuildClass.ROGUE, IDENTITY, "Rapier", null, false, false, null), catalog).weaponName())
                 .isEqualTo("Rapier");
     }
