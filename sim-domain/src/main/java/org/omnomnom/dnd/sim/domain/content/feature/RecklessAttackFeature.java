@@ -1,14 +1,13 @@
 package org.omnomnom.dnd.sim.domain.content.feature;
 
-import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Feature;
 import org.omnomnom.dnd.sim.domain.combat.OutgoingAttackMods;
 
 /**
- * Reckless Attack: advantage on the owner's melee attacks, and advantage to attackers until the owner's next turn.
- * Taken whenever the owner makes a melee attack (the AI does not decide), as upstream.
+ * Reckless Attack: advantage "on attack rolls using Strength", in the hand and thrown, and advantage to attackers until the
+ * owner's next turn. Taken whenever the owner attacks with Strength (the AI does not decide), as upstream.
  */
 public final class RecklessAttackFeature implements Feature {
 
@@ -27,7 +26,7 @@ public final class RecklessAttackFeature implements Feature {
 
     @Override
     public OutgoingAttackMods outgoingAttack(Combatant self, Combatant target, AttackProfile weapon) {
-        if (weapon.kind() != AttackKind.MELEE) {
+        if (!weapon.usesStrength()) {
             return OutgoingAttackMods.NONE;
         }
         activeUntilNextTurn = true; // attacking recklessly

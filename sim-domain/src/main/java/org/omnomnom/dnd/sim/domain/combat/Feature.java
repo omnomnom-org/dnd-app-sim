@@ -79,10 +79,16 @@ public interface Feature {
         return 1;
     }
 
-    /** Extra single-attack actions the feature grants for this turn (Monk Martial Arts). */
+    /** Strikes the feature gives for this turn beside the action (Monk Martial Arts), each made hand to hand, not shot or thrown. */
     default int bonusAttackActions(Combatant self) {
         return 0;
     }
+
+    /**
+     * The owner has made one of the strikes that {@link #bonusAttackActions} gave it. What they cost (the Focus Point of a
+     * Flurry of Blows) is paid now, with the first of them: a turn on which there was nobody to strike costs nothing.
+     */
+    default void onBonusStrike(Combatant self) {}
 
     /**
      * Whether damage cannot break the owner's concentration on the spell of this id (Relentless Hunter, on Hunter's Mark): it

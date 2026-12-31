@@ -495,6 +495,42 @@ class SqliteContentSourceTest {
     }
 
     /**
+     * The second weapon of a class stands on its line of starting equipment, and what a feature does for a weapon that is
+     * thrown follows from the words of the feature. The code quotes both; this holds each quotation against the seed.
+     */
+    @Test
+    void theRulesTextOfTheSecondWeaponIsTheSeeds() throws Exception {
+        Map<String, List<String>> equipment = Map.of(
+                "barbarian", List.of("Greataxe, 4 Handaxes, Explorer's Pack, and 15 GP"),
+                "fighter", List.of("Chain Mail, Greatsword, Flail, 8 Javelins", "Studded Leather Armor, Scimitar, Shortsword, Longbow, 20 Arrows"),
+                "monk", List.of("Spear, 5 Daggers"),
+                "paladin", List.of("Chain Mail, Shield, Longsword, 6 Javelins"),
+                "ranger", List.of("Studded Leather Armor, Scimitar, Shortsword, Longbow, 20 Arrows"),
+                "rogue", List.of("Leather Armor, 2 Daggers, Shortsword, Shortbow, 20 Arrows"));
+        Map<String, String> features = Map.of(
+                "barbarian-rage", "When you make an attack using Strength",
+                // the seed's text has the hyphen of the line it was copied from
+                "barbarian-reckless-attack", "on at- tack rolls using Strength",
+                "monk-martial-arts", "You can roll 1d6 in place of the normal damage of your Unarmed Strike or Monk weapons.",
+                "monk-stunning-strike", "Once per turn when you hit a creature with a Monk weapon or an Unarmed Strike",
+                "rogue-sneak-attack", "the attack uses a Finesse or a Ranged weapon");
+        try (java.sql.Connection conn = SeedDatabase.open()) {
+            for (var line : equipment.entrySet()) {
+                assertThat(text(conn, "SELECT classStartingEquipmentText FROM Class WHERE classSlug = ?", line.getKey())).as(line.getKey())
+                        .contains(line.getValue());
+            }
+            for (var feature : features.entrySet()) {
+                assertThat(text(conn, "SELECT featureDescription FROM ClassFeature WHERE featureSlug = ?", feature.getKey()))
+                        .as(feature.getKey()).contains(feature.getValue());
+            }
+            assertThat(text(conn, "SELECT weaponPropertyDescription FROM WeaponProperty WHERE weaponPropertyName = ?", "Thrown"))
+                    .contains("you can throw the weapon to make a ranged attack, and you can draw that weapon as part of the attack")
+                    .contains("If the weapon is a Melee weapon, use the same ability modifier for the attack and damage rolls that you use for"
+                            + " a melee attack with that weapon.");
+        }
+    }
+
+    /**
      * The scenario libraries are sized by the 2024 "XP Budget per Character". The seed declares that table and has no
      * rows for it, so the simulator keeps its own copy as a stated assumption ({@code XpBudget} in the domain). The day
      * a synced seed has the rows this test fails: read them through the content source then, compare them with

@@ -262,12 +262,11 @@ public final class Encounter {
         }
 
         ctx.log(new CombatEvent.Turn(c.id(), round));
-        int extraAttackActions = c.hasExtraAttackAction() ? 1 : 0;
-        for (Feature f : c.features()) {
-            extraAttackActions += f.bonusAttackActions(c);
-        }
         TurnResources resources = new TurnResources(
-                Conditions.effectiveSpeedFt(c), extraAttackActions, c.hasOnlyOneOfActionAndBonusAction());
+                Conditions.effectiveSpeedFt(c), c.hasExtraAttackAction() ? 1 : 0, c.hasOnlyOneOfActionAndBonusAction());
+        for (Feature f : c.features()) {
+            resources.bonusStrikes += f.bonusAttackActions(c);
+        }
         policyFor.apply(c).act(TurnActions.begin(c, resources, resolvers));
     }
 

@@ -1,7 +1,6 @@
 package org.omnomnom.dnd.sim.domain.content.feature;
 
 import java.util.List;
-import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.ExtraDamage;
 import org.omnomnom.dnd.sim.domain.combat.Feature;
@@ -12,7 +11,8 @@ import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
 
 /**
- * Rage: resistance to bludgeoning, piercing and slashing and a damage bonus on melee attacks while raging.
+ * Rage: resistance to bludgeoning, piercing and slashing while raging, and a damage bonus "when you make an
+ * attack using Strength": with a greataxe and with a handaxe that is thrown, and not with a rapier swung with Dexterity.
  *
  * <p>The barbarian enters it as a Bonus Action, when it has a use of it and is not raging. It ends when the barbarian is
  * Incapacitated (the seed: "it ends early if you ... have the Incapacitated condition"), and does not last from one fight
@@ -20,7 +20,7 @@ import org.omnomnom.dnd.sim.domain.dice.Dice;
  * "Your Rage ends early if you have the Unconscious condition (not just the Incapacitated condition)".
  *
  * <p>Documented simplification (as upstream): otherwise it stays active, since the extend-each-turn rule almost always
- * keeps it up in combat. The bonus is applied to every melee attack, which assumes Strength-based melee for these builds.
+ * keeps it up in combat.
  */
 public final class RageFeature implements Feature {
 
@@ -66,7 +66,7 @@ public final class RageFeature implements Feature {
 
     @Override
     public List<ExtraDamage> onHit(OnHitContext ctx) {
-        if (!raging || ctx.weapon().kind() != AttackKind.MELEE) {
+        if (!raging || !ctx.weapon().usesStrength()) {
             return List.of();
         }
         return List.of(new ExtraDamage(Dice.of(0, 1, damageBonus), ctx.weapon().damageType()));

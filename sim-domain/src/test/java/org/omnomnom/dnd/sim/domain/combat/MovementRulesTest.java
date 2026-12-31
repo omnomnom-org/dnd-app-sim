@@ -12,6 +12,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageResponse;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
@@ -225,6 +226,22 @@ class MovementRulesTest {
     void aCreatureWithNoMeleeAttackHasNoOpportunityWeapon() {
         assertThat(MovementRules.opportunityWeapon(foe("archer", THERE, ranged("Longbow", 30)), mover())).isEmpty();
         assertThat(MovementRules.opportunityWeapon(foe("unarmed", THERE), mover())).isEmpty();
+    }
+
+    /** A creature is taken to hold its main weapon between its turns: what it carries beside that strikes nobody then. */
+    @Test
+    void aWeaponThatIsNotInHandMakesNoOpportunityAttackAndIsNoThreat() {
+        AttackProfile carried = AttackProfile.builder("Shortsword", AttackKind.MELEE, 20, Dice.of(0, 1, 9), DamageType.PIERCING).reachFt(5)
+                .wielding(Ability.DEX, AttackProfile.Hold.STOWED).build();
+        AttackProfile held = AttackProfile.builder("Dagger", AttackKind.MELEE, 20, Dice.of(0, 1, 2), DamageType.PIERCING).reachFt(5)
+                .wielding(Ability.DEX, AttackProfile.Hold.IN_HAND).build();
+        Combatant mover = mover();
+        Combatant archer = foe("archer", at(2, 1), ranged("Longbow", 30), carried);
+        Combatant fencer = foe("fencer", at(1, 2), held, carried);
+
+        assertThat(MovementRules.opportunityWeapon(archer, mover)).isEmpty();
+        assertThat(MovementRules.opportunityWeapon(fencer, mover)).contains(held);
+        assertThat(MovementRules.threatsTo(Skirmish.on(OPEN, mover, archer, fencer).ctx(), mover)).containsExactly(new Threat(fencer, held));
     }
 
     @Test

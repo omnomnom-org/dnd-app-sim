@@ -7,7 +7,8 @@ import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 /**
  * Martial Arts and Flurry of Blows (Monk): one free bonus-action unarmed strike each turn, or, when the monk can spare
  * a Focus point, Flurry of Blows for the strikes its level gives in place of that one. To avoid starving Stunning
- * Strike (which also costs Focus), the monk flurries only while it holds more than one point, keeping one in reserve.
+ * Strike (which also costs Focus), the monk flurries only on a turn it begins with more than one point, keeping one in
+ * reserve. It pays when it makes the first of the strikes, so a turn on which nobody comes in reach of one costs no point.
  *
  * <p>The seed's text: "Bonus Unarmed Strike. You can make an Unarmed Strike as a Bonus Action." (Martial Arts);
  * "Flurry of Blows. You can expend 1 Focus Point to make two Unarmed Strikes as a Bonus Action." (Monk's Focus);
@@ -19,6 +20,8 @@ public final class MartialArtsFeature implements Feature {
 
     private final int flurryStrikes;
     private int strikesThisTurn = 1;
+    /** The strikes of this turn are a Flurry of Blows, and none has been made, so its Focus Point is not spent yet. */
+    private boolean flurryToPay;
 
     /** @param flurryStrikes the Unarmed Strikes a Flurry of Blows makes at the monk's level */
     public MartialArtsFeature(int flurryStrikes) {
@@ -32,17 +35,22 @@ public final class MartialArtsFeature implements Feature {
 
     @Override
     public void onTurnStart(Combatant self) {
-        if (self.hasOnlyOneOfActionAndBonusAction()) {
-            strikesThisTurn = 0;
-            return;
-        }
-        // Flurry if we can keep a point in reserve for Stunning Strike.
-        boolean flurry = self.resourceCount(ResourceIds.FOCUS) > 1 && self.spendResource(ResourceIds.FOCUS, 1);
-        strikesThisTurn = flurry ? flurryStrikes : 1;
+        boolean hasStrikes = !self.hasOnlyOneOfActionAndBonusAction();
+        flurryToPay = hasStrikes && self.resourceCount(ResourceIds.FOCUS) > 1;
+        int withoutAFlurry = hasStrikes ? 1 : 0;
+        strikesThisTurn = flurryToPay ? flurryStrikes : withoutAFlurry;
     }
 
     @Override
     public int bonusAttackActions(Combatant self) {
         return strikesThisTurn;
+    }
+
+    @Override
+    public void onBonusStrike(Combatant self) {
+        if (flurryToPay) {
+            flurryToPay = false;
+            self.spendResource(ResourceIds.FOCUS, 1);
+        }
     }
 }

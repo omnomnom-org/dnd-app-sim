@@ -658,7 +658,8 @@ occupied cell but cannot end its turn while sharing its cell with another creatu
   ground or through a creature that is passed at double cost. A diagonal step costs the same and may cut the corner
   of a wall, as before.
 - **Opportunity attacks.** When a step takes a creature out of the reach of an opponent that can react, the opponent
-  strikes with its strongest melee attack while the mover still stands on the cell it is leaving. Each creature has
+  strikes with its strongest melee attack while the mover still stands on the cell it is leaving; a hero that carries a blade
+  beside the bow in its hands does not ([hero-play.md](hero-play.md#which-weapon), since rules version 8). Each creature has
   one reaction a round, back at the start of its own turn. Several opponents strike in the order of the fight's
   roster. Before this change the attack was resolved after the move, out of reach, and never hit: of 1,852
   opportunity attacks in the scenario library's fights none dealt damage. They hit now, and carry the attacker's
@@ -700,7 +701,8 @@ How the shared policy moves a creature, heroes and monsters alike (`MovementTact
 - **An opponent it can get at.** A creature attacks, with its weapon or routine, the opponent it would rather attack
   when it can bring it into reach this turn; else the best-scored opponent it can, the first of equals in the order
   of the fight. With all eight cells round a hero taken, the ninth goblin attacks another hero it can get at this
-  turn; with none it closes up behind the others and uses whichever of its routines works from there (its Shortbow).
+  turn; with none it closes up behind the others and uses whichever of its routines works from there (its Shortbow). A
+  hero does the same with its second weapon, a javelin or a bow ([hero-play.md](hero-play.md#which-weapon)).
   Hunter's Mark goes on the creature attacked. When that one drops and a hero has attacks left, it goes on to another in
   reach, or walks to one with the movement it has left; a monster playing a routine does not walk for the rest of it
   ([hero-play.md](hero-play.md#the-rest-of-the-attacks), since rules version 6). Spells and save actions keep the targets they had: whom a weapon

@@ -53,6 +53,20 @@ class ClassFeaturesTest {
             AttackProfile.builder("Rapier", AttackKind.MELEE, 5, Dice.of(1, 8, 3), DamageType.PIERCING).reachFt(5).finesse(true).build();
     static final AttackProfile LONGBOW =
             AttackProfile.builder("Longbow", AttackKind.RANGED, 7, Dice.of(1, 8, 2), DamageType.PIERCING).rangeFt(150).build();
+    static final AttackProfile THROWN_HANDAXE = thrown("Handaxe", Ability.STR, false);
+    static final AttackProfile THROWN_JAVELIN = thrown("Javelin", Ability.STR, false);
+    static final AttackProfile THROWN_DAGGER = thrown("Dagger", Ability.DEX, true);
+
+    private static AttackProfile thrown(String name, Ability ability, boolean finesse) {
+        return AttackProfile.builder(name, AttackKind.RANGED, 20, Dice.of(1, 6, 3), DamageType.PIERCING).rangeFt(20).rangeLongFt(60)
+                .finesse(finesse).wielding(ability, AttackProfile.Hold.THROWN).build();
+    }
+
+    /** A rapier that says which ability it is swung with. */
+    private static AttackProfile rapierWith(Ability ability) {
+        return AttackProfile.builder("Rapier", AttackKind.MELEE, 5, Dice.of(1, 8, 3), DamageType.PIERCING).reachFt(5).finesse(true)
+                .wielding(ability, AttackProfile.Hold.IN_HAND).build();
+    }
 
     static CombatantSpec.Builder spec(String id) {
         return CombatantSpec.builder(id, id, Side.PARTY, 3, AbilityScores.of(16, 16, 14, 10, 10, 10), 15, 30);
@@ -123,6 +137,18 @@ class ClassFeaturesTest {
         assertThat(rage.onHit(ctx(barb, combatant("t"), LONGBOW))).isEmpty();
     }
 
+    /** "When you make an attack using Strength-with either a weapon or an Unarmed Strike": it asks for the ability, not the reach. */
+    @Test
+    void rageAddsDamageToAnAttackUsingStrengthAlsoWhenTheWeaponIsThrown() {
+        Combatant barb = combatant("barb", b -> b.resources(List.of(ResourceSpec.longRest("rage", 1))));
+        RageFeature rage = new RageFeature(2, false);
+        rage.startAsBonusAction(barb);
+        assertThat(rage.onHit(ctx(barb, combatant("t"), THROWN_HANDAXE))).extracting(d -> d.damage().bonus()).containsExactly(2);
+        assertThat(rage.onHit(ctx(barb, combatant("t"), rapierWith(Ability.STR)))).hasSize(1);
+        assertThat(rage.onHit(ctx(barb, combatant("t"), rapierWith(Ability.DEX)))).isEmpty();
+        assertThat(rage.onHit(ctx(barb, combatant("t"), THROWN_DAGGER))).isEmpty();
+    }
+
     @ParameterizedTest(name = "{0}, Persistent Rage {1}")
     @CsvSource({"INCAPACITATED, false, false", "INCAPACITATED, true, true", "UNCONSCIOUS, false, false", "UNCONSCIOUS, true, false"})
     void rageEndsWithTheConditionTheSeedNames(Condition condition, boolean persistent, boolean goesOn) {
@@ -171,6 +197,16 @@ class ClassFeaturesTest {
         assertThat(r.grantsAttackersAdvantage(null)).isFalse();
     }
 
+    /** "Doing so gives you Advantage on attack rolls using Strength": so for a handaxe that is thrown, and at the same price. */
+    @Test
+    void recklessIsForAttacksUsingStrengthInTheHandAndThrown() {
+        RecklessAttackFeature r = new RecklessAttackFeature();
+        assertThat(r.outgoingAttack(combatant("b"), combatant("t"), rapierWith(Ability.DEX)).advantage()).isFalse();
+        assertThat(r.grantsAttackersAdvantage(null)).isFalse();
+        assertThat(r.outgoingAttack(combatant("b"), combatant("t"), THROWN_HANDAXE).advantage()).isTrue();
+        assertThat(r.grantsAttackersAdvantage(null)).isTrue();
+    }
+
     // ---- Sneak Attack --------------------------------------------------------------------------
 
     @Test
@@ -214,6 +250,17 @@ class ClassFeaturesTest {
         assertThat(new SneakAttackFeature(2)
                         .onHit(ctx(combatant("r"), combatant("t"), LONGBOW, Advantage.ADVANTAGE, false)))
                 .hasSize(1);
+    }
+
+    /** "The attack uses a Finesse or a Ranged weapon": to throw a javelin is a ranged attack with a Melee weapon. */
+    @Test
+    void sneakAttackIsForAThrownDaggerAndNotForAThrownJavelin() {
+        assertThat(new SneakAttackFeature(2)
+                        .onHit(ctx(combatant("r"), combatant("t"), THROWN_DAGGER, Advantage.ADVANTAGE, false)))
+                .hasSize(1);
+        assertThat(new SneakAttackFeature(2)
+                        .onHit(ctx(combatant("r"), combatant("t"), THROWN_JAVELIN, Advantage.ADVANTAGE, false)))
+                .isEmpty();
     }
 
     // ---- Colossus Slayer -----------------------------------------------------------------------
@@ -354,6 +401,13 @@ class ClassFeaturesTest {
         assertThat(d.onHit(ctx(self, combatant("t"), SWORD))).isEmpty();
     }
 
+    /** "After hitting a target with a Melee weapon or an Unarmed Strike": a javelin is a Melee weapon wherever it lands. */
+    @Test
+    void divineSmiteIsForAThrownJavelin() {
+        Combatant self = paladin();
+        assertThat(new DivineSmiteFeature().onHit(ctx(self, combatant("t"), THROWN_JAVELIN))).hasSize(1);
+    }
+
     // ---- Monk ----------------------------------------------------------------------------------
 
     static final AttackProfile FIST =
@@ -376,7 +430,10 @@ class ClassFeaturesTest {
         Combatant self = monk(); // 5 Focus
         m.onTurnStart(self);
         assertThat(m.bonusAttackActions(self)).isEqualTo(3);
-        assertThat(self.resourceCount("focus")).isEqualTo(4);
+        for (int strike = 1; strike <= 3; strike++) {
+            m.onBonusStrike(self);
+            assertThat(self.resourceCount("focus")).as("after strike %d", strike).isEqualTo(4);
+        }
         self.spendResource("focus", 3);
         m.onTurnStart(self);
         assertThat(m.bonusAttackActions(self)).isEqualTo(1);
@@ -388,12 +445,42 @@ class ClassFeaturesTest {
         Combatant self = monk(); // 5 Focus
         m.onTurnStart(self);
         assertThat(m.bonusAttackActions(self)).isEqualTo(2);
+        m.onBonusStrike(self);
         assertThat(self.resourceCount("focus")).isEqualTo(4);
 
         self.spendResource("focus", 3); // drain to a single Focus: no Flurry, keep it for Stunning Strike
         m.onTurnStart(self);
         assertThat(m.bonusAttackActions(self)).isEqualTo(1);
+        m.onBonusStrike(self);
         assertThat(self.resourceCount("focus")).isEqualTo(1);
+    }
+
+    /** The Focus Point is spent with the first strike: a turn without one costs none, and is not made up for on the next. */
+    @Test
+    void aFlurryThatStrikesNobodyCostsNoFocusPoint() {
+        MartialArtsFeature m = new MartialArtsFeature(2);
+        Combatant self = monk();
+        m.onTurnStart(self);
+        assertThat(self.resourceCount("focus")).isEqualTo(5);
+
+        self.spendResource("focus", 4); // what Stunning Strikes between its turns cost it
+        m.onTurnStart(self);
+        assertThat(m.bonusAttackActions(self)).isEqualTo(1);
+        m.onBonusStrike(self);
+        assertThat(self.resourceCount("focus")).isEqualTo(1);
+    }
+
+    /** One that begins its turn with two points has both for it: one for Stunning Strike and one for the Flurry after it. */
+    @Test
+    void theFlurryIsDecidedAsTheTurnBegins() {
+        MartialArtsFeature m = new MartialArtsFeature(2);
+        Combatant self = monk();
+        self.spendResource("focus", 3);
+        m.onTurnStart(self);
+        self.spendResource("focus", 1);
+        assertThat(m.bonusAttackActions(self)).isEqualTo(2);
+        m.onBonusStrike(self);
+        assertThat(self.resourceCount("focus")).isZero();
     }
 
     /** Its strikes are a Bonus Action: none, and no Focus Point spent, on a turn with "either an action or a Bonus Action". */
@@ -404,6 +491,7 @@ class ClassFeaturesTest {
         self.applyEffect(EffectSpec.of("dretch", "Fetid Cloud", Ending.OPEN, Condition.POISONED).limiting(Limits.NONE.withActionOrBonus()));
         m.onTurnStart(self);
         assertThat(m.bonusAttackActions(self)).isZero();
+        m.onBonusStrike(self);
         assertThat(self.resourceCount("focus")).isEqualTo(5);
     }
 
@@ -456,6 +544,31 @@ class ClassFeaturesTest {
         fresh.onAnyTurnStart();
         assertThat(self.resourceCount("focus")).isZero();
         assertThat(fresh.onHitEffect(ctx(self, combatant("t"), FIST))).isEmpty();
+    }
+
+    /** "When you hit a creature with a Monk weapon or an Unarmed Strike": "Simple Melee weapons" are Monk weapons. */
+    @Test
+    void stunningStrikeIsForAThrownDagger() {
+        assertThat(new StunningStrikeFeature().onHitEffect(ctx(monk(), combatant("t"), THROWN_DAGGER))).isPresent();
+    }
+
+    /** "You can make an Unarmed Strike as a Bonus Action": what Martial Arts gives beside the action is not a throw. */
+    @Test
+    void aMonkThrowsWithItsActionAndNotWithTheStrikesOfMartialArts() {
+        AttackProfile fist = AttackProfile.builder("Unarmed Strike", AttackKind.MELEE, 20, Dice.of(1, 6, 3), DamageType.BLUDGEONING).reachFt(5).build();
+        Combatant monk = combatant("monk", b -> b.attacks(List.of(fist, THROWN_DAGGER)).features(List.<FeatureFactory>of(() -> new MartialArtsFeature(2)))
+                .position(new Cell(0, 0)));
+        Combatant foe = combatant("foe", b -> b.side(Side.ENEMY).ac(1).maxHp(200).position(new Cell(1, 0)));
+        List<Boolean> made = new ArrayList<>();
+        TurnPolicy throwsThenStrikes = api -> {
+            for (AttackProfile weapon : List.of(THROWN_DAGGER, THROWN_DAGGER, fist, fist)) {
+                boolean pays = api.resources().pays(weapon);
+                made.add(api.attack(foe, weapon).isPresent());
+                assertThat(made.get(made.size() - 1)).as("%s, attack %d", weapon.name(), made.size()).isEqualTo(pays);
+            }
+        };
+        fight(List.of(monk, foe), 3, c -> c == monk ? throwsThenStrikes : TurnPolicy.IDLE, new EventLog()).runRound();
+        assertThat(made).containsExactly(true, false, true, false);
     }
 
     // ---- features in the engine ----------------------------------------------------------------

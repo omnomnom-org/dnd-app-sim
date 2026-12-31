@@ -1,7 +1,6 @@
 package org.omnomnom.dnd.sim.domain.content.feature;
 
 import java.util.Optional;
-import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.Feature;
 import org.omnomnom.dnd.sim.domain.combat.HitEffect;
 import org.omnomnom.dnd.sim.domain.combat.OnHitContext;
@@ -10,9 +9,10 @@ import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 
 /**
- * Stunning Strike (Monk): once per turn, whoever's turn it is, on a melee hit, spend 1 Focus to force a Constitution save (DC 8 +
- * proficiency + Wisdom) or the target is Stunned until the start of the monk's next turn. Denying
- * that turn feeds the control metric, attributed to the monk.
+ * Stunning Strike (Monk): once per turn, whoever's turn it is, on a hit "with a Monk weapon or an Unarmed Strike" (a dagger
+ * is a Monk weapon in the hand and thrown), spend 1 Focus to force a Constitution save (DC 8 + proficiency + Wisdom) or the
+ * target is Stunned until the start of the monk's next turn. Denying that turn feeds the control metric, attributed to the
+ * monk.
  */
 public final class StunningStrikeFeature implements Feature {
 
@@ -31,7 +31,7 @@ public final class StunningStrikeFeature implements Feature {
     @Override
     public Optional<HitEffect> onHitEffect(OnHitContext ctx) {
         // No Focus is spent on a creature that cannot be Stunned.
-        if (usedThisTurn || ctx.weapon().kind() != AttackKind.MELEE || ctx.target().isImmuneTo(Condition.STUNNED)) {
+        if (usedThisTurn || !ctx.weapon().isMeleeWeapon() || ctx.target().isImmuneTo(Condition.STUNNED)) {
             return Optional.empty();
         }
         if (!ctx.self().spendResource(ResourceIds.FOCUS, 1)) {

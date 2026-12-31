@@ -38,9 +38,10 @@ import org.omnomnom.dnd.sim.domain.dice.Dice;
 /**
  * The character-build compiler: turns a resolved martial build into an engine {@link Combatant}.
  *
- * <p>Scope: single-class martial builds with correct Hit Points, Armor Class, saving throws, one weapon attack, the
- * fighting styles that do something for one weapon, and the class features that attach to it (Rage, Sneak Attack, Steady Aim,
- * Divine Smite, Martial Arts, ...). It is pure: it takes resolved data objects so it can be tested without a database.
+ * <p>Scope: single-class martial builds with correct Hit Points, Armor Class, saving throws, the attack of the main weapon
+ * and of the one carried beside it, the fighting styles that do something for the main weapon, and the class features that
+ * attach to them (Rage, Sneak Attack, Steady Aim, Divine Smite, Martial Arts, ...). It is pure: it takes resolved data
+ * objects so it can be tested without a database.
  */
 public final class CharacterCompiler {
 
@@ -153,40 +154,68 @@ public final class CharacterCompiler {
         return tooHeavy ? BASE_SPEED_FT - TOO_HEAVY_ARMOR_SPEED_PENALTY_FT : BASE_SPEED_FT;
     }
 
-    /** The ability used for a weapon's attack and damage (Str, Dex, or the better for Finesse). */
+    /** The ability used for the main weapon's attack and damage (Str, Dex, or the better for Finesse). */
     public static Ability weaponAbility(BuildSpec spec) {
-        if (spec.weapon().range() == AttackKind.RANGED) {
+        return weaponAbility(spec, spec.weapon());
+    }
+
+    /**
+     * The ability used for a weapon's attack and damage. It goes by the weapon and not by how it is used. The seed of a weapon
+     * that is thrown: "If the weapon is a Melee weapon, use the same ability modifier for the attack and damage rolls that you
+     * use for a melee attack with that weapon."
+     */
+    private static Ability weaponAbility(BuildSpec spec, WeaponInfo weapon) {
+        if (weapon.range() == AttackKind.RANGED) {
             return Ability.DEX;
         }
-        if (spec.weapon().has(WeaponProperty.FINESSE)) {
+        if (weapon.has(WeaponProperty.FINESSE)) {
             return spec.abilities().modifier(Ability.STR) >= spec.abilities().modifier(Ability.DEX) ? Ability.STR : Ability.DEX;
         }
         return Ability.STR;
     }
 
     /**
-     * Build the weapon attack profile (to-hit, damage, crit range). The proficiency bonus is added only for a weapon the
-     * class is proficient with.
+     * The attack with the build's main weapon (to-hit, damage, crit range). The proficiency bonus is added only for a weapon
+     * the class is proficient with.
      */
     public static AttackProfile weaponAttack(BuildSpec spec) {
+        return attackWith(spec, spec.weapon(), AttackProfile.Hold.IN_HAND);
+    }
+
+    /** The attacks of a build: the one with its main weapon, then the one with the weapon it carries beside that, if any. */
+    public static List<AttackProfile> weaponAttacks(BuildSpec spec) {
+        AttackProfile main = weaponAttack(spec);
+        SecondWeapon second = spec.secondWeapon();
+        if (second == null) {
+            return List.of(main);
+        }
+        return List.of(main, attackWith(spec, second.weapon(), second.thrown() ? AttackProfile.Hold.THROWN : AttackProfile.Hold.STOWED));
+    }
+
+    /**
+     * The attack with one weapon. A weapon that is thrown makes a ranged attack at the weapon's two ranges, and stays a
+     * Melee weapon: it uses the ability of a melee attack, and Archery ("attack rolls you make with Ranged weapons") does
+     * nothing for it. Only the main weapon is ever held in two hands for its versatile dice.
+     */
+    private static AttackProfile attackWith(BuildSpec spec, WeaponInfo weapon, AttackProfile.Hold hold) {
         int pb = CoreRules.proficiencyBonus(spec.level());
-        Ability ability = weaponAbility(spec);
+        Ability ability = weaponAbility(spec, weapon);
         int abilityMod = spec.abilities().modifier(ability);
-        WeaponInfo weapon = spec.weapon();
 
         int toHit = abilityMod + (spec.classInfo().training().isProficientWith(weapon) ? pb : 0);
-        if (fightingStyles(spec).contains(FightingStyle.ARCHERY)) {
+        if (weapon.range() == AttackKind.RANGED && fightingStyles(spec).contains(FightingStyle.ARCHERY)) {
             toHit += 2;
         }
 
-        boolean useVersatile = spec.twoHanded() && weapon.versatileDiceCount() != null && weapon.versatileDiceSides() != null;
+        boolean useVersatile = hold == AttackProfile.Hold.IN_HAND && spec.twoHanded()
+                && weapon.versatileDiceCount() != null && weapon.versatileDiceSides() != null;
         int count = useVersatile ? weapon.versatileDiceCount() : weapon.diceCount();
         int sides = useVersatile ? weapon.versatileDiceSides() : weapon.diceSides();
         Dice damage = Dice.of(count, sides, abilityMod);
 
         int critRange = critRange(spec);
 
-        AttackKind kind = weapon.range();
+        AttackKind kind = hold == AttackProfile.Hold.THROWN ? AttackKind.RANGED : weapon.range();
         boolean melee = kind == AttackKind.MELEE;
         Integer reach = melee ? meleeReachFt(weapon) : null;
         return new AttackProfile(
@@ -194,7 +223,7 @@ public final class CharacterCompiler {
                 melee ? null : weapon.rangeNormalFt(),
                 melee ? null : weapon.rangeLongFt(),
                 toHit, damage, weapon.damageType(), List.of(), critRange, weapon.has(WeaponProperty.FINESSE), List.of(),
-                null, List.of());
+                null, List.of(), new AttackProfile.Wielding(ability, hold));
     }
 
     /**
@@ -323,7 +352,7 @@ public final class CharacterCompiler {
                         spec.name(), spec.side(), spec.level(), spec.abilities(), armorClass(spec),
                         maxHitPoints(spec.classInfo().hitDieSides(), spec.level(), conMod))
                 .saveProficiencies(ClassInfo.saveSet(spec.classInfo()))
-                .attacks(List.of(weaponAttack(spec)))
+                .attacks(weaponAttacks(spec))
                 .features(built.features())
                 .resources(built.resources())
                 .extraAttacks(spec.progression().extraAttacks())
