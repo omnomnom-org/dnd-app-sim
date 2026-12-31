@@ -106,11 +106,10 @@ public final class Campaign {
         return seed == null ? Seeds.seedFrom("day", day, i) : Seeds.seedFrom("day", seed, day, i);
     }
 
-    /** Whether the hero wins the fight and is still standing. */
-    private static boolean clears(Combatant hero, Scenario scenario, long seed) {
+    /** Whether the hero, who may come from an earlier fight of the day, wins the fight and is still standing. */
+    static boolean clears(Combatant hero, Scenario scenario, long seed) {
         // Reset the transient between-fight state the hero should not carry over.
-        hero.setConcentratingOn(null);
-        hero.setMarkedTarget(null);
+        hero.endConcentrationWithTheFight();
         hero.clearForm();
         hero.setPosition(scenario.heroStart());
         List<Combatant> all = new ArrayList<>();

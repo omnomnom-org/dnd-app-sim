@@ -97,6 +97,25 @@ class CombatantStateTest {
         assertThat(c.hasBuff("bless")).isFalse();
     }
 
+    @Test
+    void aLongRestEndsWhatTheCreatureWasConcentratingOnAndLeavesWhatOthersPlacedOnIt() {
+        Combatant c = make();
+        c.applyBuff(new BuffSpec("haste", "other", 1000, null, null, 2, true, c.id()));
+        c.applyTimedCondition(new TimedConditionSpec(Condition.INCAPACITATED, c.id(), 1000, null, c.id()));
+        c.applyBuff(bless("cleric", 1000));
+        c.setConcentratingOn("haste");
+        c.setMarkedTarget("prey");
+
+        c.longRest();
+
+        assertThat(c.concentratingOn()).isNull();
+        assertThat(c.markedTarget()).isNull();
+        assertThat(c.sustainedBy(c.id())).isFalse();
+        assertThat(c.effectiveAc()).isEqualTo(16);
+        assertThat(c.hasCondition(Condition.INCAPACITATED)).isFalse();
+        assertThat(c.hasBuff("bless")).isTrue();
+    }
+
     // ---- resources and legendary actions -------------------------------------------------------
 
     @Test

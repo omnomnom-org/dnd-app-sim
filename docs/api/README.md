@@ -93,6 +93,9 @@ until the D1 report store lands.
   engine does not play. A client should show the tier wherever it shows a result against that monster. See
   [../monster-fidelity.md](../monster-fidelity.md).
 - A regenerating monster logs a `heal` event with itself as source and target at the start of its turn.
+- A `concentrationBroken` event says that a creature's concentration ended before its spell did: it failed the
+  save against damage, started another spell that needs concentration, or dropped to 0 Hit Points, died or became
+  Incapacitated. Everything it sustained ended with it. A spell that runs out by itself logs nothing.
 - A monster that uses an action that forces saving throws for damage (a breath weapon) logs one `ability` event for
   the use: its cost, how many conscious creatures had to save and the damage to all of them together. There is no
   event for a single saving throw yet. While a Recharge action is spent, the monster logs a `recharge` event with its

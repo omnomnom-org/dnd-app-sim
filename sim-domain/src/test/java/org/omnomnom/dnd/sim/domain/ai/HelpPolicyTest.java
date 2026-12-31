@@ -7,6 +7,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
@@ -629,24 +630,40 @@ class HelpPolicyTest {
     }
 
     /**
-     * A lone caster is weighed like any other, and Haste can pass where Bless does not: an attack more each round
-     * and +2 Armor Class are worth half the sword and 1 a round, so over three rounds and less the 4.5 of a level 3
-     * slot, one and a half swords less 1.5. The swing given up is worth half the sword. A sword of 1 is not worth
-     * hasting (0 against 0.5); one of 2 is (1.5 against 1), and so is the sword of 10 that would not bless itself.
+     * A lone caster does not cast Haste on itself, though its estimate says it should: an attack more each round and +2
+     * Armor Class are worth half the sword and 1 a round, so over three rounds and less the 4.5 of a level 3 slot, one
+     * and a half swords less 1.5, against half a sword for the swing given up. Measured, it loses fights by it. The
+     * same caster beside a swordsman with the better sword casts it, on him.
      */
     @ParameterizedTest
-    @CsvSource({"1, false", "2, true", "10, true"})
-    void aLoneCasterHastesItselfWhenThatBeatsItsSwordAndNeverBlessesItself(int swordDamage, boolean hastes) {
-        Combatant caster = paladin(at(5, 5), 0, swordDamage, SpellCatalog.BLESS, SpellCatalog.HASTE);
+    @ValueSource(ints = {2, 10})
+    void aLoneCasterDoesNotHasteItselfAndHastesAnAllyWhenItHasOne(int swordDamage) {
+        Combatant alone = paladin(at(5, 5), 0, swordDamage, SpellCatalog.HASTE);
+        EventLog itsOwn = turn(FIELD, alone, creature(FOE, Side.ENEMY, at(5, 6), 100));
+        Combatant accompanied = paladin(at(5, 5), 0, swordDamage, SpellCatalog.HASTE);
+        EventLog withAnAlly = turn(FIELD, accompanied, companion(FIGHTER, at(6, 5), 100, swordOf(20)), creature(FOE, Side.ENEMY, at(5, 6), 100));
 
-        EventLog log = turn(FIELD, caster, creature(FOE, Side.ENEMY, at(5, 6), 100));
+        assertThat(itsOwn.of(CombatEvent.BuffApplied.class)).isEmpty();
+        assertThat(attackedBy(itsOwn, HEALER)).containsExactly(FOE);
+        assertThat(alone.slotCount(3)).isEqualTo(2);
+        assertThat(withAnAlly.of(CombatEvent.BuffApplied.class)).containsExactly(new CombatEvent.BuffApplied(HEALER, "haste", FIGHTER));
+        assertThat(accompanied.slotCount(3)).isEqualTo(1);
+    }
 
-        assertThat(log.of(CombatEvent.BuffApplied.class))
-                .hasSize(hastes ? 1 : 0)
-                .isSubsetOf(new CombatEvent.BuffApplied(HEALER, "haste", HEALER));
-        assertThat(attackedBy(log, HEALER)).hasSize(hastes ? 0 : 1).isSubsetOf(FOE);
-        assertThat(caster.slotCount(3)).isEqualTo(hastes ? 1 : 2);
-        assertThat(caster.slotCount(1)).isEqualTo(4);
+    @Test
+    void theRuleAgainstHastingOneselfAloneIsAboutHasteAndNotAboutBuffs() {
+        // Nothing keeps a lone caster from a blessing on itself but what it is worth. By a policy that expects to hit
+        // one time in five, 0.36 of a sword of 20 less the slot's 1.5 is 5.7, and the swing is worth 4.
+        Combatant alone = paladin(at(5, 5), 0, 20, SpellCatalog.BLESS, SpellCatalog.HASTE);
+        TurnPolicy seldomHits = TacticalPolicy.create(new TacticsWeights(2, 1, 0.1, 5, 0.2, 0.25));
+        EventLog log = new EventLog();
+        Encounter fight = Encounter.builder(FIELD, List.of(alone, creature(FOE, Side.ENEMY, at(5, 6), 100)), new LabeledRandom(SEED))
+                .policyFor(c -> c == alone ? seldomHits : TurnPolicy.IDLE).sink(log).build();
+        fight.rollInitiative();
+
+        fight.runRound();
+
+        assertThat(log.of(CombatEvent.BuffApplied.class)).containsExactly(new CombatEvent.BuffApplied(HEALER, BLESS, HEALER));
     }
 
     /**

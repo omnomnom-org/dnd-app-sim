@@ -5,18 +5,23 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.List;
 import java.util.function.UnaryOperator;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.omnomnom.dnd.sim.domain.ai.TacticalPolicy;
 import org.omnomnom.dnd.sim.domain.combat.ActiveForm;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
+import org.omnomnom.dnd.sim.domain.combat.CombatantTestAccess;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
 import org.omnomnom.dnd.sim.domain.combat.FeatureFactory;
 import org.omnomnom.dnd.sim.domain.combat.OnHitContext;
 import org.omnomnom.dnd.sim.domain.combat.Recharge;
+import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 import org.omnomnom.dnd.sim.domain.combat.ResourceSpec;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
+import org.omnomnom.dnd.sim.domain.combat.TurnResources;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
@@ -56,11 +61,16 @@ class ClassFeaturesTest {
     }
 
     static OnHitContext ctx(Combatant self, Combatant target, AttackProfile weapon) {
-        return new OnHitContext(self, target, weapon, false, Advantage.NORMAL, false, false);
+        return onTurn(CombatantTestAccess.freshTurn(), self, target, weapon);
     }
 
     static OnHitContext ctx(Combatant self, Combatant target, AttackProfile weapon, Advantage adv, boolean allyAdjacent) {
-        return new OnHitContext(self, target, weapon, false, adv, allyAdjacent, false);
+        return new OnHitContext(self, target, weapon, false, adv, allyAdjacent, false, CombatantTestAccess.freshTurn());
+    }
+
+    /** A hit made on this turn of the attacker's, of which a rider may spend something. */
+    static OnHitContext onTurn(TurnResources turn, Combatant self, Combatant target, AttackProfile weapon) {
+        return new OnHitContext(self, target, weapon, false, Advantage.NORMAL, false, false, turn);
     }
 
     // ---- Rage ----------------------------------------------------------------------------------
@@ -213,17 +223,87 @@ class ClassFeaturesTest {
     void divineSmiteSpendsASlotOncePerTurnOnAMeleeHitForTwoEightSidedDiceRadiant() {
         DivineSmiteFeature d = new DivineSmiteFeature();
         Combatant self = paladin();
-        var extra = d.onHit(ctx(self, combatant("t"), SWORD));
+        TurnResources turn = CombatantTestAccess.freshTurn();
+        var extra = d.onHit(onTurn(turn, self, combatant("t"), SWORD));
         assertThat(extra).hasSize(1);
         assertThat(extra.get(0).type()).isEqualTo(DamageType.RADIANT);
         assertThat(extra.get(0).damage().count()).isEqualTo(2);
         assertThat(extra.get(0).damage().sides()).isEqualTo(8);
         assertThat(self.slotCount(1)).isEqualTo(1);
-        assertThat(d.onHit(ctx(self, combatant("t"), SWORD))).isEmpty();
+        // It took the turn's Bonus Action and the turn's slot: a second hit of that turn carries none.
+        assertThat(turn.bonus()).isFalse();
+        assertThat(turn.slotSpent()).isTrue();
+        assertThat(turn.levelledSpellCast()).isTrue();
+        assertThat(d.onHit(onTurn(turn, self, combatant("t"), SWORD))).isEmpty();
         assertThat(self.slotCount(1)).isEqualTo(1);
-        d.onTurnStart(null);
         assertThat(d.onHit(ctx(self, combatant("t"), SWORD))).hasSize(1);
         assertThat(self.slotCount(1)).isZero();
+    }
+
+    @Test
+    void divineSmiteIsNotCastOnATurnWhoseBonusActionIsGoneNorOutsideThePaladinsTurn() {
+        DivineSmiteFeature d = new DivineSmiteFeature();
+        Combatant self = paladin();
+        TurnResources afterLayOnHands = CombatantTestAccess.freshTurn();
+        CombatantTestAccess.spendBonusAction(afterLayOnHands);
+
+        assertThat(d.onHit(onTurn(afterLayOnHands, self, combatant("t"), SWORD))).isEmpty();
+        assertThat(d.onHit(onTurn(null, self, combatant("t"), SWORD))).isEmpty();
+
+        assertThat(self.slotCount(1)).isEqualTo(2);
+        assertThat(afterLayOnHands.slotSpent()).isFalse();
+    }
+
+    @Test
+    void divineSmiteIsNotCastAfterASlotSpellOfTheSameTurnUnlessItIsTheFreeOne() {
+        DivineSmiteFeature d = new DivineSmiteFeature();
+        Combatant self = paladin();
+        TurnResources turn = CombatantTestAccess.freshTurn();
+        CombatantTestAccess.spendSlotOn(turn);
+
+        assertThat(d.onHit(onTurn(turn, self, combatant("t"), SWORD))).isEmpty();
+        assertThat(self.slotCount(1)).isEqualTo(2);
+        assertThat(turn.bonus()).isTrue();
+
+        Combatant withTheFreeCast = combatant("pal", b -> b
+                .spellcasting(new SpellcastingSpec(Ability.CHA, List.of(new SpellcastingSpec.Slot(1, 2)), List.of(), List.of(), false))
+                .resources(List.of(ResourceSpec.longRest(ResourceIds.FREE_DIVINE_SMITE, 1))));
+        assertThat(d.onHit(onTurn(turn, withTheFreeCast, combatant("t"), SWORD))).hasSize(1);
+        assertThat(withTheFreeCast.slotCount(1)).isEqualTo(2);
+    }
+
+    @Test
+    void theFreeCastOfDivineSmiteIsUsedFirstOnceAndLeavesTheTurnsSlotUnspent() {
+        DivineSmiteFeature d = new DivineSmiteFeature();
+        Combatant self = combatant("pal", b -> b
+                .spellcasting(new SpellcastingSpec(Ability.CHA, List.of(new SpellcastingSpec.Slot(2, 2)), List.of(), List.of(), false))
+                .resources(List.of(ResourceSpec.longRest(ResourceIds.FREE_DIVINE_SMITE, 1))));
+        TurnResources first = CombatantTestAccess.freshTurn();
+
+        var free = d.onHit(onTurn(first, self, combatant("t"), SWORD));
+
+        // The free cast is the spell at its own level, 2d8, whatever slots the paladin has.
+        assertThat(free.get(0).damage().count()).isEqualTo(2);
+        assertThat(self.slotCount(2)).isEqualTo(2);
+        assertThat(self.resourceCount(ResourceIds.FREE_DIVINE_SMITE)).isZero();
+        assertThat(first.slotSpent()).isFalse();
+        assertThat(first.levelledSpellCast()).isTrue();
+        assertThat(first.bonus()).isFalse();
+
+        var paid = d.onHit(ctx(self, combatant("t"), SWORD));
+
+        assertThat(paid.get(0).damage().count()).isEqualTo(3);
+        assertThat(self.slotCount(2)).isEqualTo(1);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"undead, 3", "Fiend, 3", "humanoid, 2"})
+    void divineSmiteDealsOneMoreDieToAFiendOrAnUndead(String creatureType, int dice) {
+        Combatant target = combatant("t", b -> b.creatureType(creatureType));
+
+        var extra = new DivineSmiteFeature().onHit(ctx(paladin(), target, SWORD));
+
+        assertThat(extra.get(0).damage().count()).isEqualTo(dice);
     }
 
     @Test
@@ -429,6 +509,34 @@ class ClassFeaturesTest {
         assertThat(ally.hp()).isGreaterThan(5);
         assertThat(paladin.resourceCount("lay-on-hands")).isLessThan(25);
         assertThat(log.of(CombatEvent.Attack.class)).anyMatch(a -> a.attacker().equals("pal")); // the action was free
+    }
+
+    /**
+     * The smite costs the turn it is cast on, as the engine keeps it: a paladin with three attacks to make smites on
+     * the first and not again, and one that laid its hands on somebody first does not smite at all.
+     */
+    @ParameterizedTest
+    @CsvSource({"false, 1", "true, 0"})
+    void aPaladinSmitesOnceATurnAndNotOnOneThatUsedLayOnHands(boolean laysOnHands, int slotsSpent) {
+        AttackProfile sure = AttackProfile.builder("Mace", AttackKind.MELEE, 30, Dice.of(1, 6, 3), DamageType.BLUDGEONING).reachFt(5).build();
+        Combatant paladin = combatant("pal", b -> b.level(5).extraAttacks(2).maxHp(50).attacks(List.of(sure))
+                .spellcasting(new SpellcastingSpec(Ability.CHA, List.of(new SpellcastingSpec.Slot(1, 4)), List.of(), List.of(), false))
+                .features(List.<FeatureFactory>of(DivineSmiteFeature::new))
+                .resources(List.of(ResourceSpec.longRest("lay-on-hands", 25))).position(new Cell(0, 0)));
+        paladin.takeDamage(10);
+        Combatant foe = combatant("foe", b -> b.side(Side.ENEMY).ac(1).maxHp(300).position(new Cell(1, 0)));
+        TurnPolicy policy = api -> {
+            if (laysOnHands) {
+                assertThat(api.layOnHands(api.self())).isPresent();
+            }
+            alwaysAttack(sure).act(api);
+        };
+        EventLog log = new EventLog();
+        Encounter e = fight(List.of(paladin, foe), 3, c -> c == paladin ? policy : TurnPolicy.IDLE, log);
+        e.rollInitiative();
+        e.runRound();
+        assertThat(log.of(CombatEvent.Attack.class)).hasSize(3).allMatch(CombatEvent.Attack::hit);
+        assertThat(paladin.slotCount(1)).isEqualTo(4 - slotsSpent);
     }
 
     @Test

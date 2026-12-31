@@ -1,0 +1,171 @@
+package org.omnomnom.dnd.sim.domain.combat;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
+import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
+import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
+import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
+import org.omnomnom.dnd.sim.domain.core.Ability;
+import org.omnomnom.dnd.sim.domain.core.Condition;
+import org.omnomnom.dnd.sim.domain.core.DamageResponse;
+import org.omnomnom.dnd.sim.domain.core.DamageType;
+import org.omnomnom.dnd.sim.domain.core.Side;
+import org.omnomnom.dnd.sim.domain.grid.Cell;
+import org.omnomnom.dnd.sim.domain.grid.Grid;
+
+/**
+ * Hypnotic Pattern by its text: a creature that fails its save is Incapacitated with a Speed of 0 for the duration,
+ * repeats no save, and is freed by any damage it takes.
+ */
+class HypnoticPatternTest {
+
+    private static final Grid OPEN = Grid.open(30, 12);
+    private static final int SPEED = 30;
+    private static final int NEVER = -1000;
+    private static final String WIZARD = "wizard";
+
+    private static Cell at(int x, int y) {
+        return new Cell(x, y);
+    }
+
+    private static Combatant wizardAt(Cell at) {
+        SpellcastingSpec casting = new SpellcastingSpec(Ability.INT, List.of(new SpellcastingSpec.Slot(2, 4), new SpellcastingSpec.Slot(3, 4)),
+                List.of(SpellCatalog.FIRE_BOLT), List.of(SpellCatalog.HYPNOTIC_PATTERN, SpellCatalog.HOLD_PERSON), false);
+        return new Combatant(Skirmish.spec(WIZARD, Side.PARTY, 60, at).spellcasting(casting).build());
+    }
+
+    /** A creature of 200 Hit Points that never makes a Wisdom save. */
+    private static CombatantSpec.Builder victim(String id, Cell at) {
+        return Skirmish.spec(id, Side.ENEMY, 200, at).saveBonuses(Map.of(Ability.WIS, NEVER));
+    }
+
+    /** A wizard and two creatures under its pattern. */
+    private record Scene(Skirmish skirmish, Combatant wizard, Combatant first, Combatant second) {
+
+        DamageApplier applier() {
+            return new DamageApplier(skirmish.ctx(), skirmish.resolvers().concentration());
+        }
+    }
+
+    private static Scene patterned(CombatantSpec.Builder firstSpec) {
+        Combatant wizard = wizardAt(at(2, 5));
+        Combatant first = new Combatant(firstSpec.build());
+        Combatant second = new Combatant(victim("second", at(13, 5)).build());
+        Skirmish skirmish = Skirmish.on(OPEN, wizard, first, second);
+        skirmish.turnOf(wizard, SPEED).castSpell(SpellCatalog.HYPNOTIC_PATTERN, first);
+        assertThat(Conditions.canAct(first)).isFalse();
+        assertThat(Conditions.canAct(second)).isFalse();
+        return new Scene(skirmish, wizard, first, second);
+    }
+
+    private static Scene patterned() {
+        return patterned(victim("first", at(12, 5)));
+    }
+
+    @Test
+    void theSpellOfTheCatalogHasNoRepeatSaveEndsOnDamageAndStopsMovement() {
+        SpellKind.Control pattern = (SpellKind.Control) SpellCatalog.HYPNOTIC_PATTERN.kind();
+        SpellKind.Control hold = (SpellKind.Control) SpellCatalog.HOLD_PERSON.kind();
+
+        assertThat(pattern.repeatSaveEndsEffect()).isFalse();
+        assertThat(pattern.endsOnDamage()).isTrue();
+        assertThat(pattern.speedZero()).isTrue();
+        assertThat(hold.repeatSaveEndsEffect()).isTrue();
+        assertThat(hold.endsOnDamage()).isFalse();
+        assertThat(hold.speedZero()).isFalse();
+    }
+
+    @Test
+    void noSaveIsRepeatedAtTheEndOfAVictimsTurnsAndTheEffectLastsItsTenRounds() {
+        Scene scene = patterned();
+
+        // A stream with nothing in it: a roll would fail the test. Nine turns pass and the creature is still held.
+        for (int turn = 0; turn < 9; turn++) {
+            scene.first().tickTimedConditions(ScriptedRng.faces());
+        }
+        assertThat(Conditions.canAct(scene.first())).isFalse();
+        assertThat(scene.first().heldUntilDamaged()).isTrue();
+
+        assertThat(scene.first().tickTimedConditions(ScriptedRng.faces())).containsExactly(Condition.INCAPACITATED);
+        assertThat(Conditions.canAct(scene.first())).isTrue();
+        assertThat(scene.first().heldUntilDamaged()).isFalse();
+    }
+
+    @Test
+    void onePointOfDamageFreesTheCreatureThatTakesItAndNoOther() {
+        Scene scene = patterned();
+
+        scene.applier().applySpellDamage(scene.wizard(), scene.first(), 1);
+
+        assertThat(Conditions.canAct(scene.first())).isTrue();
+        assertThat(scene.first().hasCondition(Condition.INCAPACITATED)).isFalse();
+        assertThat(Conditions.canAct(scene.second())).isFalse();
+        assertThat(scene.wizard().concentratingOn()).isEqualTo("hypnotic-pattern");
+        assertThat(scene.skirmish().of(CombatEvent.ConcentrationBroken.class)).isEmpty();
+    }
+
+    @Test
+    void damageThatTheCreaturesImmunityReducesToNothingDoesNotFreeIt() {
+        Scene scene = patterned(victim("first", at(12, 5)).damageResponses(Map.of(DamageType.FIRE, DamageResponse.IMMUNE)));
+
+        assertThat(scene.skirmish().turnOf(scene.wizard(), SPEED).castSpell(SpellCatalog.FIRE_BOLT, scene.first())).hasValue(0);
+
+        assertThat(scene.first().hp()).isEqualTo(scene.first().maxHp());
+        assertThat(Conditions.canAct(scene.first())).isFalse();
+    }
+
+    @Test
+    void damageThatTemporaryHitPointsSoakUpFreesItAllTheSame() {
+        Scene scene = patterned();
+        scene.first().grantTempHp(10);
+
+        scene.applier().applySpellDamage(scene.wizard(), scene.first(), 4);
+
+        assertThat(scene.first().hp()).isEqualTo(scene.first().maxHp());
+        assertThat(Conditions.canAct(scene.first())).isTrue();
+    }
+
+    @Test
+    void theSpeedOfACreatureUnderThePatternIsZeroUntilItIsFreed() {
+        Scene scene = patterned();
+        Combatant incapacitatedOnly = new Combatant(victim("other", at(20, 5)).build());
+        incapacitatedOnly.applyTimedCondition(new TimedConditionSpec(Condition.INCAPACITATED, WIZARD, 10, null, null));
+
+        assertThat(Conditions.effectiveSpeedFt(scene.first())).isZero();
+        // The condition alone does not stop a creature's movement: the spell says so of itself.
+        assertThat(Conditions.effectiveSpeedFt(incapacitatedOnly)).isEqualTo(SPEED);
+
+        scene.applier().applySpellDamage(scene.wizard(), scene.first(), 1);
+
+        assertThat(Conditions.effectiveSpeedFt(scene.first())).isEqualTo(SPEED);
+    }
+
+    @Test
+    void whenDamageFreesTheLastCreatureThePatternHeldItsCasterIsNoLongerConcentrating() {
+        Scene scene = patterned();
+
+        scene.applier().applySpellDamage(scene.wizard(), scene.first(), 1);
+        scene.applier().applySpellDamage(scene.wizard(), scene.second(), 1);
+
+        assertThat(scene.wizard().concentratingOn()).isNull();
+        assertThat(scene.skirmish().of(CombatEvent.ConcentrationBroken.class)).isEmpty();
+    }
+
+    @Test
+    void aCreatureHeldByHoldPersonIsNotFreedByDamage() {
+        Combatant wizard = wizardAt(at(2, 5));
+        Combatant held = new Combatant(victim("held", at(8, 5)).build());
+        Skirmish skirmish = Skirmish.on(OPEN, wizard, held);
+        skirmish.turnOf(wizard, SPEED).castSpell(SpellCatalog.HOLD_PERSON, held);
+        assertThat(held.hasCondition(Condition.PARALYZED)).isTrue();
+
+        new DamageApplier(skirmish.ctx(), skirmish.resolvers().concentration()).applySpellDamage(wizard, held, 5);
+
+        assertThat(held.hasCondition(Condition.PARALYZED)).isTrue();
+        assertThat(held.heldUntilDamaged()).isFalse();
+    }
+}

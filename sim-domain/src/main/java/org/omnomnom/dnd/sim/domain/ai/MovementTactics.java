@@ -225,6 +225,14 @@ final class MovementTactics {
         return Optional.empty();
     }
 
+    /**
+     * Whether the creature can bring something of this range to bear on {@code target} this turn: it is in range
+     * already, or a walk the creature accepts brings it there with the movement it has.
+     */
+    boolean reachesThisTurn(Combatant target, int rangeFt) {
+        return inHand(target, rangeFt);
+    }
+
     /** Whether the creature can attack {@code opponent} this turn: it is in range, or an acceptable walk arrives. */
     private boolean inHand(Combatant opponent, int rangeFt) {
         if (inRange(opponent, rangeFt)) {

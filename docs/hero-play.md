@@ -6,8 +6,10 @@ each rule comes from, and what the policy deliberately does not do. Monsters are
 theirs alone is in [monster-fidelity.md](monster-fidelity.md), and how every creature walks is there too
 ("How the policy moves").
 
-The page grows with the work on hero play. So far it holds the first package, **help that arrives**: healing,
-Lay on Hands, and a creature as the target of its own help.
+The page grows with the work on hero play. So far it holds two packages: **help that arrives** (healing, Lay on
+Hands, and a creature as the target of its own help) and **one spell at a time** (the one spell slot of a turn,
+Quickened Spell, concentration, Hypnotic Pattern by its text, Divine Smite as a spell, and what a creature does when
+what it chose cannot be done).
 
 ## The steps of a turn
 
@@ -21,8 +23,8 @@ On its turn a creature goes through these steps in order; most do nothing for mo
 | Targets | whom the creature would rather damage, and whom it would rather hold | nothing |
 | Buff | whether a buff is cast in place of what the action would otherwise do | action, a slot |
 | Mark | whether Hunter's Mark is placed | Bonus Action, a use |
-| Action | a spell, a weapon or routine, or a monster's save action; it closes in for it or Dashes | action |
-| Quickened cantrip | a sorcerer's second spell of the turn | Bonus Action, Sorcery Points |
+| Action | a spell, a weapon or routine, or a monster's save action; it closes in for it, falls back on what reaches, or Dashes | action; for a sorcerer's levelled spell the Bonus Action and Sorcery Points, and the action for its cantrip |
+| Quickened cantrip | a sorcerer's second spell of a turn whose action was a cantrip or a weapon | Bonus Action, Sorcery Points |
 | Bonus save action | a monster's save action that costs a Bonus Action | Bonus Action |
 
 A turn whose action went to a heal or a buff ends there.
@@ -112,26 +114,25 @@ about an eighth more damage for Bless, a little for Armor Class), is taken over 
 level of the spell, and compared with the expected damage of the creature's Attack action or the value of its best
 spell, whichever it would use. Only a buff worth more is cast. The three rounds are the simulator's assumption.
 
-The value counts every creature the buff could cover, the caster included when it attacks, in range yet or not.
-With an ally to cover in range, or with no ally at all, the buff is cast from where the caster stands. With allies
-to cover and none in range, the caster walks to the strongest first and casts only if that brought one into range:
-it does not spend the spell on itself alone when it has allies.
+The value counts every creature the buff could cover that does not have it already, the caster included when it
+attacks, in range yet or not. With an ally to cover in range, or with no ally at all, the buff is cast from where the
+caster stands. With allies to cover and none in range, the caster walks to the strongest first and casts only if that
+brought one into range: it does not spend the spell on itself alone when it has allies.
 
-**A hero on its own is weighed the same way, and may buff itself.** There is no rule against it; the worth of the
-action decides.
+**A hero with no ally to cover is weighed the same way, and may bless itself, but does not cast Haste on itself.**
 
 - **Bless does not pass.** About an eighth more damage over three rounds, less the slot, is worth less than the
   swing it costs. That is measured, not left out: when the rule was chosen, on a throwaway copy of the engine, a
   lone paladin made to cast Bless on itself whenever the spell had any value won 0.13, 0.16, 0.03 and 0.03 fewer of
   its fights at levels 3, 5, 11 and 17 than one that never did: the first turn is a quarter of a lone hero's fight.
   No lone hero of the libraries casts Bless.
-- **Haste can pass**, and a caster then casts it on itself: a legal and natural play (the seed's Haste: "Choose a
-  willing creature that you can see within range"). An attack more each round is worth half the creature's Attack
-  action, and +2 Armor Class 1: over three rounds and less 4.5 for the level 3 slot, that beats the turn given up
-  for any caster whose weapon is the best use of its action. Of the reference builds only the bard is one: alone it
-  casts Haste on itself in about a quarter of its fights at level 11 and a fifth at level 17 (577 and 447 times in
-  2,400 fights each). It neither helps nor hurts: over 4,800 fights at each level the lone bard wins 0.204 with it
-  and 0.205 when lone casters are forbidden to buff, and 0.287 either way.
+- **Haste would pass, and is left out by a rule of its own.** By the estimate an attack more each round, worth half the
+  creature's Attack action, and +2 Armor Class, worth 1, beat the turn given up over three rounds and less 4.5 for the
+  level 3 slot, for any caster whose weapon is the best use of its action. Measured it does not: of the reference
+  builds only the bard is such a caster, and over 4,800 fights at each level the lone bard that hastes itself wins
+  0.215 at level 11 and 0.079 at level 17, and 0.233 and 0.097 when it does not. A creature concentrates on one effect
+  at a time, and the Haste takes the place of a control spell. (Under rules version 3, when a second effect could be
+  laid over the first, it made no difference.) With an ally to cover, Haste goes where it is worth most, as before.
 
 ### The fallen in an area
 
@@ -152,6 +153,108 @@ opponents that lie in them at 0 Hit Points:
 Control spells and effects with a single target leave the fallen alone, and nobody attacks a creature at 0 Hit
 Points on purpose: the engine refuses the attack.
 
+## One spell at a time
+
+### One spell slot a turn
+
+The engine refuses a second spell that expends a slot in one turn, with nothing spent; a cantrip is never refused
+by this. Before, a healer spoke a Healing Word for a fallen ally and cast a levelled spell with its action on a
+third to a half of its casting turns. The policy follows: once the turn's slot is spent (the bonus heal for an ally
+at 0 Hit Points still comes first), the buff step casts nothing and the action step chooses among cantrips and
+weapons.
+
+### Quickened Spell
+
+The engine holds the rule as it is written (below, "Rules that are not in the seed"): a spell cannot be Quickened
+after a spell of level 1 or higher in the same turn, no such spell can follow a Quickened one, and only a spell
+cast as an action can be Quickened. A sorcerer used to cast a levelled spell and then a Quickened cantrip, which
+that forbids. The same two spells are legal the other way round, so that is how the policy casts them: **the
+levelled spell Quickened, then the cantrip with the action.** It is the same slot, the same Sorcery Points and the
+same order of resolution. After a cantrip or a weapon attack the Quickened cantrip follows as before.
+
+**The second spell is aimed when it is cast.** It goes at the creature the sorcerer had in mind to damage. When the
+first spell has dropped that one to 0 Hit Points, or put it to sleep, it goes at the best-scored enemy in its range
+that is neither; at a sleeping one only when every conscious enemy sleeps; and never at a creature at 0 Hit Points.
+When that leaves nobody it is not cast, and what is left of the turn goes to whatever else reaches. Before, it was
+thrown at the fallen. A sorcerer's fight in which that never happens is what it was before the rule (a test holds
+three of them to their digests).
+
+### Concentration
+
+A creature concentrates on one effect at a time. Its concentration ends, with a `ConcentrationBroken` event and
+everything it sustained on anybody,
+
+- when it fails the Constitution save against damage (as before);
+- when it starts another spell that needs concentration, or places Hunter's Mark: the old effect ends before the
+  new one is placed;
+- when it drops to 0 Hit Points, dies, or becomes Incapacitated. Nothing is rolled for that.
+
+**"Concentrating" means that something is sustained**: a timed condition or a buff on a creature that is not dead,
+or a mark. When the last of those ends by itself (the creatures held saved or were freed, the rounds ran out, the
+creature died, the spell left nothing behind in the first place) the caster is simply no longer concentrating, and
+no event is logged. Before, the field was set by the first such spell and never cleared, so the save against damage
+was rolled, and failed, over nothing, and the buff and mark steps were told "already concentrating" for the rest of
+the fight.
+
+**It ends with the fight.** A hero that goes from one fight of an adventuring day into the next, or takes a long rest,
+sustains nothing any more: no effect of its own that needs concentration is left on it, and its mark is gone.
+
+**The policy keeps what holds.** While it concentrates a caster considers no other spell that needs concentration:
+not in the action step, not in the buff step, not in the mark step. It never drops one effect for another.
+
+**A buff is worth nothing on a creature that has it.** The same buff does not stack: a second Bless takes the first
+over, and the first caster is left sustaining nothing. Two casters of one buff would otherwise take it from each other
+in turn, for as long as they had slots, and do nothing else.
+
+### Creatures that cannot act, and Hypnotic Pattern
+
+**No control on those who cannot act.** A control spell is worth nothing on a creature that cannot act as it is,
+and is aimed at the most dangerous creature that can and that the effect can take hold of. Before, two thirds to
+three quarters of a lone wizard's control casts at levels 11 and 17 caught nobody able to act.
+
+**Hypnotic Pattern is the spell of the seed**: "Each creature in the area who can see the pattern must succeed on a
+Wisdom saving throw or have the Charmed condition for the duration. While Charmed, the creature has the
+Incapacitated condition and a Speed of 0. The spell ends for an affected creature if it takes any damage or if
+someone else uses an action to shake the creature out of its stupor." So a creature under it repeats no save, has
+a Speed of 0, and is freed by any damage that is more than nothing after its resistances (Temporary Hit Points
+that soak the damage up do not keep it asleep). Before, it repeated its save every turn and could be beaten on
+meanwhile.
+
+The policy plays the creatures that damage would free accordingly:
+
+- **Whom to attack.** The best-scored enemy that is not held that way; a held one only when every enemy is.
+- **Areas.** From the value of an area that deals damage is taken, for each such creature it would catch, two
+  rounds of that creature's damage: the two rounds a control is assumed to deny, with certainty, since it is held
+  already.
+- **The last enemy.** A control spell that damage ends is worth nothing when at most one enemy can act: one held
+  monster and nobody else to fight is no gain.
+
+### Divine Smite
+
+The spell of the seed: level 1, casting time "Bonus Action, which you take immediately after hitting a target with
+a Melee weapon or an Unarmed Strike"; "The damage increases by 1d8 if the target is a Fiend or an Undead."; and the
+Paladin's Smite feature: "you can cast it without expending a spell slot, but you must finish a Long Rest before
+you can cast it in this way again."
+
+It stays a rider on the hit, since there is nothing to decide, with the spell's costs. It takes the turn's Bonus
+Action: one smite a turn, none on a turn that used Lay on Hands or a Healing Word, none on an attack made outside
+the paladin's own turn. It takes the turn's spell slot: none after a slot spell that turn. The one free cast a day,
+which a paladin has from level 2 (the seed's level for Paladin's Smite), is used first, at the spell's own level, and
+leaves the turn's slot unspent. A Fiend or an Undead takes one more d8. Before, it spent the lowest slot on the first
+melee hit of every turn and cost nothing else.
+
+### Fall back on what reaches
+
+When what the action step chose cannot be done this turn (no walk the creature accepts brings its spell or weapon
+to bear), or is not done after all (the target is out of range after the walk, the engine refused), the creature
+chooses again among what it can do **from where it stands**: each cantrip and each levelled spell it may still cast
+that has an enemy within its range, aimed at the best of those in range and valued as usual (an area by everybody
+it would catch, the last-enemy rule by everybody on the field), and its weapon against the best-scored enemy in
+reach. The best is done, weighed as the first choice was; then the creature closes in on what it had chosen, for the
+next turn. When nothing reaches from where it stands but something would from where its plain move ends, it makes that
+move and does it from there. It walks on without acting, or Dashes, only when neither is so. A caster with an opponent
+beside it no longer Dashes away to bring a spell that starts from itself to bear on a far target.
+
 ## Rules that are not in the seed
 
 The seed has the spells, the class features and the conditions. It does not have the general rules of combat and
@@ -159,6 +262,36 @@ spellcasting. Of the rules on this page one rests on a general rule the seed lac
 at 0 Hit Points** (a failed death save, two on a critical hit, death when the damage equals the Hit Point maximum).
 The engine has played it since before this work, for single attacks; this package only lets areas reach such a
 creature.
+
+"One spell at a time" rests on three more. Each is quoted in the code beside the words "not in the seed", from the
+2024 rules as remembered, and **the owner of the project is asked to check the sentences against the book**:
+
+| Rule | The sentence | Where |
+|---|---|---|
+| One spell slot a turn | "On a turn, you can expend only one spell slot to cast a spell." | `SpellResolver.allowedThisTurn` |
+| Quickened Spell | "When you cast a spell that has a casting time of an action, you can spend 2 Sorcery Points to change the casting time to a Bonus Action for this casting. You can't modify a spell in this way if you've already cast a level 1+ spell on the current turn, nor can you cast a level 1+ spell on this turn after modifying a spell in this way." (The seed's Metamagic feature points to "Metamagic Options" that it does not hold.) | `SpellResolver.allowedThisTurn` |
+| One concentration at a time | "You lose Concentration on an effect the moment you start casting a spell that requires Concentration" | `Concentration` |
+
+What is the seed's in that package: that concentration ends for a creature that is Incapacitated ("No
+Concentration. Your Concentration is broken.") and that a creature at 0 Hit Points is ("You have the Incapacitated
+and Prone conditions"), Hypnotic Pattern's text, and Divine Smite's casting time, extra die and free cast.
+`SqliteContentSourceTest` holds each of those against the seed.
+
+Also not in the seed and not built: the Constitution save against damage is DC 10 or half the damage "up to a
+maximum DC of 30"; the engine has no cap.
+
+**In the seed and not built yet: how Haste ends.** "When the spell ends, the target is Incapacitated and has a Speed of
+0 until the end of its next turn, as a wave of lethargy washes over it." Here a hasted creature just stops being
+hasted, whether the rounds ran out, the caster dropped or its concentration broke, so Haste is worth a little more than
+it should be. It is to come with the package after this one, which has conditions with an ending of their own to build
+it on.
+
+**Where this stops short, for the conditions work that follows.** Hypnotic Pattern is modelled as the Incapacitated
+condition for a time, with "ends on damage" and "Speed 0" carried by that one effect; the Charmed condition is
+only asked about for immunity and is not on the creature. A condition with a source and an ending of its own, what
+Charmed itself does, and how Advantage and Disadvantage cancel belong to the conditions package of the monster
+work and are not built here. Concentration ends for an Incapacitated creature wherever the engine applies a
+condition today (a control spell, a rider on a hit); a monster's save action applies none yet.
 
 ## What the policy deliberately does not do
 
@@ -172,12 +305,44 @@ creature.
   against the touch: it casts the touch.
 - It does not set out for an ally it cannot reach on a turn on which it healed somebody else.
 - It does not choose whom a blessing covers beyond the creature it names: the engine fills the rest in roster order.
-- It has no rule about a lone caster's buffs: Bless on oneself alone never beats the action, Haste sometimes does
-  and is then cast (above).
+- A caster with no ally to cover does not cast Haste on itself (above). Nothing keeps it from a blessing on itself,
+  which never beats its action in the libraries.
 - Nobody finishes off the fallen.
+- A caster never ends one concentration to start a better one, and never recasts a pattern on the creatures that
+  saved while it holds the others.
+- Nobody shakes a patterned creature awake (monsters cast no pattern, and do not wake each other).
+- It does not hold a levelled spell back because a smite or a bonus heal might want the turn's slot later: the
+  order of the steps decides (heal, then action; the smite takes what is left).
+- It does not hold a smite for a critical hit, and does not upcast Hold Person at several creatures.
+- A ranger's mark stays where it was put when its creature dies, and the ranger goes on concentrating on it: moving
+  the mark belongs to the next package.
+- After falling back on what reaches, a creature still closes in on what it had chosen, by the movement policy's
+  rules, and may take an opportunity attack it can afford on the way.
+- A druid in a Wild Shape form is not kept from casting by the engine; that was so before, and the fallback does
+  not change it.
 
 ## What changed in the numbers
 
-Rules version 3. The figures are in [scenarios.md](scenarios.md#what-the-libraries-measure-today); the heroes that
-moved are those with a heal: the paladin, the cleric, the bard and the druid alone, and every party, whose healer now
-arrives.
+The figures are in [scenarios.md](scenarios.md#what-the-libraries-measure-today).
+
+**Help that arrives** (rules version 3) moved the heroes with a heal (the paladin, the cleric, the bard and the druid
+alone) and every party, whose healer now arrives.
+
+**One spell at a time** (rules version 4). Library mean win rates at levels 3 / 5 / 11 / 17, with 200 runs a solo
+scenario and 40 a party scenario:
+
+| | Before | After |
+|---|---|---|
+| Solo, mean of the twelve builds | 0.59 / 0.60 / 0.55 / 0.46 | 0.59 / 0.61 / 0.54 / 0.43 |
+| Party, mean of the thirteen heroes | 0.63 / 0.82 / 0.74 / 0.46 | 0.68 / 0.84 / 0.73 / 0.49 |
+
+- **Alone**, no fight of a build without spells moved. The wizard gains at levels 5 and 11 (0.63 to 0.66, 0.53 to
+  0.59) and the warlock at level 5 (0.68 to 0.73): their turns no longer go to patterns that catch nobody. The
+  sorcerer gains 0.02, 0.05, 0.01 and 0.03 at the four levels, nearly all of it from a second spell that is no longer
+  thrown at the fallen. The bard falls from 0.29 to 0.10 at level 17 and the warlock by 0.07 and 0.08 at levels 11 and
+  17: one monster can no longer be held and hit at once. The cleric loses 0.03 to 0.06 (one slot a turn), and the
+  paladin 0.03 and 0.04 at levels 11 and 17 (a smite takes the Bonus Action that Lay on Hands also wants).
+- **In a party** the level 3 figure rises mostly because a healer that spends one slot a turn has one left when the
+  next ally falls, and for the rest because the wizard casts what reaches. At level 17 it rises because a pattern
+  without a repeat save holds whoever is left alone; with the repeat save it would be 0.41. (What-if runs of the same
+  fights.)

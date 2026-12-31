@@ -317,7 +317,8 @@ class SqliteContentSourceTest {
                 .containsEntry("champion-improved-critical", 3)
                 .containsEntry("champion-additional-fighting-style", 7)
                 .containsEntry("champion-superior-critical", 15);
-        assertThat(source.classInfo("paladin").featureLevels()).containsEntry("paladin-fighting-style", 2);
+        assertThat(source.classInfo("paladin").featureLevels()).containsEntry("paladin-fighting-style", 2)
+                .containsEntry("paladin-paladins-smite", 2);
         assertThat(source.classInfo("ranger").featureLevels()).containsEntry("ranger-fighting-style", 2);
         assertThat(source.classInfo("monk").featureLevels()).containsEntry("monk-heightened-focus", 10).containsEntry("monk-monks-focus", 2);
         assertThat(fighter.hasFeature("champion-superior-critical", 14)).isFalse();
@@ -349,6 +350,36 @@ class SqliteContentSourceTest {
                     .contains("As a Bonus Action, you can touch a creature (which could be yourself)");
             assertThat(text(conn, "SELECT conditionDescription FROM Condition WHERE conditionSlug = ?", "unconscious"))
                     .contains("You automatically fail Strength and Dexterity saving throws.");
+        }
+    }
+
+    /**
+     * What Hypnotic Pattern does, what Divine Smite costs and when concentration ends for a creature that cannot act
+     * are rules the engine quotes from the seed. This holds each quotation against it. (That a turn has one spell
+     * slot, that a creature concentrates on one effect and how Quickened Spell works are not in the seed, and the
+     * code says so where it quotes them.)
+     */
+    @Test
+    void theRulesTextOfOneSpellAtATimeIsTheSeeds() throws Exception {
+        try (java.sql.Connection conn = SeedDatabase.open()) {
+            assertThat(text(conn, "SELECT spellDescription FROM Spell WHERE spellSlug = ?", "hypnotic-pattern"))
+                    .contains("must succeed on a Wisdom saving throw or have the Charmed condition for the duration. While Charmed, the"
+                            + " creature has the Incapacitated condition and a Speed of 0.")
+                    .contains("The spell ends for an affected creature if it takes any damage or if someone else uses an action to shake"
+                            + " the creature out of its stupor.");
+            assertThat(text(conn, "SELECT spellCastingTime FROM Spell WHERE spellSlug = ?", "divine-smite"))
+                    .isEqualTo("Bonus Action, which you take immediately after hitting a target with a Melee weapon or an Unarmed Strike");
+            assertThat(text(conn, "SELECT spellDescription FROM Spell WHERE spellSlug = ?", "divine-smite"))
+                    .contains("The damage increases by 1d8 if the target is a Fiend or an Undead.");
+            assertThat(text(conn, "SELECT featureDescription FROM ClassFeature WHERE featureSlug = ?", "paladin-paladins-smite"))
+                    .contains("you can cast it without expending a spell slot, but you must finish a Long Rest before you can cast it in"
+                            + " this way again.");
+            assertThat(text(conn, "SELECT spellDescription FROM Spell WHERE spellSlug = ?", "haste"))
+                    .contains("When the spell ends, the target is Incapacitated and has a Speed of 0 until the end of its next turn");
+            assertThat(text(conn, "SELECT conditionDescription FROM Condition WHERE conditionSlug = ?", "incapacitated"))
+                    .contains("Your Concentration is broken.");
+            assertThat(text(conn, "SELECT conditionDescription FROM Condition WHERE conditionSlug = ?", "unconscious"))
+                    .contains("You have the Incapacitated and Prone conditions");
         }
     }
 

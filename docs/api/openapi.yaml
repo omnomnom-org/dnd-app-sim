@@ -960,6 +960,11 @@ components:
         source: { type: string }
     ConcentrationBrokenEvent:
       type: object
+      description: >
+        A creature's concentration ended before its spell did, and everything it sustained ended with it: it
+        failed the Constitution save against damage, it started another spell that needs concentration, or it
+        dropped to 0 Hit Points, died or became Incapacitated. A spell that simply runs out (the creatures it held
+        saved or were freed, its rounds passed) logs nothing.
       required: [kind, id]
       properties:
         kind: { const: concentrationBroken }

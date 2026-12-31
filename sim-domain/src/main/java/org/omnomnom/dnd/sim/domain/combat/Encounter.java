@@ -210,6 +210,7 @@ public final class Encounter {
         ctx.log(CombatEvent.DeathSave.rolled(c.id(), out.d20(), out.success()));
         if (out.died()) {
             ctx.log(new CombatEvent.Death(c.id()));
+            resolvers.concentration().settle();
         }
     }
 
@@ -238,6 +239,8 @@ public final class Encounter {
     private void endOfTurn(Combatant c) {
         c.tickTimedConditions(ctx.rng().stream("tick:" + c.id() + ":" + round));
         c.tickBuffs();
+        // What ended on this creature may have been the last thing somebody was concentrating on.
+        resolvers.concentration().settle();
     }
 
     /** Run the fight to a conclusion (or the round cap). */
