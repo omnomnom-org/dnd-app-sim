@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
@@ -100,6 +102,19 @@ class HealChoiceTest {
     void whatIsDividedCountsByWhatEachGets(int hurt, String spell) {
         Combatant cleric = cleric(List.of(6, 9), List.of(SpellCatalog.HEAL, SpellCatalog.MASS_HEAL));
         assertThat(casts(cleric, friends(hurt, 65), farFoe())).containsExactly(spell);
+    }
+
+    /** 700 in all is less than the 750 that one of them misses, however many more there are who miss something. */
+    @Test
+    void whatIsDividedRestoresNoMoreThanThereIsOfIt() {
+        Combatant cleric = cleric(List.of(9), List.of(SpellCatalog.MASS_HEAL, SpellCatalog.POWER_WORD_HEAL));
+        List<Combatant> friends = Stream.of(9, 10, 11).map(row -> {
+            Combatant friend = new Combatant(CombatantSpec.builder("f" + row, "f", Side.PARTY, 17, AbilityScores.allTens(), 15, 800)
+                    .position(new Cell(11, row)).build());
+            friend.takeDamage(row == 9 ? 750 : 100);
+            return friend;
+        }).toList();
+        assertThat(casts(cleric, friends, farFoe())).containsExactly("Power Word Heal");
     }
 
     @ParameterizedTest

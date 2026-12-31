@@ -307,8 +307,7 @@ public final class TacticalPolicy {
         }
         return switch (word.on(victim.hp())) {
             case SpellKind.Word.Kills() -> victim.hp();
-            case SpellKind.Word.Wounds(Dice damage, DamageType type) ->
-                Math.min(victim.hp(), Math.max(0, damage.mean() - DamageOnTop.offARoll(caster)));
+            case SpellKind.Word.Wounds(Dice damage, DamageType type) -> Math.max(0, damage.mean() - DamageOnTop.offARoll(caster));
             case SpellKind.Word.Stuns(Ability save) -> 0;
             case SpellKind.Word.Halts() -> 0;
         };

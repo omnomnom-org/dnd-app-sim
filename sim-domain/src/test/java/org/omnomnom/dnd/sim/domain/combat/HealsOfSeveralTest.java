@@ -150,6 +150,20 @@ class HealsOfSeveralTest {
         assertThat(healed(others, before)).contains("aimed", "low");
     }
 
+    /** Two spheres reach as many: the one with more Hit Points missing under it is taken, whichever side it lies on. */
+    @ParameterizedTest
+    @CsvSource({"10, 200, low", "200, 10, high"})
+    void ofTwoPointsThatReachAsManyTheOneWithMoreMissingIsTaken(int high, int low, String healedWithIt) {
+        Combatant cleric = cleric(SpellCatalog.MASS_CURE_WOUNDS);
+        // 80 feet apart: no sphere holds both "high" and "low", and each shares one with "aimed" between them.
+        List<Combatant> others = List.of(
+                friend("aimed", new Cell(20, 10), MAX, 100), friend("high", new Cell(20, 2), MAX, high),
+                friend("low", new Cell(20, 18), MAX, low));
+        List<Integer> before = others.stream().map(Combatant::hp).toList();
+        cast(fight(cleric, others), cleric, SpellCatalog.MASS_CURE_WOUNDS, others.getFirst(), 5);
+        assertThat(healed(others, before)).containsExactly("aimed", healedWithIt);
+    }
+
     @Test
     void noFoeAndNoDeadFriendIsHealed() {
         Combatant cleric = cleric(SpellCatalog.MASS_HEALING_WORD);

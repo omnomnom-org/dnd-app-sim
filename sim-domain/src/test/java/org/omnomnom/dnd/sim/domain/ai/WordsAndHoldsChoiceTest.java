@@ -13,13 +13,17 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
+import org.omnomnom.dnd.sim.domain.combat.EffectSpec;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
+import org.omnomnom.dnd.sim.domain.combat.Ending;
+import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
+import org.omnomnom.dnd.sim.domain.content.monster.MonsterTraits;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
@@ -65,11 +69,18 @@ class WordsAndHoldsChoiceTest {
     /** What the mage did with its one slot on its first turn, and to whom. */
     private record Turn(String spell, List<Combatant> foes) {}
 
-    private static Turn casts(int slot, List<Spell> spells, CombatantSpec.Builder... others) {
-        Combatant mage = new Combatant(CombatantSpec.builder(MAGE, MAGE, Side.PARTY, 17, AbilityScores.allTens(), 15, STURDY)
+    private static Combatant mage(int slot, List<Spell> spells) {
+        return new Combatant(CombatantSpec.builder(MAGE, MAGE, Side.PARTY, 17, AbilityScores.allTens(), 15, STURDY)
                 .position(CASTER)
                 .spellcasting(new SpellcastingSpec(Ability.INT, List.of(new SpellcastingSpec.Slot(slot, 1)), List.of(), spells, false))
                 .build());
+    }
+
+    private static Turn casts(int slot, List<Spell> spells, CombatantSpec.Builder... others) {
+        return casts(mage(slot, spells), others);
+    }
+
+    private static Turn casts(Combatant mage, CombatantSpec.Builder... others) {
         List<Combatant> foes = Arrays.stream(others).map(spec -> new Combatant(spec.build())).toList();
         List<Combatant> all = new ArrayList<>(List.of(mage));
         all.addAll(foes);
@@ -99,6 +110,19 @@ class WordsAndHoldsChoiceTest {
         assertThat(turn.foes().stream().filter(c -> c.hp() < c.maxHp()).map(Combatant::id).toList()).containsExactly(struck);
     }
 
+    /** With 70 taken off the caster's damage rolls, 12d12 is worth less than the death of one with 30 Hit Points left. */
+    @ParameterizedTest
+    @CsvSource({"false, sturdy", "true, weak"})
+    void whatComesOffTheCastersDamageCountsAgainstTheWord(boolean burdened, String struck) {
+        Combatant mage = mage(9, List.of(SpellCatalog.POWER_WORD_KILL));
+        if (burdened) {
+            mage.applyEffect(EffectSpec.of("foe", "Giggling", Ending.OPEN)
+                    .limiting(Limits.NONE.withPenalties(new Limits.Penalties(0, null, false, false, Dice.of(0, 1, 70)))));
+        }
+        Turn turn = casts(mage, foe("sturdy", AHEAD, 200), foe("weak", new Cell(16, 9), 30));
+        assertThat(turn.foes().stream().filter(c -> c.hp() < c.maxHp()).map(Combatant::id).toList()).containsExactly(struck);
+    }
+
     /** Death is no damage, so no immunity keeps it off; the damage it does above 100 is Psychic. */
     @Test
     void anImmunityToItsDamageKeepsNoDeathOff() {
@@ -117,6 +141,26 @@ class WordsAndHoldsChoiceTest {
         assertThat(casts(9, List.of(flat(40), SpellCatalog.POWER_WORD_STUN), brute("ogre", AHEAD, hp)).spell()).isEqualTo(expected);
     }
 
+    /** At more than 150 Hit Points the stun is not spoken at all: a Speed of 0 is worth nothing to the policy. */
+    @Test
+    void theStunIsNotSpokenAboveAHundredAndFifty() {
+        assertThat(casts(9, List.of(SpellCatalog.POWER_WORD_STUN), brute("ogre", AHEAD, 151)).spell()).isEqualTo("nothing");
+    }
+
+    /** One that no magic keeps hold of loses a single turn to the stun, so the lesser of two brutes that loses two is worth more. */
+    @ParameterizedTest
+    @CsvSource({"false, strong", "true, lesser"})
+    void theStunOfOneThatShakesItOffAtOnceIsWorthASingleTurn(boolean proof, String stunned) {
+        CombatantSpec.Builder strong = brute("strong", AHEAD, 100);
+        if (proof) {
+            strong.features(List.of(() -> new MonsterTraits.GreaterMagicResistance()));
+        }
+        CombatantSpec.Builder lesser = foe("lesser", new Cell(16, 9), 100)
+                .attacks(List.of(SureBlow.usual(15, "Axe", AttackKind.MELEE, 50, DamageType.SLASHING).build()));
+        Turn turn = casts(9, List.of(SpellCatalog.POWER_WORD_STUN), strong, lesser);
+        assertThat(turn.foes().stream().filter(c -> c.hasCondition(Condition.STUNNED)).map(Combatant::id).toList()).containsExactly(stunned);
+    }
+
     @Test
     void whoCannotBeStunnedIsNotWorthTheWord() {
         CombatantSpec.Builder ogre = brute("ogre", AHEAD, 100).conditionImmunities(Set.of(Condition.STUNNED));
@@ -133,6 +177,14 @@ class WordsAndHoldsChoiceTest {
     void holdMonsterNamesTheFurtherOnes(int slot, int secondX, int held) {
         Turn turn = casts(slot, List.of(SpellCatalog.HOLD_MONSTER), brute("one", AHEAD, STURDY), brute("two", new Cell(secondX, 2), STURDY));
         assertThat(paralyzedIn(turn)).hasSize(held);
+    }
+
+    /** Hold Monster carries 90 feet: one that stands farther off is not counted for what a higher slot holds. */
+    @Test
+    void whoIsOutOfRangeIsNotCountedAmongTheHeld() {
+        Turn turn = casts(6, List.of(flat(80), SpellCatalog.HOLD_MONSTER), brute("one", AHEAD, STURDY),
+                brute("two", new Cell(30, 10), STURDY));
+        assertThat(turn.spell()).isEqualTo(FLAT);
     }
 
     /** Twice the worth of a hold beats a damage spell that one hold does not. */

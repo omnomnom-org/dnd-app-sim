@@ -113,6 +113,18 @@ class SpellConditionsAndWordsTest {
         assertThat(101 - foe.hp()).isBetween(6, 72);
     }
 
+    /** What is taken off the caster's damage rolls is taken off this one too. */
+    @Test
+    void whatComesOffADamageRollComesOffTheWord() {
+        Combatant mage = mage(SpellCatalog.POWER_WORD_KILL);
+        mage.effects().apply(EffectSpec.of("dragon", "Giggling", Ending.OPEN)
+                .limiting(Limits.NONE.withPenalties(new Limits.Penalties(0, null, false, false, Dice.of(0, 1, 200)))), 0);
+        Combatant foe = foe("foe", at(10, 5), ALWAYS);
+        foe.setHp(145);
+        cast(Skirmish.on(OPEN, mage, foe), mage, SpellCatalog.POWER_WORD_KILL, foe);
+        assertThat(foe.hp()).isEqualTo(145);
+    }
+
     /** A hero dies of it outright: no death saves. */
     @Test
     void aHeroDiesOfTheWordWithoutDeathSaves() {
@@ -134,6 +146,19 @@ class SpellConditionsAndWordsTest {
         cast(Skirmish.on(OPEN, mage, foe), mage, SpellCatalog.POWER_WORD_STUN, foe);
         assertThat(foe.hasCondition(Condition.STUNNED)).isEqualTo(stunned);
         assertThat(Conditions.effectiveSpeedFt(foe)).isEqualTo(speed);
+    }
+
+    /** The cast counts whom it reached: nobody, of a creature that cannot be Stunned. */
+    @ParameterizedTest
+    @CsvSource({"false, 1", "true, 0"})
+    void powerWordStunCountsOnlyWhomItStuns(boolean immune, int reached) {
+        Combatant mage = mage(SpellCatalog.POWER_WORD_STUN);
+        Combatant foe = new Combatant(foeSpec("foe", at(10, 5), ALWAYS)
+                .conditionImmunities(immune ? Set.of(Condition.STUNNED) : Set.of()).build());
+        foe.setHp(100);
+        Skirmish skirmish = Skirmish.on(OPEN, mage, foe);
+        cast(skirmish, mage, SpellCatalog.POWER_WORD_STUN, foe);
+        assertThat(skirmish.of(CombatEvent.SpellCast.class)).extracting(CombatEvent.SpellCast::targets).containsExactly(reached);
     }
 
     /** "Speed is 0 until the start of your next turn": the caster's next turn gives it back, the creature's own does not. */
@@ -182,6 +207,18 @@ class SpellConditionsAndWordsTest {
         cast(Skirmish.on(OPEN, mage, foe), mage, SpellCatalog.SUNBURST, foe);
         assertThat(foe.hasCondition(Condition.BLINDED)).isEqualTo(blinded);
         assertThat(lost(foe)).isBetween(least, most);
+    }
+
+    /** A friend of the caster's who stands in the light saves like anybody else, and is Blinded as anybody else. */
+    @ParameterizedTest
+    @CsvSource({"-60, true", "60, false"})
+    void sunburstBlindsAFriendWhoFails(int save, boolean blinded) {
+        Combatant mage = mage(SpellCatalog.SUNBURST);
+        Combatant foe = foe("foe", at(16, 5), ALWAYS);
+        Combatant friend = new Combatant(Skirmish.spec("friend", Side.PARTY, HP, at(17, 5))
+                .saveBonuses(Map.of(Ability.CON, save)).build());
+        cast(Skirmish.on(OPEN, mage, foe, friend), mage, SpellCatalog.SUNBURST, foe);
+        assertThat(friend.hasCondition(Condition.BLINDED)).isEqualTo(blinded);
     }
 
     /** It asks for no Concentration, so the next spell that does leaves the blindness where it is. */
@@ -320,6 +357,24 @@ class SpellConditionsAndWordsTest {
                 new RepeatSave(Ability.WIS, 30, true, true).costing(new RepeatSave.Toll(Dice.of(5, 10), DamageType.PSYCHIC))));
         endTurnOf(skirmish, hero, 1);
         assertThat(hero.resourceCount(ResourceIds.INDOMITABLE)).isEqualTo(rerolls ? 0 : 1);
+    }
+
+    /**
+     * Every save that a turn ends with is made before anything is paid for failing one: what a failure costs may drop the creature,
+     * which then fails the saves of Dexterity without rolling.
+     */
+    @Test
+    void theSavesOfATurnAreAllMadeBeforeAFailureIsPaidFor() {
+        Combatant hero = new Combatant(Skirmish.spec("hero", Side.PARTY, 80, at(16, 5))
+                .saveBonuses(Map.of(Ability.WIS, NEVER, Ability.DEX, ALWAYS)).build());
+        hero.setHp(5);
+        Skirmish skirmish = Skirmish.on(OPEN, mage(), hero);
+        skirmish.effects().apply(hero, EffectSpec.of("mage", "Gnawing", Ending.OPEN).repeating(
+                new RepeatSave(Ability.WIS, 30, true, true).costing(new RepeatSave.Toll(Dice.of(5, 10), DamageType.PSYCHIC))));
+        skirmish.effects().apply(hero, EffectSpec.of("mage", "Rooted", Ending.OPEN, Condition.RESTRAINED)
+                .repeating(new RepeatSave(Ability.DEX, 10, true, true)));
+        endTurnOf(skirmish, hero, 1);
+        assertThat(List.of(hero.hp() == 0, hero.hasCondition(Condition.RESTRAINED))).containsExactly(true, false);
     }
 
     /** Weird's fear is at stake in the repeated save as in the first one. */
