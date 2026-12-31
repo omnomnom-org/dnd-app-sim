@@ -1,3 +1,5 @@
+# The one workflow that builds the project: a pull request is built, tested and analysed once, and a push to
+# main also tags the release and deploys. Keep this file's name: the release version is its run number.
 name: Build
 
 on:
@@ -19,15 +21,19 @@ jobs:
   build:
     name: Build and test
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     permissions:
       contents: read
       checks: write
       pull-requests: write
+    outputs:
+      # Set before the SonarQube step, so a failed quality gate turns the run red without stopping a deploy
+      verified: ${{ steps.verified.outputs.ok }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
+          fetch-depth: 0 # SonarQube reads the history
+          persist-credentials: false
 
       - uses: ./.github/actions/setup-java-gradle
 
@@ -60,10 +66,48 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: worker/package-lock.json
+
+      - name: Worker type check and tests
+        working-directory: worker
+        run: |
+          npm ci --ignore-scripts
+          npm run typecheck
+          npm test
+
+      - name: Mark the build as verified
+        id: verified
+        run: echo "ok=true" >> "$GITHUB_OUTPUT"
+
+      - name: Cache SonarQube packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.sonar/cache
+          key: ${{ runner.os }}-sonar
+          restore-keys: ${{ runner.os }}-sonar
+
+      # Analyses what the build above compiled and measured. Pull requests from forks and from Dependabot get no
+      # SONAR_TOKEN, so they are built and tested but not analysed.
+      - name: SonarQube analysis
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          if [ -z "$SONAR_TOKEN" ]; then
+            echo "::warning::SONAR_TOKEN is not available to this run (fork or Dependabot); skipping the SonarQube analysis."
+            exit 0
+          fi
+          ./gradlew sonar --no-daemon --info -Dsonar.qualitygate.wait=true
+
   package-and-tag:
     name: Package and Tag Release
     needs: build
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: >-
+      !cancelled() && needs.build.outputs.verified == 'true' &&
+      github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -111,3 +155,99 @@ jobs:
           gh release create "$VERSION" *.jar checksums.txt \
             --title "Release $VERSION" \
             --generate-notes
+
+  deploy:
+    name: Deploy to Cloudflare
+    needs: build
+    if: >-
+      !cancelled() && needs.build.outputs.verified == 'true' &&
+      github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    # Explicit bash adds -o pipefail, so a failing command piped into tee fails its step.
+    defaults:
+      run:
+        shell: bash
+    # Credentials come from the production environment (secret CF_API_TOKEN, variables CF_ACCOUNT_ID and
+    # CF_D1_DATABASE_ID) and the SIM_API_KEYS repository secret.
+    env:
+      D1_DATABASE: dnd-app-sim
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CF_ACCOUNT_ID }}
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: worker/package-lock.json
+
+      - name: Install Worker dependencies
+        working-directory: worker
+        run: npm ci --ignore-scripts
+
+      # Uses the CF_D1_DATABASE_ID variable, else finds the database by name, creating it if missing.
+      # sim_report is created on first use.
+      - name: Provision D1
+        id: d1
+        env:
+          CF_D1_DATABASE_ID: ${{ vars.CF_D1_DATABASE_ID }}
+        run: |
+          [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || {
+            echo "::error::Set the production environment secret CF_API_TOKEN and variable CF_ACCOUNT_ID"; exit 1; }
+          if [ -n "$CF_D1_DATABASE_ID" ]; then
+            echo "id=$CF_D1_DATABASE_ID" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/d1/database"
+          auth="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+          id="$(curl -fsS -H "$auth" "$api?name=$D1_DATABASE" | jq -r --arg n "$D1_DATABASE" '.result[] | select(.name == $n) | .uuid')"
+          if [ -z "$id" ]; then
+            id="$(curl -fsS -X POST -H "$auth" -H 'Content-Type: application/json' \
+              -d "$(jq -n --arg n "$D1_DATABASE" '{name: $n}')" "$api" | jq -r '.result.uuid')"
+            echo "Created D1 database $D1_DATABASE"
+          fi
+          [ -n "$id" ] && [ "$id" != null ] || { echo "::error::Could not find or create D1 database $D1_DATABASE"; exit 1; }
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+
+      # Builds the repository-root Dockerfile, pushes the image to the Cloudflare registry and deploys the Worker with its
+      # secrets, which the Worker hands to the container as environment variables.
+      - name: wrangler deploy
+        id: deploy
+        working-directory: worker
+        env:
+          SIM_API_KEYS: ${{ secrets.SIM_API_KEYS }}
+          CF_D1_DATABASE_ID: ${{ steps.d1.outputs.id }}
+        run: |
+          [ -n "$SIM_API_KEYS" ] || { echo "::error::Set the SIM_API_KEYS repository secret (comma-separated API keys)"; exit 1; }
+          secrets="$RUNNER_TEMP/worker-secrets.json"
+          trap 'rm -f "$secrets"' EXIT
+          jq -n --arg account "$CLOUDFLARE_ACCOUNT_ID" --arg db "$CF_D1_DATABASE_ID" --arg token "$CLOUDFLARE_API_TOKEN" \
+            --arg keys "$SIM_API_KEYS" \
+            '{CF_ACCOUNT_ID: $account, CF_D1_DATABASE_ID: $db, CF_API_TOKEN: $token, SIM_API_KEYS: $keys}' > "$secrets"
+          npm run deploy -- --secrets-file "$secrets" | tee "$RUNNER_TEMP/deploy.log"
+          # The smoke test uses the workers.dev URL: Cloudflare answers CI runners on the custom hostname with a bot
+          # challenge (403) before the request reaches the Worker.
+          url="$(grep -m 1 -oE 'https://[A-Za-z0-9.-]+\.workers\.dev' "$RUNNER_TEMP/deploy.log" || true)"
+          [ -n "$url" ] || { echo "::error::wrangler deploy printed no workers.dev URL"; exit 1; }
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Smoke test
+        working-directory: worker
+        env:
+          SIM_API_KEYS: ${{ secrets.SIM_API_KEYS }}
+          # The workers.dev URL is behind Cloudflare Access; this service token lets the test through
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+          DEPLOY_URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          [ -n "$CF_ACCESS_CLIENT_ID" ] && [ -n "$CF_ACCESS_CLIENT_SECRET" ] || {
+            echo "::error::Set the production environment secrets CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET"; exit 1; }
+          SIM_API_KEY="${SIM_API_KEYS%%,*}" scripts/smoke-test.sh "$DEPLOY_URL"

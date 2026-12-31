@@ -106,11 +106,12 @@ serves [the Party Builder page](#the-party-builder-pages-entrance). Instance siz
 timeout before the container sleeps and the readiness wait are constants in `worker/src/index.ts`; Durable
 Object-managed containers do not take them from `wrangler.jsonc`. Keep `INSTANCE` and `sim.executor.threads` in step.
 
-`.github/workflows/deploy.yml` runs `./gradlew check` and the Worker tests on pull requests. On pushes to `main` it uses
-the D1 database named by `CF_D1_DATABASE_ID` (or finds or creates `dnd-app-sim` if that is unset), runs `wrangler deploy`
-with the Worker secrets `CF_ACCOUNT_ID`, `CF_D1_DATABASE_ID`, `CF_API_TOKEN` and `SIM_API_KEYS`, then runs
-`worker/scripts/smoke-test.sh` against the deployed `workers.dev` URL (health, a keyed encounter, and an optimize report saved to
-D1 and read back). It reads:
+`.github/workflows/build.yml` runs `./gradlew build`, the Worker tests and the SonarQube analysis, once, on pull
+requests and on pushes to `main`. On `main` it also tags the release and deploys, once the build and the tests pass; a
+failed SonarQube gate turns the run red but does not stop the deploy. The deploy uses the D1 database named by
+`CF_D1_DATABASE_ID` (or finds or creates `dnd-app-sim` if that is unset), runs `wrangler deploy` with the Worker secrets
+`CF_ACCOUNT_ID`, `CF_D1_DATABASE_ID`, `CF_API_TOKEN` and `SIM_API_KEYS`, then runs `worker/scripts/smoke-test.sh` against
+the deployed `workers.dev` URL (health, a keyed encounter, and an optimize report saved to D1 and read back). It reads:
 
 - `production` environment secret `CF_API_TOKEN`: Workers Scripts, Containers, Durable Objects and D1 Edit. Wrangler
   deploys with it and the container reuses it for D1.
