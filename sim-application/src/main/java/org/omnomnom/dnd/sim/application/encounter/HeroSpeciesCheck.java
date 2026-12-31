@@ -3,11 +3,13 @@ package org.omnomnom.dnd.sim.application.encounter;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.omnomnom.dnd.sim.application.error.SimException.FieldError;
 import org.omnomnom.dnd.sim.domain.content.species.Species;
 import org.omnomnom.dnd.sim.domain.content.species.SpeciesChoice;
 import org.omnomnom.dnd.sim.domain.content.species.SpeciesOption;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellEntry;
 
 /**
  * Turns the species a person named for a hero into that of the domain, and says what is wrong with it. It refuses nothing
@@ -18,7 +20,10 @@ final class HeroSpeciesCheck {
     private static final String UNKNOWN = "unknown-species";
     private static final String MISSING = "species-option-missing";
     private static final String NO_SUCH_OPTION = "species-option-unknown";
+    private static final String NO_SUCH_CANTRIP = "species-cantrip";
     private static final String OPTION = ".species.option";
+    private static final String CANTRIP = ".species.cantrip";
+    private static final String WIZARD = "wizard";
 
     private HeroSpeciesCheck() {}
 
@@ -77,6 +82,42 @@ final class HeroSpeciesCheck {
     /** The choice of a hero as the domain holds it; null for a hero whose species is not named, or cannot be read. */
     static SpeciesChoice choiceOf(PartyMemberSpec.Hero hero) {
         return read(hero, "").sound();
+    }
+
+    /**
+     * The choice of a hero with the cantrip it names, as far as that is a cantrip it may name; null as for {@link #choiceOf}.
+     *
+     * @param spells the spell of the reference data with an id, if there is one
+     */
+    static SpeciesChoice chosen(PartyMemberSpec.Hero hero, Function<String, Optional<SpellEntry>> spells) {
+        SpeciesChoice choice = choiceOf(hero);
+        if (choice == null || hero.species().cantrip() == null) {
+            return choice;
+        }
+        return wizardCantrip(hero.species().cantrip(), spells).map(choice::withCantrip).orElse(choice);
+    }
+
+    /**
+     * What is wrong with the cantrip that was named. Nothing is said of one beside a species that cannot be read.
+     *
+     * @param scope the request path of the party member
+     */
+    static List<FieldError> cantripFaults(PartyMemberSpec.Hero hero, String scope, Function<String, Optional<SpellEntry>> spells) {
+        SpeciesChoice choice = choiceOf(hero);
+        if (choice == null || hero.species().cantrip() == null) {
+            return List.of();
+        }
+        String named = hero.species().cantrip();
+        if (choice.option() != SpeciesOption.HIGH_ELF) {
+            return List.of(new FieldError(scope + CANTRIP, "only a high elf chooses a cantrip", NO_SUCH_CANTRIP));
+        }
+        return wizardCantrip(named, spells).isPresent()
+                ? List.of()
+                : List.of(new FieldError(scope + CANTRIP, "'" + named + "' is no wizard cantrip", NO_SUCH_CANTRIP));
+    }
+
+    private static Optional<SpellEntry> wizardCantrip(String slug, Function<String, Optional<SpellEntry>> spells) {
+        return spells.apply(slug).filter(spell -> spell.level() == 0 && spell.classes().contains(WIZARD));
     }
 
     /**

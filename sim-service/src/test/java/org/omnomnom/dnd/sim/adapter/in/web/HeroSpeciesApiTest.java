@@ -111,6 +111,33 @@ class HeroSpeciesApiTest {
         assertThat(named(encounter(fighter(",\"species\":" + species), 422))).containsExactly(refusal);
     }
 
+    private static String highElf(String more) {
+        return ",\"species\":{\"species\":\"elf\",\"option\":\"elven-lineage-high-elf\"" + more + "}";
+    }
+
+    @Test
+    void theCantripOfAHighElfIsReadFromTheRequest() throws Exception {
+        String without = raw(ENCOUNTER, party(fighter(highElf(""))), 200);
+
+        assertThat(raw(ENCOUNTER, party(fighter(highElf(",\"cantrip\":null"))), 200)).isEqualTo(without);
+        assertThat(raw(ENCOUNTER, party(fighter(highElf(",\"cantrip\":\"fire-bolt\""))), 200)).isNotEqualTo(without);
+        assertThat(named(encounter(fighter(highElf(",\"cantrip\":\"sacred-flame\"")), 422)))
+                .containsExactly("species-cantrip party[0].species.cantrip");
+    }
+
+    @Test
+    void theListNamesCantripsForTheHighElfAlone() throws Exception {
+        JsonNode list = fetch(LIST + "class=wizard&level=1", 200);
+
+        List<String> with = list.get("species").valueStream()
+                .flatMap(species -> species.path("options").valueStream())
+                .filter(option -> option.has("cantrips"))
+                .map(option -> option.get("slug").asString())
+                .toList();
+
+        assertThat(with).containsExactly("elven-lineage-high-elf");
+    }
+
     @Test
     void theFeatOfAHumanIsReadFromTheRequest() throws Exception {
         String alert = ",\"feats\":[{\"feat\":\"alert\",\"from\":\"species\"}]";
@@ -124,11 +151,11 @@ class HeroSpeciesApiTest {
     @Test
     void unknownFieldsOfASpeciesAreRefused() throws Exception {
         String more = ",\"species\":{\"species\":\"elf\",\"option\":\"elven-lineage-drow\",\"ability\":\"int\","
-                + "\"size\":\"medium\",\"cantrip\":\"mending\"}";
+                + "\"size\":\"medium\",\"spell\":\"mending\"}";
 
         assertThat(named(encounter(fighter(more), 422))).containsExactlyInAnyOrder(
                 "unknown-field party[0].species.ability", "unknown-field party[0].species.size",
-                "unknown-field party[0].species.cantrip");
+                "unknown-field party[0].species.spell");
     }
 
     @Test

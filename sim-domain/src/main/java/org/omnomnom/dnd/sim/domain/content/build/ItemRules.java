@@ -2,7 +2,6 @@ package org.omnomnom.dnd.sim.domain.content.build;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.content.equipment.ArmorInfo;
@@ -12,7 +11,6 @@ import org.omnomnom.dnd.sim.domain.content.item.ItemEffect;
 import org.omnomnom.dnd.sim.domain.content.item.ItemKind;
 import org.omnomnom.dnd.sim.domain.content.item.ItemPlace;
 import org.omnomnom.dnd.sim.domain.content.item.MagicItem;
-import org.omnomnom.dnd.sim.domain.content.species.Species;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellGrade;
 import org.omnomnom.dnd.sim.domain.core.Ability;
@@ -58,16 +56,16 @@ public final class ItemRules {
 
     /**
      * @param caster whether heroes of the class are built from a fixed spell and gear package
-     * @param species the species the hero was named with; empty if none
+     * @param species what the hero was named with, as far as attunement asks it
      */
-    ItemRules(ClassLevel of, boolean caster, SpellRules spells, FeatChoices feats, Set<Species> species) {
+    ItemRules(ClassLevel of, boolean caster, SpellRules spells, FeatChoices feats, ItemRefusals.OfSpecies species) {
         this.of = of;
         this.caster = caster;
         this.spells = spells;
         this.featSpells = feats.giveASpell();
         this.refusals = new ItemRefusals(
-                new ItemRefusals.ClassInfoFacts(of.classInfo().slug(), of.classInfo().training(), spells.canCastASpell(feats),
-                        attunement(), species));
+                new ItemRefusals.ClassInfoFacts(of.classInfo().slug(), of.classInfo().training(),
+                        spells.canCastASpell(feats) || species.castsASpell(), attunement(), species.species()));
     }
 
     /** How many items a hero of the class and level can be attuned to. */

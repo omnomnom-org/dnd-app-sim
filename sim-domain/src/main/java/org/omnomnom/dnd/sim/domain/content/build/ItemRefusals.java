@@ -24,7 +24,8 @@ final class ItemRefusals {
     private static final String BARBARIAN = "barbarian";
     private static final String MONK = "monk";
     private static final String SPELLCASTER = "spellcaster";
-    private static final String WHO_CASTS = ": a hero of a class that casts, or with a feat that gives a spell";
+    private static final String WHO_CASTS = ": a hero of a class that casts, with a feat that gives a spell, or whose species lets"
+            + " them cast one";
     /** The items whose attunement a species opens. The data names the Belt for the Dwarven Thrower; the dwarf is said here. */
     private static final Map<String, Species> OPENED_BY_SPECIES = Map.of("dwarven-thrower", Species.DWARF);
     private static final String IOUN_STONE = "ioun-stone";
@@ -46,6 +47,14 @@ final class ItemRefusals {
     private final ClassInfoFacts of;
 
     /** What a refusal asks of the class, and of the species of the hero. */
+    /**
+     * What attunement asks of the species of a hero.
+     *
+     * @param species the species the hero was named with; empty if none
+     * @param castsASpell whether it casts a spell by a trait of it, which makes a Spellcaster of anybody
+     */
+    record OfSpecies(Set<Species> species, boolean castsASpell) {}
+
     record ClassInfoFacts(String slug, ClassTraining training, boolean casts, int attunement, Set<Species> species) {}
 
     ItemRefusals(ClassInfoFacts of) {

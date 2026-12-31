@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
@@ -23,7 +24,8 @@ import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponProperty;
 import org.omnomnom.dnd.sim.domain.content.feature.AlertFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.SavageAttackerFeature;
-import org.omnomnom.dnd.sim.domain.content.species.Species;
+import org.omnomnom.dnd.sim.domain.content.species.SpeciesChoice;
+import org.omnomnom.dnd.sim.domain.content.species.SpeciesRules;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
@@ -150,7 +152,11 @@ public final class ClassKit {
 
     /** What a hero of the class and level has of a magic item. */
     public ItemRules itemRules() {
-        Set<Species> species = choices.species() == null ? Set.of() : Set.of(choices.species().species());
+        SpeciesChoice named = choices.species();
+        ItemRefusals.OfSpecies species = named == null
+                ? new ItemRefusals.OfSpecies(Set.of(), false)
+                : new ItemRefusals.OfSpecies(Set.of(named.species()),
+                        new SpeciesRules(classInfo.slug(), level, isCaster()).castsASpell(named));
         ClassLevel of = new ClassLevel(classInfo, subclass(), level);
         return new ItemRules(of, isCaster(), spellRules(), choices.feats(), species);
     }
@@ -213,13 +219,19 @@ public final class ClassKit {
 
     /** Whether a spell that the package or the class's own casting holds rolls to hit; both may be null. */
     static boolean holdsSpellAttack(CasterPackage pkg, SpellcastingSpec gish) {
-        Stream<Spell> held = Stream.empty();
+        return held(pkg, gish).anyMatch(ItemRules::rollsToHit);
+    }
+
+    /** The ids of the cantrips and spells that its class gives a hero of this kit: not those that its species adds. */
+    public Set<String> classSpells() {
+        return held(magic.casterPackage(), magic.gishSpellcasting()).map(Spell::id).collect(Collectors.toSet());
+    }
+
+    private static Stream<Spell> held(CasterPackage pkg, SpellcastingSpec gish) {
         if (pkg != null) {
-            held = Stream.concat(pkg.cantrips().stream(), pkg.everySpell().stream());
-        } else if (gish != null) {
-            held = Stream.concat(gish.cantrips().stream(), gish.spells().stream());
+            return Stream.concat(pkg.cantrips().stream(), pkg.everySpell().stream());
         }
-        return held.anyMatch(ItemRules::rollsToHit);
+        return gish == null ? Stream.empty() : Stream.concat(gish.cantrips().stream(), gish.spells().stream());
     }
 
     public int level() {

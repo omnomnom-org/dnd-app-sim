@@ -100,8 +100,14 @@ public sealed interface PartyMemberSpec {
      * The species named for a hero, as it was sent: nothing of it is checked yet.
      *
      * @param option what was picked of its options, or null
+     * @param cantrip the cantrip of the Wizard spell list that a high elf has, or null
      */
-    record SpeciesPick(String species, String option) {}
+    record SpeciesPick(String species, String option, String cantrip) {
+
+        SpeciesPick(String species, String option) {
+            this(species, option, null);
+        }
+    }
 
     /**
      * One magic item named for a hero, as it was sent: nothing of it is checked yet.

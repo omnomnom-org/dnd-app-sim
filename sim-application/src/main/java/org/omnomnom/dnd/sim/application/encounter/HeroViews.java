@@ -2,6 +2,7 @@ package org.omnomnom.dnd.sim.application.encounter;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.Optional;
 import org.omnomnom.dnd.sim.application.evaluation.GenomeInput;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
@@ -89,11 +90,15 @@ final class HeroViews {
     }
 
     private static List<HeroView.SpellEntry> spells(BuildClass c, ClassKit kit, Combatant hero) {
-        List<String> cantrips = hero.cantrips().stream().map(Spell::id).toList();
+        // The lists are those of the class. What a species brings, the entries of its traits tell of.
+        Set<String> ofTheClass = kit.classSpells();
+        List<String> cantrips = hero.cantrips().stream().map(Spell::id).filter(ofTheClass::contains).toList();
         List<String> prepared = new ArrayList<>();
         List<String> always = new ArrayList<>();
         for (Spell spell : hero.spells()) {
-            (kit.alwaysPrepared().contains(spell.id()) ? always : prepared).add(spell.id());
+            if (ofTheClass.contains(spell.id())) {
+                (kit.alwaysPrepared().contains(spell.id()) ? always : prepared).add(spell.id());
+            }
         }
         if (kit.castMageArmor(hero) && !prepared.contains(MAGE_ARMOR)) {
             prepared.add(MAGE_ARMOR);

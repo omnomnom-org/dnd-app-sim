@@ -7,6 +7,7 @@ import org.omnomnom.dnd.sim.domain.content.species.SpeciesChoice;
 import org.omnomnom.dnd.sim.domain.content.species.SpeciesOption;
 import org.omnomnom.dnd.sim.domain.content.species.SpeciesRules;
 import org.omnomnom.dnd.sim.domain.content.species.SpeciesTrait;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellEntry;
 
 /**
  * The species as heroes of one class and level may name them. Every grade and sentence comes from {@link SpeciesRules},
@@ -16,12 +17,17 @@ final class SpeciesListing {
 
     private SpeciesListing() {}
 
-    static List<ContentService.SpeciesView> of(SpeciesRules rules) {
-        return Arrays.stream(Species.values()).map(species -> view(species, rules)).toList();
+    /** @param wizardCantrips the Wizard spell list's cantrips, of which a high elf names one */
+    static List<ContentService.SpeciesView> of(SpeciesRules rules, List<SpellEntry> wizardCantrips) {
+        List<ContentService.SpeciesCantripView> cantrips = wizardCantrips.stream()
+                .map(cantrip -> new ContentService.SpeciesCantripView(cantrip.slug(), cantrip.name(), rules.cantripGrade(cantrip)))
+                .toList();
+        return Arrays.stream(Species.values()).map(species -> view(species, rules, cantrips)).toList();
     }
 
     /** A trait that reads the same whichever option is picked stands with the species, any other with its option. */
-    private static ContentService.SpeciesView view(Species species, SpeciesRules rules) {
+    private static ContentService.SpeciesView view(
+            Species species, SpeciesRules rules, List<ContentService.SpeciesCantripView> cantrips) {
         List<SpeciesOption> options = species.options();
         List<List<SpeciesTrait>> listed = options.isEmpty()
                 ? List.of(rules.listed(species, null))
@@ -31,7 +37,8 @@ final class SpeciesListing {
                 .toList();
         List<ContentService.SpeciesOptionView> picks = options.stream()
                 .map(option -> new ContentService.SpeciesOptionView(option.code(), option.title(), ownSpeedFt(species, option),
-                        views(rules.listed(species, option).stream().filter(trait -> !shared.contains(trait)).toList())))
+                        views(rules.listed(species, option).stream().filter(trait -> !shared.contains(trait)).toList()),
+                        option == SpeciesOption.HIGH_ELF ? cantrips : null))
                 .toList();
         return new ContentService.SpeciesView(species.code(), species.title(), species.speedFt(),
                 species.optionName().orElse(null), picks, views(shared));

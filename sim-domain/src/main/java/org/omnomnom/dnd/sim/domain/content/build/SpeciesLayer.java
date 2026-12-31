@@ -15,7 +15,12 @@ import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 import org.omnomnom.dnd.sim.domain.combat.ResourceSpec;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.combat.SpecialMove;
+import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
+import org.omnomnom.dnd.sim.domain.combat.spell.Spell.CastingTime;
+import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
+import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.feature.AdrenalineRushFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.FalseLifeFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.GiftOfAHit;
 import org.omnomnom.dnd.sim.domain.content.feature.HellishRebukeFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.HeroicInspirationFeature;
@@ -30,6 +35,7 @@ import org.omnomnom.dnd.sim.domain.content.species.Species;
 import org.omnomnom.dnd.sim.domain.content.species.SpeciesChoice;
 import org.omnomnom.dnd.sim.domain.content.species.SpeciesOption;
 import org.omnomnom.dnd.sim.domain.content.species.SpeciesRules;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.CoreRules;
@@ -47,6 +53,14 @@ import org.omnomnom.dnd.sim.domain.grid.Area;
 final class SpeciesLayer {
 
     private static final int HELLISH_REBUKE_LEVEL = 3;
+    private static final int FALSE_LIFE_LEVEL = 3;
+    private static final int HOLD_PERSON_LEVEL = 5;
+    /**
+     * The cantrip of the abyssal tiefling. It stands here and not in the catalog of spells, which is what a wizard or a druid may
+     * name and what the optimizer picks from: whether they get it is not for this class to say.
+     */
+    private static final Spell POISON_SPRAY = new Spell("poison-spray", "Poison Spray", 0, CastingTime.ACTION, 30, false,
+            SpellKind.AttackDamage.of(Spell.cantripDice(1, 12), DamageType.POISON));
     private static final int MISTY_STEP_LEVEL = 5;
     private static final int MISTY_STEP_SPELL_LEVEL = 2;
     /** How far Misty Step and Cloud's Jaunt go. */
@@ -63,6 +77,8 @@ final class SpeciesLayer {
         List<SpecialMove> moves = new ArrayList<>(hero.specialMoves());
         traits(choice, hero, features, pools);
         steps(choice, hero, moves, pools);
+        falseLife(choice, hero, features, pools);
+        SpellcastingSpec casting = casting(choice, hero, pools);
         List<FeatureFactory> all = new ArrayList<>(hero.features());
         all.addAll(features);
         return hero.toBuilder()
@@ -73,6 +89,7 @@ final class SpeciesLayer {
                 .resources(pools)
                 .inPlaceOfAnAttack(breaths(hero, choice))
                 .specialMoves(moves)
+                .spellcasting(casting)
                 .build();
     }
 
@@ -133,6 +150,51 @@ final class SpeciesLayer {
             moves.add(new SpecialMove.Teleport("Misty Step", SaveAction.Cost.BONUS_ACTION, STEP_FT,
                     new SaveAction.Usage.Pool(ResourceIds.MISTY_STEP), MISTY_STEP_SPELL_LEVEL, true));
             pools.add(ResourceSpec.longRest(ResourceIds.MISTY_STEP, 1));
+        }
+    }
+
+    /** False Life of the chthonic tiefling, which everybody casts who has it: it asks for no attack roll and no difficulty. */
+    private static void falseLife(SpeciesChoice choice, CombatantSpec hero, List<FeatureFactory> features, List<ResourceSpec> pools) {
+        if (choice.option() == SpeciesOption.CHTHONIC && hero.level() >= FALSE_LIFE_LEVEL) {
+            features.add(shared(new FalseLifeFeature()));
+            pools.add(ResourceSpec.longRest(FalseLifeFeature.ID, 1));
+        }
+    }
+
+    /**
+     * What the hero casts with what its species adds: a cantrip, if it holds it not already, and Hold Person with one casting
+     * without a slot. Only a hero that casts spells for its class casts these; for any other this is what it casts, or null.
+     */
+    private static SpellcastingSpec casting(SpeciesChoice choice, CombatantSpec hero, List<ResourceSpec> pools) {
+        SpellcastingSpec own = hero.spellcasting();
+        if (own == null || choice.option() == null) {
+            return own;
+        }
+        List<Spell> cantrips = new ArrayList<>(own.cantrips());
+        List<Spell> spells = new ArrayList<>(own.spells());
+        cantrip(choice).ifPresent(brought -> addIfNew(cantrips, brought));
+        if (choice.option() == SpeciesOption.ABYSSAL && hero.level() >= HOLD_PERSON_LEVEL) {
+            addIfNew(spells, SpellCatalog.HOLD_PERSON);
+            pools.add(ResourceSpec.longRest(SpellCatalog.HOLD_PERSON.id(), 1));
+        }
+        return new SpellcastingSpec(own.ability(), own.slots(), cantrips, spells, own.shortRestSlots());
+    }
+
+    /** The cantrip of a lineage or a legacy that is played; a high elf's is the one that was named for it. */
+    private static Optional<Spell> cantrip(SpeciesChoice choice) {
+        return switch (choice.picked()) {
+            case INFERNAL -> Optional.of(SpellCatalog.FIRE_BOLT);
+            case ABYSSAL -> Optional.of(POISON_SPRAY);
+            case HIGH_ELF -> choice.cantrip().grade().isPlayed()
+                    ? Optional.of(SpellCatalog.byId(choice.cantrip().slug()))
+                    : Optional.empty();
+            default -> Optional.empty();
+        };
+    }
+
+    private static void addIfNew(List<Spell> held, Spell brought) {
+        if (held.stream().noneMatch(spell -> spell.id().equals(brought.id()))) {
+            held.add(brought);
         }
     }
 

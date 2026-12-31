@@ -6,11 +6,13 @@ import static org.assertj.core.api.Assertions.tuple;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellEntry;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellGrade;
 
 /** What the traits of each species are to a hero: their grades and the sentences about them, by class and level. */
@@ -149,12 +151,11 @@ class SpeciesRulesTest {
         "DROW, 1, NO_EFFECT, 'Their lineage only makes light, and every fight is in bright light.'",
         "DROW, 3, NOT_PLAYED, Faerie Fire is not cast here.",
         "DROW, 5, NOT_PLAYED, Faerie Fire and Darkness are not cast here.",
-        "HIGH_ELF, 1, NOT_PLAYED, Their Wizard cantrip is not cast here.",
-        "HIGH_ELF, 5, PARTIAL, 'Once between Long Rests they cast Misty Step, never with a spell slot: with their Bonus Action"
+        "HIGH_ELF, 1, NO_EFFECT, 'Their cantrip, Prestidigitation, does nothing in a fight.'",
+        "HIGH_ELF, 5, PARTIAL, 'Their cantrip, Prestidigitation, does nothing in a fight. Once between Long Rests they cast Misty Step, never with a spell slot: with their Bonus Action"
                 + " they teleport up to 30 feet on a turn on which they would attack with a weapon and could reach nobody by"
                 + " walking, to where they then can, walking on from there if they need to. They never use it to get away from"
-                + " anybody. Their Wizard cantrip and Detect Magic"
-                + " are not cast here.'"})
+                + " anybody. Detect Magic is not cast here.'"})
     void aDrowAndAHighElfByTheirSpells(SpeciesOption option, int level, SpellGrade grade, String text) {
         SpeciesTrait lineage = trait(new SpeciesRules("fighter", level, false), option, "Elven Lineage");
 
@@ -164,17 +165,120 @@ class SpeciesRulesTest {
 
     @ParameterizedTest
     @CsvSource({
-        "ABYSSAL, 1, 'Their Resistance to Poison damage is played. Poison Spray is not cast here.'",
-        "CHTHONIC, 3, 'Their Resistance to Necrotic damage is played. Chill Touch and False Life are not cast here.'",
-        "INFERNAL, 1, 'Their Resistance to Fire damage is played. Fire Bolt is not cast here.'",
+        "ABYSSAL, 1, 'Their Resistance to Poison damage is played. They have Poison Spray. With no spells of their own they"
+                + " would do less with it than with a weapon, so they do not cast it.'",
+        "CHTHONIC, 3, 'Their Resistance to Necrotic damage is played. Before the first fight after a Long Rest they cast False"
+                + " Life, never with a spell slot, and gain 2d4 plus 4 Temporary Hit Points. Chill Touch is not cast here.'",
+        "INFERNAL, 1, 'Their Resistance to Fire damage is played. They have Fire Bolt. With no spells of their own they would"
+                + " do less with it than with a weapon, so they do not cast it.'",
         "INFERNAL, 5, 'Their Resistance to Fire damage is played. Once between Long Rests they cast Hellish Rebuke, never with a"
-                + " spell slot, at the first damage from a creature that they see within 60 feet and that Fire hurts. Fire Bolt and"
-                + " Darkness are not cast here.'"})
+                + " spell slot, at the first damage from a creature that they see within 60 feet and that Fire hurts. They have"
+                + " Fire Bolt. With no spells of their own they would do less with it than with a weapon, so they do not cast it."
+                + " Darkness is not cast here.'"})
     void aTieflingIsToldTheSpellsOfItsLegacyByItsLevel(SpeciesOption legacy, int level, String text) {
         SpeciesTrait trait = trait(new SpeciesRules("fighter", level, false), legacy, "Fiendish Legacy");
 
         assertThat(trait.grade()).isEqualTo(SpellGrade.PARTIAL);
         assertThat(trait.text()).isEqualTo(text);
+    }
+
+    private static final SpeciesRules WIZARD = new SpeciesRules("wizard", 5, true);
+
+    private static SpeciesChoice highElf(String slug, SpellGrade grade, String text) {
+        return new SpeciesChoice(Species.ELF, SpeciesOption.HIGH_ELF)
+                .withCantrip(new SpellEntry(slug, slug.equals("fire-bolt") ? "Fire Bolt" : "Ray of Frost", 0, Set.of("wizard"),
+                        grade, text));
+    }
+
+    private static SpeciesTrait lineageOf(SpeciesRules rules, SpeciesChoice choice) {
+        return rules.of(choice, Optional.empty()).stream()
+                .filter(trait -> trait.name().startsWith("Elven Lineage"))
+                .findFirst()
+                .orElseThrow();
+    }
+
+    @Test
+    void aHighElfOfLowLevelIsAsWellPlayedAsTheirCantrip() {
+        SpeciesRules low = new SpeciesRules("wizard", 1, true);
+
+        SpeciesTrait bolt = lineageOf(low, highElf("fire-bolt", SpellGrade.FULL, "Deals its damage."));
+        SpeciesTrait ray = lineageOf(low, highElf("ray-of-frost", SpellGrade.PARTIAL,
+                "Deals its damage, but does not slow the target."));
+        SpeciesTrait hand = lineageOf(low, highElf("fire-bolt", SpellGrade.NOT_PLAYED, "Not cast here."));
+
+        assertThat(bolt.grade()).isEqualTo(SpellGrade.FULL);
+        assertThat(bolt.text())
+                .isEqualTo("They have Fire Bolt among their cantrips and cast it when it is worth the most.");
+        assertThat(ray.grade()).isEqualTo(SpellGrade.PARTIAL);
+        assertThat(ray.text()).isEqualTo("They have Ray of Frost among their cantrips and cast it when it is worth the most. It"
+                + " deals its damage, but does not slow the target.");
+        assertThat(hand.grade()).isEqualTo(SpellGrade.NOT_PLAYED);
+        assertThat(hand.text()).isEqualTo("Their cantrip, Fire Bolt, is not cast here.");
+    }
+
+    @Test
+    void aHighElfWithoutSpellsDoesNotCastAPlayedCantrip() {
+        SpeciesChoice elf = highElf("fire-bolt", SpellGrade.FULL, "Deals its damage.");
+
+        SpeciesTrait lineage = lineageOf(new SpeciesRules("fighter", 1, false), elf);
+
+        assertThat(lineage.grade()).isEqualTo(SpellGrade.NOT_PLAYED);
+        assertThat(lineage.text()).isEqualTo("They have Fire Bolt. With no spells of their own they would do less with it than"
+                + " with a weapon, so they do not cast it.");
+        assertThat(FIGHTER.cantripGrade(elf.cantrip())).isEqualTo(SpellGrade.NOT_PLAYED);
+        assertThat(WIZARD.cantripGrade(elf.cantrip())).isEqualTo(SpellGrade.FULL);
+        assertThat(FIGHTER.cantripGrade(SpeciesChoice.PRESTIDIGITATION)).isEqualTo(SpellGrade.NO_EFFECT);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"paladin", "ranger"})
+    void aPaladinAndARangerCastTheSpellsThatACasterDoes(String classSlug) {
+        SpeciesTrait legacy = trait(new SpeciesRules(classSlug, 1, false), SpeciesOption.INFERNAL, "Fiendish Legacy");
+
+        assertThat(legacy.grade()).isEqualTo(SpellGrade.FULL);
+        assertThat(legacy.text()).isEqualTo("Their Resistance to Fire damage is played. They have Fire Bolt among their"
+                + " cantrips and cast it when it is worth the most.");
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "ABYSSAL, 1, FULL, They have Poison Spray among their cantrips",
+        "ABYSSAL, 3, PARTIAL, Ray of Sickness is not cast here.",
+        "ABYSSAL, 5, PARTIAL, 'Once between Long Rests they can cast Hold Person without a spell slot and else with their spell"
+                + " slots, when it is worth the most. Ray of Sickness is not cast here.'",
+        "CHTHONIC, 1, PARTIAL, Chill Touch is not cast here.",
+        "INFERNAL, 1, FULL, They have Fire Bolt among their cantrips",
+        "INFERNAL, 5, PARTIAL, Darkness is not cast here."})
+    void aCasterIsToldWhatItsLegacyCastsByItsLevel(SpeciesOption legacy, int level, SpellGrade grade, String said) {
+        SpeciesTrait trait = trait(new SpeciesRules("wizard", level, true), legacy, "Fiendish Legacy");
+
+        assertThat(trait.grade()).isEqualTo(grade);
+        assertThat(trait.text()).contains(said);
+    }
+
+    @Test
+    void aRangerCastsHoldPersonOnceAndWithNoSlot() {
+        SpeciesTrait legacy = trait(new SpeciesRules("ranger", 5, false), SpeciesOption.ABYSSAL, "Fiendish Legacy");
+
+        assertThat(legacy.text()).contains("can cast Hold Person without a spell slot, when it is worth the most.")
+                .doesNotContain("with their spell slots");
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "INFERNAL, fighter, 2, false", "INFERNAL, fighter, 3, true", "CHTHONIC, fighter, 2, false",
+        "CHTHONIC, fighter, 3, true", "HIGH_ELF, fighter, 4, false", "HIGH_ELF, fighter, 5, true",
+        "ABYSSAL, fighter, 20, false", "DROW, fighter, 20, false", "WOOD_ELF, fighter, 20, false"})
+    void aHeroCountsAsCastingASpellOnceOneOfItsLineageIsReallyCast(
+            SpeciesOption option, String classSlug, int level, boolean casts) {
+        SpeciesRules rules = new SpeciesRules(classSlug, level, false);
+
+        assertThat(rules.castsASpell(new SpeciesChoice(option.species(), option))).isEqualTo(casts);
+    }
+
+    @Test
+    void aSpeciesWithoutAnOptionCastsNothing() {
+        assertThat(WIZARD.castsASpell(new SpeciesChoice(Species.ORC, null))).isFalse();
     }
 
     @ParameterizedTest

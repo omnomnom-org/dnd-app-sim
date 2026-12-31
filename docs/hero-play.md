@@ -41,6 +41,10 @@ On its turn a creature goes through these steps in order; most do nothing for mo
 
 A turn whose action went to a heal, a buff or a sleeper ends there.
 
+Before the first turn, as soon as initiative is rolled, a chthonic tiefling of level 3 or higher who has not yet done so
+since its last Long Rest casts [False Life](species.md#the-spells-of-a-lineage-or-a-legacy). It takes no turn and no
+spell slot, and the log says it there, ahead of the first round.
+
 ## Help that arrives
 
 ### Who is healed

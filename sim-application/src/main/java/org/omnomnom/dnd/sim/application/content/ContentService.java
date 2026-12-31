@@ -112,8 +112,16 @@ public final class ContentService {
     public record SpeciesView(String slug, String name, int speedFt, String optionName, List<SpeciesOptionView> options,
             List<SpeciesTraitView> traits) {}
 
-    /** @param speedFt the Speed of a hero with this option; null and left out where it is that of the species */
-    public record SpeciesOptionView(String slug, String name, Integer speedFt, List<SpeciesTraitView> traits) {}
+    /**
+     * @param speedFt the Speed of a hero with this option; null and left out where it is that of the species
+     * @param cantrips the cantrips a hero with this option may name, the Wizard spell list for a high elf; null and left out
+     *     for any other option
+     */
+    public record SpeciesOptionView(String slug, String name, Integer speedFt, List<SpeciesTraitView> traits,
+            List<SpeciesCantripView> cantrips) {}
+
+    /** A cantrip and what a fight plays of it for a hero of the class. */
+    public record SpeciesCantripView(String slug, String name, SpellGrade grade) {}
 
     /** @param fromLevel the level the hero has the trait from; null and left out for one it has from the start */
     public record SpeciesTraitView(String name, Integer fromLevel, SpellGrade grade, String text) {}
@@ -205,8 +213,9 @@ public final class ContentService {
 
     /** The species a hero of this class and level can name, and what a fight plays of each. */
     public SpeciesListView species(BuildClass c, int level) {
-        boolean caster = catalogs.heroes(level).martial().kitFor(c).isCaster();
-        return new SpeciesListView(c, level, SpeciesListing.of(new SpeciesRules(c.code(), level, caster)));
+        ClassKit kit = catalogs.heroes(level).martial().kitFor(c);
+        SpeciesRules rules = new SpeciesRules(c.code(), level, kit.isCaster());
+        return new SpeciesListView(c, level, SpeciesListing.of(rules, kit.spellRules().wizardCantrips()));
     }
 
     /** @param level any level a hero can be, not only a checkpoint */

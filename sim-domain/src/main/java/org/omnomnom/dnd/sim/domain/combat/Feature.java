@@ -2,12 +2,14 @@ package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.List;
 import java.util.Optional;
+import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import java.util.Set;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.dice.Circumstances;
+import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
 
 /**
  * The hooks a class feature, feat, or item effect uses to influence combat. A feature belongs to exactly one
@@ -27,6 +29,17 @@ public interface Feature {
      * next. What goes on at the start of its turn (a poison, an aura) has come to it by then.
      */
     default void onTurnStart(Combatant self) {}
+
+    /**
+     * A fight is about to begin and initiative is rolled: what the owner does ahead of the first turn of it, with a use that it
+     * pays for itself (False Life). Asked of a creature that is conscious.
+     *
+     * @param rng the fight's chance, of which the feature takes a stream under a name of its own
+     * @return what the log says of it; empty if the owner did nothing
+     */
+    default Optional<CombatEvent> beforeTheFight(Combatant self, LabeledRandom rng) {
+        return Optional.empty();
+    }
 
     /**
      * Start of a turn in the fight, the owner's or anybody else's: what the owner may do once a turn (Sneak Attack) it may do

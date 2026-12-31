@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellEntry;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellGrade;
 import org.omnomnom.dnd.sim.domain.core.CoreRules;
 
@@ -33,25 +35,51 @@ public record SpeciesRules(String classSlug, int level, boolean caster) {
     /** When a teleport of a Bonus Action is made. */
     private static final String STEPS = " on a turn on which they would attack with a weapon and could reach nobody by walking, to"
             + " where they then can, walking on from there if they need to. They never use it to get away from anybody.";
-    /** What is said of each spell of a lineage or a legacy that is cast. */
+    /** What is said of each spell of a lineage or a legacy that everybody casts, whose cantrips and slots they need not. */
     private static final Map<String, String> CAST = Map.of(
             "Hellish Rebuke",
             "Once between Long Rests they cast Hellish Rebuke, never with a spell slot, at the first damage from a creature that"
                     + " they see within 60 feet and that Fire hurts.",
             "Misty Step",
             "Once between Long Rests they cast Misty Step, never with a spell slot: with their Bonus Action they teleport up to 30"
-                    + " feet" + STEPS);
+                    + " feet" + STEPS,
+            "False Life",
+            "Before the first fight after a Long Rest they cast False Life, never with a spell slot, and gain 2d4 plus 4"
+                    + " Temporary Hit Points.");
+    private static final String HOLD_PERSON = "Hold Person";
+    /** The cantrips of a legacy that are cast, by a hero that casts spells for its class. */
+    private static final Set<String> CAST_CANTRIPS = Set.of("Fire Bolt", "Poison Spray");
+    private static final String AMONG_THEIR_CANTRIPS = "They have %s among their cantrips and cast it when it is worth the most.";
+    private static final String NO_SPELLS_OF_THEIR_OWN = "They have %s. With no spells of their own they would do less with %s than"
+            + " with a weapon, so they do not cast %s.";
+    private static final String CANTRIP_UNPLAYED = "Their cantrip, %s, is not cast here.";
+    private static final String CANTRIP_IDLE = "Their cantrip, %s, does nothing in a fight.";
+    /** The classes that cast spells beside those built as casters. */
+    private static final Set<String> HALF_CASTERS = Set.of("paladin", "ranger");
 
     /** A spell that a lineage or a legacy brings from a level on. */
     private record Gift(int fromLevel, String spell) {}
 
     private static final Map<SpeciesOption, List<Gift>> SPELLS = Map.of(
             SpeciesOption.DROW, List.of(new Gift(3, "Faerie Fire"), new Gift(5, "Darkness")),
-            SpeciesOption.HIGH_ELF, List.of(new Gift(1, "Their Wizard cantrip"), new Gift(3, "Detect Magic"), new Gift(5, "Misty Step")),
+            SpeciesOption.HIGH_ELF, List.of(new Gift(3, "Detect Magic"), new Gift(5, "Misty Step")),
             SpeciesOption.WOOD_ELF, List.of(new Gift(3, "Longstrider"), new Gift(5, "Pass without Trace")),
-            SpeciesOption.ABYSSAL, List.of(new Gift(1, "Poison Spray"), new Gift(3, "Ray of Sickness"), new Gift(5, "Hold Person")),
+            SpeciesOption.ABYSSAL, List.of(new Gift(1, "Poison Spray"), new Gift(3, "Ray of Sickness"), new Gift(5, HOLD_PERSON)),
             SpeciesOption.CHTHONIC, List.of(new Gift(1, "Chill Touch"), new Gift(3, "False Life"), new Gift(5, "Ray of Enfeeblement")),
             SpeciesOption.INFERNAL, List.of(new Gift(1, "Fire Bolt"), new Gift(3, "Hellish Rebuke"), new Gift(5, "Darkness")));
+
+    /** Whether the hero casts spells for its class, and so casts the cantrips and Hold Person that a species brings. */
+    private boolean castsForTheirClass() {
+        return caster || HALF_CASTERS.contains(classSlug);
+    }
+
+    /**
+     * Whether the hero casts, at its level, a spell that everybody casts who has it from a lineage or a legacy. The SRD asks no
+     * more of a Spellcaster.
+     */
+    public boolean castsASpell(SpeciesChoice choice) {
+        return choice.option() != null && spellsOf(choice.option()).stream().anyMatch(CAST::containsKey);
+    }
 
     /** Every trait that a hero with these picks has or will have, in the order of the SRD. */
     public List<SpeciesTrait> listed(Species species, SpeciesOption option) {
@@ -71,7 +99,7 @@ public record SpeciesRules(String classSlug, int level, boolean caster) {
         return switch (choice.species()) {
             case DRAGONBORN -> dragonborn(choice.picked());
             case DWARF -> dwarf();
-            case ELF -> elf(choice.picked());
+            case ELF -> elf(choice);
             case GNOME -> gnome(choice.picked());
             case GOLIATH -> goliath(choice.picked());
             case HALFLING -> halfling();
@@ -117,38 +145,107 @@ public record SpeciesRules(String classSlug, int level, boolean caster) {
                 noEffect("Stonecunning", "Every fight is in the open and in sight."));
     }
 
-    private List<SpeciesTrait> elf(SpeciesOption lineage) {
+    private List<SpeciesTrait> elf(SpeciesChoice choice) {
         return List.of(
                 darkvision(),
-                elvenLineage(lineage),
+                elvenLineage(choice),
                 full("Fey Ancestry", ADVANTAGE_AGAINST.formatted("Charmed")),
                 noEffect("Keen Senses", "There are no skills in a fight."),
                 noEffect("Trance", "No spell that puts to sleep is played."));
     }
 
-    private SpeciesTrait elvenLineage(SpeciesOption lineage) {
+    private SpeciesTrait elvenLineage(SpeciesChoice choice) {
+        SpeciesOption lineage = choice.picked();
         String name = "Elven Lineage: " + lineage.title();
         List<String> spells = spellsOf(lineage);
-        if (lineage == SpeciesOption.WOOD_ELF) {
-            return spells.isEmpty()
-                    ? full(name, "Their Speed is 35 feet.")
-                    : partial(name, "Their Speed of 35 feet is played. " + named(spells) + " " + verb(spells) + " not.");
-        }
-        if (spells.isEmpty()) {
-            return noEffect(name, "Their lineage only makes light, and every fight is in bright light.");
-        }
-        String said = castAndNot(spells);
-        return spells.stream().anyMatch(CAST::containsKey) ? partial(name, said) : notPlayed(name, said);
+        return switch (lineage) {
+            case WOOD_ELF -> woodElf(name, spells);
+            case HIGH_ELF -> highElf(name, choice.cantrip(), spells);
+            default -> spells.isEmpty()
+                    ? noEffect(name, "Their lineage only makes light, and every fight is in bright light.")
+                    : notPlayed(name, castAndNot(spells));
+        };
     }
 
-    /** A sentence for each of the spells that is cast, and one that names those that are not. */
-    private static String castAndNot(List<String> spells) {
-        List<String> said = new ArrayList<>(spells.stream().filter(CAST::containsKey).map(CAST::get).toList());
-        List<String> not = spells.stream().filter(spell -> !CAST.containsKey(spell)).toList();
+    private SpeciesTrait woodElf(String name, List<String> spells) {
+        return spells.isEmpty()
+                ? full(name, "Their Speed is 35 feet.")
+                : partial(name, "Their Speed of 35 feet is played. " + named(spells) + " " + verb(spells) + " not.");
+    }
+
+    /**
+     * What a fight plays of a cantrip for a high elf of this class that has it in place of Prestidigitation: a hero that casts no
+     * spells for its class does not cast this one either.
+     */
+    public SpellGrade cantripGrade(SpellEntry cantrip) {
+        if (cantrip.slug().equals(SpeciesChoice.PRESTIDIGITATION.slug())) {
+            return SpeciesChoice.PRESTIDIGITATION.grade();
+        }
+        return cantrip.grade().isPlayed() && !castsForTheirClass() ? SpellGrade.NOT_PLAYED : cantrip.grade();
+    }
+
+    /** The cantrip first, and then the spells that come with the levels. */
+    private SpeciesTrait highElf(String name, SpellEntry cantrip, List<String> spells) {
+        String said = cantripSaid(cantrip);
+        String text = spells.isEmpty() ? said : said + " " + castAndNot(spells);
+        if (spells.stream().anyMatch(CAST::containsKey)) {
+            return partial(name, text);
+        }
+        SpellGrade grade = cantripGrade(cantrip);
+        return grade.isPlayed() ? played(name, grade, text) : new SpeciesTrait(name, 1, grade, text);
+    }
+
+    private String cantripSaid(SpellEntry cantrip) {
+        if (cantrip.grade() == SpellGrade.NO_EFFECT) {
+            return CANTRIP_IDLE.formatted(cantrip.name());
+        }
+        if (!cantrip.grade().isPlayed()) {
+            return CANTRIP_UNPLAYED.formatted(cantrip.name());
+        }
+        if (!castsForTheirClass()) {
+            return noSpellsOfTheirOwn(List.of(cantrip.name()));
+        }
+        String said = AMONG_THEIR_CANTRIPS.formatted(cantrip.name());
+        // What is said of a spell that is played in part is a whole sentence about the spell, which starts with its verb.
+        return cantrip.grade() == SpellGrade.FULL
+                ? said
+                : said + " It " + Character.toLowerCase(cantrip.text().charAt(0)) + cantrip.text().substring(1);
+    }
+
+    private static String noSpellsOfTheirOwn(List<String> spells) {
+        String them = spells.size() == 1 ? "it" : "them";
+        return NO_SPELLS_OF_THEIR_OWN.formatted(named(spells), them, them);
+    }
+
+    /** A sentence for each of the spells that is cast, one for those this hero leaves, and one that names those nobody casts. */
+    private String castAndNot(List<String> spells) {
+        List<String> said = new ArrayList<>();
+        List<String> left = new ArrayList<>();
+        List<String> not = new ArrayList<>();
+        for (String spell : spells) {
+            if (CAST.containsKey(spell)) {
+                said.add(CAST.get(spell));
+            } else if (!CAST_CANTRIPS.contains(spell) && !spell.equals(HOLD_PERSON)) {
+                not.add(spell);
+            } else if (!castsForTheirClass()) {
+                left.add(spell);
+            } else {
+                said.add(spell.equals(HOLD_PERSON) ? holdPerson() : AMONG_THEIR_CANTRIPS.formatted(spell));
+            }
+        }
+        if (!left.isEmpty()) {
+            said.add(noSpellsOfTheirOwn(left));
+        }
         if (!not.isEmpty()) {
             said.add(NOT_CAST.formatted(named(not), verb(not)));
         }
         return String.join(" ", said);
+    }
+
+    /** A ranger has no spell slots here. */
+    private String holdPerson() {
+        String slots = classSlug.equals("ranger") ? "" : " and else with their spell slots";
+        return "Once between Long Rests they can cast Hold Person without a spell slot" + slots + ", when it is worth the most.";
     }
 
     private List<SpeciesTrait> gnome(SpeciesOption lineage) {
@@ -226,13 +323,13 @@ public record SpeciesRules(String classSlug, int level, boolean caster) {
                 noEffect("Otherworldly Presence", "Thaumaturgy does nothing in a fight."));
     }
 
-    /** The Resistance is played, and of the spells those that there is a sentence for. */
+    /** The Resistance is played; the trait is whole only as long as it brings nothing but cantrips that the hero casts. */
     private SpeciesTrait fiendishLegacy(SpeciesOption legacy) {
         String name = "Fiendish Legacy: " + legacy.title();
         List<String> spells = spellsOf(legacy);
-        String resisted = "Their Resistance to " + damageOf(legacy) + " damage is played.";
-        String text = spells.isEmpty() ? resisted : resisted + " " + castAndNot(spells);
-        return CAST.keySet().containsAll(spells) ? full(name, text) : partial(name, text);
+        String text = "Their Resistance to " + damageOf(legacy) + " damage is played. " + castAndNot(spells);
+        boolean whole = castsForTheirClass() && CAST_CANTRIPS.containsAll(spells);
+        return whole ? full(name, text) : partial(name, text);
     }
 
     /** The spells a lineage or a legacy has brought by the hero's level. */

@@ -116,8 +116,8 @@ public final class SpellRules {
 
     /**
      * Whether a hero of the class with these feats can cast at least one spell using its traits or features, which is all
-     * the SRD asks of a Spellcaster. The one place that asks. The spells of a species are not asked about here yet, since
-     * none of them is cast.
+     * the SRD asks of a Spellcaster. The one place that asks of the class and the feats; what a species casts is for
+     * {@code SpeciesRules} to say.
      */
     boolean canCastASpell(FeatChoices feats) {
         return casts() || feats.giveASpell();
@@ -148,6 +148,14 @@ public final class SpellRules {
     /** The spells the hero always has prepared, whether or not the simulator plays them, by level and id. */
     public List<String> alwaysPrepared() {
         return alwaysPrepared;
+    }
+
+    /** The cantrips of the Wizard spell list, whatever the class that asks, by id. */
+    public List<SpellEntry> wizardCantrips() {
+        return spells.values().stream()
+                .filter(spell -> spell.level() == 0 && spell.classes().contains("wizard"))
+                .sorted(Comparator.comparing(SpellEntry::slug))
+                .toList();
     }
 
     /** The spell with this id; empty for an id the reference data does not have. */

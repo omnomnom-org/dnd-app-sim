@@ -27,7 +27,7 @@ row for each case. The sentences of an answer are built in `SpeciesRules`, the o
 | dwarf | Dwarven Toughness | 1 more Hit Point for each level | `full` | |
 | dwarf | Stonecunning | nothing | `no-effect` | every fight is in the open and in sight |
 | elf | Elven Lineage: Drow | nothing | `not-played` from level 3 | Faerie Fire and Darkness are not cast; at levels 1 and 2 the lineage only makes light (`no-effect`) |
-| elf | Elven Lineage: High Elf | from level 5, once between Long Rests and never with a slot, Misty Step as a Bonus Action; [when](hero-play.md#jumping-to-an-enemy) | `partial` from level 5 | the Wizard cantrip and Detect Magic (level 3) are not cast; below level 5 the cantrip is all there is (`not-played`) |
+| elf | Elven Lineage: High Elf | the Wizard cantrip that the person names, `cantrip`, in place of Prestidigitation, where the hero [casts spells for their class](#the-spells-of-a-lineage-or-a-legacy) and the cantrip is played (Fire Bolt, Ray of Frost); from level 5, once between Long Rests and never with a slot, Misty Step as a Bonus Action; [when](hero-play.md#jumping-to-an-enemy) | below level 5 that of the cantrip: `full` (Fire Bolt), `partial` (Ray of Frost), `no-effect` (Prestidigitation), `not-played` (any other, and any cantrip of a hero without spells); from level 5 `partial` | Detect Magic (level 3) is not cast |
 | elf | Elven Lineage: Wood Elf | Speed 35 ft | `full` below level 3, then `partial` | Longstrider (level 3) and Pass without Trace (5) are not cast |
 | elf | Fey Ancestry | Advantage on saving throws to avoid or end Charmed | `full` | |
 | elf | Keen Senses | nothing | `no-effect` | there are no skills in a fight |
@@ -51,10 +51,25 @@ row for each case. The sentences of an answer are built in `SpeciesRules`, the o
 | human | Versatile | the Origin feat that the person names, `from: "species"` | `full` with one, else `not-played` | no feat is chosen for them |
 | orc | Adrenaline Rush | the Dash as a Bonus Action, with as many Temporary Hit Points as the Proficiency Bonus, that many times between Short or Long Rests; [when](hero-play.md#adrenaline-rush) | `full` | |
 | orc | Relentless Endurance | once between Long Rests, 1 Hit Point instead of 0, unless the damage kills outright | `full` | |
-| tiefling | Fiendish Legacy | Resistance to Poison (Abyssal), Necrotic (Chthonic) or Fire (Infernal) damage; the infernal tiefling's Hellish Rebuke from level 3, once a day, as a Reaction | `partial` | the other spells of the legacy are not cast |
+| tiefling | Fiendish Legacy: Abyssal | Resistance to Poison damage; for a hero with spells of their class Poison Spray among their cantrips, and from level 5 Hold Person once between Long Rests without a spell slot, and else with their slots | `full` below level 3 for a hero with spells, else `partial` | Ray of Sickness (level 3) is not cast; a hero without spells casts neither of the other two |
+| tiefling | Fiendish Legacy: Chthonic | Resistance to Necrotic damage; from level 3 False Life before the first fight after a Long Rest, for every hero: 2d4 plus 4 Temporary Hit Points | `partial` | Chill Touch and Ray of Enfeeblement (level 5) are not cast |
+| tiefling | Fiendish Legacy: Infernal | Resistance to Fire damage; for a hero with spells of their class Fire Bolt among their cantrips; from level 3 Hellish Rebuke once between Long Rests, as a Reaction, for every hero | `full` below level 3 for a hero with spells, else `partial` | Darkness (level 5) is not cast; a hero without spells does not cast Fire Bolt |
 | tiefling | Otherworldly Presence | nothing | `no-effect` | Thaumaturgy does nothing in a fight |
 
 Size is not asked, as nothing that is played depends on it.
+
+## The spells of a lineage or a legacy
+
+- **The cantrips and Hold Person are cast by heroes who cast spells for their class**, a paladin and a ranger among
+  them. A fighter could cast Fire Bolt with an Intelligence of 8 instead of attacking, and never would. Such a hero casts
+  these as any other spell, when it is worth the most; a cantrip they have already is not given twice.
+- **False Life, Hellish Rebuke and a high elf's Misty Step are cast by every hero who has them.** They ask for no attack
+  roll and for little of a difficulty.
+- **The ability** is that of the hero's class where they cast spells, and else the best of Intelligence, Wisdom and
+  Charisma, which the SRD lets the hero choose. Nobody is asked.
+- **False Life is cast before the first fight after a Long Rest**, as soon as initiative is rolled and before the first
+  turn. It costs no spell slot and no turn, and the log says it there.
+- **Poison Spray is the abyssal tiefling's alone**: it is not among the cantrips that a wizard or a druid can be given.
 
 ## What a trait does and does not do
 
@@ -77,8 +92,9 @@ Size is not asked, as nothing that is played depends on it.
   takes it if it misses and was not made with Disadvantage.
 - **Relentless Endurance comes after Relentless Rage**: a raging barbarian tries the saving throw of the rage first, and
   the orc's trait holds if that fails. It also holds when Hit Points are lost without damage.
-- **A spell from a species does not yet make a Spellcaster for attunement**: a fighter who is a High Elf cannot attune
-  to a Wand of the War Mage, though the SRD gives that elf a cantrip.
+- **Who casts a spell by their species is a Spellcaster for attunement**: a fighter with Hellish Rebuke, False Life or
+  a high elf's Misty Step can attune to a Wand of the War Mage, which adds nothing to them, as none of these spells
+  rolls to hit. A cantrip such a fighter never casts does not count.
 - **The line and the tier.** A trait is never a big gap. `partial` and `not-played` count among the small gaps, so a
   species can turn `full` into `partial`, never into `minimal`.
 
