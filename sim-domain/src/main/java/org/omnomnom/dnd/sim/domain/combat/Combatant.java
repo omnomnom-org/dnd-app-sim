@@ -576,7 +576,8 @@ public final class Combatant {
 
     /** Whether the attack is with a weapon that it has put away and not drawn again. */
     public boolean hasStowed(AttackProfile attack) {
-        return weaponStowed && attack.isInHand() && spec.spellcasting().fillsAHand(attack.name());
+        SpellcastingSpec casting = spec.spellcasting();
+        return weaponStowed && casting != null && attack.isInHand() && casting.fillsAHand(attack.name());
     }
 
     /** It makes the attack on its own turn: a weapon it had put away is in its hand again. */
