@@ -3,6 +3,7 @@ package org.omnomnom.dnd.sim.domain.content.build;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterAll;
@@ -25,6 +26,7 @@ import org.omnomnom.dnd.sim.domain.content.item.ItemKind;
 import org.omnomnom.dnd.sim.domain.content.item.ItemShelf;
 import org.omnomnom.dnd.sim.domain.content.item.MagicItem;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellGrade;
+import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.opt.genome.BuildClass;
@@ -60,13 +62,16 @@ class ItemRulesTest {
                 "sorcerer", "warlock", "wizard");
     }
 
-    /** What of a compiled hero an item can change, and the armor it was compiled in: two armors can give the same AC. */
-    private record Fingerprint(String armor, int ac, int maxHp, int speed, AbilityScores abilities,
+    /**
+     * What of a compiled hero an item can change, and the armor it was compiled in: two armors can give the same AC. Of a
+     * score only its modifier is here: a score that rises and leaves it where it was changes no roll.
+     */
+    private record Fingerprint(String armor, int ac, int maxHp, int speed, List<Integer> modifiers,
             List<AttackProfile> attacks, WornBonuses worn, int spellAttack, int spellDc) {
 
         static Fingerprint of(ArmorInfo armor, Combatant hero) {
             return new Fingerprint(armor == null ? null : armor.name(), hero.ac(), hero.maxHp(), hero.speedFt(),
-                    hero.abilities(), hero.attacks(), hero.spec().wornBonuses(), hero.spellAttackBonus(), hero.spellSaveDc());
+                    Arrays.stream(Ability.values()).map(hero.abilities()::modifier).toList(), hero.attacks(), hero.spec().wornBonuses(), hero.spellAttackBonus(), hero.spellSaveDc());
         }
     }
 
@@ -193,7 +198,7 @@ class ItemRulesTest {
             return false;
         }
         return switch (choice.effects().getFirst()) {
-            case ItemEffect.SetScore set -> answered == SpellGrade.NO_EFFECT && listed.text().contains("if theirs is lower");
+            case ItemEffect.SetScore set -> answered == SpellGrade.NO_EFFECT && listed.text().contains("if theirs is lower by 2 or more");
             case ItemEffect.RaiseScore raise -> answered == SpellGrade.NO_EFFECT && listed.text().contains("is below 30");
             case ItemEffect.ArmorClass(var bonus, boolean unarmored) -> unarmored && answered == SpellGrade.NO_EFFECT
                     && listed.text().contains("while they wear no armor and carry no shield");

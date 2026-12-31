@@ -513,7 +513,7 @@ yet. `mechanics/item-mechanics.json` says of each which it is and why.
 | Bracers of Defense | +2 to Armor Class without armor and shield |
 | Bracers of Archery | proficiency with the Longbow and Shortbow, +2 to their damage |
 | Wand of the War Mage, +1 to +3 | to spell attack rolls |
-| Belts of Giant Strength, Gauntlets of Ogre Power, Headband of Intellect, Amulet of Health | set a score, if the hero's own is lower |
+| Belts of Giant Strength, Gauntlets of Ogre Power, Headband of Intellect, Amulet of Health | set a score, if the hero's own is lower by 2 or more |
 | Manuals and tomes | +2 to a score, to 30 at most |
 
 - **The body** has one armor, one shield, one cloak, one head, one pair of hands, of wrists and of feet. There is no
@@ -528,6 +528,9 @@ yet. `mechanics/item-mechanics.json` says of each which it is and why.
   by being that armor, the note `armor-changed` says so.
 - **Scores.** A belt, gauntlets, headband or amulet sets its score after everything else, so with `abilityScores` the
   sheet's scores are those without it. A manual or tome is taken to be in the sheet's scores already, and is only named.
+  An item is played only where it changes a modifier. A score of 21 where the hero has 20 changes no roll, so the belt is
+  `no-effect` and says so. Of two items on one score only the one that decides it is played: gauntlets beside a storm
+  giant's belt are `no-effect`, and so is a manual whose +2 a belt sets aside.
 - **A Beast** keeps its own: what a druid wears merges with the form, so no bonus to saving throws, checks or spell
   attacks counts in it.
 - **A creature does not know a magic weapon** until it is hit by it: see

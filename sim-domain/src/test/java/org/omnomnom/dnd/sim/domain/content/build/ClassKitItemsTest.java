@@ -19,6 +19,7 @@ import org.omnomnom.dnd.sim.domain.content.equipment.Gear;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
 import org.omnomnom.dnd.sim.domain.content.item.ItemEffect;
 import org.omnomnom.dnd.sim.domain.content.item.ItemShelf;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellGrade;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Side;
@@ -190,6 +191,60 @@ class ClassKitItemsTest {
         // Mage Armor is a spell and not armor: 13 and 2 for Dexterity, and 2 for the bracers.
         assertThat(plain.ac()).isEqualTo(15);
         assertThat(numbers(hero)).isEqualTo(changed(numbers(plain), "AC 15", "AC 17"));
+    }
+
+    /** What a level 1 fighter is told of each of its items; {@code base} is its scores before the background. */
+    private static List<String> said(int strength, String... slugs) {
+        ItemChoice[] items = Arrays.stream(slugs).map(ClassKitItemsTest::item).toArray(ItemChoice[]::new);
+        ClassKit kit = kit("fighter", 1, null, items);
+        Wearing wearing = kit.wearing(AbilityScores.of(strength, 13, 12, 10, 12, 8),
+                new ClassKit.Held(source.weapon(Gear.LONGSWORD), false, null, false, false));
+        return Arrays.stream(items)
+                .map(one -> kit.itemRules().play(one, wearing))
+                .map(play -> play.grade().code() + " " + play.text().substring(play.text().indexOf(':') + 2))
+                .toList();
+    }
+
+    /** The background adds 2 to the Strength, which is the highest score. */
+    private static Stream<Arguments> onOneScore() {
+        String hill = "belt-of-giant-strength-hill";
+        String gauntlets = "gauntlets-of-ogre-power";
+        String manual = "manual-of-gainful-exercise";
+        String higher = "no-effect another item sets Strength higher.";
+        return Stream.of(
+                // 17: the belt decides
+                Arguments.of(15, List.of(gauntlets, "belt-of-giant-strength-storm"), List.of(higher, "full Strength 29.")),
+                // 20: a 21 has the same modifier
+                Arguments.of(18, List.of(hill),
+                        List.of("no-effect Strength 21 instead of 20 changes no roll.")),
+                Arguments.of(17, List.of(hill), List.of("full Strength 21.")),
+                // 18, which the manual makes 20 and the belt 21 whatever the manual did
+                Arguments.of(16, List.of(manual, hill), List.of(higher, "full Strength 21.")),
+                // 19, which the manual makes 21: the belt finds it there
+                Arguments.of(17, List.of(manual, hill),
+                        List.of("full Strength +2, to 21.", "no-effect their Strength is 21 already.")),
+                // 17, which the manual makes 19: the gauntlets find it there
+                Arguments.of(15, List.of(manual, gauntlets),
+                        List.of("full Strength +2, to 19.", "no-effect their Strength is 19 already.")));
+    }
+
+    @ParameterizedTest
+    @MethodSource("onOneScore")
+    void ofTwoItemsOnOneScoreOnlyTheOneThatDecidesIsPlayed(int strength, List<String> slugs, List<String> told) {
+        assertThat(said(strength, slugs.toArray(String[]::new))).containsExactlyElementsOf(told);
+    }
+
+    /** Constitution 18 and 19 both give +4 Hit Points a level. */
+    @Test
+    void anAmuletThatMovesNoModifierDoesNothing() {
+        ItemChoice amulet = item("amulet-of-health");
+        ClassKit kit = kit("fighter", 1, AbilityScores.of(15, 14, 18, 10, 12, 8), amulet);
+        Wearing wearing = kit.wearing(SHEET, new ClassKit.Held(source.weapon(Gear.LONGSWORD), false, null, false, false));
+
+        assertThat(kit.itemRules().play(amulet, wearing))
+                .extracting(ItemPlay::grade, ItemPlay::text)
+                .containsExactly(SpellGrade.NO_EFFECT,
+                        "Amulet of Health changes nothing for them: Constitution 19 instead of 18 changes no roll.");
     }
 
     // ---- the order of what raises and what sets a score ------------------------------------------

@@ -14,6 +14,8 @@ import org.omnomnom.dnd.sim.domain.content.item.MagicItem;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellGrade;
 import org.omnomnom.dnd.sim.domain.core.Ability;
+import org.omnomnom.dnd.sim.domain.core.AbilityScores;
+import org.omnomnom.dnd.sim.domain.core.CoreRules;
 
 /**
  * What a magic item does for a hero of one class and level: the one place that knows. The list of items and the answer
@@ -39,6 +41,8 @@ public final class ItemRules {
     private static final String THEY_WEAR_ARMOR = "they wear armor.";
     private static final String UNTIL_HIT = " A creature does not reckon with the bonus until the weapon has hit it.";
     private static final String BEAST = " In the form of a Beast it does nothing.";
+    /** Every score an item sets is odd, so one that is lower by 1 has the same modifier already. */
+    private static final String IF_LOWER = ", if theirs is lower by 2 or more.";
     private static final String FREE_HAND = ", with a weapon that leaves a hand free";
 
     private final ClassLevel of;
@@ -165,7 +169,7 @@ public final class ItemRules {
             case ItemEffect.Weapon weapon -> "a bonus to hit and to damage with one weapon.";
             case ItemEffect.Shield shield -> "a shield that gives more Armor Class than a plain one" + hands + ".";
             case ItemEffect.SpellAttack attack -> "a bonus to hit with spells, with a prepared spell or cantrip that has an attack roll.";
-            case ItemEffect.SetScore(Ability ability, var value) -> "sets " + title(ability) + ", if theirs is lower.";
+            case ItemEffect.SetScore(Ability ability, var value) -> "sets " + title(ability) + IF_LOWER;
             default -> "a bonus to Armor Class.";
         };
     }
@@ -174,8 +178,7 @@ public final class ItemRules {
     private static String sentence(MagicItem item) {
         List<ItemEffect> effects = item.play().effects();
         return switch (effects.getFirst()) {
-            case ItemEffect.SetScore(Ability ability, int value) -> "sets " + title(ability) + " to " + value
-                    + ", if theirs is lower.";
+            case ItemEffect.SetScore(Ability ability, int value) -> "sets " + title(ability) + " to " + value + IF_LOWER;
             case ItemEffect.RaiseScore(Ability ability, int value, int most) -> title(ability) + " +" + value
                     + ", if the score is below " + most + ".";
             case ItemEffect.ArmorClass(int bonus, boolean unarmored) when unarmored -> "+" + bonus + TO_ARMOR_CLASS
@@ -220,23 +223,44 @@ public final class ItemRules {
         };
     }
 
+    /**
+     * A score an item sets counts where it moves the modifier: every roll goes by that, and a score that is high enough to
+     * set it needs no more Strength for any armor.
+     */
     private static ItemPlay setScore(ItemChoice choice, ItemEffect.SetScore set, Wearing wearing) {
-        int already = wearing.scores().raised().get(set.ability());
-        return already >= set.value()
-                ? alreadyThere(choice, set.ability(), already)
-                : full(choice, title(set.ability()) + " " + set.value() + ".");
+        Ability ability = set.ability();
+        int already = wearing.scores().raised().get(ability);
+        if (already >= set.value()) {
+            return alreadyThere(choice, ability, already);
+        }
+        if (wearing.scores().worn().get(ability) > set.value()) {
+            return setHigher(choice, ability);
+        }
+        AbilityScores own = wearing.scores().own();
+        String now = title(ability) + " " + set.value();
+        return CoreRules.abilityModifier(set.value()) > own.modifier(ability)
+                ? full(choice, now + ".")
+                : nothing(choice, now + " instead of " + own.get(ability) + " changes no roll.");
     }
 
     private static ItemPlay raiseScore(ItemChoice choice, ItemEffect.RaiseScore raise, Wearing wearing) {
         if (wearing.sheet()) {
             return full(choice, "the +" + raise.value() + " is taken to be in the scores you gave.");
         }
-        int own = wearing.scores().own().get(raise.ability());
+        Ability ability = raise.ability();
+        int own = wearing.scores().own().get(ability);
         if (own >= raise.most()) {
-            return alreadyThere(choice, raise.ability(), own);
+            return alreadyThere(choice, ability, own);
         }
-        return full(choice, title(raise.ability()) + " +" + raise.value() + ", to "
-                + Math.min(own + raise.value(), raise.most()) + ".");
+        int raised = wearing.scores().raised().get(ability);
+        return wearing.scores().worn().get(ability) > raised
+                ? setHigher(choice, ability)
+                : full(choice, title(ability) + " +" + raise.value() + ", to " + raised + ".");
+    }
+
+    /** An item beside another that sets the same score higher, which alone then decides it. */
+    private static ItemPlay setHigher(ItemChoice choice, Ability ability) {
+        return nothing(choice, "another item sets " + title(ability) + " higher.");
     }
 
     private static ItemPlay alreadyThere(ItemChoice choice, Ability ability, int score) {
