@@ -23,6 +23,11 @@ public record ArmorInfo(
         return dexCap != null ? Math.min(dexMod, dexCap) : dexMod;
     }
 
+    /** This armor made so that it asks for no Strength. */
+    public ArmorInfo withoutStrengthRequirement() {
+        return new ArmorInfo(name, category, baseAc, addsDex, dexCap, null, costCp);
+    }
+
     /** Whether a wearer with this Strength score falls short of what the armor asks. */
     public boolean isTooHeavyFor(int strengthScore) {
         return strengthRequirement != null && strengthScore < strengthRequirement;

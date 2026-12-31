@@ -49,12 +49,21 @@ public final class ArmorChoice {
      * @param scores the hero's scores at the level, background and increases counted in
      */
     public static ArmorInfo best(List<ArmorInfo> armors, ClassTraining training, AbilityScores scores, int level) {
+        return best(armors, training, scores, level, true);
+    }
+
+    /**
+     * The same, or with no Strength asked for.
+     *
+     * @param strengthCounts false for a hero whose armor asks for no Strength, whichever it is
+     */
+    static ArmorInfo best(List<ArmorInfo> armors, ClassTraining training, AbilityScores scores, int level, boolean strengthCounts) {
         int budgetCp = budgetGp(level) * COPPER_TO_THE_GOLD_PIECE;
         int dexMod = scores.modifier(Ability.DEX);
         List<ArmorInfo> wearable = armors.stream()
                 .filter(training::canWear)
                 .filter(armor -> armor.costCp() <= budgetCp)
-                .filter(armor -> !armor.isTooHeavyFor(scores.get(Ability.STR)))
+                .filter(armor -> !strengthCounts || !armor.isTooHeavyFor(scores.get(Ability.STR)))
                 .toList();
         return Picks.firstMax(wearable, armor -> armor.baseAc() + armor.dexBonus(dexMod)).orElse(null);
     }

@@ -14,6 +14,7 @@ import org.omnomnom.dnd.sim.domain.content.FeatureFidelity;
 import org.omnomnom.dnd.sim.domain.content.equipment.ArmorInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.Gear;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
+import org.omnomnom.dnd.sim.domain.content.item.ItemShelf;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCatalog;
 import org.omnomnom.dnd.sim.domain.scenario.Scenario;
 import org.omnomnom.dnd.sim.domain.scenario.ScenarioLibrary;
@@ -35,9 +36,10 @@ public final class MartialCatalog {
     private final List<Scenario> scenarios;
     private final List<Scenario> dayScenarios;
     private final List<FeatureFidelity> featureFidelity;
+    private final ItemShelf items;
 
     private MartialCatalog(int level, List<WeaponInfo> weapons, List<ArmorInfo> armors, Map<BuildClass, ClassKit> kits,
-            List<Scenario> scenarios, List<FeatureFidelity> featureFidelity) {
+            List<Scenario> scenarios, List<FeatureFidelity> featureFidelity, ItemShelf items) {
         this.level = level;
         this.weapons = List.copyOf(weapons);
         this.armors = List.copyOf(armors);
@@ -45,6 +47,7 @@ public final class MartialCatalog {
         this.scenarios = List.copyOf(scenarios);
         this.dayScenarios = ScenarioLibrary.day(scenarios);
         this.featureFidelity = List.copyOf(featureFidelity);
+        this.items = items;
     }
 
     /** Resolve the catalog for a hero level (3, 5, 11 or 17 are the supported checkpoints). */
@@ -60,14 +63,14 @@ public final class MartialCatalog {
             kits.put(c, kit);
         }
         List<Scenario> scenarios = ScenarioLibrary.load(monsters, source.xpByChallengeRating(), level);
-        return new MartialCatalog(level, weapons, armors, kits, scenarios, source.featureFidelity());
+        return new MartialCatalog(level, weapons, armors, kits, scenarios, source.featureFidelity(), new ItemShelf(source.items()));
     }
 
     /** This catalog with the kit of one class exchanged: what a hero a person put together is built from. */
     public MartialCatalog with(BuildClass c, ClassKit kit) {
         Map<BuildClass, ClassKit> own = new EnumMap<>(kits);
         own.put(c, kit);
-        return new MartialCatalog(level, weapons, armors, own, scenarios, featureFidelity);
+        return new MartialCatalog(level, weapons, armors, own, scenarios, featureFidelity, items);
     }
 
     public int level() {
@@ -77,6 +80,11 @@ public final class MartialCatalog {
     /** How much of each class feature the simulator plays, whatever the level. */
     public List<FeatureFidelity> featureFidelity() {
         return featureFidelity;
+    }
+
+    /** Every magic item, whatever the level. */
+    public ItemShelf items() {
+        return items;
     }
 
     public List<WeaponInfo> weapons() {

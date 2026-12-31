@@ -25,6 +25,7 @@ import org.omnomnom.dnd.sim.domain.grid.Cell;
  * @param progression level-dependent feature values resolved from the class tables
  * @param spellcasting optional slots and spell list for a gish (Paladin, Ranger); may be null
  * @param featGrants what named feats add; {@link FeatGrants#NONE} without
+ * @param items what named magic items add; {@link HeroItems#NONE} without
  */
 public record BuildSpec(
         String id,
@@ -44,7 +45,8 @@ public record BuildSpec(
         Cell position,
         BuildProgression progression,
         SpellcastingSpec spellcasting,
-        FeatGrants featGrants) {
+        FeatGrants featGrants,
+        HeroItems items) {
 
     /** The hero's levels in its class, which every class feature goes by. */
     public ClassLevel classLevel() {
@@ -74,6 +76,7 @@ public record BuildSpec(
         private BuildProgression progression = BuildProgression.NONE;
         private SpellcastingSpec spellcasting;
         private FeatGrants featGrants = FeatGrants.NONE;
+        private HeroItems items = HeroItems.NONE;
 
         private Builder(String name, ClassInfo classInfo, int level, AbilityScores abilities, WeaponInfo weapon) {
             this.name = name;
@@ -96,10 +99,12 @@ public record BuildSpec(
         public Builder progression(BuildProgression v) { this.progression = v; return this; }
         public Builder spellcasting(SpellcastingSpec v) { this.spellcasting = v; return this; }
         public Builder featGrants(FeatGrants v) { this.featGrants = v; return this; }
+        public Builder items(HeroItems v) { this.items = v; return this; }
 
         public BuildSpec build() {
             return new BuildSpec(id, name, side, classInfo, subclass, level, abilities, weapon, secondWeapon, twoHanded, armor, shield,
-                    fightingStyle, unarmoredDefense, position, progression, spellcasting, featGrants);
+                    fightingStyle, unarmoredDefense, position, progression, spellcasting, featGrants,
+                    items);
         }
     }
 }
