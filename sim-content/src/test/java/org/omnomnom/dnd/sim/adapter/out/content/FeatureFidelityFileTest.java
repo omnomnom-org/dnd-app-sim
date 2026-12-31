@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.omnomnom.dnd.sim.domain.content.build.FeatureFidelity;
+import org.omnomnom.dnd.sim.domain.content.FeatureFidelity;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellGrade;
 
 /**

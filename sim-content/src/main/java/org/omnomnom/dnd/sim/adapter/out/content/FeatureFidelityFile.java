@@ -5,7 +5,7 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import org.omnomnom.dnd.sim.domain.content.build.FeatureFidelity;
+import org.omnomnom.dnd.sim.domain.content.FeatureFidelity;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellGrade;
 import org.omnomnom.dnd.sim.domain.core.Coded;
 

@@ -78,7 +78,8 @@ final class HeroResolver {
         HeroView view = HeroViews.of(spec, played, own, hero);
         return spec.spells().isEmpty()
                 ? view
-                : SpellReport.of(view, own.kitFor(played.classSlug()), hero, picksOf(spec));
+                : SpellReport.of(view, own.kitFor(played.classSlug()), hero, picksOf(spec),
+                        HeroViews.features(spec, played.classSlug(), own));
     }
 
     /** What was chosen for the hero's class; {@link HeroSpellCheck} has seen that no entry names another. */

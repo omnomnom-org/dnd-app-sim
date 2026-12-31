@@ -1205,11 +1205,25 @@ components:
     HeroFidelity:
       type: object
       description: |
-        What of the hero the simulator does not play, or not wholly: the Ranger's spell slots, and, for a hero whose
-        spells were chosen, one entry for the spells as a whole (`name: spells`) and one for each spell named or always
-        prepared, whose `name` is its slug and whose `from` is `user` or `standard`.
-      required: [entries]
+        What of the hero the simulator does not play, or not wholly, in plain words. `tier` and the class features come
+        from a table of features and need no fight; [hero-fidelity.md](../hero-fidelity.md) says how a feature is graded.
+        Only features with something missing have an entry, the big gaps first and then by level; a small gap that a
+        listed one already says is left out. For a hero whose spells were chosen there follow one entry for the spells as
+        a whole (`name: spells`) and one for each spell named or always prepared, whose `name` is its slug and whose
+        `from` is `user` or `standard`; the Spellcasting or Pact Magic entry (but the Ranger's) and the entries of a
+        subclass's spells are then left out, and the tier is the same.
+      required: [tier, text, entries]
       properties:
+        tier:
+          type: string
+          enum: [full, partial, minimal]
+          description: >-
+            From the class features alone. `full`: nothing that counts in a fight is missing. `minimal`: more of the big
+            features are missing than are played. `partial`: the rest.
+        text:
+          type: string
+          description: One line about the hero for a person to read.
+          examples: ['Weaker than at the table. Missing most: Second Wind, Weapon Mastery, Action Surge.']
         entries:
           type: array
           items: { $ref: '#/components/schemas/HeroGraded' }
@@ -1218,10 +1232,15 @@ components:
       required: [of, name, from, grade, text]
       properties:
         of: { type: string, enum: [feature, feat, item, trait, spell, row] }
-        name: { type: string }
-        from: { type: string, description: 'The class, species or item it comes from; for a spell, `user` or `standard`.' }
+        name:
+          type: string
+          description: The name of the feature; for a spell its slug, or `spells` for the spells as a whole.
+          examples: [Second Wind]
+        from: { type: string, description: 'Who gave the hero the thing: `standard`, or `user` for a spell the member named.' }
         grade: { type: string, enum: [full, partial, not-played, no-effect] }
-        text: { type: string }
+        text:
+          type: string
+          examples: ['Second Wind is not played: they never heal themselves with it.']
     CombatLog:
       type: object
       required: [runIndex, rounds, winner, events]

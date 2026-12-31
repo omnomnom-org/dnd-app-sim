@@ -1,8 +1,8 @@
 package org.omnomnom.dnd.sim.domain.content.build;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.omnomnom.dnd.sim.domain.content.build.FeatureFidelity.Weight.MAIN;
-import static org.omnomnom.dnd.sim.domain.content.build.FeatureFidelity.Weight.SIDE;
+import static org.omnomnom.dnd.sim.domain.content.FeatureFidelity.Weight.MAIN;
+import static org.omnomnom.dnd.sim.domain.content.FeatureFidelity.Weight.SIDE;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
+import org.omnomnom.dnd.sim.domain.content.FeatureFidelity;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterFidelity.Tier;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellGrade;
 

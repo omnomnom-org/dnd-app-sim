@@ -11,6 +11,7 @@ import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.build.ClassKit;
+import org.omnomnom.dnd.sim.domain.content.build.HeroFidelity;
 import org.omnomnom.dnd.sim.domain.content.build.SpellPicks;
 import org.omnomnom.dnd.sim.domain.content.build.SpellRules;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
@@ -27,28 +28,33 @@ final class SpellReport {
     private static final String SPELL = "spell";
     private static final String MAGE_ARMOR = "mage-armor";
 
+    /** The highest level of a spell on any standard list. */
+    private static final int HIGHEST_STANDARD_LEVEL = 3;
+
     private final HeroView view;
     private final ClassKit kit;
     private final Combatant hero;
     private final SpellPicks picks;
     private final SpellRules rules;
+    private final HeroFidelity features;
     /** Every spell the built hero casts, Mage Armor and Divine Smite among them where it does. */
     private final Set<String> held;
 
-    private SpellReport(HeroView view, ClassKit kit, Combatant hero, SpellPicks picks) {
+    private SpellReport(HeroView view, ClassKit kit, Combatant hero, SpellPicks picks, HeroFidelity features) {
         this.view = view;
         this.kit = kit;
         this.hero = hero;
         this.picks = picks;
         this.rules = kit.spellRules();
+        this.features = features;
         this.held = view.spells().stream()
                 .flatMap(entry -> Stream.of(entry.cantrips(), entry.prepared(), entry.alwaysPrepared()).flatMap(List::stream))
                 .collect(Collectors.toSet());
     }
 
     /** The view with the chosen spells written into it. */
-    static HeroView of(HeroView view, ClassKit kit, Combatant hero, SpellPicks picks) {
-        return new SpellReport(view, kit, hero, picks).report();
+    static HeroView of(HeroView view, ClassKit kit, Combatant hero, SpellPicks picks, HeroFidelity features) {
+        return new SpellReport(view, kit, hero, picks, features).report();
     }
 
     private HeroView report() {
@@ -61,11 +67,12 @@ final class SpellReport {
                 new HeroView.SpellFrom(source(picks.cantrips()), source(picks.prepared()),
                         discoveries ? source(picks.magicalDiscoveries()) : null));
 
-        List<HeroView.Graded> perSpell = perSpell(lists);
-        List<HeroView.Graded> entries = new ArrayList<>(view.fidelity().entries());
-        entries.add(whole(lists, from));
-        entries.addAll(perSpell);
-        return view.withSpells(entry, from, entries);
+        List<HeroView.Graded> spells = new ArrayList<>();
+        spells.add(whole(lists, from));
+        spells.addAll(perSpell(lists));
+        boolean above = hero.spells().stream().anyMatch(spell -> spell.level() > HIGHEST_STANDARD_LEVEL);
+        return view.withSpells(entry, from, FidelityReport.of(features,
+                new FidelityReport.Chosen(picks.prepared() != null, picks.magicalDiscoveries() != null, above, spells)));
     }
 
     private static HeroView.Source source(List<String> named) {

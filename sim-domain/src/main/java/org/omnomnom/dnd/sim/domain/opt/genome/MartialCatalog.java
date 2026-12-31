@@ -10,6 +10,7 @@ import org.omnomnom.dnd.sim.domain.content.ContentSource;
 import org.omnomnom.dnd.sim.domain.content.build.ArmorChoice;
 import org.omnomnom.dnd.sim.domain.content.build.CasterPackage;
 import org.omnomnom.dnd.sim.domain.content.build.ClassKit;
+import org.omnomnom.dnd.sim.domain.content.FeatureFidelity;
 import org.omnomnom.dnd.sim.domain.content.equipment.ArmorInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.Gear;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
@@ -33,15 +34,17 @@ public final class MartialCatalog {
     private final Map<BuildClass, ClassKit> kits;
     private final List<Scenario> scenarios;
     private final List<Scenario> dayScenarios;
+    private final List<FeatureFidelity> featureFidelity;
 
     private MartialCatalog(int level, List<WeaponInfo> weapons, List<ArmorInfo> armors, Map<BuildClass, ClassKit> kits,
-            List<Scenario> scenarios) {
+            List<Scenario> scenarios, List<FeatureFidelity> featureFidelity) {
         this.level = level;
         this.weapons = List.copyOf(weapons);
         this.armors = List.copyOf(armors);
         this.kits = Map.copyOf(kits);
         this.scenarios = List.copyOf(scenarios);
         this.dayScenarios = ScenarioLibrary.day(scenarios);
+        this.featureFidelity = List.copyOf(featureFidelity);
     }
 
     /** Resolve the catalog for a hero level (3, 5, 11 or 17 are the supported checkpoints). */
@@ -57,18 +60,23 @@ public final class MartialCatalog {
             kits.put(c, kit);
         }
         List<Scenario> scenarios = ScenarioLibrary.load(monsters, source.xpByChallengeRating(), level);
-        return new MartialCatalog(level, weapons, armors, kits, scenarios);
+        return new MartialCatalog(level, weapons, armors, kits, scenarios, source.featureFidelity());
     }
 
     /** This catalog with the kit of one class exchanged: what a hero a person put together is built from. */
     public MartialCatalog with(BuildClass c, ClassKit kit) {
         Map<BuildClass, ClassKit> own = new EnumMap<>(kits);
         own.put(c, kit);
-        return new MartialCatalog(level, weapons, armors, own, scenarios);
+        return new MartialCatalog(level, weapons, armors, own, scenarios, featureFidelity);
     }
 
     public int level() {
         return level;
+    }
+
+    /** How much of each class feature the simulator plays, whatever the level. */
+    public List<FeatureFidelity> featureFidelity() {
+        return featureFidelity;
     }
 
     public List<WeaponInfo> weapons() {

@@ -386,13 +386,6 @@ class HeroPartyTest {
     }
 
     @Test
-    void theRangersMissingSpellSlotsAreSaid() {
-        assertThat(view(hero(5, genome(BuildClass.RANGER))).fidelity().entries()).containsExactly(new HeroView.Graded(
-                "feature", "spellcasting", "ranger", "not-played", "the simulator does not play the ranger's spell slots yet"));
-        assertThat(view(hero(5, genome(BuildClass.PALADIN))).fidelity().entries()).isEmpty();
-    }
-
-    @Test
     void aStyleThatNoLongerMattersIsShownAsPlayedAndNoted() {
         HeroView champion = view(hero(7, gear(BuildClass.FIGHTER, GREATSWORD, null, null, null, FightingStyle.ARCHERY)));
 

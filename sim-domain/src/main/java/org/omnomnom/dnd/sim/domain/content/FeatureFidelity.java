@@ -1,4 +1,4 @@
-package org.omnomnom.dnd.sim.domain.content.build;
+package org.omnomnom.dnd.sim.domain.content;
 
 import org.omnomnom.dnd.sim.domain.content.spell.SpellGrade;
 import org.omnomnom.dnd.sim.domain.core.Coded;

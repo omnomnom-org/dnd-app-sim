@@ -75,7 +75,8 @@ class HeroSpellsApiTest {
         List<String> entries = new ArrayList<>();
         member.get("hero").get("fidelity").get("entries")
                 .forEach(e -> entries.add(e.get("name").asString() + " " + e.get("grade").asString()));
-        assertThat(entries).containsExactly("spells partial", "fire-bolt full", "shield partial", "magic-missile not-played");
+        assertThat(entries).containsExactly(
+                "Potent Cantrip not-played", "spells partial", "fire-bolt full", "shield partial", "magic-missile not-played");
     }
 
     @Test
