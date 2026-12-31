@@ -248,6 +248,17 @@ class GiftsOfAHitTest {
     }
 
     @Test
+    void aBladeThatDoesNotHurtKnocksNobodyDown() {
+        Combatant goliath = twoAttacks(SpeciesOption.HILLS_TUMBLE);
+        Combatant foe = foeWithA(DamageType.SLASHING, DamageResponse.IMMUNE);
+
+        hit(goliath, foe, BLADE);
+
+        assertThat(foe.hasCondition(Condition.PRONE)).isFalse();
+        assertThat(uses(goliath)).isEqualTo(USES);
+    }
+
+    @Test
     void noUseIsSpentOnACreatureThatLiesAlreadyOrCannot() {
         Combatant goliath = twoAttacks(SpeciesOption.HILLS_TUMBLE);
         Combatant foe = foe();

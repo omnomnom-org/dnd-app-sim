@@ -244,6 +244,19 @@ class ReactionTraitsTest {
 
     // ---- Hellish Rebuke ------------------------------------------------------------------------
 
+    /** 12 squares are 60 feet. */
+    @ParameterizedTest
+    @CsvSource({"17, 1", "18, 0"})
+    void theRebukeReachesSixtyFeet(int x, int answered) {
+        Combatant tiefling = tiefling();
+        Combatant foe = foe(x, b -> b);
+        Skirmish skirmish = Skirmish.on(OPEN, tiefling, foe);
+
+        deal(skirmish, foe, tiefling, 5);
+
+        assertThat(answers(skirmish)).hasSize(answered);
+    }
+
     @ParameterizedTest
     @CsvSource({"-50, 1", "50, 2"})
     void theRebukeIsTwoTensOfFireHalvedOnASave(int saveBonus, int divisor) {
