@@ -103,8 +103,9 @@ public record HeroView(
      * How much of the hero the simulator plays; only what it does not play, or not wholly, is listed, but for the spells
      * a person chose, each of which has an entry.
      *
-     * @param tier full, partial or minimal, from the class features alone
-     * @param text one line about the hero for a person to read
+     * @param tier full, partial or minimal, from the same gaps as the line
+     * @param text one line about the hero for a person to read: the class features and, with them, what the spells a
+     *     person chose lack
      */
     public record Fidelity(String tier, String text, List<Graded> entries) {}
 
@@ -112,7 +113,7 @@ public record HeroView(
      * One thing of the hero and how much of it is played.
      *
      * @param of what kind of thing: feature, feat, item, trait, spell or row
-     * @param from the class, species or item it comes from
+     * @param from standard for what the hero was built with, user for what the person chose
      * @param grade full, partial, not-played or no-effect
      */
     public record Graded(String of, String name, String from, String grade, String text) {}

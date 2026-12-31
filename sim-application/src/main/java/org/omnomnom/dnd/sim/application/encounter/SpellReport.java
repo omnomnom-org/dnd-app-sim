@@ -28,9 +28,6 @@ final class SpellReport {
     private static final String SPELL = "spell";
     private static final String MAGE_ARMOR = "mage-armor";
 
-    /** The highest level of a spell on any standard list. */
-    private static final int HIGHEST_STANDARD_LEVEL = 3;
-
     private final HeroView view;
     private final ClassKit kit;
     private final Combatant hero;
@@ -70,9 +67,12 @@ final class SpellReport {
         List<HeroView.Graded> spells = new ArrayList<>();
         spells.add(whole(lists, from));
         spells.addAll(perSpell(lists));
-        boolean above = hero.spells().stream().anyMatch(spell -> spell.level() > HIGHEST_STANDARD_LEVEL);
-        return view.withSpells(entry, from, FidelityReport.of(features,
-                new FidelityReport.Chosen(picks.prepared() != null, picks.magicalDiscoveries() != null, above, spells)));
+        boolean prepared = picks.prepared() != null;
+        List<String> chosen = listed(lists, prepared || picks.cantrips() != null, prepared,
+                prepared || picks.magicalDiscoveries() != null);
+        int unplayed = (int) chosen.stream().filter(id -> !held.contains(id)).count();
+        return view.withSpells(entry, from, FidelityReport.of(features, new FidelityReport.Chosen(
+                prepared, picks.magicalDiscoveries() != null, chosen.size(), unplayed, spells)));
     }
 
     private static HeroView.Source source(List<String> named) {
@@ -125,21 +125,33 @@ final class SpellReport {
 
     // ---- the whole -----------------------------------------------------------------------------
 
-    private HeroView.Graded whole(SpellPicks lists, HeroView.Source from) {
-        List<String> cantrips = lists.cantrips();
-        List<String> prepared = lists.prepared().stream().filter(id -> !rules.alwaysPrepared().contains(id)).toList();
-        List<String> discoveries = rules.allowed().magicalDiscoveries() > 0 ? lists.magicalDiscoveries() : List.of();
+    /** The spells of the lists asked for, without those always prepared: what the sentence about the whole counts. */
+    private List<String> listed(SpellPicks lists, boolean cantrips, boolean prepared, boolean discoveries) {
+        List<String> listed = new ArrayList<>();
+        if (cantrips) {
+            listed.addAll(lists.cantrips());
+        }
+        if (prepared) {
+            lists.prepared().stream().filter(id -> !rules.alwaysPrepared().contains(id)).forEach(listed::add);
+        }
+        if (discoveries && rules.allowed().magicalDiscoveries() > 0) {
+            listed.addAll(lists.magicalDiscoveries());
+        }
+        return listed;
+    }
 
+    private HeroView.Graded whole(SpellPicks lists, HeroView.Source from) {
         StringBuilder text = new StringBuilder("Has ");
         if (rules.allowed().cantrips() > 0) {
-            text.append(cantrips.size()).append(" of ").append(rules.allowed().cantrips()).append(" cantrips and ");
+            text.append(lists.cantrips().size()).append(" of ").append(rules.allowed().cantrips()).append(" cantrips and ");
         }
-        text.append(prepared.size()).append(" of ").append(rules.allowed().prepared()).append(" prepared spells");
+        text.append(listed(lists, false, true, false).size())
+                .append(" of ").append(rules.allowed().prepared()).append(" prepared spells");
         if (rules.allowed().magicalDiscoveries() > 0) {
-            text.append(" and ").append(discoveries.size()).append(" of ")
+            text.append(" and ").append(listed(lists, false, false, true).size()).append(" of ")
                     .append(rules.allowed().magicalDiscoveries()).append(" Magical Discoveries");
         }
-        List<String> listed = Stream.of(cantrips, prepared, discoveries).flatMap(List::stream).toList();
+        List<String> listed = listed(lists, true, true, true);
         if (!listed.isEmpty()) {
             long played = listed.stream().filter(held::contains).count();
             text.append("; ").append(played).append(" of these ").append(listed.size())
