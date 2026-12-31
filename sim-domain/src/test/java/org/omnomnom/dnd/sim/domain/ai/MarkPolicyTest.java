@@ -203,6 +203,23 @@ class MarkPolicyTest {
         assertThat(casts(log).contains(MARK)).isEqualTo(marks);
     }
 
+    /**
+     * The weapon hits for 10. At two attacks that hit six times in ten the die adds 42 in ten rounds, at one attack 21, and at
+     * two against an Armor Class of 20 only 24.5, each less 1.5 for the slot. The other spell of the slot is worth 31.5 less
+     * 1.5: more than the mark of one attack or of the hard target, and less than that of two attacks on the easy one.
+     */
+    @ParameterizedTest
+    @CsvSource({"1, 15, true", "0, 15, false", "1, 20, false"})
+    void aMarkByWeaponIsWorthWhatItsAttacksHit(int extraAttacks, int armorClass, boolean marks) {
+        Combatant ranger = new Combatant(spec(ACTOR, Side.PARTY, at(5, 5), 60).attacks(List.of(sword(10))).extraAttacks(extraAttacks)
+                .spellcasting(new SpellcastingSpec(Ability.WIS, List.of(new SpellcastingSpec.Slot(1, 2)), List.of(),
+                        List.of(SpellCatalog.HUNTERS_MARK, ruin(1, 63)), false, new CastingWays(false, true, null)))
+                .build());
+        Combatant target = new Combatant(foe(NEXT, at(6, 6), 1000, 5).spec().toBuilder().ac(armorClass).build());
+
+        assertThat(casts(turn(ranger, target))).containsExactly(marks ? MARK : "Ruin");
+    }
+
     @Test
     void aCreatureThatConcentratesOnSomethingElseDoesNotMark() {
         Combatant ranger = ranger(1);
@@ -302,8 +319,12 @@ class MarkPolicyTest {
 
     /** A spell of level 3 that deals this much to whoever fails its save, and nothing else. */
     private static Spell ruin(int damage) {
-        return new Spell("ruin", "Ruin", 3, Spell.CastingTime.ACTION, 120, false,
-                SpellKind.SaveDamage.of(Ability.WIS, (slot, level) -> Dice.of(0, 1, damage), DamageType.PSYCHIC, SpellKind.OnSuccess.NONE));
+        return ruin(3, damage);
+    }
+
+    private static Spell ruin(int level, int damage) {
+        return new Spell("ruin", "Ruin", level, Spell.CastingTime.ACTION, 120, false,
+                SpellKind.SaveDamage.of(Ability.WIS, (slot, heroLevel) -> Dice.of(0, 1, damage), DamageType.PSYCHIC, SpellKind.OnSuccess.NONE));
     }
 
     /**

@@ -103,6 +103,18 @@ class HeroHandsTest {
         assertThat(needingAHand(paladin)).containsExactlyElementsOf(knownOf(paladin, SOMATIC_ONLY));
     }
 
+    /** A magic Shield worn as an item is in a hand like the one of the loadout. */
+    @Test
+    void aMagicShieldAloneFillsTheOtherHand() {
+        Combatant paladin = ClassKit.load(source, "paladin", 5, FREE_HANDS)
+                .with(new HeroChoices(null, null, null, null, new ItemChoices(List.of(item("shield-1")))))
+                .martial("h", "Hero", Side.PARTY, new Cell(0, 0), AbilityScores.allTens(),
+                        new Loadout(source.weapon("Longsword"), false, null, false, null));
+
+        assertThat(fullHands(paladin)).isNotNull().extracting(CastingWays.FullHands::weapon).isEqualTo("Longsword");
+        assertThat(needingAHand(paladin)).isNotEmpty().containsExactlyElementsOf(knownOf(paladin, SOMATIC_ONLY));
+    }
+
     /**
      * A Druidic Focus is something to hold: with mace and Shield no hand is left for it. The Shield here is a magic one, which
      * takes its hand as any Shield does.
