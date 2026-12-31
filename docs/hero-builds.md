@@ -458,7 +458,8 @@ builds keep the standard ones, and naming the standard lists gives the standard 
 spells that are always prepared and that the standard lists do not hold. A hero who names their prepared spells has
 them too. The Life domain always prepares Bless from level 3, Mass Healing Word from level 5 and Mass Cure Wounds from
 level 9, the Oath of Devotion always prepares Flame Strike from level 17, and at level 20 a bard with the Words of
-Creation always prepares Power Word Heal and Power Word Kill.
+Creation always prepares Power Word Heal and Power Word Kill. A character whose spells were picked can therefore do
+better in a later version of the simulator, when one more spell that the class always has prepared is played.
 
 - **Counts** are the class table's (`cantripsKnown`, `preparedSpells`). A spell must be of a level the class has a
   slot for. Spells always prepared take no place.
