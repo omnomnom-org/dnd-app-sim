@@ -148,7 +148,7 @@ public final class ClassKit {
 
     /** What a hero of the class and level has of a magic item. */
     public ItemRules itemRules() {
-        return new ItemRules(new ClassLevel(classInfo, subclass(), level), isCaster(), spellRules());
+        return new ItemRules(new ClassLevel(classInfo, subclass(), level), isCaster(), spellRules(), choices.feats());
     }
 
     /**

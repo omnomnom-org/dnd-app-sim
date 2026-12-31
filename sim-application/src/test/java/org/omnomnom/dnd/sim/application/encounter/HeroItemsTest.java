@@ -124,7 +124,8 @@ class HeroItemsTest {
                 Arguments.of(with(5, fighter, "holy-avenger"), attunement, first,
                         "only a Paladin can attune to a Holy Avenger"),
                 Arguments.of(with(5, fighter, "wand-of-the-war-mage-1"), attunement, first,
-                        "only a Spellcaster can attune to a Wand of the War Mage"),
+                        "only a Spellcaster can attune to a Wand of the War Mage: a hero of a class that casts, or with a feat"
+                                + " that gives a spell"),
                 Arguments.of(with(5, fighter, "dwarven-thrower"), attunement, first,
                         "Dwarven Thrower: a species cannot be named yet, so only a wearer of the Belt of Dwarvenkind"
                                 + " can attune to it"),
@@ -225,6 +226,34 @@ class HeroItemsTest {
                 .last()
                 .extracting(FieldError::field)
                 .isEqualTo("party[1].items[3].item");
+    }
+
+    private static PartyMemberSpec.Hero castingByAFeat(String from, List<PartyMemberSpec.ItemPick> items) {
+        PartyMemberSpec.BackgroundPick sage = "background".equals(from)
+                ? new PartyMemberSpec.BackgroundPick("sage", List.of("int", "int", "wis"))
+                : null;
+        List<PartyMemberSpec.FeatPick> feats = sage == null
+                ? List.of(new PartyMemberSpec.FeatPick("magic-initiate", "other", null, null, List.of(), null, null))
+                : List.of();
+        return new PartyMemberSpec.Hero(
+                null, null, 5, null, null, GenomeInput.of(BuildClass.FIGHTER), List.of(), sage, feats, items);
+    }
+
+    /** The SRD asks of a Spellcaster only that it can cast a spell, from whatever feature: Magic Initiate gives two. */
+    @ParameterizedTest
+    @CsvSource({"background", "feat"})
+    void aFeatThatGivesASpellLetsAHeroAttuneToWhatOnlyASpellcasterMay(String from) {
+        PartyMemberSpec.Hero hero = castingByAFeat(from, items("wand-of-the-war-mage-1", "pearl-of-power"));
+
+        HeroView view = fights(1, hero).members().getFirst().hero();
+
+        assertThat(view.fidelity().entries())
+                .filteredOn(entry -> "item".equals(entry.of()))
+                .extracting(HeroView.Graded::grade, HeroView.Graded::text)
+                .containsExactly(
+                        tuple("no-effect", "Wand of the War Mage, +1 changes nothing for them: the spells of a feat are not"
+                                + " cast yet, and no other spell of theirs has an attack roll."),
+                        tuple("not-played", "Pearl of Power: not played yet. The power it gives is not played."));
     }
 
     @Test

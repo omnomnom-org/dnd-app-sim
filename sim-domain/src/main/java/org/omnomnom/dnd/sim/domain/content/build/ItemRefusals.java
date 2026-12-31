@@ -21,6 +21,7 @@ final class ItemRefusals {
     private static final String BARBARIAN = "barbarian";
     private static final String MONK = "monk";
     private static final String SPELLCASTER = "spellcaster";
+    private static final String WHO_CASTS = ": a hero of a class that casts, or with a feat that gives a spell";
     private static final String DWARVEN_THROWER = "dwarven-thrower";
     private static final String IOUN_STONE = "ioun-stone";
 
@@ -122,8 +123,9 @@ final class ItemRefusals {
             return Optional.of(item.shortName() + ": a species cannot be named yet, so only a wearer of the Belt of Dwarvenkind"
                     + " can attune to it");
         }
-        return Optional.of("only " + article(either(by.stream().map(ItemRefusals::capitalized).toList())) + " can attune to "
-                + article(item.shortName()));
+        String only = "only " + article(either(by.stream().map(ItemRefusals::capitalized).toList())) + " can attune to "
+                + article(item.shortName());
+        return Optional.of(by.contains(SPELLCASTER) ? only + WHO_CASTS : only);
     }
 
     /**

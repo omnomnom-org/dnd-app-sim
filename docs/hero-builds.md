@@ -519,6 +519,9 @@ yet. `mechanics/item-mechanics.json` says of each which it is and why.
 - **The body** has one armor, one shield, one cloak, one head, one pair of hands, of wrists and of feet. There is no
   limit for rings, belts, robes and amulets. An item of the same name is had once, but for a magic weapon on each hand
   and the Ioun stones.
+- **Attunement.** What only a Spellcaster may attune to (a wand of the war mage, a pearl of power) goes to a hero of a
+  class that casts, or with a feat that gives a spell (Magic Initiate, a background's too). The spells of a feat are not
+  cast yet, so such a hero has nothing of a wand of the war mage unless its class has a spell with an attack roll.
 - **Gear.** Armor and a shield sit on the hero's armor and arm; what the member named is never replaced without a
   refusal or a note. A magic shield counts as `genome.shield: true`. Elven Chain and Glamoured Studded Leather take the
   place of the armor of the rule, and the answer says so where that armor was better.

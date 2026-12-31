@@ -367,7 +367,9 @@ A build with `level` may carry `items`, at most 20:
 
 - `item` is a slug of `GET /api/v1/content/items`. An item of several kinds is named by the kind (`weapon-1`, not
   `weapon`). What is named is worn or held, and attuned where the item asks for it: there is no `attuned` and no
-  `quantity`. A hero is attuned to three items at most (a Thief from level 13 to four).
+  `quantity`. A hero is attuned to three items at most (a Thief from level 13 to four). What only a Spellcaster may
+  attune to goes to a hero of a class that casts, or with a feat that gives a spell, such as Magic Initiate. The list
+  does not know a hero's feats, so it says `fits: false` of such an item for a class that casts nothing.
 - `choices.on` says which weapon a magic weapon is, `main` (the default) or `second`. `choices.base` says whether Elven
   Chain is a `Chain Shirt` or `Chain Mail`; left out, it is the better one that does not slow the hero.
 - A magic shield is a shield: it puts one on the hero's arm, a cleric's or a druid's too.

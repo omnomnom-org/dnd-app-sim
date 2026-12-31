@@ -98,6 +98,15 @@ public final class SpellRules {
         return new Allowed(counts.cantrips(), counts.prepared(), discoveries, fromOtherLists);
     }
 
+    /**
+     * Whether a hero of the class with these feats can cast at least one spell using its traits or features, which is all
+     * the SRD asks of a Spellcaster. The one place that asks: a species that gives a spell belongs here too, once one can be
+     * named.
+     */
+    boolean canCastASpell(FeatChoices feats) {
+        return casts() || feats.giveASpell();
+    }
+
     /** Whether the class casts spells at all. */
     public boolean casts() {
         return standardPackage != null || standardGish != null;

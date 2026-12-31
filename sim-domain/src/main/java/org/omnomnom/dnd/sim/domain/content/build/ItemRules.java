@@ -33,6 +33,8 @@ public final class ItemRules {
     private static final String NOTHING = ": it does nothing in a fight.";
     private static final String TO_ARMOR_CLASS = " to Armor Class";
     private static final String NO_ATTACK_SPELL = "they have no spell with an attack roll.";
+    private static final String NO_ATTACK_SPELL_BESIDE_A_FEAT =
+            "the spells of a feat are not cast yet, and no other spell of theirs has an attack roll.";
     private static final String NO_BOW = "they carry neither a Longbow nor a Shortbow.";
     private static final String THEY_WEAR_ARMOR = "they wear armor.";
     private static final String UNTIL_HIT = " A creature does not reckon with the bonus until the weapon has hit it.";
@@ -42,17 +44,20 @@ public final class ItemRules {
     private final ClassLevel of;
     private final boolean caster;
     private final SpellRules spells;
+    private final boolean featSpells;
     private final ItemRefusals refusals;
 
     /**
      * @param caster whether heroes of the class are built from a fixed spell and gear package
      */
-    ItemRules(ClassLevel of, boolean caster, SpellRules spells) {
+    ItemRules(ClassLevel of, boolean caster, SpellRules spells, FeatChoices feats) {
         this.of = of;
         this.caster = caster;
         this.spells = spells;
+        this.featSpells = feats.giveASpell();
         this.refusals = new ItemRefusals(
-                new ItemRefusals.ClassInfoFacts(of.classInfo().slug(), of.classInfo().training(), spells.casts(), attunement()));
+                new ItemRefusals.ClassInfoFacts(of.classInfo().slug(), of.classInfo().training(), spells.canCastASpell(feats),
+                        attunement()));
     }
 
     /** How many items a hero of the class and level can be attuned to. */
@@ -270,9 +275,9 @@ public final class ItemRules {
                 : nothing(choice, "their armor and Speed are the same without it.");
     }
 
-    private static ItemPlay spellAttack(ItemChoice choice, int bonus, Wearing wearing) {
+    private ItemPlay spellAttack(ItemChoice choice, int bonus, Wearing wearing) {
         if (!wearing.hasSpellAttack()) {
-            return nothing(choice, NO_ATTACK_SPELL);
+            return nothing(choice, featSpells ? NO_ATTACK_SPELL_BESIDE_A_FEAT : NO_ATTACK_SPELL);
         }
         String words = choice.name() + ": +" + bonus + " to hit with spells.";
         Wearing.Arms arms = wearing.arms();
