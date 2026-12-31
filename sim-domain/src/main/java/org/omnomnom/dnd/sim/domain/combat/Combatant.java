@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
 import org.omnomnom.dnd.sim.domain.combat.spell.BuffSpec;
+import org.omnomnom.dnd.sim.domain.combat.spell.CastingWays;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.core.Ability;
@@ -536,6 +537,12 @@ public final class Combatant {
 
     public List<Spell> spells() {
         return spells;
+    }
+
+    /** What it does otherwise than ordinarily about its spells. */
+    public CastingWays castingWays() {
+        SpellcastingSpec casting = spec.spellcasting();
+        return casting == null || casting.ways() == null ? CastingWays.NONE : casting.ways();
     }
 
     /** Spell save DC: 8 + proficiency + spellcasting modifier (0 for non-casters). */

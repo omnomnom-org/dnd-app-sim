@@ -4,6 +4,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell.CastingTime;
@@ -447,7 +450,31 @@ public final class SpellCatalog {
         BY_ID.put(SPIKE_GROWTH.id(), SPIKE_GROWTH);
     }
 
+    /**
+     * The rows of the spells that a higher slot gives more dice or more creatures, and whose row above counts neither: Healing
+     * Word ("+2d4 per slot level above 1"), Bless ("one more creature for each slot level above 1") and Hold Person ("one more
+     * Humanoid for each slot level above 2").
+     */
+    private static final Map<String, Spell> BY_SLOT = bySlot();
+
+    private static Map<String, Spell> bySlot() {
+        return Stream.of(
+                        withKind(HEALING_WORD, new SpellKind.Heal(Spell.upcastDice(1, 2, 4, 2), true)),
+                        withKind(BLESS, ((SpellKind.Buff) BLESS.kind()).coveringOneMoreAbove(1)),
+                        withKind(HOLD_PERSON, ((SpellKind.Control) HOLD_PERSON.kind()).oneMoreAbove(2)))
+                .collect(Collectors.toUnmodifiableMap(Spell::id, Function.identity()));
+    }
+
+    private static Spell withKind(Spell spell, SpellKind kind) {
+        return new Spell(spell.id(), spell.name(), spell.level(), spell.action(), spell.rangeFt(), spell.concentration(), kind);
+    }
+
     private SpellCatalog() {}
+
+    /** The spell as a hero casts it that gets more from a higher slot; the very same where its row does already. */
+    public static Spell fromHigherSlots(Spell spell) {
+        return BY_SLOT.getOrDefault(spell.id(), spell);
+    }
 
     /** Eldritch Blast beams by character level: 1, then 2 / 3 / 4 from levels 5 / 11 / 17. */
     private static int eldritchBeams(int level) {

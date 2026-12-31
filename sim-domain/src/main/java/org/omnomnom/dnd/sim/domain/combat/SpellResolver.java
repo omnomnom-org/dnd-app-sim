@@ -278,7 +278,7 @@ final class SpellResolver {
                 .toList();
         return Stream.concat(
                         inRange.stream().filter(ally -> ally == c.target()), inRange.stream().filter(ally -> ally != c.target()))
-                .limit(buff.maxTargets())
+                .limit(buff.targetsAt(c.slotLevel()))
                 .toList();
     }
 }

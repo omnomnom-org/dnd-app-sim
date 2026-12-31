@@ -6,9 +6,10 @@ import org.omnomnom.dnd.sim.domain.core.Ability;
 /**
  * @param slots spell slots by spell level
  * @param shortRestSlots Warlock Pact Magic: slots recharge on a Short Rest, not only a Long Rest
+ * @param ways what the caster does otherwise than ordinarily; null for nothing
  */
 public record SpellcastingSpec(
-        Ability ability, List<Slot> slots, List<Spell> cantrips, List<Spell> spells, boolean shortRestSlots) {
+        Ability ability, List<Slot> slots, List<Spell> cantrips, List<Spell> spells, boolean shortRestSlots, CastingWays ways) {
 
     public record Slot(int level, int count) {}
 
@@ -16,5 +17,10 @@ public record SpellcastingSpec(
         slots = List.copyOf(slots);
         cantrips = List.copyOf(cantrips);
         spells = List.copyOf(spells);
+    }
+
+    /** The spellcasting of a creature that casts the ordinary way. */
+    public SpellcastingSpec(Ability ability, List<Slot> slots, List<Spell> cantrips, List<Spell> spells, boolean shortRestSlots) {
+        this(ability, slots, cantrips, spells, shortRestSlots, null);
     }
 }

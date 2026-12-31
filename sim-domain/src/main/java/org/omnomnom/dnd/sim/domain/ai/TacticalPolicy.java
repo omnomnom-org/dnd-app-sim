@@ -3,6 +3,7 @@ package org.omnomnom.dnd.sim.domain.ai;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -1344,18 +1345,19 @@ public final class TacticalPolicy {
 
     /**
      * Estimated value of casting {@code spell} (a buff) now, with the allies it would cover. Allies are ranked by
-     * threat and capped at the spell's target count; the per-ally benefit credits an extra attack (Haste), a to-hit
+     * threat and capped at the target count of the spell at the slot that pays for it; the per-ally benefit credits an extra attack (Haste), a to-hit
      * rider (Bless, about +12% hit) and a small survivability bump for +AC. A creature that has the buff already is
      * not one of them: a buff does not stack, so a second cast gives it nothing and only takes the buff over from
      * the caster that sustains it, which would then cast it again.
      */
-    private static BuffValue buffValue(Spell spell, List<Combatant> alliesInRange) {
+    private static BuffValue buffValue(Combatant self, Spell spell, List<Combatant> alliesInRange) {
         if (!(spell.kind() instanceof SpellKind.Buff kind)) {
             return new BuffValue(0, List.of());
         }
         List<Combatant> sorted = new ArrayList<>(alliesInRange.stream().filter(a -> !a.hasBuff(kind.buffId())).toList());
         sorted.sort((a, b) -> Double.compare(threatOf(b), threatOf(a)));
-        List<Combatant> ranked = sorted.size() > kind.maxTargets() ? sorted.subList(0, kind.maxTargets()) : sorted;
+        int targets = kind.targetsAt(Objects.requireNonNullElse(firstSlotAtLeast(self, spell.level()), spell.level()));
+        List<Combatant> ranked = sorted.size() > targets ? sorted.subList(0, targets) : sorted;
         double value = 0;
         for (Combatant a : ranked) {
             value = withBuffBenefit(value, kind, a);
@@ -1418,7 +1420,7 @@ public final class TacticalPolicy {
             covered.add(self);
         }
         List<Spell> affordable = payable.stream().filter(s -> !(allies.isEmpty() && hastes(s))).toList();
-        if (covered.isEmpty() || affordable.isEmpty() || !worthTheAction(affordable, covered, otherwise)) {
+        if (covered.isEmpty() || affordable.isEmpty() || !worthTheAction(self, affordable, covered, otherwise)) {
             return false;
         }
 
@@ -1440,9 +1442,10 @@ public final class TacticalPolicy {
     }
 
     /** Whether the best of the buffs, over the rounds a buff is assumed to help and less its slot, beats {@code otherwise}. */
-    private static boolean worthTheAction(List<Spell> affordable, List<Combatant> covered, DoubleSupplier otherwise) {
+    private static boolean worthTheAction(
+            Combatant self, List<Spell> affordable, List<Combatant> covered, DoubleSupplier otherwise) {
         double best = affordable.stream()
-                .mapToDouble(s -> buffValue(s, covered).value() * BUFF_ROUNDS - s.level() * SLOT_PENALTY)
+                .mapToDouble(s -> buffValue(self, s, covered).value() * BUFF_ROUNDS - s.level() * SLOT_PENALTY)
                 .max()
                 .orElse(0);
         return best > otherwise.getAsDouble();
@@ -1451,7 +1454,7 @@ public final class TacticalPolicy {
     /** Rank affordable buffs by value against the creatures currently in range; the first of equal values wins. */
     private static Optional<BuffPlan> bestBuffInRange(Combatant self, List<Combatant> combatants, List<Spell> affordable) {
         List<BuffPlan> plans = affordable.stream()
-                .map(s -> planFor(s, buffValue(s, inRangeOf(self, combatants, s))))
+                .map(s -> planFor(s, buffValue(self, s, inRangeOf(self, combatants, s))))
                 .flatMap(Optional::stream)
                 .filter(p -> p.value() > 0)
                 .toList();
@@ -1470,7 +1473,7 @@ public final class TacticalPolicy {
         if (inRangeOf(api.self(), allies, spell).isEmpty()) {
             return Optional.empty();
         }
-        return planFor(spell, buffValue(spell, inRangeOf(api.self(), covered, spell)));
+        return planFor(spell, buffValue(api.self(), spell, inRangeOf(api.self(), covered, spell)));
     }
 
     /** The plan to cast {@code spell} at the allies' best-ranked member, or empty if it would cover nobody. */

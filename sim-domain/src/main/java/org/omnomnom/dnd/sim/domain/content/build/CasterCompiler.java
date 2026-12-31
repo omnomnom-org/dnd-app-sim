@@ -88,7 +88,9 @@ public final class CasterCompiler {
                 .resources(spec.resources())
                 .features(spec.features())
                 .wornBonuses(spec.items().worn())
-                .spellcasting(new SpellcastingSpec(spec.spellAbility(), slots, spec.cantrips(), spec.spells(), spec.shortRestSlots()))
+                .spellcasting(HabitCasting.of(
+                        new SpellcastingSpec(spec.spellAbility(), slots, spec.cantrips(), spec.spells(), spec.shortRestSlots()),
+                        spec.habits()))
                 .speedFt(CharacterCompiler.speedFt(spec.armor(), spec.abilities()))
                 .position(spec.position())
                 .build());
