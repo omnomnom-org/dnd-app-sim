@@ -71,9 +71,10 @@ public final class TacticalPolicy {
     private static final double NO_ATTACK = -1;
     /**
      * What ground that hurts is taken to do to an enemy in melee that stands in it: well short of a roll a square, for it walks only
-     * as far as it must, and nowhere if it stands next to whom it wants.
+     * as far as it must, and nowhere if it stands next to whom it wants. Taken for more, it is cast where slowing the own side costs
+     * the fight more than the thorns give back.
      */
-    private static final int THORNS = 8;
+    private static final int THORNS = 6;
     /** What it costs to lay such ground under a friend that fights in melee. */
     private static final int THORNS_IN_A_FRIENDS_WAY = 5;
     /** The mark for a reach that nobody has asked after yet; no reach is negative. */
