@@ -98,6 +98,30 @@ class OpenApiConformanceTest {
         assertThat(kinds).contains("initiative", "round", "turn", "attack", "end");
     }
 
+    /** Heroes of both kinds, with and without a subclass, spells, a fighting style and something not played, and a filler. */
+    @Test
+    void aPartyOfHeroesConforms() throws Exception {
+        JsonNode answer = send("/api/v1/simulate/encounter", """
+                {"party":[{"type":"build","level":5,"role":"tank","genome":{"classSlug":"fighter"}},
+                 {"type":"build","level":5,"genome":{"classSlug":"ranger"}},
+                 {"type":"build","level":2,"genome":{"classSlug":"wizard"}},
+                 {"type":"build","level":9,"abilityScores":{"str":22,"dex":10,"con":14,"int":8,"wis":10,"cha":8},
+                  "genome":{"classSlug":"monk"}},
+                 {"type":"filler","level":6,"role":"healer"}],
+                 "enemies":[{"monsterSlug":"troll","count":1}],"seed":3}""", 200);
+
+        conforms(answer, "EncounterResponse");
+        JsonNode members = answer.get("members");
+        assertThat(members.get(0).get("hero").get("notes").size()).isPositive();
+        assertThat(members.get(1).get("hero").get("fidelity").get("entries").size()).isPositive();
+        assertThat(members.get(2).get("hero").get("spells").size()).isPositive();
+        assertThat(members.get(3).get("hero").get("fightingStyle").isNull()).isTrue();
+        // The interpreter does look into a hero.
+        ObjectNode changed = (ObjectNode) members.get(0).get("hero").deepCopy();
+        changed.put("species", "elf");
+        assertThat(OpenApiSchema.violations(changed, "HeroView")).containsExactly("HeroView.species: property is not declared in the schema");
+    }
+
     @Test
     void everyEventKindIsExercisedAndConforms() throws Exception {
         // Casters, a healer, a ranger and bosses between them produce all 23 kinds in fights through the service;
@@ -404,5 +428,7 @@ class OpenApiConformanceTest {
         conforms(send("/api/v1/simulate/encounter",
                 "{\"level\":3,\"party\":[{\"type\":\"filler\",\"role\":\"tank\"}],\"enemies\":[{\"monsterSlug\":\"nope\",\"count\":1}]}", 422), "Problem");
         conforms(call(get("/api/v1/content/classes?level=4"), 400), "Problem");
+        conforms(send("/api/v1/simulate/encounter",
+                "{\"party\":[{\"type\":\"filler\",\"role\":\"tank\",\"level\":3,\"feats\":[1]}]}", 422), "Problem");
     }
 }

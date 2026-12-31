@@ -45,6 +45,15 @@ paths:
         `(seed, scenarioKey, i)` where `scenarioKey` identifies the enemies and map only,
         so two requests with the same seed and enemies but different parties are paired
         (common random numbers).
+
+        **A party that somebody put together.** A member that names its own `level` (1 to 20)
+        is a hero or a filler of that level, so one party can mix levels. The request's
+        `level` then is only needed for the members that name none, and for a `scenarioId`.
+        A hero is played as described or refused: see `BuildMember`.
+
+        A request body above 64 KB is refused (`413`), and so is a request that has played
+        120 seconds and is not done (`422 too-expensive`); no answer ever has fewer runs
+        than were asked for.
       requestBody:
         required: true
         content:
@@ -84,6 +93,28 @@ paths:
                   scenarioId: party-l5-swarm-high
                   runs: 200
                   seed: 11
+              partyOfHeroes:
+                summary: Three heroes and a filler, of levels 4 to 6, with names, a role and the scores of a sheet
+                value:
+                  party:
+                    - type: build
+                      level: 5
+                      name: Brakka
+                      role: tank
+                      genome: { classSlug: fighter, weaponName: Longsword, shield: true }
+                    - type: build
+                      level: 4
+                      name: Pip
+                      genome: { classSlug: rogue }
+                    - type: build
+                      level: 5
+                      abilityScores: { str: 10, dex: 14, con: 13, int: 12, wis: 11, cha: 8 }
+                      genome: { classSlug: fighter }
+                    - { type: filler, level: 6, role: healer }
+                  enemies:
+                    - { monsterSlug: troll, count: 2 }
+                  runs: 200
+                  seed: 7
       responses:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '200':
@@ -92,6 +123,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/EncounterResponse' }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422': { $ref: '#/components/responses/Unprocessable' }
         '429': { $ref: '#/components/responses/Busy' }
 
@@ -117,6 +149,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/EvalResponse' }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422': { $ref: '#/components/responses/Unprocessable' }
         '429': { $ref: '#/components/responses/Busy' }
 
@@ -143,6 +176,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/CampaignResult' }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422': { $ref: '#/components/responses/Unprocessable' }
         '429': { $ref: '#/components/responses/Busy' }
 
@@ -181,6 +215,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Job' }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422': { $ref: '#/components/responses/Unprocessable' }
         '429': { $ref: '#/components/responses/Busy' }
 
@@ -547,7 +582,14 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
     Unprocessable:
-      description: Well-formed but semantically invalid (unknown monster, over capacity, unsupported option).
+      description: |
+        Well-formed but semantically invalid (unknown monster, over capacity, unsupported option), or more work than
+        the service does for one request (`limit-exceeded`, `too-expensive`).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    PayloadTooLarge:
+      description: The request body is larger than 65536 bytes (`code` is `payload-too-large`).
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
@@ -573,7 +615,7 @@ components:
     Level:
       type: integer
       enum: [3, 5, 11, 17]
-      description: 'Checkpoint levels the service builds heroes and scenario libraries for.'
+      description: 'Checkpoint levels: those the scenario libraries, the evaluations and the content endpoints know.'
     Seed:
       type: integer
       minimum: 0
@@ -677,7 +719,8 @@ components:
             build is too weak for (it then moves 10 ft slower). Omitted, null, or armor the
             class is not trained for: the build gets the best armor its class is trained
             for, its level can pay for (100 GP below level 5, 500 GP from 5, 5,000 GP from
-            11) and it is strong enough for. A barbarian and a monk wear none.
+            11) and it is strong enough for. A barbarian and a monk wear none. An encounter
+            member that names its `level` is refused instead of given other armor.
         shield: { type: boolean }
         twoHanded: { type: boolean }
         fightingStyle: { $ref: '#/components/schemas/FightingStyle' }
@@ -685,19 +728,77 @@ components:
     # ---- encounter --------------------------------------------------------
     BuildMember:
       type: object
+      description: |
+        A character the request describes. **With `level` it is a hero put together by a person**: a field left out is
+        filled from `role`, else from the standard build of the class, never at random, and what is given is played as
+        given or refused. Without `level` it is as it always was: at the request's level, the rest drawn from the seed.
+
+        A field that neither this schema nor `GenomeInput` or `AbilityScores` declares is refused with
+        `422 unknown-field`, one `errors[]` entry each, at most 10, the name cut to 64 characters.
+
+        Some names are kept for what the simulator does not play yet, and are refused with `422 not-built-yet` and the
+        field's path: `species`, `background`, `feats`, `items`, `spells`, `classes`, `subclass`, `effects`,
+        `equipment` and `notPlayed`. They are refused on a member and in its `genome`; `null` and an empty list count as
+        left out. The shapes agreed for later are `feats: [{feat, from, class, level, choices}]`,
+        `items: [{item, choices: {on, damageType, base}, quantity}]`, `spells: [{class, cantrips, prepared}]` and
+        `classes: [{class, level, subclass}]` (each class once, the first is `classSlug`, the levels add up to `level`,
+        and a `subclass` beside it only without `classes`). All stand on the member, beside `genome`.
+      additionalProperties: false
       required: [type, genome]
       properties:
         type: { const: build }
-        id: { type: string, description: 'Defaults to `hero` for the first build, `hero-2`, `hero-3`, ... after.' }
-        genome: { $ref: '#/components/schemas/GenomeInput' }
+        id: { type: string, maxLength: 64, description: 'Defaults to `hero` for the first build, `hero-2`, `hero-3`, ... after.' }
+        genome:
+          $ref: '#/components/schemas/GenomeInput'
+          description: |
+            The class, and what else of the build is named. On a member with `level` a gear field or style the rules
+            would change is refused (`422 gear-does-not-fit`, naming the field and why), and a caster or a monk takes
+            none of the five gear fields (`422 gear-not-used`): it fights with the gear of its package, or unarmored
+            with its Unarmed Strike. What is named comes first, what is left out yields to it: a shield of the role's
+            build gives way to a two-handed weapon that was named.
+        level:
+          type: integer
+          minimum: 1
+          maximum: 20
+          description: The level of the hero. `name`, `role` and `abilityScores` need it (`422 level-required`).
+        name:
+          type: string
+          minLength: 1
+          maxLength: 40
+          description: 'Shown in the answer. Letters, digits, spaces and `. , '' ’ -`, beginning with a letter or digit. Not an id; changes no die.'
+        role:
+          $ref: '#/components/schemas/PartyRole'
+          description: |
+            What the hero is for: chooses the scores and gear that are not given. A role the class does not offer is
+            `422 role-not-offered`, with the roles it has.
+        abilityScores: { $ref: '#/components/schemas/AbilityScores' }
+    AbilityScores:
+      type: object
+      description: |
+        The six scores as on the sheet at this level, without magic items. Nothing is added: no background, no increase,
+        no class feature. Not together with `genome.abilityAssignment` (`422 two-ability-scores`).
+      additionalProperties: false
+      required: [str, dex, con, int, wis, cha]
+      properties:
+        str: { type: integer, minimum: 1, maximum: 30 }
+        dex: { type: integer, minimum: 1, maximum: 30 }
+        con: { type: integer, minimum: 1, maximum: 30 }
+        int: { type: integer, minimum: 1, maximum: 30 }
+        wis: { type: integer, minimum: 1, maximum: 30 }
+        cha: { type: integer, minimum: 1, maximum: 30 }
     FillerMember:
       type: object
-      description: A frozen reference-party filler for a role.
+      description: |
+        A frozen reference-party filler for a role. Fields it does not declare are refused as on a `BuildMember`, and so
+        are the reserved names; `genome` and `abilityScores` are among the unknown ones.
+      additionalProperties: false
       required: [type, role]
       properties:
         type: { const: filler }
-        id: { type: string, description: 'Defaults to `ally-<role>-<index>`.' }
+        id: { type: string, maxLength: 64, description: 'Defaults to `ally-<role>-<index>`.' }
         role: { $ref: '#/components/schemas/PartyRole' }
+        level: { type: integer, minimum: 1, maximum: 20, description: 'The level of the filler, instead of the request''s.' }
+        name: { type: string, minLength: 1, maxLength: 40, description: 'As on a build. Needs `level`.' }
     PartyMember:
       oneOf:
         - $ref: '#/components/schemas/BuildMember'
@@ -715,10 +816,16 @@ components:
         count: { type: integer, minimum: 1, maximum: 30 }
     EncounterRequest:
       type: object
-      required: [level, party]
+      required: [party]
       description: Exactly one of `enemies` or `scenarioId`.
       properties:
-        level: { $ref: '#/components/schemas/Level' }
+        level:
+          type: integer
+          minimum: 1
+          maximum: 20
+          description: |
+            The level of every member that names none, and required while one does. With `scenarioId` it is always
+            required and 3, 5, 11 or 17: it picks the library, and members may differ from it.
         party:
           type: array
           minItems: 1
@@ -746,9 +853,13 @@ components:
         id: { type: string }
         name: { type: string }
         side: { $ref: '#/components/schemas/Side' }
+        level: { type: integer, minimum: 1, maximum: 20, description: 'The level the member named; left out for a member that named none, and for enemies.' }
+        hero:
+          $ref: '#/components/schemas/HeroView'
+          description: What was played of a build member that named a level.
         genome:
           $ref: '#/components/schemas/Genome'
-          description: Effective (repaired) genome, for build members.
+          description: Effective (repaired) genome, for build members that named no level.
         avgDamageDealt: { type: number, description: 'Attacks, opportunity attacks, spells, legendary actions and abilities that force a saving throw: the `damage` of the events, in full, also beyond the Hit Points a target had left.' }
         avgHealingDone: { type: number }
         avgBuffAssists: { type: number }
@@ -756,6 +867,102 @@ components:
         avgHpFracRetained: { type: number, description: 0 when downed. }
         survivalRate: { type: number, description: 'Fraction of runs the combatant was not dead. A combatant at 0 Hit Points, dying or stable, survived.' }
         standingRate: { type: number, description: 'Fraction of runs the combatant ended standing, that is conscious: not dead and above 0 Hit Points, whatever conditions it had. Never above `survivalRate`.' }
+    ValueSource:
+      type: string
+      enum: [user, role, standard]
+      description: 'Who a value came from: the request, the build of the role, or the standard build of the class (armor: the armor rule).'
+    HeroView:
+      type: object
+      description: A hero somebody put together, as it was played.
+      required: [classSlug, subclass, classes, abilityScores, weaponName, armorName, shield, twoHanded, fightingStyle, maxHp, ac, speedFt, spells, from, notes, fidelity]
+      properties:
+        classSlug: { $ref: '#/components/schemas/BuildClass' }
+        subclass: { type: [string, 'null'], description: 'The fixed SRD subclass; null below level 3.' }
+        classes:
+          type: array
+          description: The classes of the hero with its level in each; one today.
+          minItems: 1
+          items: { $ref: '#/components/schemas/HeroClass' }
+        abilityScores: { $ref: '#/components/schemas/AbilityScores' }
+        weaponName: { type: string, description: 'What the hero holds: a caster the weapon of its package, a monk `Unarmed Strike`.' }
+        armorName: { type: [string, 'null'], description: Null for a hero that wears none. }
+        shield: { type: boolean }
+        twoHanded: { type: boolean }
+        fightingStyle:
+          oneOf:
+            - $ref: '#/components/schemas/FightingStyle'
+            - { type: 'null' }
+          description: Null for a hero that has none.
+        maxHp: { type: integer, minimum: 1 }
+        ac: { type: integer }
+        speedFt: { type: integer }
+        spells:
+          type: array
+          description: Empty for a hero that casts none.
+          items: { $ref: '#/components/schemas/HeroSpells' }
+        from: { $ref: '#/components/schemas/HeroFrom' }
+        notes:
+          type: array
+          items: { $ref: '#/components/schemas/HeroNote' }
+        fidelity: { $ref: '#/components/schemas/HeroFidelity' }
+    HeroClass:
+      type: object
+      required: [class, level, subclass]
+      properties:
+        class: { $ref: '#/components/schemas/BuildClass' }
+        level: { type: integer, minimum: 1, maximum: 20 }
+        subclass: { type: [string, 'null'] }
+    HeroSpells:
+      type: object
+      description: The spells a class gives the hero, by their ids.
+      required: [class, cantrips, prepared, alwaysPrepared]
+      properties:
+        class: { $ref: '#/components/schemas/BuildClass' }
+        cantrips: { type: array, items: { type: string } }
+        prepared: { type: array, items: { type: string } }
+        alwaysPrepared: { type: array, items: { type: string } }
+    HeroFrom:
+      type: object
+      description: Where each value of the hero came from; `spells` is left out for a hero that casts none.
+      required: [abilityScores, weaponName, armorName, shield, twoHanded, fightingStyle]
+      properties:
+        abilityScores: { $ref: '#/components/schemas/ValueSource' }
+        weaponName: { $ref: '#/components/schemas/ValueSource' }
+        armorName: { $ref: '#/components/schemas/ValueSource' }
+        shield: { $ref: '#/components/schemas/ValueSource' }
+        twoHanded: { $ref: '#/components/schemas/ValueSource' }
+        fightingStyle: { $ref: '#/components/schemas/ValueSource' }
+        spells: { $ref: '#/components/schemas/ValueSource' }
+    HeroNote:
+      type: object
+      description: |
+        Something to know about the hero. `code` is `settled` (from the Champion's second Fighting Style on, every style
+        that helps is had, whichever was named), `unusual` (a score above 20 below level 19, or armor too heavy for the
+        Strength), `role-incomplete` (with every `role`: feats, items and species are not chosen yet) or
+        `role-same-hero` (the class plays several roles with one build). `field` names the field of `hero` it is about,
+        or `role`.
+      required: [field, code, text]
+      properties:
+        field: { type: string }
+        code: { type: string, enum: [settled, unusual, role-incomplete, role-same-hero] }
+        text: { type: string }
+    HeroFidelity:
+      type: object
+      description: What of the hero the simulator does not play, or not wholly. Today it lists the Ranger's spell slots.
+      required: [entries]
+      properties:
+        entries:
+          type: array
+          items: { $ref: '#/components/schemas/HeroGraded' }
+    HeroGraded:
+      type: object
+      required: [of, name, from, grade, text]
+      properties:
+        of: { type: string, enum: [feature, feat, item, trait, spell, row] }
+        name: { type: string }
+        from: { type: string, description: 'The class, species or item it comes from.' }
+        grade: { type: string, enum: [full, partial, not-played, no-effect] }
+        text: { type: string }
     CombatLog:
       type: object
       required: [runIndex, rounds, winner, events]
@@ -768,10 +975,10 @@ components:
           items: { $ref: '#/components/schemas/CombatEvent' }
     EncounterResponse:
       type: object
-      required: [seed, level, map, runs, roundCap, winRate, avgRounds, avgRoundsEffective, members]
+      required: [seed, map, runs, roundCap, winRate, avgRounds, avgRoundsEffective, members]
       properties:
         seed: { $ref: '#/components/schemas/Seed' }
-        level: { $ref: '#/components/schemas/Level' }
+        level: { type: integer, minimum: 1, maximum: 20, description: The request's `level`; left out when it had none. }
         map: { $ref: '#/components/schemas/MapId' }
         runs: { type: integer }
         roundCap: { type: integer }
@@ -1166,6 +1373,7 @@ components:
     EvalRequest:
       type: object
       required: [level, genome]
+      description: 'The names `BuildMember` reserves are refused (`422 not-built-yet`) here and in `genome`; other unknown fields are ignored.'
       properties:
         level: { $ref: '#/components/schemas/Level' }
         genome: { $ref: '#/components/schemas/GenomeInput' }
@@ -1230,6 +1438,7 @@ components:
     CampaignRequest:
       type: object
       required: [level, genome]
+      description: 'The names `BuildMember` reserves are refused (`422 not-built-yet`) here and in `genome`; other unknown fields are ignored.'
       properties:
         level: { $ref: '#/components/schemas/Level' }
         genome: { $ref: '#/components/schemas/GenomeInput' }
@@ -1271,6 +1480,9 @@ components:
         `preset`, else the explicit `ga` fields, else the default for the level
         (`thorough` for level >= 11, otherwise `standard`). Explicit `ga` fields override
         the chosen preset field by field.
+
+        The names `BuildMember` reserves are refused (`422 not-built-yet`), but `classes`, which is a field of this
+        request; other unknown fields are ignored.
       properties:
         level: { $ref: '#/components/schemas/Level' }
         role: { $ref: '#/components/schemas/RoleName', default: equal }
@@ -1572,7 +1784,7 @@ components:
         instance: { type: string }
         code:
           type: string
-          description: 'Stable machine-readable code, for example `unknown-monster`, `over-capacity`, `unsupported-context`, `report-outdated`, `retired-scenario`.'
+          description: 'Stable machine-readable code, for example `unknown-monster`, `over-capacity`, `unsupported-context`, `report-outdated`, `retired-scenario`, `unknown-field`, `not-built-yet`, `level-required`, `two-ability-scores`, `gear-does-not-fit`, `gear-not-used`, `role-not-offered`, `payload-too-large`, `too-expensive`.'
         errors:
           type: array
           items:
