@@ -9,6 +9,7 @@ import java.util.stream.LongStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
@@ -21,6 +22,8 @@ import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.WeaponKnowledge;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
+import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
@@ -233,5 +236,28 @@ class WeaponKnowledgeTest {
         CombatEvent.Attack answer = log.of(CombatEvent.Attack.class).stream()
                 .filter(e -> e.attacker().equals(MONSTER)).findFirst().orElseThrow();
         assertThat(answer.target()).isEqualTo(struck ? HERO : ALLY);
+    }
+
+    /**
+     * A monster that casts, with the two cantrips of a level 5 bard: the wisp is worth 5.4, the mockery 3.5 and 0.12 of
+     * what the bow deals. It deals 16, of which the monster knows 13 until it has been hit: the mockery is worth it only then.
+     */
+    @ParameterizedTest
+    @CsvSource({"false, Starry Wisp", "true, Vicious Mockery"})
+    void theMockeryReckonsWithTheMagicOfAWeaponOnlyOnceItHasHit(boolean struck, String cantrip) {
+        // a bow of 16, 3 of which its magic adds; Armor Class 12, so that the +3 of the wisp hits it six times in ten
+        AttackProfile bow = AttackProfile.builder("Bow", AttackKind.RANGED, 20, Dice.of(0, 1, 16), DamageType.PIERCING)
+                .rangeFt(80).rangeLongFt(320)
+                .wielding(new AttackProfile.Wielding(Ability.DEX, AttackProfile.Hold.IN_HAND, null, 3))
+                .build();
+        Combatant hero = new Combatant(spec(HERO, Side.PARTY, HERE, 12).attacks(List.of(bow)).features(List.of(() -> first())).build());
+        SpellcastingSpec casting = new SpellcastingSpec(
+                Ability.CHA, List.of(), List.of(SpellCatalog.STARRY_WISP, SpellCatalog.VICIOUS_MOCKERY), List.of(), false);
+        Combatant monster = new Combatant(spec(MONSTER, Side.ENEMY, new Cell(10, 5), 1).spellcasting(casting).build());
+        TurnPolicy first = struck ? strikes(monster, 0) : TurnPolicy.IDLE;
+
+        EventLog log = round(Map.of(HERO, first, MONSTER, TacticalPolicy.DEFAULT), hero, monster);
+
+        assertThat(log.of(CombatEvent.SpellCast.class)).extracting(CombatEvent.SpellCast::spell).containsExactly(cantrip);
     }
 }
