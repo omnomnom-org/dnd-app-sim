@@ -312,10 +312,10 @@ class HeroSpeciesTest {
     @Test
     void aTraitThatIsNotPlayedMakesAWholeHeroPartial() {
         HeroView bare = view(hero(1, BuildClass.MONK, null, null));
-        HeroView orc = view(hero(1, BuildClass.MONK, "orc", null));
+        HeroView halfling = view(hero(1, BuildClass.MONK, "halfling", null));
         HeroView dwarf = view(hero(1, BuildClass.MONK, "dwarf", null));
 
-        assertThat(List.of(bare, orc, dwarf)).extracting(hero -> hero.fidelity().tier())
+        assertThat(List.of(bare, halfling, dwarf)).extracting(hero -> hero.fidelity().tier())
                 .containsExactly("full", "partial", "full");
     }
 
