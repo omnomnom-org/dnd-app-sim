@@ -90,6 +90,24 @@ class EntangleTest {
         assertThat(foe.isHeld()).isFalse();
     }
 
+    /** The plants are there for whoever saves against them as well, and the caster goes on concentrating on them. */
+    @Test
+    void theGroundIsDifficultForAsLongAsTheSpellLasts() {
+        Combatant druid = druid();
+        Combatant spry = new Combatant(Skirmish.spec("spry", Side.ENEMY, 40, CENTRE).saveBonuses(Map.of(Ability.STR, 60)).build());
+
+        Skirmish fight = castAt(CENTRE, druid, spry);
+
+        assertThat(spry.isHeld()).isFalse();
+        assertThat(druid.concentratingOn()).isEqualTo("entangle");
+        assertThat(fight.ctx().grid().isDifficult(CENTRE)).isTrue();
+        assertThat(fight.ctx().grid().isDifficult(at(7, 5))).isFalse();
+        assertThat(fight.ctx().grounds().harm()).isEmpty();
+
+        fight.resolvers().concentration().end(druid);
+        assertThat(fight.ctx().grid()).isSameAs(OPEN);
+    }
+
     @ParameterizedTest
     @CsvSource({"RESTRAINED, false", "GRAPPLED, true"})
     void onlyImmunityToBeingRestrainedKeepsTheHoldOff(Condition immuneTo, boolean held) {

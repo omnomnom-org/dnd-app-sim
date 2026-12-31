@@ -14,7 +14,7 @@ import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
  */
 final class FightContext {
 
-    private final Grid grid;
+    private final Grounds grounds;
     private final Roster roster;
     private final LabeledRandom rng;
     private final EventSink sink;
@@ -30,15 +30,26 @@ final class FightContext {
     private TurnResources turn;
 
     FightContext(Grid grid, List<Combatant> combatants, LabeledRandom rng, EventSink sink) {
-        this.grid = grid;
+        this.grounds = new Grounds(grid, sink);
         this.roster = new Roster(combatants, grid.cellFt());
         this.rng = rng;
         this.sink = sink;
         combatants.forEach(c -> c.entersTheFight(condition -> roster.wards(c, condition)));
     }
 
+    /** The map with whatever ground has been laid on it. */
     Grid grid() {
-        return grid;
+        return grounds.grid();
+    }
+
+    /** What has been laid on the map. */
+    Grounds grounds() {
+        return grounds;
+    }
+
+    /** Lift what {@code owner} has laid and is good for no longer, as its turn starts. Returns whether anything was lifted. */
+    boolean liftSpentGround(String owner) {
+        return grounds.liftSpent(owner, round);
     }
 
     Roster roster() {
@@ -79,7 +90,7 @@ final class FightContext {
     }
 
     /**
-     * Log what something that {@code source} did earlier costs {@code bearer} on its own turn, under the name of the attack, action or
+     * Log what something that {@code source} did earlier costs {@code bearer} now, at its turn or as it moves, under the name of the attack, action or
      * spell it came with. What it costs one of its own side, the source itself among them, is no success of the source's.
      *
      * @param up whether the bearer had Hit Points to lose; what one at 0 takes is a failed death save, and in no figure
@@ -94,7 +105,7 @@ final class FightContext {
     }
 
     int distanceFt(Combatant a, Combatant b) {
-        return GridMath.distanceFt(a.position(), b.position(), grid.cellFt());
+        return GridMath.distanceFt(a.position(), b.position(), grid().cellFt());
     }
 
     /** The next concentration-save sequence number; the first call returns 0. */

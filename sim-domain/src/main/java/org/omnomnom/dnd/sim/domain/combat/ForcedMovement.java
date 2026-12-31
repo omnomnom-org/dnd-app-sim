@@ -14,10 +14,12 @@ final class ForcedMovement {
 
     private final FightContext ctx;
     private final Effects effects;
+    private final GroundDamage ground;
 
-    ForcedMovement(FightContext ctx, Effects effects) {
+    ForcedMovement(FightContext ctx, Effects effects, GroundDamage ground) {
         this.ctx = ctx;
         this.effects = effects;
+        this.ground = ground;
     }
 
     /**
@@ -25,7 +27,8 @@ final class ForcedMovement {
      * move goes. It stops before a wall, the edge of the grid and a cell that another creature is on that is not dead,
      * friend or foe, and whatever state it is in: the cells of a walker's allies and of an Incapacitated enemy let a walker
      * pass, but this goes nowhere that the creature could not also stay. A pull ends beside {@code by}. A grip that is then
-     * too long breaks.
+     * too long breaks. Ground that hurts does so on every cell the creature is moved onto, and one that drops there stays
+     * there.
      */
     void move(Combatant moved, Combatant by, ForcedMove move) {
         Cell source = by.position();
@@ -34,17 +37,33 @@ final class ForcedMovement {
         int distance = GridMath.stepDistance(source, start);
         int farthest = distance == 0 ? 0 : move.ft() / ctx.grid().cellFt(); // on one cell the two make no line
         List<Cell> path = new ArrayList<>(List.of(start));
+        int logged = 0; // the index on the path of the cell up to which the move is logged
         while (path.size() <= farthest && distance + away * path.size() > 0) {
             Cell next = onTheLine(source, start, distance + away * path.size());
             if (!ctx.grid().isPassable(next) || !ctx.roster().isFree(next, moved)) {
                 break;
             }
             path.add(next);
+            if (ground.waitsOn(next)) {
+                carry(moved, path, logged);
+                logged = path.size() - 1;
+                ground.comesOnto(moved);
+                if (!moved.isConscious()) {
+                    break;
+                }
+            }
         }
         if (path.size() > 1) {
-            moved.setPosition(path.getLast());
-            ctx.log(new CombatEvent.Move(moved.id(), path.getFirst(), path.getLast(), 0, path));
+            carry(moved, path, logged);
             effects.breakHolds();
+        }
+    }
+
+    /** Puts {@code moved} on the last cell of the path and logs the way there from the cell at index {@code logged}, if any. */
+    private void carry(Combatant moved, List<Cell> path, int logged) {
+        if (path.size() - 1 > logged) {
+            moved.setPosition(path.getLast());
+            ctx.log(new CombatEvent.Move(moved.id(), path.get(logged), path.getLast(), 0, path.subList(logged, path.size())));
         }
     }
 

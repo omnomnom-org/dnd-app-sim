@@ -49,7 +49,8 @@ public record Spell(
         if (kind instanceof SpellKind.PowerWord word) {
             return word.holdsBack();
         }
-        return !(targetsAllies() || kind instanceof SpellKind.AttackDamage || kind instanceof SpellKind.Mark || kind instanceof SpellKind.Ward || kind instanceof SpellKind.Strike);
+        return !(targetsAllies() || kind instanceof SpellKind.AttackDamage || kind instanceof SpellKind.HurtfulGround
+                || kind instanceof SpellKind.Mark || kind instanceof SpellKind.Ward || kind instanceof SpellKind.Strike);
     }
 
     /** Cantrip dice that gain a die at levels 5, 11 and 17 (Fire Bolt, Sacred Flame, ...). */

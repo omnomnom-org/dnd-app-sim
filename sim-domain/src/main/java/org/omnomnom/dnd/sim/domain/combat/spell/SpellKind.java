@@ -325,6 +325,8 @@ public sealed interface SpellKind {
      * @param speedZero a creature under the effect has a Speed of 0 (Hypnotic Pattern)
      * @param holds the spell itself holds whom it takes: they get free with an action and a Strength check, not by a save or by
      *     getting away, and whoever casts it is not caught (Entangle)
+     * @param roughens the ground of its area is Difficult Terrain for as long as the spell lasts (Entangle), so that its caster goes on
+     *     concentrating on it when nobody is held
      * @param targets the further creatures a spell at one creature goes to (Hold Monster from a higher slot); null for none
      */
     record Control(
@@ -338,6 +340,7 @@ public sealed interface SpellKind {
             boolean endsOnDamage,
             boolean speedZero,
             boolean holds,
+            boolean roughens,
             FurtherTargets targets)
             implements SpellKind {
 
@@ -345,13 +348,16 @@ public sealed interface SpellKind {
             if (area != null && targets != null) {
                 throw new IllegalArgumentException("a spell with an area goes to no further targets");
             }
+            if (area == null && roughens) {
+                throw new IllegalArgumentException("only a spell with an area has ground to roughen");
+            }
         }
 
         /** A control effect that damage does not end and that leaves the creature's Speed as its condition has it. */
         public Control(
                 Ability save, Condition condition, int rounds, boolean repeatSaveEndsEffect, Area area, String onlyType,
                 Condition carrier) {
-            this(save, condition, rounds, repeatSaveEndsEffect, area, onlyType, carrier, false, false, false, null);
+            this(save, condition, rounds, repeatSaveEndsEffect, area, onlyType, carrier, false, false, false, false, null);
         }
 
         /** A control effect delivered through its own condition. */
@@ -362,23 +368,29 @@ public sealed interface SpellKind {
 
         /** The same effect, ended for a creature by any damage it takes. */
         public Control endingOnDamage() {
-            return new Control(save, condition, rounds, repeatSaveEndsEffect, area, onlyType, carrier, true, speedZero, holds, targets);
+            return new Control(save, condition, rounds, repeatSaveEndsEffect, area, onlyType, carrier, true, speedZero, holds, roughens, targets);
         }
 
         /** The same effect, holding the Speed of a creature under it at 0. */
         public Control withSpeedZero() {
-            return new Control(save, condition, rounds, repeatSaveEndsEffect, area, onlyType, carrier, endsOnDamage, true, holds, targets);
+            return new Control(save, condition, rounds, repeatSaveEndsEffect, area, onlyType, carrier, endsOnDamage, true, holds, roughens, targets);
         }
 
         /** The same effect as the hold of a spell ({@code holds}). */
         public Control holding() {
-            return new Control(save, condition, rounds, repeatSaveEndsEffect, area, onlyType, carrier, endsOnDamage, speedZero, true, targets);
+            return new Control(save, condition, rounds, repeatSaveEndsEffect, area, onlyType, carrier, endsOnDamage, speedZero, true, roughens, targets);
+        }
+
+        /** The same effect, over ground that is Difficult Terrain while the spell lasts ({@code roughens}). */
+        public Control roughening() {
+            return new Control(save, condition, rounds, repeatSaveEndsEffect, area, onlyType, carrier, endsOnDamage, speedZero, holds, true,
+                    targets);
         }
 
         /** The same effect, which from a slot above this one goes to one more creature for each level. */
         public Control oneMoreAbove(int slot) {
             FurtherTargets more = new FurtherTargets(slot, 0, FurtherTargets.ANYWHERE_IN_RANGE);
-            return new Control(save, condition, rounds, repeatSaveEndsEffect, area, onlyType, carrier, endsOnDamage, speedZero, holds, more);
+            return new Control(save, condition, rounds, repeatSaveEndsEffect, area, onlyType, carrier, endsOnDamage, speedZero, holds, roughens, more);
         }
     }
 
@@ -501,4 +513,14 @@ public sealed interface SpellKind {
      */
     record Strike(Ability save, Condition condition, int rounds, Size advantageFrom, DamageScaling ongoing, DamageType ongoingType)
             implements SpellKind {}
+
+    /**
+     * Ground that the spell changes over an area for as long as the caster concentrates on it (Spike Growth): it is Difficult Terrain, and
+     * whoever moves into or within it takes damage for every 5 feet travelled, with no save and no attack roll. It catches nobody when it is
+     * cast, and hurts whoever walks or is pushed there later, friend or foe.
+     *
+     * @param damagePer5Ft what each 5 feet travelled into or within the area does
+     * @param rounds duration in rounds (10 minutes is 100 rounds)
+     */
+    record HurtfulGround(Area area, Dice damagePer5Ft, DamageType damageType, int rounds) implements SpellKind {}
 }

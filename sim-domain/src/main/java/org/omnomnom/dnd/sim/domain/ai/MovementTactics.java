@@ -3,6 +3,7 @@ package org.omnomnom.dnd.sim.domain.ai;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.IntPredicate;
 import java.util.function.Predicate;
@@ -15,6 +16,7 @@ import org.omnomnom.dnd.sim.domain.combat.Threat;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
 import org.omnomnom.dnd.sim.domain.combat.WeaponKnowledge;
 import org.omnomnom.dnd.sim.domain.core.Condition;
+import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Picks;
 import org.omnomnom.dnd.sim.domain.grid.Approach;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
@@ -70,8 +72,15 @@ import org.omnomnom.dnd.sim.domain.grid.Zone;
  * already says that the creature the turn has in mind is out of reach; otherwise for a Dash only when the plain
  * move turns out not to arrive, which is the one case in which a creature that has not walked lays it out twice.
  * After a walk the creature stands elsewhere with less movement and those it passed may have reacted, so what was
- * laid out is dropped. A turn that asks again after walking (a monster that closed in for its breath and did not
+ * laid out is dropped, as it is when ground that hurts has been laid or lifted. A turn that asks again after walking (a monster that closed in for its breath and did not
  * use it) lays it out again from there.
+ *
+ * <p><b>Ground that hurts</b> ({@link TurnApi#hurtfulGround}). A creature walks as if it could not enter such ground, unless it
+ * already stands in it, or {@value #SHRUGGED_OFF} damage is at most a quarter of the Hit Points it has left: then the ground is
+ * nothing to it. When no walk round leads to a target at all, however long, and one through does, it takes the way through if
+ * nothing it has works from where it would else stand, or if it does more up close, less what the walk is expected to cost it,
+ * than from there. Otherwise it keeps out and fights from afar. A walk to help an ally goes through only if the help is worth
+ * more than what the walk costs.
  *
  * <p>What it does not do: retreat, keep its distance, step back after attacking, spread out, block a doorway on
  * purpose, guard an ally or flank. It does not weigh what a better target is worth against the attack that leaving
@@ -83,8 +92,17 @@ final class MovementTactics {
     /** The same amounts added up in another order differ by less than this. */
     private static final double ROUNDING = 1e-9;
 
+    /** A creature walks through ground that hurts when this much damage is at most a quarter of the Hit Points it has left. */
+    private static final int SHRUGGED_OFF = 20;
+
     /** An answer of the planner that is kept: the walk that brings the creature within {@code rangeFt} of a target. */
     private record Arrival(Combatant target, int rangeFt, Approach approach) {}
+
+    /**
+     * The walk through ground that hurts to within {@code rangeFt} of a target that no walk round it leads to; empty when some
+     * walk round does, or none at all does.
+     */
+    private record Across(Combatant target, int rangeFt, Optional<Approach> walk) {}
 
     /**
      * What the creature knows of the ground from the cell it stands on, good until it walks: who would strike at it
@@ -96,6 +114,10 @@ final class MovementTactics {
         private final List<Threat> threats;
         private final List<Zone> zones;
         private final Passage passage;
+        /** The ground that hurt when this was laid out: another once any is laid or lifted. */
+        private final Map<Cell, Double> harm;
+        /** Whether {@link #passage} has the ground that hurts closed. */
+        private final boolean wary;
         private final Cell from;
         private final int dashBudgetFt;
         private final Reachable plain;
@@ -105,14 +127,18 @@ final class MovementTactics {
         private Reachable withADash;
 
         /**
+         * @param passage how the creature would walk
+         * @param wary whether that keeps out of ground that hurts
          * @param movementFt the movement the creature can walk with
          * @param dashFt the movement a Dash would add
          * @param forADashAtOnce lay the ground out for the Dash now, and read the plain move from it
          */
-        Ground(TurnApi api, int movementFt, int dashFt, boolean forADashAtOnce) {
+        Ground(TurnApi api, Passage passage, boolean wary, int movementFt, int dashFt, boolean forADashAtOnce) {
+            this.harm = api.hurtfulGround();
             this.threats = api.threats();
             this.zones = threats.stream().map(Threat::zone).toList();
-            this.passage = api.passage();
+            this.passage = passage;
+            this.wary = wary;
             this.from = api.self().position();
             this.dashBudgetFt = movementFt + dashFt;
             if (forADashAtOnce) {
@@ -143,6 +169,12 @@ final class MovementTactics {
 
     /** What is laid out from where the creature stands; null until the planner is asked, and again once it has walked. */
     private Ground laidOut;
+
+    /** The same with the ground that hurts open to it, for a target that it shuts the creature off from. */
+    private Ground through;
+
+    /** What has been asked from where the creature stands about targets it is shut off from. */
+    private final List<Across> shutOff = new ArrayList<>();
 
     /** Whom the creature attacks with its weapon or routine this turn; null until it is worked out. */
     private Combatant attacked;
@@ -256,7 +288,7 @@ final class MovementTactics {
      * creature that is shut in, or stands as near as it can get, gains nothing by it.
      */
     boolean walksFartherWith(int moreFt, Combatant preferred, int rangeFt, List<Combatant> enemies) {
-        Ground farther = new Ground(api, movementFt() + moreFt, 0, false);
+        Ground farther = groundFrom(movementFt() + moreFt, 0, false);
         return enemies.stream().anyMatch(enemy -> afterAWalk(farther, enemy, rangeFt).isPresent())
                 || feet(planned(farther, farther.plain, Optional.empty(), preferred, rangeFt)) > feet(plan(preferred, rangeFt, false));
     }
@@ -268,7 +300,7 @@ final class MovementTactics {
     boolean dashesToAttack(int rangeFt, List<Combatant> enemies) {
         int speedFt = Conditions.effectiveSpeedFt(api.self());
         int budgetFt = movementFt() + speedFt;
-        Ground farther = new Ground(api, budgetFt, mayDash() ? speedFt : 0, false);
+        Ground farther = groundFrom(budgetFt, mayDash() ? speedFt : 0, false);
         boolean arrives = enemies.stream()
                 .anyMatch(enemy -> !beyond(enemy, rangeFt, budgetFt) && afterAWalk(farther, enemy, rangeFt).isPresent());
         if (!arrives || !api.dashForBonusAction()) {
@@ -276,6 +308,7 @@ final class MovementTactics {
         }
         attacked = null;
         laidOut = farther;
+        through = null;
         return true;
     }
 
@@ -296,7 +329,7 @@ final class MovementTactics {
      */
     Optional<Attackable> attackableWith(int walkFt, int rangeFt, List<Combatant> enemies) {
         int budgetFt = api.self().hasCondition(Condition.PRONE) ? 0 : walkFt;
-        Ground here = new Ground(api, budgetFt, 0, false);
+        Ground here = groundFrom(budgetFt, 0, false);
         return enemies.stream()
                 .sorted(Comparator.comparingDouble(e -> -TacticalPolicy.scoreTarget(api, e, weights)))
                 .map(enemy -> inRange(enemy, rangeFt) ? Optional.of(new Attackable(enemy, null)) : afterAWalk(here, enemy, rangeFt))
@@ -359,7 +392,7 @@ final class MovementTactics {
         if (beyond(opponent, rangeFt, movementFt())) {
             return false;
         }
-        Ground here = ground();
+        Ground here = groundTo(opponent, rangeFt);
         Optional<Approach> arriving = here.plain.arrive(opponent.position(), rangeFt);
         arriving.ifPresent(approach -> here.arrivals.add(new Arrival(opponent, rangeFt, approach)));
         return arriving.isPresent() && acceptable(arriving.get(), here.threats);
@@ -517,7 +550,7 @@ final class MovementTactics {
      * when it stays where it is because it will not take what the only walk provokes.
      */
     private Optional<Approach> plan(Combatant target, int rangeFt, boolean dashing) {
-        Ground here = ground();
+        Ground here = groundTo(target, rangeFt);
         Reachable within = dashing ? here.dashing() : here.plain;
         return planned(here, within, dashing ? Optional.empty() : here.arrival(target, rangeFt), target, rangeFt);
     }
@@ -561,10 +594,11 @@ final class MovementTactics {
         if (movementFt() < api.grid().cellFt()) {
             return false;
         }
-        Optional<Route> route = plan(ally, rangeFt, false)
+        Ground here = groundTo(ally, rangeFt, walk -> harmOn(walk) < worth);
+        Optional<Route> route = planned(here, here.plain, here.arrival(ally, rangeFt), ally, rangeFt)
                 .filter(walk -> walk.arrives() || !onlyIfItArrives)
                 .flatMap(Approach::route)
-                .filter(steps -> exposure(api.self(), steps, ground().threats, api.grid()) < worth);
+                .filter(steps -> exposure(api.self(), steps, here.threats, api.grid()) < worth);
         if (route.isEmpty()) {
             return false;
         }
@@ -596,6 +630,8 @@ final class MovementTactics {
     /** What was laid out no longer holds: the creature stands elsewhere, or has the movement now that it had not before. */
     private void planAfresh() {
         laidOut = null;
+        through = null;
+        shutOff.clear();
         dashInSight = false;
     }
 
@@ -648,10 +684,98 @@ final class MovementTactics {
      * only if it comes to be asked about.
      */
     private Ground ground() {
+        if (laidOut != null && laidOut.harm != api.hurtfulGround()) {
+            planAfresh();
+        }
         if (laidOut == null) {
-            int dashFt = mayDash() ? Conditions.effectiveSpeedFt(api.self()) : 0;
-            laidOut = new Ground(api, movementFt(), dashFt, dashInSight);
+            laidOut = groundFrom(movementFt(), dashFt(), dashInSight);
         }
         return laidOut;
+    }
+
+    private int dashFt() {
+        return mayDash() ? Conditions.effectiveSpeedFt(api.self()) : 0;
+    }
+
+    /** The ground as the creature would walk it: with what hurts closed to it, unless it does not mind. */
+    private Ground groundFrom(int movementFt, int dashFt, boolean forADashAtOnce) {
+        Map<Cell, Double> harm = api.hurtfulGround();
+        Combatant self = api.self();
+        boolean wary = !harm.isEmpty() && !harm.containsKey(self.position()) && self.hp() < 4 * SHRUGGED_OFF * shareTaken(self);
+        Passage passage = wary ? api.passage().blocking(harm.keySet()) : api.passage();
+        return new Ground(api, passage, wary, movementFt, dashFt, forADashAtOnce);
+    }
+
+    // ---- ground that hurts ----------------------------------------------------------------------
+
+    /** The ground to plan a walk on that is to bring the creature within {@code rangeFt} of an opponent. */
+    private Ground groundTo(Combatant target, int rangeFt) {
+        return groundTo(target, rangeFt, walk -> paysAgainst(target, rangeFt, walk));
+    }
+
+    /**
+     * The creature's own way, or the way through the ground that hurts when nothing else leads to the target and
+     * {@code pays} says that walk is worth it.
+     */
+    private Ground groundTo(Combatant target, int rangeFt, Predicate<Approach> pays) {
+        Ground own = ground();
+        if (!own.wary || own.plain.arrive(target.position(), rangeFt).isPresent()
+                || wayAcross(own, target, rangeFt).filter(pays).isEmpty()) {
+            return own;
+        }
+        if (through == null) {
+            through = new Ground(api, api.passage(), false, movementFt(), dashFt(), dashInSight);
+        }
+        return through;
+    }
+
+    private Optional<Approach> wayAcross(Ground own, Combatant target, int rangeFt) {
+        for (Across known : shutOff) {
+            if (known.target() == target && known.rangeFt() == rangeFt) {
+                return known.walk();
+            }
+        }
+        Optional<Approach> walk = atAnyDistance(own.passage, own.zones, target, rangeFt).isPresent()
+                ? Optional.empty()
+                : atAnyDistance(api.passage(), own.zones, target, rangeFt);
+        shutOff.add(new Across(target, rangeFt, walk));
+        return walk;
+    }
+
+    /** The walk that brings the creature within range of the target, however many turns it would take. */
+    private Optional<Approach> atAnyDistance(Passage passage, List<Zone> zones, Combatant target, int rangeFt) {
+        return Reachable.from(passage, api.self().position(), Integer.MAX_VALUE, zones).arrive(target.position(), rangeFt);
+    }
+
+    /**
+     * Whether an opponent that ground that hurts shuts the creature off from is worth the walk through it: the creature can do
+     * nothing from where it would else stand, or does more up close, less what the walk costs it.
+     */
+    private boolean paysAgainst(Combatant target, int rangeFt, Approach walk) {
+        Grid grid = api.grid();
+        Cell stays = ground().plain.toward(target.position(), rangeFt).destination();
+        double fromAfar = TacticalPolicy.worthFrom(api, target, grid.distanceFt(stays, target.position()));
+        return fromAfar <= 0
+                || TacticalPolicy.worthFrom(api, target, grid.distanceFt(walk.destination(), target.position())) - harmOn(walk)
+                        > fromAfar;
+    }
+
+    private double harmOn(Approach walk) {
+        return walk.route().map(this::harmOn).orElse(0.0);
+    }
+
+    /** What the creature takes of the damage of ground that hurts, all of which is Piercing: 0 for one immune to it. */
+    private static double shareTaken(Combatant self) {
+        return switch (self.damageResponseFor(DamageType.PIERCING)) {
+            case IMMUNE -> 0;
+            case RESISTANT -> 0.5;
+            default -> 1;
+        };
+    }
+
+    /** The damage the ground is expected to do to a creature that walks this route. */
+    private double harmOn(Route route) {
+        Map<Cell, Double> harm = api.hurtfulGround();
+        return shareTaken(api.self()) * route.cells().stream().skip(1).mapToDouble(cell -> harm.getOrDefault(cell, 0.0)).sum();
     }
 }

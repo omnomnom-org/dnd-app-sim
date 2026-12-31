@@ -58,6 +58,11 @@ final class Skirmish {
         return resolvers.effects();
     }
 
+    /** What pushes and pulls in a fight. */
+    ForcedMovement forcedMovement() {
+        return new ForcedMovement(ctx, effects(), new GroundDamage(ctx, applier()));
+    }
+
     /** The turn of {@code c} with this much movement and a fresh action and bonus action. */
     TurnApi turnOf(Combatant c, int movementFt) {
         return TurnActions.begin(c, new TurnResources(movementFt, 0), resolvers);

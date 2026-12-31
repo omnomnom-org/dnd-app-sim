@@ -1681,10 +1681,10 @@ components:
     # ---- combat events ----------------------------------------------------
     CombatEvent:
       description: |
-        One logged combat event. `kind` discriminates. There are 23 kinds. For 18 of them the
+        One logged combat event. `kind` discriminates. There are 25 kinds. For 18 of them the
         field names and meanings match the TypeScript `CombatEvent` union in
-        `sim/src/combat/encounter.ts`; `ability`, `caughtFriends`, `recharge`, `dash` and
-        `condition` are this service's own.
+        `sim/src/combat/encounter.ts`; `ability`, `caughtFriends`, `recharge`, `dash`,
+        `condition`, `groundLaid` and `groundLifted` are this service's own.
       oneOf:
         - $ref: '#/components/schemas/InitiativeEvent'
         - $ref: '#/components/schemas/RoundEvent'
@@ -1698,6 +1698,8 @@ components:
         - $ref: '#/components/schemas/DeathSaveEvent'
         - $ref: '#/components/schemas/ControlDeniedEvent'
         - $ref: '#/components/schemas/ConcentrationBrokenEvent'
+        - $ref: '#/components/schemas/GroundLaidEvent'
+        - $ref: '#/components/schemas/GroundLiftedEvent'
         - $ref: '#/components/schemas/HealEvent'
         - $ref: '#/components/schemas/MarkedEvent'
         - $ref: '#/components/schemas/LegendaryEvent'
@@ -1724,6 +1726,8 @@ components:
           deathSave: '#/components/schemas/DeathSaveEvent'
           controlDenied: '#/components/schemas/ControlDeniedEvent'
           concentrationBroken: '#/components/schemas/ConcentrationBrokenEvent'
+          groundLaid: '#/components/schemas/GroundLaidEvent'
+          groundLifted: '#/components/schemas/GroundLiftedEvent'
           heal: '#/components/schemas/HealEvent'
           marked: '#/components/schemas/MarkedEvent'
           legendary: '#/components/schemas/LegendaryEvent'
@@ -1880,6 +1884,30 @@ components:
       properties:
         kind: { const: concentrationBroken }
         id: { type: string }
+    GroundLaidEvent:
+      type: object
+      description: >
+        A creature changed the ground with a spell it concentrates on. It is logged when the ground changes, so before
+        the `spell` event of that cast, and the ground stays until the `groundLifted` of the same source and name. What
+        the spell does there is in its own rules: its damage is an ordinary `ability` or `caughtFriends` event under
+        its name.
+      required: [kind, source, name, cells]
+      properties:
+        kind: { const: groundLaid }
+        source: { type: string }
+        name: { type: string, description: 'The spell, as its `spell` event names it.' }
+        cells:
+          type: array
+          description: 'The cells of the area. Walls among them stay as they are.'
+          items: { $ref: '#/components/schemas/Cell' }
+    GroundLiftedEvent:
+      type: object
+      description: 'Ground that was laid is as it was before: the concentration that held it ended, or its time ran out.'
+      required: [kind, source, name]
+      properties:
+        kind: { const: groundLifted }
+        source: { type: string }
+        name: { type: string }
     HealEvent:
       type: object
       description: 'Hit Points a creature gets by something other than a spell: a paladin that lays on hands, a monster that regenerates or absorbs damage, or a barbarian that stands up by its Relentless Rage (the `ability` event of that name comes just before).'

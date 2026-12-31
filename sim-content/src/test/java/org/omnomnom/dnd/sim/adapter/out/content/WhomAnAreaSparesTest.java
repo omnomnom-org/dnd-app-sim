@@ -135,6 +135,8 @@ class WhomAnAreaSparesTest {
                     String whom = switch (rs.getString("spellName")) {
                         case "Entangle" -> "each creature (other than you) in";
                         case "Weird" -> "each creature of your choice in";
+                        // It has no word for each: whoever comes is hurt, on either side.
+                        case "Spike Growth" -> "a creature moves into or within the area";
                         default -> "each creature in";
                     };
                     assertThat(rs.getString("spellDescription")).as(rs.getString("spellName")).containsIgnoringCase(whom)
@@ -147,7 +149,7 @@ class WhomAnAreaSparesTest {
         }
         assertThat(withAnArea).containsExactlyInAnyOrder("Burning Hands", "Entangle", "Fireball", "Hypnotic Pattern", "Moonbeam",
                 "Vitriolic Sphere", "Ice Storm", "Cone of Cold", "Flame Strike", "Circle of Death", "Fire Storm", "Sunburst", "Meteor Swarm",
-                "Weird");
+                "Weird", "Spike Growth");
         assertThat(evocations).containsExactlyInAnyOrderElementsOf(Stream
                 .concat(SpellCatalog.EVOCATIONS_WITH_AN_AREA.stream(), SpellCatalog.HIGHER_EVOCATIONS_WITH_AN_AREA.stream()).toList());
     }
