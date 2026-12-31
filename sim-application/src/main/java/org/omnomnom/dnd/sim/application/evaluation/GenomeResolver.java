@@ -41,7 +41,8 @@ public final class GenomeResolver {
         return Genomes.repair(over, catalog);
     }
 
-    private static void validate(GenomeInput in, MartialCatalog catalog, String scope) {
+    /** Refuse an assignment that is no permutation and a weapon or armor the catalog does not hold. */
+    public static void validate(GenomeInput in, MartialCatalog catalog, String scope) {
         if (in.abilityAssignment() != null) {
             List<Integer> sorted = new ArrayList<>(in.abilityAssignment());
             sorted.sort(null);

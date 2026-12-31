@@ -3,15 +3,25 @@ package org.omnomnom.dnd.sim.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.awaitility.Awaitility.await;
 
 import java.time.Clock;
+import java.time.Instant;
+import java.time.InstantSource;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
 import org.omnomnom.dnd.sim.application.content.ContentCatalogs;
 import org.omnomnom.dnd.sim.application.encounter.EncounterCommand;
+import org.omnomnom.dnd.sim.application.encounter.EncounterResult;
 import org.omnomnom.dnd.sim.application.encounter.EncounterService;
 import org.omnomnom.dnd.sim.application.encounter.PartyMemberSpec;
 import org.omnomnom.dnd.sim.application.error.UnprocessableException;
@@ -31,7 +41,7 @@ class LimitsTest {
     static ContentCatalogs catalogs;
     static SimulationExecutor executor;
 
-    static final SimLimits TIGHT = new SimLimits(5, 4, 3, 8, 6, 2, 2_000);
+    static final SimLimits TIGHT = new SimLimits(5, 4, 3, 8, 6, 2, 2_000, 120);
 
     @BeforeAll
     static void load() {
@@ -65,6 +75,52 @@ class LimitsTest {
         assertThatCode(() -> service.simulate(encounter(5))).doesNotThrowAnyException();
     }
 
+    /** A clock that has moved on one minute every time it is looked at. */
+    private static InstantSource aMinuteALook() {
+        AtomicLong looks = new AtomicLong();
+        return () -> Instant.EPOCH.plusSeconds(60 * looks.getAndIncrement());
+    }
+
+    /** Looked at once when the worker starts and once before each run: the third run would start after three minutes. */
+    @Test
+    void anEncounterThatPlaysTooLongIsRefusedAndNotCutShort() {
+        try (SimulationExecutor oneWorker = new SimulationExecutor(1, 1)) {
+            EncounterService slow = new EncounterService(catalogs, oneWorker, SimLimits.defaults(), aMinuteALook());
+            EncounterCommand fiveRuns = encounter(5);
+
+            assertThatThrownBy(() -> slow.simulate(fiveRuns))
+                    .isInstanceOfSatisfying(UnprocessableException.class, e -> assertThat(e.code()).isEqualTo("too-expensive"))
+                    .hasMessage("120 seconds were not enough for 5 runs (2 played); ask for fewer");
+            assertThat(slow.simulate(encounter(2)).runs()).isEqualTo(2);
+        }
+    }
+
+    @Test
+    void theTimeARequestWaitsForAWorkerIsNotItsOwn() throws Exception {
+        AtomicLong now = new AtomicLong();
+        CountDownLatch free = new CountDownLatch(1);
+        try (SimulationExecutor oneWorker = new SimulationExecutor(1, 1);
+                ExecutorService caller = Executors.newSingleThreadExecutor()) {
+            EncounterService service = new EncounterService(catalogs, oneWorker, SimLimits.defaults(),
+                    () -> Instant.EPOCH.plusSeconds(now.get()));
+            oneWorker.submit(() -> free.await(30, TimeUnit.SECONDS));
+            Future<EncounterResult> waiting = caller.submit(() -> service.simulate(encounter(2)));
+            await().atMost(30, TimeUnit.SECONDS).until(() -> oneWorker.queued() == 1);
+
+            now.set(3_600);
+            free.countDown();
+
+            assertThat(waiting.get(30, TimeUnit.SECONDS).runs()).isEqualTo(2);
+        }
+    }
+
+    @Test
+    void theTimeAnEncounterMayPlayIsTheOperators() {
+        EncounterService patient = new EncounterService(catalogs, executor, new SimLimits(5, 4, 3, 8, 6, 2, 2_000, 600), aMinuteALook());
+
+        assertThat(patient.simulate(encounter(5)).runs()).isEqualTo(5);
+    }
+
     @Test
     void evaluationRunsAndCampaignDaysAreCapped() {
         EvaluationService service = new EvaluationService(catalogs, executor, TIGHT);
@@ -75,7 +131,7 @@ class LimitsTest {
         // The defaults count too: 16 solo and 12 party runs per scenario exceed a limit of 4.
         assertExceeded(() -> service.evaluate(new EvaluationService.EvalCommand(3, fighter, EvaluationService.Context.SOLO, null, null, 1L)), "runs");
         assertExceeded(() -> service.evaluate(new EvaluationService.EvalCommand(5, fighter, EvaluationService.Context.PARTY, null, null, 1L)), "runs");
-        SimLimits twelve = new SimLimits(5, 12, 3, 8, 6, 2, 2_000);
+        SimLimits twelve = new SimLimits(5, 12, 3, 8, 6, 2, 2_000, 120);
         EvaluationService roomy = new EvaluationService(catalogs, executor, twelve);
         var partyWithinLimit = new EvaluationService.EvalCommand(5, fighter, EvaluationService.Context.PARTY, null, 1, 1L);
         var soloOverLimit = new EvaluationService.EvalCommand(3, fighter, EvaluationService.Context.SOLO, null, null, 1L);
@@ -90,12 +146,12 @@ class LimitsTest {
     @Test
     void thePartyDefaultOfALevelIsCheckedAndPlayed() {
         GenomeInput fighter = GenomeInput.of(org.omnomnom.dnd.sim.domain.opt.genome.BuildClass.FIGHTER);
-        EvaluationService below = new EvaluationService(catalogs, executor, new SimLimits(5, 23, 3, 8, 6, 2, 2_000));
+        EvaluationService below = new EvaluationService(catalogs, executor, new SimLimits(5, 23, 3, 8, 6, 2, 2_000, 120));
         var fiveByDefault = new EvaluationService.EvalCommand(5, fighter, EvaluationService.Context.PARTY, null, null, 1L);
         var threeByDefault = new EvaluationService.EvalCommand(3, fighter, EvaluationService.Context.PARTY, null, null, 1L);
         assertThatThrownBy(() -> below.evaluate(fiveByDefault)).isInstanceOf(UnprocessableException.class).hasMessageContaining("got 24");
         assertThat(below.evaluate(threeByDefault).runs()).isEqualTo(3 * 6 * 12);
-        EvaluationService enough = new EvaluationService(catalogs, executor, new SimLimits(5, 24, 3, 8, 6, 2, 2_000));
+        EvaluationService enough = new EvaluationService(catalogs, executor, new SimLimits(5, 24, 3, 8, 6, 2, 2_000, 120));
         assertThat(enough.evaluate(fiveByDefault).runs()).isEqualTo(3 * 3 * 24);
     }
 
@@ -114,7 +170,7 @@ class LimitsTest {
         assertThatCode(() -> jobs.cancel(jobs.startOptimization(cmd(8, 6, 2)).id())).doesNotThrowAnyException();
         assertThatThrownBy(() -> jobs.startOptimization(new OptimizeCommand(3, null, null, "thorough", null, false, false, 1L)))
                 .isInstanceOfSatisfying(UnprocessableException.class, e -> assertThat(e.code()).isEqualTo("limit-exceeded"));
-        SimLimits fightsOnly = new SimLimits(5, 4, 3, 128, 100, 64, 1_455);
+        SimLimits fightsOnly = new SimLimits(5, 4, 3, 128, 100, 64, 1_455, 120);
         JobService small = new JobService(catalogs, executor, new InMemoryReportStore(), Clock.systemUTC(), fightsOnly);
         assertThatThrownBy(() -> small.startOptimization(cmd(8, 6, 2)))
                 .isInstanceOfSatisfying(UnprocessableException.class, e -> {
@@ -143,6 +199,7 @@ class LimitsTest {
         assertThat(d.optimizeGenerations()).isEqualTo(100);
         assertThat(d.optimizeEvalRuns()).isEqualTo(64);
         assertThat(d.optimizeMaxFights()).isEqualTo(2_000_000L);
+        assertThat(d.encounterSeconds()).isEqualTo(120);
     }
 
     private static OptimizeCommand cmd(int population, int generations, int evalRuns) {

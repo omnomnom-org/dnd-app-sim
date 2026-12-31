@@ -24,7 +24,7 @@ class AccessConfigTest {
                 new SimProperties.D1(false, "https://api.cloudflare.com/client/v4", null, null, null, Duration.ofSeconds(5)),
                 new SimProperties.Executor(1, 1, Duration.ofSeconds(5)),
                 new SimProperties.Jobs(200, 12, false),
-                new SimProperties.Limits(2000, 200, 100, 128, 100, 64, 2_000_000L),
+                new SimProperties.Limits(2000, 200, 100, 128, 100, 64, 2_000_000L, 120),
                 new SimProperties.Security(mode, keys),
                 new SimProperties.RateLimit(true, 600, 60, 10_000, Duration.ofMinutes(10)));
     }
@@ -61,6 +61,14 @@ class AccessConfigTest {
     @Configuration
     @EnableConfigurationProperties(SimProperties.class)
     static class Properties {}
+
+    @Test
+    void theTimeLimitOfTheSettingsReachesTheLimits() {
+        SimProperties props = new SimProperties(null, null, null, null,
+                new SimProperties.Limits(2000, 200, 100, 128, 100, 64, 2_000_000L, 45), null, null);
+
+        assertThat(new SimConfig().simLimits(props).encounterSeconds()).isEqualTo(45);
+    }
 
     @Test
     void theDefaultPropertiesAreClosedAndLimited() {

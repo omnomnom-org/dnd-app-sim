@@ -31,6 +31,7 @@ import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.opt.evaluation.EvalResult;
 import org.omnomnom.dnd.sim.domain.opt.evaluation.SoloEvaluator;
+import org.omnomnom.dnd.sim.domain.opt.genome.BuildClass;
 import org.omnomnom.dnd.sim.domain.opt.genome.Genomes;
 import org.omnomnom.dnd.sim.domain.opt.genome.MartialCatalog;
 import org.omnomnom.dnd.sim.domain.scenario.Scenario;
@@ -213,6 +214,20 @@ class HeroesAtEveryLevelTest {
         }
         assertThat(prepared).isLessThanOrEqualTo(seed.column(hero.classSlug(), hero.level(), "preparedSpells"));
         assertThat(c.cantrips()).hasSizeLessThanOrEqualTo(seed.column(hero.classSlug(), hero.level(), "cantripsKnown"));
+    }
+
+    /** What a request's answer says of a hero's spells comes from its kit: held against the same tables as above. */
+    @ParameterizedTest
+    @MethodSource("heroes")
+    void theKitKnowsWhatIsAlwaysPreparedAndWhetherMageArmorWasCast(Hero hero) {
+        ClassKit kit = catalog(hero.level()).kitFor(BuildClass.fromCode(hero.classSlug()));
+        List<String> expected = ALWAYS_PREPARED.getOrDefault(hero.classSlug(), Map.of()).entrySet().stream()
+                .filter(spell -> hero.level() >= spell.getValue())
+                .map(Map.Entry::getKey)
+                .toList();
+        Combatant c = hero.compile();
+        assertThat(kit.alwaysPrepared()).containsExactlyInAnyOrderElementsOf(expected);
+        assertThat(kit.castMageArmor(c)).isEqualTo(hasCastMageArmor(hero, c));
     }
 
     /** A level 1 slot that is gone before the first fight went into Mage Armor. */

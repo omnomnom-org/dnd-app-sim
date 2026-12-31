@@ -1,5 +1,7 @@
 package org.omnomnom.dnd.sim.adapter.in.web.simulate;
 
+import com.fasterxml.jackson.annotation.JsonAnySetter;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
@@ -12,16 +14,19 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.IntStream;
 import org.omnomnom.dnd.sim.adapter.in.web.error.RequestValidationException;
 import org.omnomnom.dnd.sim.adapter.in.web.validation.ValidLevel;
+import org.omnomnom.dnd.sim.application.content.ContentCatalogs;
 import org.omnomnom.dnd.sim.application.encounter.EncounterCommand;
 import org.omnomnom.dnd.sim.application.encounter.PartyMemberSpec;
 import org.omnomnom.dnd.sim.application.error.SimException.FieldError;
+import org.omnomnom.dnd.sim.application.error.UnprocessableException;
 import org.omnomnom.dnd.sim.application.evaluation.EvaluationService;
 import org.omnomnom.dnd.sim.application.evaluation.GenomeInput;
 import org.omnomnom.dnd.sim.application.job.OptimizeCommand;
 import org.omnomnom.dnd.sim.domain.content.build.FightingStyle;
-import org.omnomnom.dnd.sim.domain.content.build.Role;
 import org.omnomnom.dnd.sim.domain.opt.genome.BuildClass;
 
 /** Request bodies of the simulate endpoints, with the schema's bounds as Bean Validation constraints. */
@@ -32,6 +37,9 @@ final class SimulateRequests {
     static final String MAP_PATTERN = "open-field|corridor-chokepoint|party-field";
     static final long MAX_SEED = 4294967295L;
 
+    private static final String LEVEL_FIELD = "level";
+    private static final String LEVEL_REQUIRED = "level-required";
+
     record GenomeInputBody(
             @NotNull BuildClass classSlug,
             @Size(min = 6, max = 6) List<@NotNull @Min(0) @Max(5) Integer> abilityAssignment,
@@ -39,36 +47,34 @@ final class SimulateRequests {
             @Size(max = 100) String armorName,
             Boolean shield,
             Boolean twoHanded,
-            FightingStyle fightingStyle) {
+            FightingStyle fightingStyle,
+            @JsonAnySetter @JsonProperty(UnreadFields.MAP_NAME) Map<String, Object> unread) {
 
         GenomeInput toInput() {
             return new GenomeInput(classSlug, abilityAssignment, weaponName, armorName, shield, twoHanded, fightingStyle);
         }
     }
 
-    record PartyMemberBody(@NotNull @Pattern(regexp = "build|filler") String type, @Size(max = 64) String id, @Valid GenomeInputBody genome, Role role) {
+    /** A body whose unread fields are refused as it is read, when nothing in it is validated yet. */
+    interface RefusesUnread {
+        void refuseUnread();
+    }
 
-        PartyMemberSpec toSpec(int index, List<FieldError> errors) {
-            if ("build".equals(type)) {
-                if (genome == null) {
-                    errors.add(new FieldError("party[" + index + "].genome", "is required for a build member", "required"));
-                    return null;
-                }
-                return new PartyMemberSpec.Build(id, genome.toInput());
-            }
-            if (role == null) {
-                errors.add(new FieldError("party[" + index + "].role", "is required for a filler member", "required"));
-                return null;
-            }
-            return new PartyMemberSpec.Filler(id, role);
-        }
+    /** Refuse what a body with one genome asks for that no hero has yet; its other unread fields are ignored as ever. */
+    private static void refuseReserved(Map<String, Object> body, GenomeInputBody genome) {
+        UnreadFields.Unread own = new UnreadFields.Unread("", body);
+        UnreadFields.refuseReserved(genome == null ? List.of(own) : List.of(own, new UnreadFields.Unread("genome", genome.unread())));
     }
 
     record EnemyGroupBody(@NotBlank @Size(max = 100) String monsterSlug, @Min(1) @Max(30) int count) {}
 
+    /**
+     * @param level the level of every party member that names none; a scenario library is picked by it, so with a
+     *     scenario it is always needed and one of the four levels the libraries have
+     */
     record EncounterBody(
-            @NotNull @ValidLevel Integer level,
-            @NotEmpty @Size(max = 6) List<@NotNull @Valid PartyMemberBody> party,
+            @Min(ContentCatalogs.LOWEST_LEVEL) @Max(ContentCatalogs.HIGHEST_LEVEL) Integer level,
+            @NotEmpty @Size(max = 6) List<PartyRequests.@NotNull @Valid PartyMemberBody> party,
             @Size(max = 30) List<@NotNull @Valid EnemyGroupBody> enemies,
             @Size(max = 100) String scenarioId,
             @Pattern(regexp = MAP_PATTERN) String map,
@@ -76,8 +82,24 @@ final class SimulateRequests {
             @Min(0) @Max(MAX_SEED) Long seed,
             @Min(1) @Max(100) Integer roundCap,
             Boolean includeLog,
-            @Min(0) Integer logRun) {
+            @Min(0) Integer logRun) implements RefusesUnread {
 
+        /** Reserved fields are refused before unknown ones; what a member holds is refused, and the body's own ignored. */
+        @Override
+        public void refuseUnread() {
+            if (party == null) {
+                return;
+            }
+            List<UnreadFields.Unread> unread = IntStream.range(0, party.size())
+                    .filter(i -> party.get(i) != null)
+                    .boxed()
+                    .flatMap(i -> party.get(i).unreadUnder(memberPath(i)))
+                    .toList();
+            UnreadFields.refuseReserved(unread);
+            UnreadFields.refuseUnknown(unread);
+        }
+
+        /** The command, or a refusal of what is missing or does not go together. */
         EncounterCommand toCommand() {
             List<FieldError> errors = new ArrayList<>();
             boolean hasEnemies = enemies != null && !enemies.isEmpty();
@@ -86,14 +108,16 @@ final class SimulateRequests {
             }
             List<PartyMemberSpec> members = new ArrayList<>();
             for (int i = 0; i < party.size(); i++) {
-                PartyMemberSpec spec = party.get(i).toSpec(i, errors);
+                PartyMemberSpec spec = party.get(i).toSpec(memberPath(i), errors);
                 if (spec != null) {
                     members.add(spec);
                 }
             }
+            checkLevel(errors);
             if (!errors.isEmpty()) {
                 throw new RequestValidationException(errors);
             }
+            requireMemberLevels();
             return new EncounterCommand(
                     level,
                     members,
@@ -106,6 +130,37 @@ final class SimulateRequests {
                     includeLog != null && includeLog,
                     logRun != null ? logRun : 0);
         }
+
+        private static String memberPath(int index) {
+            return "party[" + index + "]";
+        }
+
+        private void checkLevel(List<FieldError> errors) {
+            String wrong = null;
+            if (scenarioId == null) {
+                if (level == null && party.stream().anyMatch(m -> m.level() == null)) {
+                    wrong = "is required while a party member names none";
+                }
+            } else if (level == null) {
+                wrong = "is required with scenarioId";
+            } else if (!ContentCatalogs.CHECKPOINT_LEVELS.contains(level)) {
+                wrong = "must be one of " + ContentCatalogs.CHECKPOINT_LEVELS + " with scenarioId";
+            }
+            if (wrong != null) {
+                errors.add(new FieldError(LEVEL_FIELD, wrong, "invalid-level"));
+            }
+        }
+
+        private void requireMemberLevels() {
+            List<FieldError> errors = IntStream.range(0, party.size())
+                    .filter(i -> party.get(i).lacksItsLevel())
+                    .mapToObj(i -> new FieldError(memberPath(i) + "." + LEVEL_FIELD,
+                            "is required: name, role and abilityScores are for a member with a level", LEVEL_REQUIRED))
+                    .toList();
+            if (!errors.isEmpty()) {
+                throw new UnprocessableException(LEVEL_REQUIRED, "a member with a name, role or abilityScores needs its level", errors);
+            }
+        }
     }
 
     record EvalBody(
@@ -114,7 +169,13 @@ final class SimulateRequests {
             EvaluationService.Context context,
             @Size(max = 32) String role,
             @Min(1) @Max(200) Integer runs,
-            @Min(0) @Max(MAX_SEED) Long seed) {
+            @Min(0) @Max(MAX_SEED) Long seed,
+            @JsonAnySetter @JsonProperty(UnreadFields.MAP_NAME) Map<String, Object> unread) implements RefusesUnread {
+
+        @Override
+        public void refuseUnread() {
+            refuseReserved(unread, genome);
+        }
 
         EvaluationService.EvalCommand toCommand() {
             return new EvaluationService.EvalCommand(level, genome.toInput(),
@@ -131,7 +192,13 @@ final class SimulateRequests {
             @NotNull @Valid GenomeInputBody genome,
             @Min(1) @Max(100) Integer days,
             @DecimalMin("0") @DecimalMax("1") Double shortRestHealFrac,
-            @Min(0) @Max(MAX_SEED) Long seed) {
+            @Min(0) @Max(MAX_SEED) Long seed,
+            @JsonAnySetter @JsonProperty(UnreadFields.MAP_NAME) Map<String, Object> unread) implements RefusesUnread {
+
+        @Override
+        public void refuseUnread() {
+            refuseReserved(unread, genome);
+        }
 
         EvaluationService.CampaignCommand toCommand() {
             return new EvaluationService.CampaignCommand(level, genome.toInput(), days == null ? 16 : days, seed);
@@ -152,7 +219,14 @@ final class SimulateRequests {
             @Pattern(regexp = "quick|standard|thorough") String preset,
             @Valid GaBody ga,
             Boolean campaign,
-            @Min(0) @Max(MAX_SEED) Long seed) {
+            @Min(0) @Max(MAX_SEED) Long seed,
+            @JsonAnySetter @JsonProperty(UnreadFields.MAP_NAME) Map<String, Object> unread) implements RefusesUnread {
+
+        /** {@code classes} is a field of this body, so it is read and not among the reserved names refused here. */
+        @Override
+        public void refuseUnread() {
+            UnreadFields.refuseReserved(List.of(new UnreadFields.Unread("", unread)));
+        }
 
         OptimizeCommand toCommand() {
             return new OptimizeCommand(level, role, classes, preset,

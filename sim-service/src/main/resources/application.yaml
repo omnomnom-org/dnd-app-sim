@@ -55,6 +55,7 @@ sim:
     optimize-generations: 100
     optimize-eval-runs: 64
     optimize-max-fights: 2000000
+    encounter-seconds: 120 # how long one encounter request may play (422 too-expensive)
   # The service is closed unless told otherwise: with mode api-key (the default) at least one key is required and
   # startup fails without it. The local profile switches this off.
   security:

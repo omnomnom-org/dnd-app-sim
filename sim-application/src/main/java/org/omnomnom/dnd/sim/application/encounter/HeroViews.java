@@ -1,0 +1,172 @@
+package org.omnomnom.dnd.sim.application.encounter;
+
+import java.util.ArrayList;
+import java.util.List;
+import org.omnomnom.dnd.sim.application.evaluation.GenomeInput;
+import org.omnomnom.dnd.sim.domain.combat.Combatant;
+import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
+import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
+import org.omnomnom.dnd.sim.domain.content.build.CasterPackage;
+import org.omnomnom.dnd.sim.domain.content.build.ClassKit;
+import org.omnomnom.dnd.sim.domain.content.build.FightingStyle;
+import org.omnomnom.dnd.sim.domain.content.build.Role;
+import org.omnomnom.dnd.sim.domain.content.equipment.ArmorInfo;
+import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
+import org.omnomnom.dnd.sim.domain.core.Ability;
+import org.omnomnom.dnd.sim.domain.core.AbilityScores;
+import org.omnomnom.dnd.sim.domain.opt.genome.BuildClass;
+import org.omnomnom.dnd.sim.domain.opt.genome.Genome;
+import org.omnomnom.dnd.sim.domain.opt.genome.Genomes;
+import org.omnomnom.dnd.sim.domain.opt.genome.HeroKits;
+import org.omnomnom.dnd.sim.domain.opt.genome.MartialCatalog;
+
+/** Writes down what a built hero is, asked of the hero and its kit rather than worked out again from the request. */
+final class HeroViews {
+
+    /** The level a hero has a subclass from. */
+    private static final int SUBCLASS_LEVEL = 3;
+
+    /** The level from which a score above 20 is something a hero can reach by the rules. */
+    private static final int EPIC_BOON_LEVEL = 19;
+
+    private static final int USUAL_HIGHEST_SCORE = 20;
+    private static final String MAGE_ARMOR = "mage-armor";
+    private static final String DIVINE_SMITE = "divine-smite";
+
+    private HeroViews() {}
+
+    /** The gear the built hero holds, as far as the answer names it. */
+    private record Held(String weaponName, String armorName, boolean shield, boolean twoHanded) {}
+
+    static HeroView of(PartyMemberSpec.Hero spec, Genome played, MartialCatalog own, Combatant hero) {
+        BuildClass c = played.classSlug();
+        ClassKit kit = own.kitFor(c);
+        AbilityScores scores = Genomes.abilitiesAt(played, own);
+        Held held = held(played, kit);
+        List<HeroView.SpellEntry> spells = spells(c, kit, hero);
+        String subclass = spec.level() >= SUBCLASS_LEVEL ? kit.subclass() : null;
+        return new HeroView(c, subclass, List.of(new HeroView.ClassEntry(c, spec.level(), subclass)), scores,
+                held.weaponName(), held.armorName(), held.shield(), held.twoHanded(), style(played),
+                hero.maxHp(), hero.ac(), hero.speedFt(), spells, from(spec, played, !spells.isEmpty()),
+                notes(spec, played, own, held.armorName(), scores, kit.castMageArmor(hero)), fidelity(c, kit));
+    }
+
+    /** A caster holds the gear of its package and a monk its Unarmed Strike, whatever the genome says of them. */
+    private static Held held(Genome played, ClassKit kit) {
+        if (kit.isCaster()) {
+            CasterPackage pkg = kit.casterPackage();
+            ArmorInfo armor = kit.armorFor(Genomes.abilitiesFrom(played.abilityAssignment()));
+            return new Held(pkg.weapon().name(), armor == null ? null : armor.name(), pkg.shield(), false);
+        }
+        if (played.classSlug() == BuildClass.MONK) {
+            return new Held(WeaponInfo.UNARMED_STRIKE, null, false, false);
+        }
+        return new Held(played.weaponName(), played.armorName(), played.shield(), played.twoHanded());
+    }
+
+    private static FightingStyle style(Genome played) {
+        return ownGear(played.classSlug()) ? played.fightingStyle() : null;
+    }
+
+    /** Whether the hero of the class holds what its genome says. */
+    private static boolean ownGear(BuildClass c) {
+        return !c.isCaster() && c != BuildClass.MONK;
+    }
+
+    private static List<HeroView.SpellEntry> spells(BuildClass c, ClassKit kit, Combatant hero) {
+        List<String> cantrips = hero.cantrips().stream().map(Spell::id).toList();
+        List<String> prepared = new ArrayList<>();
+        List<String> always = new ArrayList<>();
+        for (Spell spell : hero.spells()) {
+            (kit.alwaysPrepared().contains(spell.id()) ? always : prepared).add(spell.id());
+        }
+        if (kit.castMageArmor(hero) && !prepared.contains(MAGE_ARMOR)) {
+            prepared.add(MAGE_ARMOR);
+        }
+        if (hero.features().stream().anyMatch(f -> DIVINE_SMITE.equals(f.id()))) {
+            always.add(DIVINE_SMITE);
+        }
+        if (cantrips.isEmpty() && prepared.isEmpty() && always.isEmpty()) {
+            return List.of();
+        }
+        return List.of(new HeroView.SpellEntry(c, cantrips, List.copyOf(prepared), List.copyOf(always)));
+    }
+
+    private static HeroView.From from(PartyMemberSpec.Hero spec, Genome played, boolean casts) {
+        GenomeInput given = spec.genome();
+        HeroView.Source filled = spec.role() == null ? HeroView.Source.STANDARD : HeroView.Source.ROLE;
+        HeroView.Source gear = ownGear(given.classSlug()) ? filled : HeroView.Source.STANDARD;
+        boolean ownScores = spec.abilityScores() != null || given.abilityAssignment() != null;
+        boolean ownStyle = given.fightingStyle() != null && given.fightingStyle() == played.fightingStyle();
+        return new HeroView.From(
+                ownScores ? HeroView.Source.USER : filled,
+                userElse(given.weaponName(), gear),
+                userElse(given.armorName(), HeroView.Source.STANDARD),
+                userElse(given.shield(), gear),
+                userElse(given.twoHanded(), gear),
+                ownStyle ? HeroView.Source.USER : gear,
+                casts ? HeroView.Source.STANDARD : null);
+    }
+
+    private static HeroView.Source userElse(Object given, HeroView.Source filled) {
+        return given != null ? HeroView.Source.USER : filled;
+    }
+
+    private static List<HeroView.Note> notes(
+            PartyMemberSpec.Hero spec, Genome played, MartialCatalog own, String armorName, AbilityScores scores,
+            boolean mageArmor) {
+        List<HeroView.Note> notes = new ArrayList<>();
+        FightingStyle sent = spec.genome().fightingStyle();
+        if (sent != null && sent != played.fightingStyle()) {
+            notes.add(new HeroView.Note("fightingStyle", "settled",
+                    "a Champion of this level plays every Fighting Style that helps it, whichever is named; you named "
+                            + sent.code() + ", the hero is shown with " + played.fightingStyle().code()));
+        }
+        if (spec.abilityScores() != null && spec.level() < EPIC_BOON_LEVEL) {
+            addHighScores(notes, spec.abilityScores());
+        }
+        if (armorName != null && own.armorByName(armorName).isTooHeavyFor(scores.str())) {
+            notes.add(new HeroView.Note("armorName", "unusual",
+                    armorName + " is too heavy for a Strength of " + scores.str() + ": the hero moves 10 ft slower"));
+        }
+        if (mageArmor) {
+            notes.add(new HeroView.Note("ac", MAGE_ARMOR,
+                    "Mage Armor is cast before the fight: Armor Class 13 plus Dexterity, for one level 1 slot."));
+        }
+        if (spec.role() != null) {
+            addRoleNotes(notes, played.classSlug(), spec.role());
+        }
+        return List.copyOf(notes);
+    }
+
+    private static void addHighScores(List<HeroView.Note> notes, AbilityScores sheet) {
+        for (Ability ability : Ability.values()) {
+            if (sheet.get(ability) > USUAL_HIGHEST_SCORE) {
+                notes.add(new HeroView.Note("abilityScores." + ability.code(), "unusual", "a score of " + sheet.get(ability)
+                        + " is above 20, which the levels alone do not give below level 19"));
+            }
+        }
+    }
+
+    private static void addRoleNotes(List<HeroView.Note> notes, BuildClass c, Role role) {
+        notes.add(new HeroView.Note("role", "role-incomplete", "feats, items and species of the role are not chosen yet"));
+        Genome row = HeroKits.forRole(c, role).orElseThrow();
+        List<Role> alike = HeroKits.roles(c).stream()
+                .filter(other -> HeroKits.forRole(c, other).orElseThrow().equals(row))
+                .toList();
+        if (alike.size() > 1) {
+            notes.add(new HeroView.Note("role", "role-same-hero",
+                    "the " + c.code() + " plays " + HeroResolver.named(alike) + " with the same scores and gear"));
+        }
+    }
+
+    /** What the simulator leaves out of a hero; today the Ranger's spell slots. */
+    private static HeroView.Fidelity fidelity(BuildClass c, ClassKit kit) {
+        SpellcastingSpec gish = kit.gishSpellcasting();
+        if (gish == null || !gish.slots().isEmpty()) {
+            return new HeroView.Fidelity(List.of());
+        }
+        return new HeroView.Fidelity(List.of(new HeroView.Graded("feature", "spellcasting", c.code(), "not-played",
+                "the simulator does not play the " + c.code() + "'s spell slots yet")));
+    }
+}

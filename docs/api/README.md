@@ -71,7 +71,8 @@ until the D1 report store lands.
   and enemy list. Reference-party composition (R6/R4/R3 and role-slot substitution in
   `scenario/party.ts`) is data the client can read from `GET /content/party-templates` and compose;
   the encounter endpoint does not duplicate it.
-- Party members are `build` (a genome) or `filler` (a frozen role build). Enemies are monster slugs
+- Party members are `build` (a genome) or `filler` (a frozen role build). A member may name its own
+  `level` and then is [put together by a person](#a-party-that-somebody-put-together). Enemies are monster slugs
   with counts, or a library `scenarioId`, never both. A library scenario is built for the request's level
   and, for a party, for the number of party members: `GET /content/scenarios?level=&partySize=` lists the
   ids with their monsters, XP and budget (`partySize` 1 to 6, 4 unless given). The ids are
@@ -228,6 +229,67 @@ until the D1 report store lands.
   TypeScript hero counters omit `legendary`, which undercounts bosses. What an area did to its user's own side (`caughtFriends`) is in no statistic, and
   neither is a turn that a friend lost by it.
 
+### A party that somebody put together
+
+A member that names its `level`, 1 to 20, is a character of that level, so one party can mix levels. The request's
+`level` is then needed only for members that name none, and with a `scenarioId` (3, 5, 11 or 17: it picks the library,
+and members may differ from it). Every other request is answered as it was.
+
+```json
+{"party": [
+  {"type": "build", "level": 5, "name": "Brakka", "role": "tank",
+   "genome": {"classSlug": "fighter", "weaponName": "Longsword", "shield": true}},
+  {"type": "build", "level": 4, "name": "Pip", "genome": {"classSlug": "rogue"}},
+  {"type": "build", "level": 5, "abilityScores": {"str": 10, "dex": 14, "con": 13, "int": 12, "wis": 11, "cha": 8},
+   "genome": {"classSlug": "fighter"}},
+  {"type": "filler", "level": 6, "role": "healer"}],
+ "enemies": [{"monsterSlug": "troll", "count": 2}], "runs": 200, "seed": 7}
+```
+
+**What is given is played as given, or the request is refused.** Nothing of a hero is drawn at random. A field that is
+left out comes, in this order, from the build of the `role`, from the standard build of the class, and for armor from
+the [armor rule](../hero-builds.md#the-armor-a-hero-wears) at the hero's own scores. A filled value yields to a named
+one: a role's shield gives way to a named two-handed weapon.
+
+| Field of a build with `level` | What it does |
+| --- | --- |
+| `genome` | the class, and any of its gear and style. A field the rules would change is `422 gear-does-not-fit`; a caster and a monk take no gear field (`422 gear-not-used`) |
+| `name` | shown in the answer. It is not an id, goes into no seed or report, and changes no die |
+| `role` | picks scores and gear that are not given. Feats, items and species are not chosen by it yet |
+| `abilityScores` | the six scores on the sheet at this level, each 1 to 30, with nothing added. Not beside `genome.abilityAssignment` |
+
+The roles a class offers (another is `422 role-not-offered`). Roles joined by `=` are played by one build:
+
+| Class | Roles |
+| --- | --- |
+| fighter, barbarian | tank, sustained-dps |
+| paladin | tank = buffer, burst |
+| ranger | sustained-dps, tank |
+| rogue | burst, sustained-dps |
+| monk | burst = controller |
+| cleric, druid | healer |
+| bard | buffer = healer = controller |
+| wizard | controller = burst |
+| sorcerer | burst = controller |
+| warlock | sustained-dps = controller |
+
+**The answer** says what was played. A member that named a level has `level`, and a build among them has `hero` instead
+of `genome`: subclass (from level 3), scores, gear, Fighting Style, Hit Points, Armor Class, Speed and spells, with
+
+- `from`: per field `user`, `role` or `standard`;
+- `notes` (`{field, code, text}`): `settled` (a Champion of fighter 7 or higher has every style that helps, whichever
+  was named), `unusual` (a score above 20 below level 19, or armor too heavy for the Strength), `role-incomplete`,
+  `role-same-hero` and `mage-armor` (Mage Armor was cast before the fight and is in the Armor Class, for one level 1
+  slot);
+- `fidelity.entries`: what of the hero the simulator does not play. Today it lists the Ranger's spell slots.
+
+**Refused, never dropped.** A member of this endpoint, its `genome` and its `abilityScores` hold no field the service
+does not read: `422 unknown-field`, also on a member without `level`. The names `species`, `background`, `feats`,
+`items`, `spells`, `classes`, `subclass`, `effects`, `equipment` and `notPlayed` are kept for what is not built yet and
+are `422 not-built-yet` with the field's path (`null` and `[]` count as left out). `eval`, `campaign` and `optimize`
+refuse the same names in the same way (`optimize` has a `classes` field of its own) and go on ignoring every other
+unknown field, as this endpoint does outside its members.
+
 ## Genome input
 
 `GenomeInput` requires only `classSlug`. The CLI filled the rest from a seeded random genome and then
@@ -237,7 +299,8 @@ legality validator: a shield with a two-handed weapon, a barbarian in armor, arm
 is not trained for (a rogue in chain mail gets studded leather), a weapon the class is not proficient
 with (a rogue's longbow becomes a shortbow), a fighting style on a class without the feature or one that
 does nothing for the build (it becomes `defense`; `two-weapon` always does, since no build fights with two
-weapons yet). See [../hero-builds.md](../hero-builds.md).
+weapons yet). See [../hero-builds.md](../hero-builds.md). A member that names its `level` is not repaired: see
+[above](#a-party-that-somebody-put-together).
 
 `abilityAssignment` gives the scores a hero starts from. The hero that fights has a background (+2 and
 +1) and an Ability Score Improvement for every feat level of its class up to the request's level on top,
@@ -280,6 +343,10 @@ XP of Low. It is not a difficulty of the 2024 rules. See [../scenarios.md](../sc
 | `optimize.generations` | 100 | `thorough` preset is 24 |
 | `optimize.evalRuns` | 64 | `thorough` preset is 20 |
 | queued jobs | 8 | beyond this, `429` with `Retry-After` |
+| `encounter-seconds` | 120 | one encounter request holds a worker no longer; past it `422 too-expensive`, never fewer runs than asked |
+| request body of `/api/v1/simulate/**` | 64 KB | fixed; above it `413 payload-too-large`, also for a body sent in chunks |
+
+The time is counted from when a worker starts the request, not while it waits for one, and is looked at between runs.
 
 The executor is a bounded, core-sized pool separate from request threads (simulation is CPU-bound, so
 virtual threads would not help). Both limits above and the pool size are configuration.
@@ -288,8 +355,10 @@ virtual threads would not help). Both limits above and the pool size are configu
 
 RFC 9457 `application/problem+json`. Stable `code` values include `unknown-monster`,
 `monster-has-no-attacks`, `over-capacity`, `unsupported-context` (party-context optimize), `unknown-role`,
-`invalid-seed`. `errors[]` carries field-level validation detail. `400` is malformed input, `422`
-well-formed but invalid, `409` cancelling a finished job, `429` queue full.
+`invalid-seed`, `unknown-field`, `not-built-yet`, `level-required`, `two-ability-scores`, `gear-does-not-fit`,
+`gear-not-used`, `role-not-offered`, `too-expensive`, `payload-too-large`. `errors[]` carries field-level validation
+detail. `400` is malformed input, `422` well-formed but invalid, `409` cancelling a finished job, `413` a body too
+large, `429` queue full.
 
 ## Security
 

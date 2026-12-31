@@ -291,6 +291,8 @@ class SimulateApiTest {
     @Test
     void invalidFieldsAre400WithFieldErrors() throws Exception {
         send("/api/v1/simulate/encounter", "{\"level\":4,\"party\":[" + FIGHTER + "]," + GOBLINS + "}")
+                .andExpect(status().isOk());
+        send("/api/v1/simulate/encounter", "{\"level\":4,\"party\":[" + FIGHTER + "],\"scenarioId\":\"solo-l3-pack-low\"}")
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
                 .andExpect(jsonPath("$.code").value("invalid-request"))

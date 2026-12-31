@@ -60,6 +60,13 @@ public final class MartialCatalog {
         return new MartialCatalog(level, weapons, armors, kits, scenarios);
     }
 
+    /** This catalog with the kit of one class exchanged: what a hero a person put together is built from. */
+    public MartialCatalog with(BuildClass c, ClassKit kit) {
+        Map<BuildClass, ClassKit> own = new EnumMap<>(kits);
+        own.put(c, kit);
+        return new MartialCatalog(level, weapons, armors, own, scenarios);
+    }
+
     public int level() {
         return level;
     }

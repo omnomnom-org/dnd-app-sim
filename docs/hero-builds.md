@@ -64,7 +64,10 @@ What is not there:
 
 - **Casters above level 5 have no spell above level 3.** Their slots are those of the class table; the packages below
   hold nothing to fill a slot of level 4 or higher with but the spells of lower levels.
-- **The API takes levels 3, 5, 11 and 17 only**, and the scenario libraries are tuned at those.
+- **The scenario libraries are tuned at levels 3, 5, 11 and 17 only**, and `eval`, `campaign`, `optimize` and the
+  content endpoints take only those, as does an encounter with a `scenarioId`. An encounter with chosen enemies takes
+  any level from 1 to 20, for the request (such as 4) and for a member that [names its
+  own](api/README.md#a-party-that-somebody-put-together).
 
 ### Ability scores
 
@@ -390,6 +393,15 @@ fighters a level and finds no two keys that are one hero at level 11, and at lev
 but the ability assignment (a known gap, below). `CasterPackagesTest` and `FillersTest` hold
 every package, every compiled hero and every filler to what the seed gives its class: a spell is legal when it is on
 the class's list or named by the subclass feature's text, and both are read from the seed by the test.
+
+### A hero somebody put together
+
+An encounter member with its own level is not one of these genomes to be repaired: what its player named is played or
+refused. The hero is built from a catalog of its own, its class kit with the scores of its sheet, so `repair` and
+`build` work on it unchanged, and a gear field or style that `repair` would change is `422 gear-does-not-fit`. Left-out
+fields come from `HeroKits` (the role's build, else the standard build of the class, which is also the reference build
+the libraries are measured with); no build names armor, which the armor rule chooses at the hero's own scores. The
+scores of a sheet are final: no background, increase or capstone is added to them.
 
 ## Known gaps
 

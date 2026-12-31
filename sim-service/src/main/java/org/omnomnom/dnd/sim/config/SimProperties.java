@@ -65,7 +65,8 @@ public record SimProperties(
             @DefaultValue("128") int optimizePopulation,
             @DefaultValue("100") int optimizeGenerations,
             @DefaultValue("64") int optimizeEvalRuns,
-            @DefaultValue("2000000") long optimizeMaxFights) {}
+            @DefaultValue("2000000") long optimizeMaxFights,
+            @DefaultValue("120") int encounterSeconds) {}
 
     public enum SecurityMode {
         /** Every request except health and info needs a configured API key. */

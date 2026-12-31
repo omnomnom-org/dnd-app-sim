@@ -1,0 +1,87 @@
+package org.omnomnom.dnd.sim.application.encounter;
+
+import java.util.List;
+import org.omnomnom.dnd.sim.domain.content.build.FightingStyle;
+import org.omnomnom.dnd.sim.domain.core.AbilityScores;
+import org.omnomnom.dnd.sim.domain.core.Coded;
+import org.omnomnom.dnd.sim.domain.opt.genome.BuildClass;
+
+/**
+ * What the answer says of a hero somebody put together: what was played, where each value came from, and what the
+ * person should know about it.
+ *
+ * @param subclass the subclass of the first class; null before level 3
+ * @param classes one entry today
+ * @param abilityScores the scores the hero fights with
+ * @param weaponName the weapon it holds (a caster's is that of its package, a monk's its Unarmed Strike)
+ * @param armorName null for a hero that wears none
+ * @param fightingStyle null for a hero that has none
+ * @param spells a class's spells; empty for a hero that casts none
+ */
+public record HeroView(
+        BuildClass classSlug,
+        String subclass,
+        List<ClassEntry> classes,
+        AbilityScores abilityScores,
+        String weaponName,
+        String armorName,
+        boolean shield,
+        boolean twoHanded,
+        FightingStyle fightingStyle,
+        int maxHp,
+        int ac,
+        int speedFt,
+        List<SpellEntry> spells,
+        From from,
+        List<Note> notes,
+        Fidelity fidelity) {
+
+    /** A class of the hero with the hero's level in it; {@code ofClass} travels as {@code class}. */
+    public record ClassEntry(BuildClass ofClass, int level, String subclass) {}
+
+    /** The spells a class gives the hero, by their ids; {@code ofClass} travels as {@code class}. */
+    public record SpellEntry(BuildClass ofClass, List<String> cantrips, List<String> prepared, List<String> alwaysPrepared) {}
+
+    /** Who a value came from. */
+    public enum Source implements Coded {
+        USER("user"),
+        ROLE("role"),
+        STANDARD("standard");
+
+        private final String code;
+
+        Source(String code) {
+            this.code = code;
+        }
+
+        @Override
+        public String code() {
+            return code;
+        }
+    }
+
+    /** Where each field of the hero came from; {@code spells} is null for a hero that casts none. */
+    public record From(
+            Source abilityScores,
+            Source weaponName,
+            Source armorName,
+            Source shield,
+            Source twoHanded,
+            Source fightingStyle,
+            Source spells) {}
+
+    /** Something to know about the hero; {@code field} names the field of the hero it is about. */
+    public record Note(String field, String code, String text) {}
+
+    /** How much of the hero the simulator plays; only what it does not play, or not wholly, is listed. */
+    public record Fidelity(List<Graded> entries) {}
+
+    /**
+     * One thing of the hero and how much of it is played.
+     *
+     * @param of what kind of thing: feature, feat, item, trait, spell or row
+     * @param from the class, species or item it comes from
+     * @param grade full, partial, not-played or no-effect
+     */
+    public record Graded(String of, String name, String from, String grade, String text) {}
+}

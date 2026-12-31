@@ -2,6 +2,7 @@ package org.omnomnom.dnd.sim.config;
 
 import java.time.Clock;
 import org.omnomnom.dnd.sim.adapter.in.web.security.AccessFilter;
+import org.omnomnom.dnd.sim.adapter.in.web.security.BodyLimitFilter;
 import org.omnomnom.dnd.sim.adapter.in.web.security.RateLimitInterceptor;
 import org.omnomnom.dnd.sim.application.access.RateLimiter;
 import org.slf4j.Logger;
@@ -43,6 +44,18 @@ class AccessConfig {
         FilterRegistrationBean<AccessFilter> bean = new FilterRegistrationBean<>(filter);
         bean.setOrder(Ordered.HIGHEST_PRECEDENCE + 10);
         bean.addUrlPatterns("/*");
+        return bean;
+    }
+
+    /**
+     * The size limit of simulation requests, behind authentication. The container matches the pattern against the decoded
+     * path, the one requests are routed by, so no spelling of a path goes round it.
+     */
+    @Bean
+    FilterRegistrationBean<BodyLimitFilter> bodyLimitRegistration() {
+        FilterRegistrationBean<BodyLimitFilter> bean = new FilterRegistrationBean<>(new BodyLimitFilter());
+        bean.setOrder(Ordered.HIGHEST_PRECEDENCE + 20);
+        bean.addUrlPatterns("/api/v1/simulate/*");
         return bean;
     }
 
