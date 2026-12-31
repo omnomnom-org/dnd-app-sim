@@ -12,9 +12,13 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.omnomnom.dnd.sim.domain.ai.TacticalPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
+import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
+import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
+import org.omnomnom.dnd.sim.domain.content.feature.CunningActionFeature;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
@@ -155,5 +159,94 @@ class ThornsWayTest {
 
         assertThat(healer.hp() < 30).isEqualTo(goes);
         assertThat(fight.of(CombatEvent.SpellCast.class)).hasSize(goes ? 1 : 0);
+    }
+
+    /** What a shut-off creature's turn would be if it counted on the thorns being open to it: none of these is. */
+    @ParameterizedTest
+    @EnumSource(Hurry.class)
+    void nothingThatOnlyTheWayThroughWouldRepayIsSpent(Hurry hurry) {
+        Combatant walker = new Combatant(hurry.give(Skirmish.spec("walker", Side.ENEMY, 40, START)
+                .attacks(List.of(melee("Bite", 5, 12), ranged("Bow", 10)))).build());
+        Combatant prey = Skirmish.hero("prey", 500, PREY);
+        Skirmish fight = field(WALL, walker, prey);
+
+        TacticalPolicy.DEFAULT.act(fight.turnOf(walker, 30));
+
+        assertThat(attacks(fight)).containsExactly("Bow");
+        assertThat(fight.of(CombatEvent.AbilityUse.class)).isEmpty();
+        assertThat(fight.of(CombatEvent.Dash.class)).isEmpty();
+    }
+
+    /** A Charge or a Dash for a Bonus Action: 15 ft or 30 ft more, neither of which takes anybody round a wall of thorns. */
+    enum Hurry {
+        CHARGE, DASH;
+
+        private CombatantSpec.Builder give(CombatantSpec.Builder spec) {
+            return this == CHARGE
+                    ? spec.specialMoves(List.of(new SpecialMove.Charge("Charge", true)))
+                    : spec.features(List.of(() -> new CunningActionFeature(true)));
+        }
+    }
+
+    /**
+     * The wounded one is 35 ft off and the way through the thorns to it costs 40: too far until the Dash, which the creature takes
+     * for the one that stands at its side of the thorns. What was laid out for the shorter walk is dropped.
+     */
+    @Test
+    void afterADashItPlansTheWayThroughAfresh() {
+        Combatant walker = new Combatant(Skirmish.spec("walker", Side.ENEMY, 40, START)
+                .attacks(List.of(melee("Bite", 5, 3)))
+                .features(List.of(() -> new CunningActionFeature(true)))
+                .build());
+        Combatant wounded = Skirmish.hero("wounded", 500, at(7, 0));
+        Combatant aside = Skirmish.hero("aside", 500, at(2, 11));
+        Skirmish fight = Skirmish.on(FIELD, wounded, walker, aside);
+        fight.ctx().grounds().lay(new Ground(wounded.id(), "Spike Growth", WALL, true, SPIKES));
+        wounded.loseHitPoints(495);
+
+        TacticalPolicy.DEFAULT.act(fight.turnOf(walker, 30));
+
+        assertThat(walked(fight)).containsAnyElementsOf(WALL);
+        assertThat(fight.of(CombatEvent.Attack.class)).extracting(CombatEvent.Attack::target).containsExactly("wounded");
+    }
+
+    /** A rampage is a walk of 15 ft and a bite: the next one stands two squares on, beyond a column of thorns. */
+    @ParameterizedTest
+    @CsvSource({"true, 1", "false, 2"})
+    void itDoesNotRampageThroughThorns(boolean thorns, int bites) {
+        AttackProfile bite = melee("Bite", 5, 20);
+        Combatant walker = new Combatant(Skirmish.spec("walker", Side.ENEMY, 40, at(3, 0))
+                .attacks(List.of(bite))
+                .specialMoves(List.of(new SpecialMove.Rampage("Rampage", bite, new SaveAction.Usage.PerDay(1))))
+                .build());
+        Combatant bloodied = Skirmish.hero("bloodied", 100, at(2, 0));
+        Combatant next = Skirmish.hero("next", 100, at(6, 0));
+        Skirmish fight = Skirmish.on(FIELD, bloodied, walker, next);
+        Set<Cell> column = thorns ? Set.copyOf(WALL.stream().filter(cell -> cell.x() == 4).toList()) : Set.of();
+        fight.ctx().grounds().lay(new Ground(next.id(), "Spike Growth", column, true, SPIKES));
+        bloodied.loseHitPoints(90);
+
+        TacticalPolicy.DEFAULT.act(fight.turnOf(walker, 30));
+
+        assertThat(attacks(fight)).hasSize(bites);
+    }
+
+    /** A spell of 30 ft does nothing from the 35 ft at which the thorns would leave the creature, so it walks through to cast it. */
+    @Test
+    void aSpellOutOfRangeFromThisSideIsNoReasonToStay() {
+        Spell spark = new Spell("spark", "Spark", 1, Spell.CastingTime.ACTION, 30, false,
+                SpellKind.SaveDamage.of(Ability.WIS, Spell.upcastDice(1, 20, 6), DamageType.FIRE, SpellKind.OnSuccess.NONE));
+        Combatant walker = new Combatant(Skirmish.spec("walker", Side.ENEMY, 40, START)
+                .attacks(List.of(melee("Bite", 5, 3)))
+                .spellcasting(new SpellcastingSpec(Ability.WIS, List.of(new SpellcastingSpec.Slot(1, 1)), List.of(),
+                        List.of(spark), false))
+                .build());
+        Combatant prey = Skirmish.hero("prey", 500, PREY);
+        Skirmish fight = field(WALL, walker, prey);
+
+        turn(fight, walker);
+
+        assertThat(walked(fight)).containsAnyElementsOf(WALL);
+        assertThat(fight.of(CombatEvent.SpellCast.class)).hasSize(1);
     }
 }

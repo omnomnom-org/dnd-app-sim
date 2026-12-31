@@ -3,6 +3,7 @@ package org.omnomnom.dnd.sim.domain.combat;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.omnomnom.dnd.sim.domain.combat.Skirmish.at;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.Test;
@@ -100,7 +101,9 @@ class SpikeGrowthTest {
         Combatant druid = druid();
         Combatant foe = Skirmish.foe("foe", CENTRE);
         AtomicBoolean cast = new AtomicBoolean();
+        List<Boolean> heldOnItsTurn = new ArrayList<>();
         TurnPolicy once = turn -> {
+            heldOnItsTurn.add(druid.concentratingOn() != null);
             if (!cast.getAndSet(true)) {
                 turn.castSpellAt(spell, CENTRE, spell.level(), false);
             }
@@ -117,5 +120,7 @@ class SpikeGrowthTest {
 
         assertThat(log.of(CombatEvent.GroundLifted.class)).hasSize(1);
         assertThat(druid.concentratingOn()).isNull();
+        // In the turn at whose start the ground goes it is free to concentrate on something else.
+        assertThat(heldOnItsTurn).hasSize(rounds + 1).endsWith(true, false);
     }
 }
