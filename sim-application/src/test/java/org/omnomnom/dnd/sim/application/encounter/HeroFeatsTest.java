@@ -94,7 +94,8 @@ class HeroFeatsTest {
 
     private static PartyMemberSpec.Hero hero(
             int level, BuildClass c, PartyMemberSpec.BackgroundPick background, PartyMemberSpec.FeatPick... feats) {
-        return new PartyMemberSpec.Hero(null, null, level, null, null, GenomeInput.of(c), List.of(), background, List.of(feats));
+        return new PartyMemberSpec.Hero(
+                null, null, level, null, null, GenomeInput.of(c), List.of(), background, List.of(feats), null);
     }
 
     private static PartyMemberSpec.Hero hero(int level, BuildClass c, PartyMemberSpec.FeatPick... feats) {
@@ -103,7 +104,7 @@ class HeroFeatsTest {
 
     private static PartyMemberSpec.Hero onASheet(
             int level, BuildClass c, AbilityScores sheet, PartyMemberSpec.FeatPick... feats) {
-        return new PartyMemberSpec.Hero(null, null, level, null, sheet, GenomeInput.of(c), List.of(), null, List.of(feats));
+        return new PartyMemberSpec.Hero(null, null, level, null, sheet, GenomeInput.of(c), List.of(), null, List.of(feats), null);
     }
 
     private static EncounterResult fight(PartyMemberSpec... party) {
@@ -201,10 +202,10 @@ class HeroFeatsTest {
     @Test
     void aHeroWhoCannotBeBuiltAtAllIsRefusedForThat() {
         PartyMemberSpec.Hero buffer = new PartyMemberSpec.Hero(null, null, 5, Role.BUFFER, null,
-                GenomeInput.of(BuildClass.ROGUE), List.of(), null, List.of(other("alrt")));
+                GenomeInput.of(BuildClass.ROGUE), List.of(), null, List.of(other("alrt")), null);
         PartyMemberSpec.Hero twice = new PartyMemberSpec.Hero(null, null, 5, null, null,
                 new GenomeInput(BuildClass.FIGHTER, List.of(0, 0, 1, 2, 3, 4), null, null, null, null, null), List.of(), null,
-                List.of(other("alrt")));
+                List.of(other("alrt")), null);
 
         assertThatThrownBy(() -> fight(buffer))
                 .isInstanceOfSatisfying(UnprocessableException.class, e -> assertThat(e.code()).isEqualTo("role-not-offered"));
@@ -218,7 +219,7 @@ class HeroFeatsTest {
         List<Integer> twelve = List.of(3, 4, 1, 0, 2, 5);
         PartyMemberSpec.Hero built = new PartyMemberSpec.Hero(null, null, 5, null, null,
                 new GenomeInput(BuildClass.WIZARD, twelve, null, null, null, null, null), List.of(), null,
-                List.of(ofClass(GRAPPLER, 4, "str")));
+                List.of(ofClass(GRAPPLER, 4, "str")), null);
         PartyMemberSpec.Hero sheet = onASheet(5, BuildClass.WIZARD, AbilityScores.of(13, 10, 12, 16, 10, 10),
                 ofClass(GRAPPLER, 4, "str"));
         PartyMemberSpec.Hero strongEnough = onASheet(5, BuildClass.WIZARD, AbilityScores.of(14, 10, 12, 16, 10, 10),
@@ -368,9 +369,9 @@ class HeroFeatsTest {
         for (List<PartyMemberSpec.SpellsChoice> spells : List.of(List.<PartyMemberSpec.SpellsChoice>of(),
                 List.of(new PartyMemberSpec.SpellsChoice(null, shield)))) {
             PartyMemberSpec.Hero silent = new PartyMemberSpec.Hero(null, null, 19, null, null, GenomeInput.of(BuildClass.WIZARD),
-                    spells, null, List.of());
+                    spells, null, List.of(), null);
             PartyMemberSpec.Hero named = new PartyMemberSpec.Hero(null, null, 19, null, null, GenomeInput.of(BuildClass.WIZARD),
-                    spells, null, List.of(ofClass("boon-of-spell-recall", 19, "int")));
+                    spells, null, List.of(ofClass("boon-of-spell-recall", 19, "int")), null);
 
             assertThat(view(silent).fidelity().entries()).extracting(HeroView.Graded::name).contains("Epic Boon");
             assertThat(view(named).fidelity().entries())
@@ -412,9 +413,10 @@ class HeroFeatsTest {
         List<PartyMemberSpec.SpellsChoice> utility =
                 List.of(new PartyMemberSpec.SpellsChoice(null, new SpellPicks(null, List.of("detect-magic"), null)));
         PartyMemberSpec.Hero spells = new PartyMemberSpec.Hero(
-                null, null, 1, null, null, GenomeInput.of(BuildClass.WIZARD), utility, null, List.of());
+                null, null, 1, null, null, GenomeInput.of(BuildClass.WIZARD), utility, null, List.of(), null);
         PartyMemberSpec.Hero both = new PartyMemberSpec.Hero(
-                null, null, 1, null, null, GenomeInput.of(BuildClass.WIZARD), utility, null, List.of(other(MAGIC_INITIATE)));
+                null, null, 1, null, null, GenomeInput.of(BuildClass.WIZARD), utility, null, List.of(other(MAGIC_INITIATE)),
+                null);
 
         assertThat(view(spells).fidelity().text()).startsWith(MISSING_MOST + "the only chosen spell");
         assertThat(view(both).fidelity().text())
@@ -442,7 +444,7 @@ class HeroFeatsTest {
     void aRoleLeavesItsFeatsToThePersonOnceTheyNameOne() {
         PartyMemberSpec.Hero silent = new PartyMemberSpec.Hero(null, null, 5, Role.TANK, null, GenomeInput.of(BuildClass.FIGHTER));
         PartyMemberSpec.Hero named = new PartyMemberSpec.Hero(null, null, 5, Role.TANK, null, GenomeInput.of(BuildClass.FIGHTER),
-                List.of(), null, List.of(other(SKILLED)));
+                List.of(), null, List.of(other(SKILLED)), null);
 
         assertThat(view(silent).notes()).extracting(HeroView.Note::text)
                 .contains("feats, items and species of the role are not chosen yet");

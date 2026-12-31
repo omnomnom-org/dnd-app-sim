@@ -62,7 +62,7 @@ class HeroBaseScoresTest {
     private static PartyMemberSpec.Hero assigned(int level, BuildClass c, List<Integer> assignment,
             PartyMemberSpec.BackgroundPick background, PartyMemberSpec.FeatPick... feats) {
         GenomeInput genome = new GenomeInput(c, assignment, null, null, null, null, null);
-        return new PartyMemberSpec.Hero(null, null, level, null, null, genome, List.of(), background, List.of(feats));
+        return new PartyMemberSpec.Hero(null, null, level, null, null, genome, List.of(), background, List.of(feats), null);
     }
 
     private static PartyMemberSpec.FeatPick other(String feat, String... raise) {
