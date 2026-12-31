@@ -206,7 +206,9 @@ public final class Encounter {
     }
 
     private void turnStarts(Combatant c) {
-        settleIf(resolvers.effects().turnStarts(c));
+        boolean groundIsGone = ctx.liftSpentGround(c.id());
+        boolean anEffectEnded = resolvers.effects().turnStarts(c);
+        settleIf(groundIsGone || anEffectEnded);
     }
 
     private void turnEnds(Combatant c) {

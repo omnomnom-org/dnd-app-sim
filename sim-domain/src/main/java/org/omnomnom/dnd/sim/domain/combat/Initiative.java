@@ -118,7 +118,8 @@ final class Initiative {
 
     private static boolean damagesAnArea(Spell spell) {
         return spell.area() != null
-                && (spell.kind() instanceof SpellKind.SaveDamage || spell.kind() instanceof SpellKind.AttackDamage);
+                && (spell.kind() instanceof SpellKind.SaveDamage || spell.kind() instanceof SpellKind.AttackDamage
+                        || spell.kind() instanceof SpellKind.HurtfulGround);
     }
 
     /** Incapacitated outranks Invisible: a creature that is both rolls with disadvantage. A feature's advantage cancels it, as everywhere. */

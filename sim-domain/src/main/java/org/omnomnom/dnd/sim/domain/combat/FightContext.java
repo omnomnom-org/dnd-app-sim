@@ -47,6 +47,11 @@ final class FightContext {
         return grounds;
     }
 
+    /** Lift what {@code owner} has laid and is good for no longer, as its turn starts. Returns whether anything was lifted. */
+    boolean liftSpentGround(String owner) {
+        return grounds.liftSpent(owner, round);
+    }
+
     Roster roster() {
         return roster;
     }

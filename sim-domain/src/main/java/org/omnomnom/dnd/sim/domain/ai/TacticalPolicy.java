@@ -69,6 +69,13 @@ public final class TacticalPolicy {
      * more than that, so it is not cast at a golem that would feed on it.
      */
     private static final double NO_ATTACK = -1;
+    /**
+     * What ground that hurts is taken to do to an enemy in melee that stands in it: well short of a roll a square, for it walks only
+     * as far as it must, and nowhere if it stands next to whom it wants.
+     */
+    private static final int THORNS = 8;
+    /** What it costs to lay such ground under a friend that fights in melee. */
+    private static final int THORNS_IN_A_FRIENDS_WAY = 5;
     /** The mark for a reach that nobody has asked after yet; no reach is negative. */
     private static final int NOT_ASKED = -1;
     /**
@@ -288,6 +295,7 @@ public final class TacticalPolicy {
             case SpellKind.SaveDamage sd -> (AverageRoll.of(c, sd, slotLevel).whole() * share.applyAsDouble(sd)
                     + later(sd, victim) * ASSUMED_SAVE_FAIL) / ASSUMED_HIT;
             case SpellKind.PowerWord word -> wordDamage(c, word, victim);
+            case SpellKind.HurtfulGround ground -> 0;
             case SpellKind.Control ctl -> 0;
             case SpellKind.Heal heal -> 0;
             case SpellKind.Buff buff -> 0;
@@ -700,12 +708,35 @@ public final class TacticalPolicy {
                     singleTargetValue(outlook, AverageRoll.of(outlook.self(), sd, slotLevel), slotLevel, target, enemies));
             case SpellKind.SaveDamage sd -> cast.area().best(target, new Damaged(outlook, AverageRoll.of(outlook.self(), sd, slotLevel)));
             case SpellKind.PowerWord word -> only(target, wordValue(outlook, word, target));
+            case SpellKind.HurtfulGround ground -> cast.area().best(target, new Thorned(ground));
             case SpellKind.Heal heal -> only(target, 0); // healing, buffs and marks are valued by their own steps
             case SpellKind.Buff buff -> only(target, 0);
             case SpellKind.Mark mark -> only(target, 0);
             case SpellKind.Ward ward -> only(target, 0); // the engine casts it, when a hit comes
             case SpellKind.Strike strike -> only(target, 0); // a feature casts it, on a hit of its own
         };
+    }
+
+    /**
+     * What ground that hurts is worth where it is laid. An enemy that fights in melee has to walk, and is taken to lose {@link #THORNS}
+     * to it, at most what it has left; one that fights from afar may stay where it is, and is worth nothing. A friend in melee costs
+     * {@link #THORNS_IN_A_FRIENDS_WAY}, and so does the caster if it fights there.
+     */
+    private record Thorned(SpellKind.HurtfulGround ground) implements AreaSpellTactics.Measure {
+
+        @Override
+        public double worth(Combatant opponent) {
+            return walksIntoIt(opponent) ? Math.min(THORNS, opponent.hp()) : 0;
+        }
+
+        @Override
+        public double harm(Combatant friend) {
+            return walksIntoIt(friend) ? THORNS_IN_A_FRIENDS_WAY : 0;
+        }
+
+        private boolean walksIntoIt(Combatant c) {
+            return SpellReach.hurts(ground, c) && !fightsFromAfar(c);
+        }
     }
 
     private static AreaSpellTactics.Aimed only(Combatant target, double value) {

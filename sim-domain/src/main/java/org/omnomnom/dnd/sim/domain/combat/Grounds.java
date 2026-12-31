@@ -7,9 +7,14 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import org.omnomnom.dnd.sim.domain.dice.Dice;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventSink;
+import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
+import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
+import org.omnomnom.dnd.sim.domain.dice.Dice;
+import org.omnomnom.dnd.sim.domain.grid.Area;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 
@@ -50,15 +55,42 @@ final class Grounds {
         sink.accept(new CombatEvent.GroundLaid(ground.owner(), ground.name(), List.copyOf(ground.cells())));
     }
 
+    /**
+     * Lay the area of a spell about {@code aim} as ground of {@code owner} until {@code endsInRound}: Difficult Terrain, and hurtful
+     * where the spell is of ground that hurts.
+     */
+    void sprout(String owner, Spell spell, Cell aim, int endsInRound) {
+        Set<Cell> cells = Area.cells(spell.area(), aim, aim, map.cellFt()).stream()
+                .filter(map::inBounds)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+        Ground.Harm hurts = spell.kind() instanceof SpellKind.HurtfulGround spikes
+                ? new Ground.Harm(spikes.damagePer5Ft(), spikes.damageType())
+                : null;
+        lay(new Ground(owner, spell.name(), cells, true, hurts, endsInRound));
+    }
+
     /** Lift whatever {@code owner} has laid. */
     void liftAllOf(String owner) {
-        List<Ground> lifted = laid.stream().filter(ground -> ground.owner().equals(owner)).toList();
+        lift(ground -> ground.owner().equals(owner));
+    }
+
+    /**
+     * Lift what {@code owner} has laid and is no longer good for in this round, as its turn starts. Returns whether anything was
+     * lifted.
+     */
+    boolean liftSpent(String owner, int round) {
+        return lift(ground -> ground.owner().equals(owner) && round >= ground.endsInRound());
+    }
+
+    private boolean lift(Predicate<Ground> which) {
+        List<Ground> lifted = laid.stream().filter(which).toList();
         if (lifted.isEmpty()) {
-            return;
+            return false;
         }
         laid.removeAll(lifted);
         redraw();
         lifted.forEach(ground -> sink.accept(new CombatEvent.GroundLifted(ground.owner(), ground.name())));
+        return true;
     }
 
     boolean anyOf(String owner) {

@@ -44,6 +44,8 @@ class InitiativeSwapTest {
         CONTROLLER(List.of(SpellCatalog.HOLD_PERSON)),
         /** Has a spell that damages an area, and none that stops enemies. */
         BLASTER(List.of(SpellCatalog.FIREBALL)),
+        /** Has a spell whose ground damages an area. */
+        SOWER(List.of(SpellCatalog.SPIKE_GROWTH)),
         /** Has no spells. */
         FIGHTER(List.of()),
         /** Has a spell that neither stops enemies nor damages an area. */
@@ -131,7 +133,8 @@ class InitiativeSwapTest {
 
     @ParameterizedTest
     @CsvSource({
-        "CONTROLLER, BLASTER", "CONTROLLER, FIGHTER", "CONTROLLER, PALADIN", "BLASTER, FIGHTER", "BLASTER, HEALER"})
+        "CONTROLLER, BLASTER", "CONTROLLER, FIGHTER", "CONTROLLER, PALADIN", "BLASTER, FIGHTER", "BLASTER, HEALER",
+        "CONTROLLER, SOWER", "SOWER, FIGHTER", "SOWER, HEALER"})
     void whoeverRanksHigherGoesBeforeWhoeverRanksLower(Kind higher, Kind lower) {
         assertThat(ids(roll(hero("first", lower, FIRST, alert()), hero("second", higher, SECOND))))
                 .containsExactly("second", "first");

@@ -21,7 +21,8 @@ import org.omnomnom.dnd.sim.domain.grid.Area;
 class SpellHoldRowsTest {
 
     /** A row of the seed's spells, as far as a spell of the catalog answers to it. */
-    private record Row(int level, String castingTime, String range, boolean concentration, String components, String text, String higher) {}
+    private record Row(int level, String castingTime, String range, String duration, boolean concentration, String components, String text,
+            String higher) {}
 
     private static Row row(Spell spell) throws SQLException {
         try (Connection c = SeedDatabase.open();
@@ -33,7 +34,7 @@ class SpellHoldRowsTest {
                 String components = (rs.getBoolean("spellVerbal") ? "V" : "") + (rs.getBoolean("spellSomatic") ? "S" : "")
                         + (rs.getString("spellMaterial") == null ? "" : "M");
                 return new Row(rs.getInt("spellLevel"), rs.getString("spellCastingTime"), rs.getString("spellRange"),
-                        rs.getBoolean("spellConcentration"), components, rs.getString("spellDescription"), rs.getString("spellHigherLevel"));
+                        rs.getString("spellDuration"), rs.getBoolean("spellConcentration"), components, rs.getString("spellDescription"), rs.getString("spellHigherLevel"));
             }
         }
     }
@@ -61,9 +62,9 @@ class SpellHoldRowsTest {
         assertThat(strike.ongoing().at(3, 5)).isEqualTo(Dice.of(3, 6));
     }
 
-    /** The square of 20 feet is played as a circle of 10, and the ground as ground: the hold is all of it. */
+    /** The square of 20 feet is played as a circle of 10. */
     @Test
-    void entangleIsTheSeedsAsFarAsItHolds() throws SQLException {
+    void entangleIsTheSeedsWithACircleForItsSquare() throws SQLException {
         Spell spell = SpellCatalog.ENTANGLE;
         Row row = row(spell);
         SpellKind.Control hold = (SpellKind.Control) spell.kind();
@@ -81,5 +82,31 @@ class SpellHoldRowsTest {
                 .extracting(SpellKind.Control::save, SpellKind.Control::condition, SpellKind.Control::rounds,
                         SpellKind.Control::repeatSaveEndsEffect, SpellKind.Control::holds, SpellKind.Control::area)
                 .containsExactly(Ability.STR, Condition.RESTRAINED, 10, false, true, new Area.Sphere(10, 90));
+        assertThat(row.duration()).isEqualTo("up to 1 minute");
+        assertThat(hold.roughens()).isTrue();
+    }
+
+    /** A round is six seconds, so that 10 minutes are 100 rounds. A higher slot adds nothing. */
+    @Test
+    void spikeGrowthIsTheSeeds() throws SQLException {
+        Spell spell = SpellCatalog.SPIKE_GROWTH;
+        Row row = row(spell);
+        SpellKind.HurtfulGround ground = (SpellKind.HurtfulGround) spell.kind();
+
+        assertThat(spell)
+                .extracting(Spell::level, Spell::action, Spell::rangeFt, Spell::concentration)
+                .containsExactly(row.level(), Spell.CastingTime.ACTION, 150, row.concentration());
+        assertThat(row.castingTime()).isEqualTo("Action");
+        assertThat(row.range()).isEqualTo("150 feet");
+        assertThat(row.duration()).isEqualTo("up to 10 minutes");
+        assertThat(row.components()).isEqualTo("VSM");
+        assertThat(row.text()).contains("20-foot-radius Sphere", "becomes Difficult Terrain for the duration",
+                "moves into or within the area, it takes 2d4 Piercing damage for every 5 feet it travels")
+                .doesNotContain("saving throw");
+        assertThat(row.higher()).isNull();
+        assertThat(ground)
+                .extracting(SpellKind.HurtfulGround::area, SpellKind.HurtfulGround::damagePer5Ft, SpellKind.HurtfulGround::damageType,
+                        SpellKind.HurtfulGround::rounds)
+                .containsExactly(new Area.Sphere(20, 150), Dice.of(2, 4), DamageType.PIERCING, 100);
     }
 }

@@ -14,7 +14,8 @@ import org.omnomnom.dnd.sim.domain.grid.Cell;
  * Resolves a spell cast. Cantrips cost the action only; leveled spells also spend a slot (by default the spell's own
  * level). An attack-damage spell makes a spell attack per ray ({@link SpellAttacks}); a save-damage or control spell makes the
  * target (or, for an area spell, everybody in the area about its cell or towards it) roll a save ({@link SpellSaves}); a word of power
- * asks only how many Hit Points the target has ({@link PowerWords}); the other kinds heal, place a buff or mark a creature.
+ * asks only how many Hit Points the target has ({@link PowerWords}); the other kinds heal, place a buff, mark a creature or change the
+ * ground ({@link Grounds}).
  */
 final class SpellResolver {
 
@@ -175,7 +176,8 @@ final class SpellResolver {
         return switch (c.spell().kind()) {
             case SpellKind.Heal heal -> Healing.resolve(c, heal, ctx, effects);
             case SpellKind.AttackDamage ad -> attacks.make(c, ad);
-            case SpellKind.Control ctl -> saves.control(c, ctl);
+            case SpellKind.Control ctl -> control(c, ctl);
+            case SpellKind.HurtfulGround ground -> hurtfulGround(c, ground);
             case SpellKind.Buff buff -> buff(c, buff);
             case SpellKind.SaveDamage sd -> saves.saveDamage(c, sd);
             case SpellKind.PowerWord word -> words.speak(c, word);
@@ -217,6 +219,26 @@ final class SpellResolver {
     }
 
     // ---- one handler per kind ------------------------------------------------------------------
+
+    /** The ground of a hold that roughens it is laid first, for the plants sprout before anybody saves against them. */
+    private Outcome control(Cast c, SpellKind.Control ctl) {
+        if (ctl.roughens()) {
+            sprout(c, ctl.rounds());
+        }
+        return saves.control(c, ctl);
+    }
+
+    /** It takes nobody at once: those counted stand in it. */
+    private Outcome hurtfulGround(Cast c, SpellKind.HurtfulGround spikes) {
+        int standing = caught(c.self(), c.spell(), c.at().cell()).victims().size();
+        sprout(c, spikes.rounds());
+        return Outcome.on(standing);
+    }
+
+    /** Change the ground of the spell's area, for this many rounds at most. */
+    private void sprout(Cast c, int rounds) {
+        ctx.grounds().sprout(c.self().id(), c.spell(), c.at().cell(), ctx.round() + rounds);
+    }
 
     /** The target is the creature the caster has marked now; what that does is in {@link Marks}. */
     private static Outcome mark(Cast c) {
