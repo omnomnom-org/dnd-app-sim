@@ -1,15 +1,19 @@
 package org.omnomnom.dnd.sim.application.encounter;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.omnomnom.dnd.sim.domain.content.build.AbilityProgression;
 import org.omnomnom.dnd.sim.domain.content.build.BackgroundChoice;
 import org.omnomnom.dnd.sim.domain.content.build.Feat;
 import org.omnomnom.dnd.sim.domain.content.build.FeatChoice;
 import org.omnomnom.dnd.sim.domain.content.build.FeatChoices;
 import org.omnomnom.dnd.sim.domain.content.build.FeatPlay;
+import org.omnomnom.dnd.sim.domain.content.build.FightingStyle;
+import org.omnomnom.dnd.sim.domain.content.build.HeroChoices;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.opt.genome.BuildClass;
@@ -31,6 +35,7 @@ final class FeatReport {
 
     private final PartyMemberSpec.Hero spec;
     private final BuildClass ofClass;
+    private final MartialCatalog own;
     private final boolean sheet;
     private final FeatChoices choices;
     private final FeatPlay.Held held;
@@ -51,6 +56,7 @@ final class FeatReport {
     private FeatReport(PartyMemberSpec.Hero spec, Genome played, MartialCatalog own, HeroView view) {
         this.spec = spec;
         this.ofClass = played.classSlug();
+        this.own = own;
         this.sheet = spec.abilityScores() != null;
         this.choices = HeroFeatCheck.choicesOf(spec);
         // Only a hero that holds its own weapon can have a feat whose effect the gear decides.
@@ -97,10 +103,15 @@ final class FeatReport {
                 .allMatch(FeatChoice::swaps);
         add(new HeroView.FeatEntry(feat.code(), feat.title(), BACKGROUND, null, null, null, swapOf(feat, swaps),
                 HeroView.Source.USER), feat, swaps, BACKGROUND);
-        List<Ability> raised = sheet
+        return new HeroView.BackgroundEntry(chosen.background().code(), chosen.background().title(),
+                orNull(raisedByBackground(chosen, sheet, steps)));
+    }
+
+    /** What the background raised: what was named of it for a sheet, else what went up in the walk. */
+    static List<Ability> raisedByBackground(BackgroundChoice chosen, boolean sheet, List<AbilityProgression.Step> steps) {
+        return sheet
                 ? chosen.raise()
                 : steps.stream().filter(step -> step.from() == FeatChoice.Source.BACKGROUND).findFirst().orElseThrow().raised();
-        return new HeroView.BackgroundEntry(chosen.background().code(), chosen.background().title(), orNull(raised));
     }
 
     private void named(FeatChoice choice) {
@@ -150,7 +161,61 @@ final class FeatReport {
             notes.add(new HeroView.Note(FEATS, "no-background", "No background was named, so the hero has no background feat"
                     + (sheet ? "." : " and the +2 and +1 of a background go to the scores the rules pick.")));
         }
+        styleNotes(notes);
         return List.copyOf(notes);
+    }
+
+    /**
+     * For each named style feat whose style the class would give the hero without it: the class takes another in its place,
+     * or the feat changes nothing. The feats are added one by one in the order named, so that two of them are not both
+     * said to change nothing when one of the two adds a style.
+     */
+    private void styleNotes(List<HeroView.Note> notes) {
+        List<FeatChoice> named = choices.feats().stream().filter(choice -> choice.feat().style().isPresent()).toList();
+        if (named.isEmpty()) {
+            return;
+        }
+        List<FeatChoice> had = new ArrayList<>(choices.feats());
+        had.removeAll(named);
+        Set<FightingStyle> before = stylesWith(had);
+        for (FeatChoice choice : named) {
+            had.add(choice);
+            Set<FightingStyle> after = stylesWith(had);
+            if (before.contains(choice.feat().style().orElseThrow())) {
+                notes.add(new HeroView.Note(FEATS, "style-already-held", choice.feat().title()
+                        + ": the hero's class gives this Fighting Style already, so " + instead(before, after)));
+            }
+            before = after;
+        }
+    }
+
+    /** What the class does in place of a style that a feat gives it already. */
+    private static String instead(Set<FightingStyle> before, Set<FightingStyle> after) {
+        return after.stream()
+                .filter(style -> !before.contains(style))
+                .findFirst()
+                .map(style -> "the class takes " + titleOf(style) + " in its place.")
+                .orElse("the feat changes no number.");
+    }
+
+    /** The styles the hero would have with these of its feats. */
+    private Set<FightingStyle> stylesWith(List<FeatChoice> feats) {
+        HeroChoices chosen = new HeroChoices(
+                spec.abilityScores(), null, new FeatChoices(choices.background(), feats), spec.baseScores());
+        Genome build = HeroResolver.buildFor(ofClass, spec.role(), "");
+        return Genomes.stylesInUse(HeroGear.wanted(spec.genome(), build), own.with(ofClass, own.kitFor(ofClass).with(chosen)));
+    }
+
+    private static String titleOf(FightingStyle style) {
+        return Arrays.stream(Feat.values())
+                .filter(feat -> feat.style().filter(style::equals).isPresent())
+                .findFirst().orElseThrow()
+                .title();
+    }
+
+    /** The score a step's increase stops at: that of its feat, and for the background that of an increase. */
+    static int most(AbilityProgression.Step step) {
+        return step.from() == FeatChoice.Source.BACKGROUND ? AbilityProgression.MAX_SCORE : step.feat().raise().maximum();
     }
 
     private HeroView.Note increaseLost(AbilityProgression.Step step) {
@@ -158,7 +223,7 @@ final class FeatReport {
         String what = ofBackground
                 ? "The " + choices.background().background().title() + " background"
                 : step.feat().title();
-        int most = ofBackground ? AbilityProgression.MAX_SCORE : step.feat().raise().maximum();
+        int most = most(step);
         String points = step.lost() == 1 ? "1 point was" : step.lost() + " points were";
         return new HeroView.Note(ofBackground ? BACKGROUND : FEATS, "increase-lost",
                 what + ": " + points + " not added, because the score is already at " + most + ".");

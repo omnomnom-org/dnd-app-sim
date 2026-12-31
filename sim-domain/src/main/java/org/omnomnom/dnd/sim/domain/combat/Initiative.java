@@ -107,16 +107,13 @@ final class Initiative {
 
     /**
      * How much it is worth that this creature acts early: most for a spell that stops enemies, then for a spell that damages
-     * an area, then for one without spells, and least for everybody else (healers, and paladins and rangers among them).
+     * an area. Everybody else is worth the same, so that two of them never trade places.
      */
     private static int openingRank(Combatant c) {
-        if (c.spells().stream().anyMatch(s -> s.kind() instanceof SpellKind.Control)) {
-            return 3;
-        }
-        if (c.spells().stream().anyMatch(Initiative::damagesAnArea)) {
+        if (c.spells().stream().anyMatch(Spell::stopsEnemies)) {
             return 2;
         }
-        return c.spells().isEmpty() ? 1 : 0;
+        return c.spells().stream().anyMatch(Initiative::damagesAnArea) ? 1 : 0;
     }
 
     private static boolean damagesAnArea(Spell spell) {

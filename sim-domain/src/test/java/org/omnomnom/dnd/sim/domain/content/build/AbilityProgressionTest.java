@@ -7,6 +7,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.omnomnom.dnd.sim.domain.content.ClassInfo;
 import org.omnomnom.dnd.sim.domain.content.ClassTraining;
 import org.omnomnom.dnd.sim.domain.core.Ability;
@@ -269,6 +271,22 @@ class AbilityProgressionTest {
                 .walk(high, soldier(Ability.STR, Ability.STR, Ability.DEX), FIGHTER_CLASS, 1).steps().get(0);
         assertThat(step.raised()).containsExactly(Ability.STR, Ability.DEX);
         assertThat(step.lost()).isEqualTo(1);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "barbarian, STR", "bard, CHA", "cleric, WIS", "druid, WIS", "fighter, STR", "monk, DEX",
+        "paladin, STR", "ranger, DEX", "rogue, DEX", "sorcerer, CHA", "warlock, CHA", "wizard, INT"
+    })
+    void withScoresAllAlikeTheRulesOfAHeroWhoNamedAFeatRaiseItsMainAbilityFirst(String classSlug, Ability main) {
+        ClassInfo of = new ClassInfo(classSlug, 8, List.of(), MOST_CLASSES, ClassTraining.EVERYTHING, Map.of());
+        FeatChoices feats = new FeatChoices(null,
+                List.of(new FeatChoice(Feat.SKILLED, FeatChoice.Source.OTHER, null, List.of(), null, null)));
+
+        AbilityProgression.Step background = AbilityProgression
+                .walk(AbilityScores.of(10, 10, 10, 10, 10, 10), feats, of, 1).steps().get(0);
+
+        assertThat(background.raised()).containsExactly(main, main, Ability.CON);
     }
 
     @Test
