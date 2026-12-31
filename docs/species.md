@@ -60,6 +60,8 @@ Size is not asked, as nothing that is played depends on it.
   immune to Fire or absorbs it. A Critical Hit doubles its die.
 - **Relentless Endurance comes after Relentless Rage**: a raging barbarian tries the saving throw of the rage first, and
   the orc's trait holds if that fails. It also holds when Hit Points are lost without damage.
+- **A spell from a species does not yet make a Spellcaster for attunement**: a fighter who is a High Elf cannot attune
+  to a Wand of the War Mage, though the SRD gives that elf a cantrip.
 - **The line and the tier.** A trait is never a big gap. `partial` and `not-played` count among the small gaps, so a
   species can turn `full` into `partial`, never into `minimal`.
 

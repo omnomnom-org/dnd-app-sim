@@ -335,6 +335,8 @@ A build with `level` may carry `species`:
   `option` is the ancestry of a dragonborn, the lineage of an elf or a gnome, the giant ancestry of a goliath or the
   legacy of a tiefling; it is needed for these five and left out for the others. Nothing else is asked: no size, no
   ability, no cantrip.
+- A spell from a species does not yet make a Spellcaster for attunement: a High Elf fighter cannot attune to an item
+  that asks for one.
 - A human may name one Origin feat, with `from: "species"`: the one Versatile gives. Without it the human is played
   without it.
 - The traits that need no decision are played. Which these are, and why the others are not, is in

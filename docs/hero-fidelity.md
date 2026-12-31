@@ -118,8 +118,9 @@ For a member that names a [species](species.md), each trait the hero has at its 
 and text are those `GET /content/species` shows for the class and level, but for Versatile, which says which feat was
 named.
 
-A trait is never a big gap: the most a trait was ever measured to give is about .055 of the win rate, most give .01 to
-.035. One `partial` or `not-played` is a small gap, `full` and `no-effect` are none, and a full trait never counts as a
+A trait is never a big gap: in small probes of single heroes against mixed, pack and swarm fights the most a species was
+worth was about .06 of the win rate (a fighter who is a goliath with Fire's Burn, or an orc), most .01 to .035. Not every
+class and level was probed. One `partial` or `not-played` is a small gap, `full` and `no-effect` are none, and a full trait never counts as a
 big thing played. So a species can turn `full` into `partial`, never into `minimal`. The feat of Versatile counts at
 its own entry, as [a chosen feat](#chosen-feats), not a second time at the trait's.
 
