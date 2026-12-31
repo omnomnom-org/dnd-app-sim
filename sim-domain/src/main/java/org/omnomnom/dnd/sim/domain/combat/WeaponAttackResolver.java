@@ -91,6 +91,9 @@ final class WeaponAttackResolver {
         if (range.isEmpty() || target.isSparedFrom(self, profile) || self.isCharmedBy(target)) {
             return Optional.empty();
         }
+        if (source != Source.OPPORTUNITY) {
+            ctx.aimed(self.id(), target.id());
+        }
         if (turn != null) {
             self.draw(profile);
         }

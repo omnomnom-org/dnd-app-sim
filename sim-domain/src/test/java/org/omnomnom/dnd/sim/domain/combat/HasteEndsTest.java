@@ -252,7 +252,7 @@ class HasteEndsTest {
         Skirmish skirmish = hasted(bard, fighter, ogre);
         skirmish.applier().deal(ogre, fighter, Damage.of(DamageType.FORCE, 40));
         skirmish.resolvers().concentration().end(bard);
-        skirmish.effects().heal(fighter, 5);
+        skirmish.effects().heal(fighter, fighter, 5);
         assertThat(fighter.isConscious()).isTrue();
         assertLethargic(fighter);
     }

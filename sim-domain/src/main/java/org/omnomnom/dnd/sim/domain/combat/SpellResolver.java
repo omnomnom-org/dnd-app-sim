@@ -86,6 +86,9 @@ final class SpellResolver {
         if (spell.kind() instanceof SpellKind.Buff buff && recipients(cast, buff).isEmpty()) {
             return OptionalInt.empty(); // nobody to place it on: the cast is not made
         }
+        if (!spell.targetsAllies()) {
+            ctx.aimedAtFoes(self.id());
+        }
         // The cast is legal from here on. A spell that needs concentration ends what the caster sustained before its
         // own effect is placed, so that the new one is not swept away with the old.
         if (spell.concentration()) {
@@ -269,6 +272,7 @@ final class SpellResolver {
                     buff.extraAttackAction(),
                     c.concentrationOwner(),
                     buff.endsInLethargy()));
+            ctx.aimed(c.self().id(), ally.id());
             ctx.log(new CombatEvent.BuffApplied(c.self().id(), buff.buffId(), ally.id()));
         }
         return Outcome.on(chosen.size());

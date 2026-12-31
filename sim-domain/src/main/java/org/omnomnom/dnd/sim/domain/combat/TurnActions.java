@@ -131,6 +131,7 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
         }
         resources.spendAction();
         resolvers.ctx().logActionOf(self, WAKE);
+        resolvers.ctx().aimed(self.id(), ally.id());
         resolvers.effects().wake(ally);
         return true;
     }

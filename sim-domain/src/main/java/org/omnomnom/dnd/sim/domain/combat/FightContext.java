@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventSink;
+import org.omnomnom.dnd.sim.domain.combat.event.FightWatch;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.grid.GridMath;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
@@ -20,6 +21,7 @@ final class FightContext {
     private final EventSink sink;
     private final Reactions reactions = new Reactions();
     private final TurnOrder turns = new TurnOrder();
+    private final FightWatch watch;
     /** Monotonic counter so each concentration save draws a distinct stream value. */
     private int concentrationSeq;
     /** See {@link #moment}. */
@@ -34,7 +36,43 @@ final class FightContext {
         this.roster = new Roster(combatants, grid.cellFt());
         this.rng = rng;
         this.sink = sink;
+        this.watch = sink instanceof FightWatch heard ? heard : FightWatch.NONE;
         combatants.forEach(c -> c.entersTheFight(condition -> roster.wards(c, condition)));
+    }
+
+    // What a FightWatch is told. Here, so that no other class of the engine has to know there is one.
+
+    void turnOfTheDead(String who) {
+        watch.turnCame(who, FightWatch.TurnFate.DEAD);
+    }
+
+    void turnOfTheDown(String who) {
+        watch.turnCame(who, FightWatch.TurnFate.DOWN);
+    }
+
+    /** The turn of a conscious creature, which {@code acts} unless something denies it the turn. */
+    void turnOf(String who, boolean acts) {
+        watch.turnCame(who, acts ? FightWatch.TurnFate.ACTS : FightWatch.TurnFate.LOST);
+    }
+
+    void turnEnded(String who) {
+        watch.turnEnded(who);
+    }
+
+    void aimed(String by, String at) {
+        watch.aimed(by, at);
+    }
+
+    void aimedAtFoes(String by) {
+        watch.aimedAtFoes(by);
+    }
+
+    void hurt(String source, String target, int lost, boolean toZero, boolean died) {
+        watch.hurt(source, target, lost, toZero, died);
+    }
+
+    void healed(String healer, String target, int amount, boolean wasDown) {
+        watch.healed(healer, target, amount, wasDown);
     }
 
     /** The map with whatever ground has been laid on it. */
