@@ -430,4 +430,101 @@ class HeroPartyTest {
         assertThat(bard.notes().get(1).text()).isEqualTo(
                 "the bard plays the roles healer, controller and buffer with the same scores and gear");
     }
+    // ---- notes and sources ---------------------------------------------------------------------
+
+    private static List<String> codes(HeroView hero) {
+        return hero.notes().stream().map(HeroView.Note::code).toList();
+    }
+
+    @Test
+    void theGearOfACasterIsTheStandardOneWhateverTheRole() {
+        HeroView.From from = view(hero(5, Role.CONTROLLER, genome(BuildClass.WIZARD))).from();
+
+        assertThat(List.of(from.weaponName(), from.armorName(), from.shield(), from.twoHanded(), from.fightingStyle()))
+                .containsOnly(HeroView.Source.STANDARD);
+        assertThat(from.abilityScores()).isEqualTo(HeroView.Source.ROLE);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"20,0", "21,1"})
+    void aScoreIsUnusualAboveTwentyAndNotAtIt(int strength, int unusual) {
+        HeroView hero = view(sheet(5, AbilityScores.of(strength, 14, 14, 10, 10, 10), genome(BuildClass.FIGHTER)));
+
+        assertThat(codes(hero).stream().filter("unusual"::equals)).hasSize(unusual);
+    }
+
+    @Test
+    void armorTooHeavyIsToldToAHeroWithoutASheetToo() {
+        GenomeInput weakling = new GenomeInput(BuildClass.FIGHTER, List.of(5, 0, 1, 2, 3, 4), null, "Plate Armor", null, null, null);
+
+        HeroView hero = view(hero(5, weakling));
+
+        assertThat(hero.abilityScores().get(Ability.STR)).isLessThan(15);
+        assertThat(hero.notes()).extracting(HeroView.Note::field, HeroView.Note::code)
+                .containsExactly(tuple("armorName", "unusual"));
+    }
+
+    @Test
+    void everyRoleThatIsTheSameBuildAsAnotherSaysSo() {
+        List<String> same = new ArrayList<>();
+        for (BuildClass c : BuildClass.ALL_CLASSES) {
+            for (Role role : HeroKits.roles(c)) {
+                if (codes(view(hero(5, role, genome(c)))).contains("role-same-hero")) {
+                    same.add(c.code() + " " + role.code());
+                }
+            }
+        }
+
+        assertThat(same).containsExactlyInAnyOrder("paladin tank", "paladin buffer", "monk burst", "monk controller",
+                "bard buffer", "bard healer", "bard controller", "wizard controller", "wizard burst", "sorcerer burst",
+                "sorcerer controller", "warlock sustained-dps", "warlock controller");
+    }
+
+    /** A sorcerer of this subclass has 10 + Dexterity + Charisma unarmored, which the spell betters only without the latter. */
+    @ParameterizedTest
+    @CsvSource({"WIZARD,13,16,1", "WIZARD,8,10,1", "SORCERER,13,10,1", "SORCERER,13,16,0", "FIGHTER,13,10,0", "CLERIC,13,10,0"})
+    void aHeroWhoseArmorClassHoldsMageArmorSaysSo(BuildClass c, int dexterity, int charisma, int notes) {
+        HeroView hero = view(sheet(5, AbilityScores.of(10, dexterity, 14, 16, 12, charisma), genome(c)));
+
+        assertThat(hero.notes().stream().filter(note -> "mage-armor".equals(note.code())).toList())
+                .isEqualTo(Collections.nCopies(notes, new HeroView.Note("ac", "mage-armor",
+                        "Mage Armor is cast before the fight: Armor Class 13 plus Dexterity, for one level 1 slot.")));
+        if (notes == 1) {
+            assertThat(hero.ac()).isEqualTo(13 + Math.floorDiv(dexterity - 10, 2));
+        }
+    }
+
+    // ---- the party's gear ----------------------------------------------------------------------
+
+    @Test
+    void theGearErrorsOfAllMembersAreNamedAtOnce() {
+        PartyMemberSpec.Hero shielded = hero(5, gear(BuildClass.ROGUE, null, null, true, null, null));
+        PartyMemberSpec.Hero armed = hero(5, gear(BuildClass.WIZARD, LONGSWORD, null, null, null, null));
+        List<PartyMemberSpec.Hero> party = List.of(shielded, hero(5, genome(BuildClass.FIGHTER)), armed);
+
+        assertThatThrownBy(() -> fight(null, 1, party)).isInstanceOfSatisfying(UnprocessableException.class, e -> {
+            assertThat(e.code()).isEqualTo("gear-does-not-fit");
+            assertThat(e.errors()).extracting(f -> f.field(), f -> f.code()).containsExactly(
+                    tuple("party[0].genome.shield", "gear-does-not-fit"),
+                    tuple("party[2].genome.weaponName", "gear-not-used"));
+        });
+    }
+
+    @Test
+    void atMostTenGearErrorsOfAPartyAreNamed() {
+        PartyMemberSpec.Hero all = hero(5, gear(BuildClass.WIZARD, LONGSWORD, "Plate Armor", true, true, FightingStyle.DEFENSE));
+        List<PartyMemberSpec.Hero> party = Collections.nCopies(3, all);
+
+        assertThatThrownBy(() -> fight(null, 1, party))
+                .isInstanceOfSatisfying(UnprocessableException.class, e -> assertThat(e.errors()).hasSize(10));
+    }
+
+    @Test
+    void whatIsNotAboutGearRefusesAtOnce() {
+        PartyMemberSpec.Hero shielded = hero(5, gear(BuildClass.ROGUE, null, null, true, null, null));
+        List<PartyMemberSpec.Hero> party = List.of(shielded, hero(5, Role.HEALER, genome(BuildClass.ROGUE)));
+
+        assertThatThrownBy(() -> fight(null, 1, party)).isInstanceOfSatisfying(UnprocessableException.class,
+                e -> assertThat(e.code()).isEqualTo("role-not-offered"));
+    }
 }

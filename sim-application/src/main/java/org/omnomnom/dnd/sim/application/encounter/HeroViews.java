@@ -48,7 +48,7 @@ final class HeroViews {
         return new HeroView(c, subclass, List.of(new HeroView.ClassEntry(c, spec.level(), subclass)), scores,
                 held.weaponName(), held.armorName(), held.shield(), held.twoHanded(), style(played),
                 hero.maxHp(), hero.ac(), hero.speedFt(), spells, from(spec, played, !spells.isEmpty()),
-                notes(spec, played, own, held.armorName(), scores), fidelity(c, kit));
+                notes(spec, played, own, held.armorName(), scores, kit.castMageArmor(hero)), fidelity(c, kit));
     }
 
     /** A caster holds the gear of its package and a monk its Unarmed Strike, whatever the genome says of them. */
@@ -113,7 +113,8 @@ final class HeroViews {
     }
 
     private static List<HeroView.Note> notes(
-            PartyMemberSpec.Hero spec, Genome played, MartialCatalog own, String armorName, AbilityScores scores) {
+            PartyMemberSpec.Hero spec, Genome played, MartialCatalog own, String armorName, AbilityScores scores,
+            boolean mageArmor) {
         List<HeroView.Note> notes = new ArrayList<>();
         FightingStyle sent = spec.genome().fightingStyle();
         if (sent != null && sent != played.fightingStyle()) {
@@ -127,6 +128,10 @@ final class HeroViews {
         if (armorName != null && own.armorByName(armorName).isTooHeavyFor(scores.str())) {
             notes.add(new HeroView.Note("armorName", "unusual",
                     armorName + " is too heavy for a Strength of " + scores.str() + ": the hero moves 10 ft slower"));
+        }
+        if (mageArmor) {
+            notes.add(new HeroView.Note("ac", MAGE_ARMOR,
+                    "Mage Armor is cast before the fight: Armor Class 13 plus Dexterity, for one level 1 slot."));
         }
         if (spec.role() != null) {
             addRoleNotes(notes, played.classSlug(), spec.role());
