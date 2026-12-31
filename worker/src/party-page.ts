@@ -86,9 +86,9 @@ export async function containerKeys(simApiKeys: string): Promise<string> {
 	return derived ? `${simApiKeys},${derived}` : simApiKeys;
 }
 
-/** Tells whether a running container still has today's keys, without storing them. */
-export async function keysFingerprint(keys = ""): Promise<string> {
-	return hex(await crypto.subtle.digest("SHA-256", utf8(keys)));
+/** Tells whether a running container still has today's keys and image, without storing the keys. */
+export async function startFingerprint(keys: string, image: string): Promise<string> {
+	return hex(await crypto.subtle.digest("SHA-256", utf8(`${image}\n${keys}`)));
 }
 
 // The body, or nothing once it has grown past the limit: counted as it arrives, whatever a length header says.

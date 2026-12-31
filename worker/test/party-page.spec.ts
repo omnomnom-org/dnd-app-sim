@@ -4,7 +4,7 @@ import { env as runtimeEnv } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import productionConfig from "../wrangler.jsonc?raw";
 import worker, { PartyPage } from "../src/index";
-import { keysFingerprint, pageKey } from "../src/party-page";
+import { pageKey, startFingerprint } from "../src/party-page";
 import { createContainer } from "./fake-container";
 
 // HMAC-SHA256 of "party-page" with the made-up keys.
@@ -636,7 +636,7 @@ describe("answers", () => {
 	});
 });
 
-describe("a container with other keys", () => {
+describe("a container with other keys or another image", () => {
 	const health = () => new Request("https://example.com/actuator/health");
 
 	it("is restarted before the request goes in", async () => {
@@ -671,14 +671,27 @@ describe("a container with other keys", () => {
 		expect(after.container.destroy).toHaveBeenCalledOnce();
 	});
 
-	it("is left running when the keys are the same, and only a hash of them is stored", async () => {
+	it("is also one that runs an older image, and is restarted once with the new one", async () => {
+		const storage = new Map<string, unknown>();
+		await createContainer(false, "key-1", storage).object.fetch(health());
+		const image = "registry.cloudflare.com/example/image@sha256:def";
+		const after = createContainer(true, "key-1", storage);
+		after.container.images.base = image;
+		await Promise.all([after.object.fetch(health()), after.object.fetch(health())]);
+		await after.object.fetch(health());
+		expect(after.container.destroy).toHaveBeenCalledOnce();
+		expect(after.container.start).toHaveBeenCalledOnce();
+		expect(after.container.start.mock.calls[0][0]).toMatchObject({ image });
+	});
+
+	it("is left running when keys and image are the same, and only a hash of them is stored", async () => {
 		const storage = new Map<string, unknown>();
 		await createContainer(false, "key-1,key-2", storage).object.fetch(health());
 		const after = createContainer(true, "key-1,key-2", storage);
 		await after.object.fetch(health());
 		expect(after.container.destroy).not.toHaveBeenCalled();
 		expect(after.container.start).not.toHaveBeenCalled();
-		expect([...storage.values()]).toEqual([await keysFingerprint(`key-1,key-2,${KEY_OF_KEY_1}`)]);
+		expect([...storage.values()]).toEqual([await startFingerprint(`key-1,key-2,${KEY_OF_KEY_1}`, after.container.images.base)]);
 		expect([...storage.values()][0]).toMatch(/^[0-9a-f]{64}$/);
 	});
 

@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import worker from "../src/index";
-import { containerKeys, keysFingerprint } from "../src/party-page";
+import { containerKeys, startFingerprint } from "../src/party-page";
 import { createContainer } from "./fake-container";
 
 // HMAC-SHA256 of "party-page" with the made-up first key.
@@ -136,8 +136,9 @@ describe("Container lifecycle and proxy", () => {
 
 	it("preserves method, path, query, body and response", async () => {
 		const { object, forward, storage, container } = createContainer(true);
-		// A container that was started with today's keys.
-		storage.set("keys-fingerprint", await keysFingerprint(await containerKeys("key-1,key-2")));
+		// A container that was started with today's keys and image.
+		const today = await startFingerprint(await containerKeys("key-1,key-2"), container.images.base);
+		storage.set("keys-fingerprint", today);
 		const upstream = new Response("result", {
 			status: 201,
 			headers: { "X-Test": "yes" },

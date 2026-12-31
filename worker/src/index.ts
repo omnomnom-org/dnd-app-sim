@@ -4,9 +4,9 @@ import {
 	containerKeys,
 	FIGHT_PATH,
 	INSTANCE_NAME,
-	keysFingerprint,
 	pageKey,
 	problem,
+	startFingerprint,
 } from "./party-page";
 import { TimedOut, within } from "./within";
 
@@ -20,7 +20,8 @@ const READINESS_ATTEMPTS = 120;
 const INSTANCE = "standard-4";
 // How many of the party page's fights may run at once, over all visitors. The rest of the executor stays for the owner.
 const PAGE_FIGHTS = 2;
-const KEYS_FINGERPRINT = "keys-fingerprint";
+// Under this name since it was made of the keys alone.
+const START_FINGERPRINT = "keys-fingerprint";
 // How long the container has for the party page's answer, from handing it the request. A fight's place is given back
 // then, however long the fight goes on.
 const PAGE_FIGHT_LIMIT_MS = 150_000;
@@ -127,16 +128,18 @@ export class SimContainer extends DurableObject<Env> {
 	private async startAndWaitForPort(): Promise<void> {
 		const container = this.ctx.container!;
 		const keys = await containerKeys(this.env.SIM_API_KEYS);
-		const fingerprint = await keysFingerprint(keys);
-		// The container takes its keys at its start only: after a rotation the old ones would go on working.
-		if (container.running && (await this.ctx.storage.get(KEYS_FINGERPRINT)) !== fingerprint) {
+		const image = container.images.base;
+		const fingerprint = await startFingerprint(keys, image);
+		// The container takes its keys and its image at its start only: after a rotation the old keys would go on working,
+		// and after a deploy the old program would go on answering for as long as somebody asks it something.
+		if (container.running && (await this.ctx.storage.get(START_FINGERPRINT)) !== fingerprint) {
 			await this.stop(container);
 		}
 		if (!container.running) {
 			// Stored first: a write that fails after the start would have every later request restart the new container.
-			await this.ctx.storage.put(KEYS_FINGERPRINT, fingerprint);
+			await this.ctx.storage.put(START_FINGERPRINT, fingerprint);
 			container.start({
-				image: container.images.base,
+				image,
 				instance: INSTANCE,
 				// The D1 report store calls the Cloudflare API over the internet.
 				enableInternet: true,
