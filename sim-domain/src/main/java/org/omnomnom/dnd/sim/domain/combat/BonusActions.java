@@ -14,6 +14,8 @@ final class BonusActions {
     /** What Steady Aim is called in the log, and the name of its effects. */
     private static final String STEADY_AIM = "Steady Aim";
     private static final String LAY_ON_HANDS = "Lay on Hands";
+    private static final String RAGE = "Rage";
+    private static final String WILD_SHAPE = "Wild Shape";
 
     private BonusActions() {}
 
@@ -49,14 +51,19 @@ final class BonusActions {
             return false;
         }
         turn.spendBonus();
+        resolvers.ctx().used(self.id(), RAGE, true);
         if (resolvers.effects().endConditions(self, self.wardsOfItsOwn(), CombatEvent.ConditionChange.ENDED)) {
             resolvers.concentration().settle();
         }
         return true;
     }
 
-    static boolean takeForm(Combatant self, TurnResources turn) {
-        return changeForm(self, turn, () -> self.features().stream().anyMatch(feature -> feature.takeForm(self)));
+    static boolean takeForm(Combatant self, TurnResources turn, FightContext ctx) {
+        boolean taken = changeForm(self, turn, () -> self.features().stream().anyMatch(feature -> feature.takeForm(self)));
+        if (taken) {
+            ctx.used(self.id(), WILD_SHAPE, true);
+        }
+        return taken;
     }
 
     static boolean leaveForm(Combatant self, TurnResources turn) {
