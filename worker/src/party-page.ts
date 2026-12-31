@@ -12,6 +12,11 @@ const LIST_PATHS: ReadonlySet<string> = new Set([
 	"/api/v1/content/armors",
 ]);
 
+// The largest fight that is taken in. A Durable Object has little memory, and it serves the owner too.
+const BODY_LIMIT = 64 * 1024;
+// The page's Function names a visitor by a hash. One form only: a second spelling would be counted as a second visitor.
+const VISITOR_KEY = /^[0-9a-f]{64}$/;
+
 // The text the page's key is derived with. A new text is a new key.
 const PAGE_KEY_TEXT = "party-page";
 
@@ -19,8 +24,9 @@ type Problem = { status: number; title: string; detail: string; retryAfter?: num
 
 // Every answer this entrance makes itself. The texts are fixed: nothing from a request or an error goes into them.
 const PROBLEMS = {
-	"bad-request": { status: 400, title: "Bad Request", detail: "X-Visitor-Key is required." },
+	"bad-request": { status: 400, title: "Bad Request", detail: "X-Visitor-Key must be 64 lower-case hex characters." },
 	"not-found": { status: 404, title: "Not Found", detail: "There is nothing at this address." },
+	"payload-too-large": { status: 413, title: "Content Too Large", detail: "A fight may be 64 KB at most." },
 	"rate-limited": {
 		status: 429,
 		title: "Too Many Requests",
@@ -85,6 +91,18 @@ export async function keysFingerprint(keys = ""): Promise<string> {
 	return hex(await crypto.subtle.digest("SHA-256", utf8(keys)));
 }
 
+// The body, or nothing once it has grown past the limit: counted as it arrives, whatever a length header says.
+async function bodyWithinLimit(request: Request): Promise<ArrayBuffer | undefined> {
+	const chunks: Uint8Array[] = [];
+	let size = 0;
+	for await (const chunk of (request.body as ReadableStream<Uint8Array> | null) ?? []) {
+		size += chunk.byteLength;
+		if (size > BODY_LIMIT) return undefined;
+		chunks.push(chunk);
+	}
+	return new Blob(chunks).arrayBuffer();
+}
+
 async function answer(request: Request, env: Env): Promise<Response> {
 	if (env.PARTY_PAGE !== "on") return problem("closed");
 
@@ -95,14 +113,15 @@ async function answer(request: Request, env: Env): Promise<Response> {
 	if (!fight && !list) return problem("not-found");
 
 	const visitor = request.headers.get("X-Visitor-Key");
-	if (!visitor) return problem("bad-request");
+	if (!visitor || !VISITOR_KEY.test(visitor)) return problem("bad-request");
 	const limit = fight ? env.PAGE_RUNS : env.PAGE_READS;
 	if (!(await limit.limit({ key: visitor })).success) return problem("rate-limited");
 
 	// Nothing else of the caller's request goes on: not its headers, and with a fight not its query.
-	const simulator = env.SIM_CONTAINER.getByName(INSTANCE_NAME);
-	if (!fight) return await simulator.pageList(pathname + search);
-	return await simulator.pageFight(await request.arrayBuffer());
+	const simulator = () => env.SIM_CONTAINER.getByName(INSTANCE_NAME);
+	if (!fight) return await simulator().pageList(pathname + search);
+	const body = await bodyWithinLimit(request);
+	return body ? await simulator().pageFight(body) : problem("payload-too-large");
 }
 
 // Its one method is fetch: every method of an entrypoint can be called by whoever binds it, so nothing else goes here.

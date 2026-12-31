@@ -10,7 +10,11 @@ import { createContainer } from "./fake-container";
 // HMAC-SHA256 of "party-page" with the made-up keys.
 const KEY_OF_KEY_1 = createHmac("sha256", "key-1").update("party-page").digest("hex");
 const KEY_OF_KEY_2 = createHmac("sha256", "key-2").update("party-page").digest("hex");
-const VISITOR = "made-up-visitor-hash";
+// Made-up visitor hashes, in the one form that is taken.
+const visitorKey = (digit: string) => digit.repeat(64);
+const VISITOR = visitorKey("1");
+const [VISITOR_A, VISITOR_B, VISITOR_C, VISITOR_D] = ["a", "b", "c", "d"].map(visitorKey);
+const BODY_LIMIT = 65_536;
 const FIGHT = "/api/v1/simulate/encounter";
 const MONSTERS = "/api/v1/content/monsters";
 
@@ -24,7 +28,10 @@ beforeEach(() => {
 		});
 	}
 });
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+	vi.useRealTimers();
+	vi.restoreAllMocks();
+});
 
 type Options = { keys?: string; partyPage?: string; running?: boolean; storage?: Map<string, unknown> };
 
@@ -233,23 +240,40 @@ describe("keys and headers", () => {
 		});
 		const unreachable = createPage();
 		unreachable.runs.mockRejectedValue(leak);
-		for (const { page } of [failing, failing, unstartable, unreachable]) {
-			const response = await page.fetch(fight());
+		const limited = createPage();
+		limited.runs.mockResolvedValue({ success: false });
+		const restarted = createPage({ running: true });
+		const body = '{"party":"made-up-body-text"}';
+		for (const { page } of [failing, failing, unstartable, unreachable, limited, restarted]) {
+			const response = await page.fetch(fight(body));
 			answers.push(`${response.status} ${JSON.stringify([...response.headers])} ${await response.text()}`);
 		}
-		expect(answers.map((answer) => answer.slice(0, 3))).toEqual(["502", "503", "503", "502"]);
+		expect(restarted.container.destroy).toHaveBeenCalledOnce();
+		expect(answers.map((answer) => answer.slice(0, 3))).toEqual(["502", "503", "503", "502", "429", "200"]);
 		expect(logged).not.toHaveLength(0);
 		for (const text of [...answers, ...logged]) {
 			expect(text).not.toContain(KEY_OF_KEY_1);
 			expect(text).not.toContain("key-1");
+			expect(text).not.toContain("made-up-body-text");
 			expect(text).not.toContain(VISITOR);
 		}
 	});
 });
 
 describe("the visitor", () => {
-	it.each([{}, { "X-Visitor-Key": "" }, { "X-Visitor-Key": "  " }, { "X-Visitor": VISITOR }] as HeadersInit[])(
-		"answers 400 without a visitor key: %j",
+	it.each([
+		{},
+		{ "X-Visitor-Key": "" },
+		{ "X-Visitor-Key": "  " },
+		{ "X-Visitor": VISITOR },
+		{ "X-Visitor-Key": "203.0.113.7" },
+		{ "X-Visitor-Key": "a".repeat(63) },
+		{ "X-Visitor-Key": "a".repeat(65) },
+		{ "X-Visitor-Key": "A".repeat(64) },
+		{ "X-Visitor-Key": "g".repeat(64) },
+		{ "X-Visitor-Key": `${"a".repeat(64)}, ${"b".repeat(64)}` },
+	] as HeadersInit[])(
+		"answers 400 without a visitor key of 64 lower-case hex characters: %j",
 		async (headers) => {
 			const { page, getByName, runs, reads } = createPage();
 			await expectProblem(await page.fetch(request(FIGHT, { method: "POST", body: "{}", headers })), 400, "bad-request");
@@ -259,6 +283,20 @@ describe("the visitor", () => {
 			expect(reads).not.toHaveBeenCalled();
 		},
 	);
+
+	it("takes every hex character", async () => {
+		const { page } = createPage();
+		const all = "0123456789abcdef".repeat(4);
+		expect((await page.fetch(fight("{}", all))).status).toBe(200);
+	});
+
+	it.each(["PAGE_RUNS", "PAGE_READS"] as const)("stays shut when the limit %s is not bound", async (binding) => {
+		const { env, page, getByName } = createPage();
+		delete (env as Partial<Env>)[binding];
+		const sent = binding === "PAGE_RUNS" ? fight() : request(MONSTERS);
+		await expectProblem(await page.fetch(sent), 502, "failed");
+		expect(getByName).not.toHaveBeenCalled();
+	});
 
 	it("counts fights and list reads apart, by the visitor key", async () => {
 		const { page, runs, reads } = createPage();
@@ -284,7 +322,7 @@ describe("the two slots", () => {
 	async function twoRunning(options: Options = {}) {
 		const sim = createPage(options);
 		const waiting = holdAnswers(sim.forward);
-		const running = [sim.page.fetch(fight("{}", "a")), sim.page.fetch(fight("{}", "b"))];
+		const running = [sim.page.fetch(fight("{}", VISITOR_A)), sim.page.fetch(fight("{}", VISITOR_B))];
 		await vi.waitFor(() => expect(waiting).toHaveLength(2));
 		return { ...sim, waiting, running };
 	}
@@ -292,7 +330,7 @@ describe("the two slots", () => {
 	it("turns the third fight away, whoever asks and through whichever isolate", async () => {
 		const { env, forward, waiting, running } = await twoRunning();
 		const elsewhere = new PartyPage(createExecutionContext(), env);
-		await expectProblem(await elsewhere.fetch(fight("{}", "c")), 429, "busy", "5");
+		await expectProblem(await elsewhere.fetch(fight("{}", VISITOR_C)), 429, "busy", "5");
 		expect(forward).toHaveBeenCalledTimes(2);
 		waiting.forEach(({ resolve }) => resolve(new Response("done")));
 		expect(await Promise.all(running.map(async (answer) => (await answer).text()))).toEqual(["done", "done"]);
@@ -302,12 +340,30 @@ describe("the two slots", () => {
 		const { page, waiting, running } = await twoRunning();
 		waiting[0].resolve(new Response("done"));
 		await running[0];
-		const third = page.fetch(fight("{}", "c"));
+		const third = page.fetch(fight("{}", VISITOR_C));
 		await vi.waitFor(() => expect(waiting).toHaveLength(3));
-		await expectProblem(await page.fetch(fight("{}", "d")), 429, "busy", "5");
+		await expectProblem(await page.fetch(fight("{}", VISITOR_D)), 429, "busy", "5");
 		waiting[1].resolve(new Response("done"));
 		waiting[2].resolve(new Response("done"));
 		expect((await third).status).toBe(200);
+	});
+
+	it("counts a slot before anything is waited for", async () => {
+		const { object, forward } = createPage();
+		const waiting = holdAnswers(forward);
+		const fights = [1, 2, 3, 4, 5].map(() => object.pageFight(new ArrayBuffer(2)));
+		await vi.waitFor(() => expect(waiting).toHaveLength(2));
+		await scheduler.wait(20);
+		expect(forward).toHaveBeenCalledTimes(2);
+		waiting.forEach(({ resolve }) => resolve(new Response("done")));
+		const statuses = (await Promise.all(fights)).map((answer) => answer.status);
+		expect(statuses).toEqual([200, 200, 429, 429, 429]);
+	});
+
+	it("starts a sleeping container for a fight and sets how long it stays awake", async () => {
+		const { page, container } = createPage();
+		await page.fetch(fight());
+		expect(container.setInactivityTimeout).toHaveBeenCalledWith(20 * 60 * 1000);
 	});
 
 	it("does not count list reads", async () => {
@@ -328,10 +384,10 @@ describe("the two slots", () => {
 		await scheduler.wait(20);
 		// The fight goes on in the container, and nothing told it to stop.
 		expect(forward.mock.calls.map(([sent]) => sent.signal.aborted)).toEqual([false, false]);
-		await expectProblem(await page.fetch(fight("{}", "c")), 429, "busy", "5");
+		await expectProblem(await page.fetch(fight("{}", VISITOR_C)), 429, "busy", "5");
 		waiting.forEach(({ resolve }) => resolve(new Response("done")));
 		await Promise.all(running);
-		const next = page.fetch(fight("{}", "c"));
+		const next = page.fetch(fight("{}", VISITOR_C));
 		await vi.waitFor(() => expect(waiting).toHaveLength(3));
 		waiting[2].resolve(new Response("done"));
 		expect((await next).status).toBe(200);
@@ -347,7 +403,7 @@ describe("the two slots", () => {
 		});
 		waiting[0].resolve(new Response(stream));
 		await scheduler.wait(20);
-		await expectProblem(await page.fetch(fight("{}", "c")), 429, "busy", "5");
+		await expectProblem(await page.fetch(fight("{}", VISITOR_C)), 429, "busy", "5");
 		body!.enqueue(new TextEncoder().encode("done"));
 		body!.close();
 		waiting[1].resolve(new Response("done"));
@@ -380,8 +436,149 @@ describe("the two slots", () => {
 	});
 });
 
+describe("a container that does not answer", () => {
+	// Fake timers for the limits only: the hashes and the streams run as they always do.
+	const fakeTimers = () => vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+	const silentBody = () => new Response(new ReadableStream());
+
+	// The status of an answer that may not be there yet.
+	function watch(answer: Promise<Response>) {
+		const seen: { status?: number } = {};
+		void answer.then((response) => (seen.status = response.status));
+		return seen;
+	}
+
+	it.each([
+		["nothing comes back", () => new Promise<Response>(() => {})],
+		["the head comes and the body does not", async () => silentBody()],
+	])("gives both slots back after 150 seconds when %s", async (_name, silence) => {
+		fakeTimers();
+		const { page, forward } = createPage();
+		forward.mockImplementation(silence);
+		const running = [page.fetch(fight("{}", VISITOR_A)), page.fetch(fight("{}", VISITOR_B))];
+		const seen = running.map(watch);
+		await vi.waitFor(() => expect(forward).toHaveBeenCalledTimes(2));
+		await vi.advanceTimersByTimeAsync(149_000);
+		await expectProblem(await page.fetch(fight("{}", VISITOR_C)), 429, "busy", "5");
+		expect(seen).toEqual([{}, {}]);
+		await vi.advanceTimersByTimeAsync(1_000);
+		for (const answer of running) await expectProblem(await answer, 502, "failed");
+		// The container is told that nobody waits any more.
+		expect(forward.mock.calls.map(([sent]) => sent.signal.aborted)).toEqual([true, true]);
+		forward.mockImplementation(async () => new Response("done"));
+		expect((await page.fetch(fight("{}", VISITOR_C))).status).toBe(200);
+	});
+
+	it("does not give a slot back a second time when the late answer comes", async () => {
+		fakeTimers();
+		const { page, forward } = createPage();
+		const late = holdAnswers(forward);
+		const first = [page.fetch(fight("{}", VISITOR_A)), page.fetch(fight("{}", VISITOR_B))];
+		await vi.waitFor(() => expect(late).toHaveLength(2));
+		await vi.advanceTimersByTimeAsync(150_000);
+		for (const answer of first) await expectProblem(await answer, 502, "failed");
+		late[0].resolve(new Response("too late"));
+		late[1].reject(new Error("too late"));
+		await vi.advanceTimersByTimeAsync(10);
+		const next = [1, 2, 3].map(() => page.fetch(fight("{}", VISITOR_C)));
+		await vi.waitFor(() => expect(late).toHaveLength(4));
+		await vi.advanceTimersByTimeAsync(10);
+		expect(forward).toHaveBeenCalledTimes(4);
+		late.slice(2).forEach(({ resolve }) => resolve(new Response("done")));
+		expect((await Promise.all(next)).map((answer) => answer.status).sort()).toEqual([200, 200, 429]);
+	});
+
+	it("counts the 150 seconds from handing over the fight, not from the start of the container", async () => {
+		fakeTimers();
+		const { page, health, forward } = createPage();
+		const after = (milliseconds: number, status: number) => () =>
+			new Promise<Response>((resolve) => setTimeout(() => resolve(new Response(null, { status })), milliseconds));
+		health.mockImplementation(after(100_000, 200));
+		forward.mockImplementation(after(100_000, 200));
+		const answer = page.fetch(fight());
+		await vi.waitFor(() => expect(health).toHaveBeenCalled());
+		await vi.advanceTimersByTimeAsync(100_000);
+		await vi.waitFor(() => expect(forward).toHaveBeenCalled());
+		await vi.advanceTimersByTimeAsync(100_000);
+		expect((await answer).status).toBe(200);
+	});
+
+	it("gives a list up after 30 seconds", async () => {
+		fakeTimers();
+		const { page, forward } = createPage();
+		forward.mockImplementation(() => new Promise<Response>(() => {}));
+		const answer = page.fetch(request(MONSTERS));
+		const seen = watch(answer);
+		await vi.waitFor(() => expect(forward).toHaveBeenCalled());
+		await vi.advanceTimersByTimeAsync(29_000);
+		expect(seen).toEqual({});
+		await vi.advanceTimersByTimeAsync(1_000);
+		await expectProblem(await answer, 502, "failed");
+	});
+});
+
+describe("the size of a fight", () => {
+	const headers = (length?: string) => ({ "X-Visitor-Key": VISITOR, ...(length && { "Content-Length": length }) });
+	const sized = (bytes: number) => "x".repeat(bytes);
+	// A body in pieces, which carries no length of its own.
+	const streamed = (bytes: number) =>
+		new ReadableStream<Uint8Array>({
+			start: (controller) => {
+				for (let left = bytes; left > 0; left -= 1000) {
+					controller.enqueue(new Uint8Array(Math.min(left, 1000)).fill(120));
+				}
+				controller.close();
+			},
+		});
+	const post = (body: BodyInit, length?: string) =>
+		request(FIGHT, { method: "POST", body, headers: headers(length) });
+
+	it.each([
+		["a text", () => sized(BODY_LIMIT)],
+		["a stream", () => streamed(BODY_LIMIT)],
+	])("takes 64 KB as %s, whole", async (_name, body) => {
+		const { page, forward } = createPage();
+		expect((await page.fetch(post(body()))).status).toBe(200);
+		expect(await forward.mock.calls[0][0].text()).toBe(sized(BODY_LIMIT));
+	});
+
+	it.each([
+		["a text", () => sized(BODY_LIMIT + 1), undefined],
+		["a stream without a length", () => streamed(BODY_LIMIT + 1), undefined],
+		["a stream that claims to be short", () => streamed(BODY_LIMIT + 1), "2"],
+		["a text that claims to be short", () => sized(BODY_LIMIT + 1), "2"],
+	])("answers 413 to one byte more, %s, without the Durable Object", async (_name, body, length) => {
+		const { page, getByName, container } = createPage();
+		await expectProblem(await page.fetch(post(body(), length)), 413, "payload-too-large");
+		expect(getByName).not.toHaveBeenCalled();
+		expect(container.start).not.toHaveBeenCalled();
+	});
+
+	it("goes by what arrives, not by what the header says", async () => {
+		const { page } = createPage();
+		expect((await page.fetch(post("{}", "1000000"))).status).toBe(200);
+	});
+
+	it("stops reading once it is over, long before the body ends", async () => {
+		const { page } = createPage();
+		const cancel = vi.fn();
+		let pulls = 0;
+		// Ends after a megabyte, so that a reader without a limit fails here and does not run on.
+		const long = new ReadableStream<Uint8Array>({
+			pull: (controller) => {
+				if (++pulls > 1024) controller.close();
+				else controller.enqueue(new Uint8Array(1024));
+			},
+			cancel,
+		});
+		await expectProblem(await page.fetch(post(long)), 413, "payload-too-large");
+		expect(pulls).toBeLessThan(80);
+		await vi.waitFor(() => expect(cancel).toHaveBeenCalled());
+	});
+});
+
 describe("answers", () => {
-	it.each([200, 400, 413, 422, 429, 500, 503])("passes on a %d with its body and little else", async (status) => {
+	it.each([200, 400, 403, 413, 422, 429, 500, 503])("passes on a %d with its body and little else", async (status) => {
 		const { page, forward } = createPage();
 		forward.mockResolvedValue(
 			new Response(`{"status":${status}}`, {
@@ -399,6 +596,26 @@ describe("answers", () => {
 		const { page, forward } = createPage();
 		forward.mockResolvedValue(new Response("unauthorized", { status: 401 }));
 		await expectProblem(await page.fetch(fight()), 503, "restarting", "60");
+	});
+
+	it("says restarting to a list the container does not know the key of", async () => {
+		const { page, forward } = createPage();
+		forward.mockResolvedValue(new Response("unauthorized", { status: 401 }));
+		await expectProblem(await page.fetch(request(MONSTERS)), 503, "restarting", "60");
+	});
+
+	it("never restarts the container because of a 401, whoever was refused", async () => {
+		const { page, forward, container, object } = createPage();
+		forward.mockImplementation(async () => new Response("unauthorized", { status: 401 }));
+		const owner = () => object.fetch(new Request(`https://example.com${MONSTERS}`, { headers: { "X-API-Key": "wrong" } }));
+		for (let round = 0; round < 3; round++) {
+			await page.fetch(fight());
+			await page.fetch(request(MONSTERS));
+			expect((await owner()).status).toBe(401);
+		}
+		expect(forward).toHaveBeenCalledTimes(9);
+		expect(container.start).toHaveBeenCalledOnce();
+		expect(container.destroy).not.toHaveBeenCalled();
 	});
 
 	it("answers a fixed text when the request to the container fails", async () => {
@@ -465,6 +682,83 @@ describe("a container with other keys", () => {
 		expect([...storage.values()][0]).toMatch(/^[0-9a-f]{64}$/);
 	});
 
+	it("is restarted once when the owner, a fight and a list come together", async () => {
+		const { page, object, container } = createPage({ running: true });
+		const answers = await Promise.all([object.fetch(health()), page.fetch(fight()), page.fetch(request(MONSTERS))]);
+		expect(answers.map((answer) => answer.status)).toEqual([200, 200, 200]);
+		expect(container.destroy).toHaveBeenCalledOnce();
+		expect(container.start).toHaveBeenCalledOnce();
+	});
+
+	it("is not started before the fingerprint of its keys is stored", async () => {
+		const { object, container, put } = createPage();
+		let written = () => {};
+		put.mockImplementationOnce(() => new Promise<void>((resolve) => (written = resolve)));
+		const answer = object.fetch(health());
+		await vi.waitFor(() => expect(put).toHaveBeenCalled());
+		await scheduler.wait(20);
+		expect(container.start).not.toHaveBeenCalled();
+		written();
+		expect((await answer).status).toBe(200);
+		expect(container.start).toHaveBeenCalledOnce();
+	});
+
+	it("is neither started nor destroyed over and over while the fingerprint cannot be stored", async () => {
+		const { page, object, container, put } = createPage();
+		put.mockRejectedValue(new Error("storage is down"));
+		for (let attempt = 0; attempt < 3; attempt++) {
+			await expectProblem(await page.fetch(fight()), 503, "unavailable");
+			await expect(object.fetch(health())).rejects.toThrow("storage is down");
+		}
+		expect(container.start).not.toHaveBeenCalled();
+		expect(container.destroy).not.toHaveBeenCalled();
+	});
+
+	// A container that does not stop: destroy never returns, or returns and the container runs on.
+	it.each([
+		["destroy does not return", () => new Promise<void>(() => {})],
+		["it runs on after destroy", async () => {}],
+	])("is given 30 seconds to stop, then everybody hears restarting, when %s", async (_name, destroy) => {
+		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+		const { page, object, container, forward } = createPage({ running: true });
+		container.destroy.mockImplementation(destroy);
+		const answers = [object.fetch(health()), page.fetch(fight()), page.fetch(request(MONSTERS))];
+		let answered = 0;
+		for (const answer of answers) void answer.then(() => answered++);
+		await vi.waitFor(() => expect(container.destroy).toHaveBeenCalled());
+		await vi.advanceTimersByTimeAsync(29_000);
+		expect(answered).toBe(0);
+		await vi.advanceTimersByTimeAsync(1_000);
+		for (const answer of answers) await expectProblem(await answer, 503, "restarting", "60");
+		expect(container.start).not.toHaveBeenCalled();
+		expect(forward).not.toHaveBeenCalled();
+		// The next request tries again, and gets through once the container is gone.
+		container.destroy.mockImplementation(async () => {
+			container.running = false;
+			container.monitor.mockImplementation(async () => {});
+		});
+		const next = object.fetch(health());
+		await vi.waitFor(() => expect(container.destroy).toHaveBeenCalledTimes(2));
+		await vi.advanceTimersByTimeAsync(30_000);
+		expect((await next).status).toBe(200);
+		expect(container.start).toHaveBeenCalledOnce();
+	});
+
+	it("goes on after 30 seconds when it has stopped and only the report of its exit is missing", async () => {
+		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+		const { object, container } = createPage({ running: true });
+		container.destroy.mockImplementation(async () => {
+			container.running = false;
+		});
+		const answer = object.fetch(health());
+		await vi.waitFor(() => expect(container.destroy).toHaveBeenCalled());
+		await vi.advanceTimersByTimeAsync(30_000);
+		expect((await answer).status).toBe(200);
+		expect(container.start).toHaveBeenCalledOnce();
+		// The new container is watched, not the old one still.
+		expect(container.monitor).toHaveBeenCalledTimes(2);
+	});
+
 	it("is tried again when the restart fails", async () => {
 		const { page, container } = createPage({ running: true });
 		container.destroy.mockRejectedValueOnce(new Error("busy"));
@@ -482,7 +776,7 @@ describe("the default export", () => {
 		const answers = [1, 2, 3].map(() =>
 			worker.request(
 				`http://example.com${FIGHT}`,
-				{ method: "POST", body: "{}", headers: { "X-API-Key": "key-2", "X-Visitor-Key": VISITOR } },
+				{ method: "POST", body: "{}", headers: { "X-API-Key": "key-2", "X-Visitor-Key": VISITOR, Authorization: "Bearer t" } },
 				env,
 			),
 		);
@@ -491,6 +785,7 @@ describe("the default export", () => {
 		expect((await Promise.all(answers)).map((answer) => answer.status)).toEqual([200, 200, 200]);
 		expect(forward.mock.calls[0][0].headers.get("X-API-Key")).toBe("key-2");
 		expect(forward.mock.calls[0][0].headers.get("X-Visitor-Key")).toBe(VISITOR);
+		expect(forward.mock.calls[0][0].headers.get("Authorization")).toBe("Bearer t");
 	});
 });
 
@@ -519,13 +814,13 @@ describe("in the runtime", () => {
 		} as never);
 		const statuses: number[] = [];
 		for (let attempt = 0; attempt < 13; attempt++) {
-			statuses.push((await page().fetch(fight("{}", "a-busy-visitor"))).status);
+			statuses.push((await page().fetch(fight("{}", visitorKey("2")))).status);
 		}
 		expect(statuses).toEqual([...Array<number>(12).fill(200), 429]);
-		expect((await page().fetch(fight("{}", "another-visitor"))).status).toBe(200);
+		expect((await page().fetch(fight("{}", visitorKey("3")))).status).toBe(200);
 	});
 
-	it("carries a fight to the Durable Object and its answer back", async () => {
+	async function installContainer() {
 		const sim = createContainer();
 		sim.forward.mockImplementation(async (sent) => new Response(`${await sent.text()} ${sent.headers.get("X-API-Key")}`));
 		await runInDurableObject(env.SIM_CONTAINER.getByName("sim"), (object) => {
@@ -534,7 +829,27 @@ describe("in the runtime", () => {
 				configurable: true,
 			});
 		});
-		const response = await page().fetch(fight('{"seed":2}', "a-third-visitor"));
+		return sim;
+	}
+
+	it("has both slots free in a new Durable Object, and no third", async () => {
+		const sim = await installContainer();
+		let open = false;
+		sim.forward.mockImplementation(async () => {
+			// Waited for inside the Durable Object: it may not be woken from outside.
+			while (!open) await scheduler.wait(5);
+			return new Response("done");
+		});
+		const running = [VISITOR_A, VISITOR_B].map((visitor) => page().fetch(fight("{}", visitor)));
+		await vi.waitFor(() => expect(sim.forward).toHaveBeenCalledTimes(2));
+		await expectProblem(await page().fetch(fight("{}", VISITOR_C)), 429, "busy", "5");
+		open = true;
+		expect((await Promise.all(running)).map((answer) => answer.status)).toEqual([200, 200]);
+	});
+
+	it("carries a fight to the Durable Object and its answer back", async () => {
+		const sim = await installContainer();
+		const response = await page().fetch(fight('{"seed":2}', visitorKey("4")));
 		expect(response.status).toBe(200);
 		expect(await response.text()).toBe(`{"seed":2} ${KEY_OF_KEY_1}`);
 		expect(sim.container.start.mock.calls[0][0].env.SIM_API_KEYS).toBe(`key-1,key-2,${KEY_OF_KEY_1}`);

@@ -8,6 +8,7 @@ import {
 	pageKey,
 	problem,
 } from "./party-page";
+import { TimedOut, within } from "./within";
 
 export { PartyPage } from "./party-page";
 
@@ -20,6 +21,12 @@ const INSTANCE = "standard-4";
 // How many of the party page's fights may run at once, over all visitors. The rest of the executor stays for the owner.
 const PAGE_FIGHTS = 2;
 const KEYS_FINGERPRINT = "keys-fingerprint";
+// How long the container has for the party page's answer, from handing it the request. A fight's place is given back
+// then, however long the fight goes on.
+const PAGE_FIGHT_LIMIT_MS = 150_000;
+const PAGE_LIST_LIMIT_MS = 30_000;
+// How long a restart waits for the old container to stop. Every request waits behind it, the owner's too.
+const STOP_LIMIT_MS = 30_000;
 
 export class SimContainer extends DurableObject<Env> {
 	private starting: Promise<void> | undefined;
@@ -39,7 +46,13 @@ export class SimContainer extends DurableObject<Env> {
 	}
 
 	async fetch(request: Request): Promise<Response> {
-		await this.ready();
+		try {
+			await this.ready();
+		} catch (error) {
+			if (!(error instanceof TimedOut)) throw error;
+			console.error("Container did not stop for its restart, status 503");
+			return problem("restarting");
+		}
 
 		const url = new URL(request.url);
 		url.protocol = "http:";
@@ -51,7 +64,7 @@ export class SimContainer extends DurableObject<Env> {
 
 	/**
 	 * A fight for the party page. Its slot is counted here, where there is one count for everybody, and is given back when
-	 * the container has answered or failed: not when the caller goes away, because the fight runs on.
+	 * the container has answered or failed, or its time is up: not when the caller goes away, because the fight runs on.
 	 */
 	async pageFight(body: ArrayBuffer): Promise<Response> {
 		if (this.pageFights >= PAGE_FIGHTS) return problem("busy");
@@ -75,17 +88,20 @@ export class SimContainer extends DurableObject<Env> {
 			if (!key) return problem("closed");
 			try {
 				await this.ready();
-			} catch {
+			} catch (error) {
 				console.error("party-page: container did not start, status 503");
-				return problem("unavailable");
+				return problem(error instanceof TimedOut ? "restarting" : "unavailable");
 			}
 			const headers = new Headers({ "X-API-Key": key });
 			if (body) headers.set("Content-Type", "application/json");
 			const method = body ? "POST" : "GET";
-			const request = new Request(`http://container${path}`, { method, headers, body });
-			const response = await this.ctx.container!.getTcpPort(PORT).fetch(request);
-			// Read to the end: the slot stays taken until the whole answer is here.
-			const answer = await response.arrayBuffer();
+			const limit = body ? PAGE_FIGHT_LIMIT_MS : PAGE_LIST_LIMIT_MS;
+			const { response, answer } = await within(limit, async (signal) => {
+				const request = new Request(`http://container${path}`, { method, headers, body, signal });
+				const response = await this.ctx.container!.getTcpPort(PORT).fetch(request);
+				// Read to the end: the slot stays taken until the whole answer is here.
+				return { response, answer: await response.arrayBuffer() };
+			});
 			// The container was started without today's key.
 			if (response.status === 401) return problem("restarting");
 			const passed = new Headers();
@@ -114,12 +130,11 @@ export class SimContainer extends DurableObject<Env> {
 		const fingerprint = await keysFingerprint(keys);
 		// The container takes its keys at its start only: after a rotation the old ones would go on working.
 		if (container.running && (await this.ctx.storage.get(KEYS_FINGERPRINT)) !== fingerprint) {
-			this.observeExit();
-			await container.destroy();
-			// Until the old container's exit is seen, the new one would not be observed.
-			await this.monitoring;
+			await this.stop(container);
 		}
 		if (!container.running) {
+			// Stored first: a write that fails after the start would have every later request restart the new container.
+			await this.ctx.storage.put(KEYS_FINGERPRINT, fingerprint);
 			container.start({
 				image: container.images.base,
 				instance: INSTANCE,
@@ -133,7 +148,6 @@ export class SimContainer extends DurableObject<Env> {
 					SIM_API_KEYS: keys,
 				},
 			});
-			await this.ctx.storage.put(KEYS_FINGERPRINT, fingerprint);
 		}
 		this.observeExit();
 		await container.setInactivityTimeout(INACTIVITY_TIMEOUT_MS);
@@ -155,16 +169,30 @@ export class SimContainer extends DurableObject<Env> {
 		throw new Error(`Container did not become ready on port ${PORT}`);
 	}
 
+	// Gives up with a TimedOut when the container still runs at the end of the wait.
+	private async stop(container: Container): Promise<void> {
+		this.observeExit();
+		try {
+			// Until the old container's exit is seen, the new one would not be observed.
+			await within(STOP_LIMIT_MS, () => Promise.all([container.destroy(), this.monitoring]));
+		} catch (error) {
+			if (!(error instanceof TimedOut) || container.running) throw error;
+			// It has stopped and only the report of its exit is missing.
+			this.monitoring = undefined;
+		}
+	}
+
 	private observeExit(): void {
 		if (this.monitoring) return;
-		this.monitoring = this.ctx
+		const watched: Promise<void> = this.ctx
 			.container!.monitor()
 			.then(() => console.log("Container exited successfully"))
 			.catch((error: unknown) => console.error("Container failed:", error))
 			.finally(() => {
-				this.monitoring = undefined;
+				if (this.monitoring === watched) this.monitoring = undefined;
 			});
-		this.ctx.waitUntil(this.monitoring);
+		this.monitoring = watched;
+		this.ctx.waitUntil(watched);
 	}
 }
 
