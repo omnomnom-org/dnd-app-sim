@@ -190,7 +190,7 @@ rogue	thief	thief-supreme-sneak	Supreme Sneak	9	9	not-played		side	weak	rogue-cu
 rogue		rogue-improved-cunning-strike	Improved Cunning Strike	11	11	not-played		side	weak	rogue-cunning-strike			Improved Cunning Strike is not played.		
 rogue	thief	thief-use-magic-device	Use Magic Device	13	13	no-effect					things to use in a fight do not exist				
 rogue		rogue-devious-strikes	Devious Strikes	14	14	not-played		side	weak	rogue-cunning-strike			Devious Strikes is not played.		
-rogue		rogue-slippery-mind	Slippery Mind	15	15	full	side				CharacterCompiler (save proficiencies)	fight@17		17:+0.00/+0.00	
+rogue		rogue-slippery-mind	Slippery Mind	15	15	full	side				CharacterCompiler (save proficiencies)	duel@17:adult-red-dragon		17:+0.00/+0.00	
 rogue	thief	thief-thiefs-reflexes	Thief's Reflexes	17	17	not-played		main	weak				Thief's Reflexes is not played: they take one turn in the first round, not two.		
 rogue		rogue-elusive	Elusive	18	18	not-played		main	weak				Elusive is not played: enemies can still have Advantage against them.		
 rogue		rogue-epic-boon	Epic Boon	19	19	partial	side	side	weak		AbilityProgression.at	built	Of the Epic Boon only the ability score increase counts; the power of a boon is not played.		

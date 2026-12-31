@@ -52,8 +52,15 @@ import org.omnomnom.dnd.sim.testsupport.ReferenceBuilds;
 
 /**
  * Holds the table of features against the fights. A feature graded as played has to show: a hero who lacks it fights,
- * or is built, otherwise. A feature graded as not played, or as without effect, must be one the hero can lose without
- * any fight changing: when a later change plays it, this test says that its row is out of date.
+ * or is built, otherwise, or, where no hero can lack it, an event of the fight shows it. A feature graded as not played,
+ * or as without effect, must be one the hero can lose without any fight of levels 5 and 20 changing.
+ *
+ * <p>The second holds much less than the first. These rows are of features that are played, and could be graded as not
+ * played and stay green here. Losing them takes nothing from the hero that this test can see: both Unarmored Defenses,
+ * Lay on Hands, Eldritch Invocations, Fiend Spells, Metamagic. They work between the fights of a day only: Arcane
+ * Recovery, Sorcerous Restoration, Natural Recovery. The two fights of each scenario at those levels do not show them:
+ * Persistent Rage, Empowered Strikes, Aura of Courage, Sculpt Spells, Nature's Ward, Roving, the Ranger's Epic Boon.
+ * So a change that plays a feature which is graded as not played is said here only if those fights show it.
  *
  * <p>Each row says how it shows ({@code shown}): {@code fight@L} in the solo and party scenarios of level L,
  * {@code duel@L:monster} against that monster alone, {@code day@L} over adventuring days, {@code sign@L} by an event
@@ -68,6 +75,15 @@ class FeatureFidelityTruthTest {
     /** How often each scenario is fought where nothing may differ. */
     private static final int RUNS_UNCHANGED = 2;
     private static final int DUEL_SEEDS = 3;
+    /**
+     * The proofs that show in few fights only, and how often each scenario, or the duel, is fought for them: with the
+     * usual number they would hang on the seed.
+     */
+    private static final Map<String, Integer> SELDOM = Map.of(
+            "bard-countercharm", 30,
+            "devotion-aura-of-devotion", 12,
+            "ranger-roving", 24,
+            "druid-wild-shape", 30);
     private static final int DAYS = 60;
     private static final int[] UNCHANGED_LEVELS = {5, 20};
     private static final int HIGHEST_STANDARD_SPELL = 3;
@@ -116,10 +132,12 @@ class FeatureFidelityTruthTest {
         String[] levelAndMonster = kindAndRest[1].split(":", 2);
         int level = Integer.parseInt(levelAndMonster[0]);
         switch (kindAndRest[0]) {
-            case "fight" -> assertThat(firstChangedFight(classSlug, slug, level, level < 17 ? RUNS : RUNS_FROM_SEVENTEEN))
+            case "fight" -> assertThat(firstChangedFight(classSlug, slug, level,
+                            SELDOM.getOrDefault(slug, level < 17 ? RUNS : RUNS_FROM_SEVENTEEN)))
                     .as("a fight that a hero without %s fights otherwise", slug).isPresent();
-            case "duel" -> assertThat(IntStream.range(0, DUEL_SEEDS).anyMatch(seed -> !duel(classSlug, level(level).catalog(),
-                            levelAndMonster[1], seed).equals(duel(classSlug, without(classSlug, slug, level), levelAndMonster[1], seed))))
+            case "duel" -> assertThat(IntStream.range(0, SELDOM.getOrDefault(slug, DUEL_SEEDS)).anyMatch(seed -> !duel(
+                            classSlug, level(level).catalog(), levelAndMonster[1], seed)
+                            .equals(duel(classSlug, without(classSlug, slug, level), levelAndMonster[1], seed))))
                     .as("a duel against %s that a hero without %s fights otherwise", levelAndMonster[1], slug).isTrue();
             case "day" -> assertThat(day(classSlug, without(classSlug, slug, level)))
                     .as("days of a hero without %s", slug).isNotEqualTo(day(classSlug, level(level).catalog()));
