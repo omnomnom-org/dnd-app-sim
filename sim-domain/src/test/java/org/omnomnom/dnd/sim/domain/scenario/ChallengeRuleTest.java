@@ -60,7 +60,8 @@ class ChallengeRuleTest {
                 .toList();
         List<String> ofTheLibraries = List.of("goblin-warrior", "skeleton", "wolf", "grimlock");
         assertThat(ofOneQuarter).startsWith(ofTheLibraries.toArray(String[]::new)).hasSizeGreaterThan(5);
-        assertThat(ofOneQuarter.subList(ofTheLibraries.size(), ofOneQuarter.size())).isSorted().doesNotContainAnyElementsOf(MonsterRoster.SLUGS);
+        assertThat(ofOneQuarter.subList(ofTheLibraries.size(), ofOneQuarter.size())).isNotEmpty().isSorted()
+                .doesNotContainAnyElementsOf(MonsterRoster.SLUGS);
     }
 
     @Test

@@ -41,7 +41,7 @@ paths:
         `runs` times and returns aggregate statistics. The full `CombatEvent` log of one
         run (`logRun`, default 0) is included when `includeLog` is true.
 
-        Exactly one of `enemies` or `scenarioId` must be given. Run `i` is seeded from
+        Exactly one of `enemies`, `scenarioId` or `challenge` must be given. Run `i` is seeded from
         `(seed, scenarioKey, i)` where `scenarioKey` identifies the enemies and map only,
         so two requests with the same seed and enemies but different parties are paired
         (common random numbers).
@@ -50,6 +50,11 @@ paths:
         is a hero or a filler of that level, so one party can mix levels. The request's
         `level` then is only needed for the members that name none, and for a `scenarioId`.
         A hero is played as described or refused: see `BuildMember`.
+
+        **A fight by its size.** With `challenge` the caller names how big the fight is and
+        the server picks the monsters; `challenge` in the answer says which, and sent again
+        as `enemies` they give the same fight. Every answer says in `difficulty` how big its
+        fight is for the party, by the XP budgets of the rules.
 
         A request body above 64 KB is refused (`413`), and so is a request that has played
         120 seconds and is not done (`422 too-expensive`); no answer ever has fewer runs
@@ -113,6 +118,17 @@ paths:
                     - { type: filler, level: 6, role: healer }
                   enemies:
                     - { monsterSlug: troll, count: 2 }
+                  runs: 200
+                  seed: 7
+              partyAtADifficulty:
+                summary: A party against monsters picked for it, a quarter more XP than a Moderate fight
+                value:
+                  party:
+                    - { type: build, level: 5, genome: { classSlug: fighter } }
+                    - { type: build, level: 5, genome: { classSlug: rogue } }
+                    - { type: build, level: 5, genome: { classSlug: cleric } }
+                    - { type: build, level: 5, genome: { classSlug: wizard } }
+                  challenge: { difficulty: moderate, percent: 25, shape: mixed }
                   runs: 200
                   seed: 7
       responses:
@@ -817,7 +833,7 @@ components:
     EncounterRequest:
       type: object
       required: [party]
-      description: Exactly one of `enemies` or `scenarioId`.
+      description: Exactly one of `enemies`, `scenarioId` or `challenge`.
       properties:
         level:
           type: integer
@@ -838,6 +854,7 @@ components:
         scenarioId:
           type: string
           description: 'A library scenario id from `/api/v1/content/scenarios`, of the form `<solo|party>-l<level>-<shape>-<difficulty>`. A party scenario is sized for the number of party members sent. An id that a library had and has no longer (of the hand-written libraries, `horde`, `l3-pair-goblins`, ...; or of a difficulty its level has no more, such as `party-l5-swarm-moderate`) is answered with `422` and the code `retired-scenario`.'
+        challenge: { $ref: '#/components/schemas/Challenge' }
         map:
           $ref: '#/components/schemas/MapId'
         runs: { type: integer, minimum: 1, maximum: 2000, default: 1 }
@@ -845,6 +862,86 @@ components:
         roundCap: { type: integer, minimum: 1, maximum: 100, default: 50 }
         includeLog: { type: boolean, default: false }
         logRun: { type: integer, minimum: 0, default: 0, description: Index of the run whose log is returned. }
+    Challenge:
+      type: object
+      additionalProperties: false
+      description: |
+        A fight asked for by its size. At most one of `cr`, `difficulty` or `xp`; with none it is `difficulty: moderate`.
+        The budget is, for `cr`, the XP of that rating; for `difficulty`, the XP budget per character of the rules summed
+        over the members, each at its own level; for `xp`, that figure. The monsters are picked by the rule that builds
+        the scenario libraries, from every monster the simulator plays fairly, and never spend more than the budget with
+        its `percent`.
+      properties:
+        cr:
+          type: number
+          description: |
+            A Challenge Rating some monster to pick has: 0.125, 0.25, 0.5, 1 to 17, 19 to 24 or 30. Any other is `400`.
+        difficulty: { type: string, enum: [low, moderate, high], default: moderate }
+        xp: { type: integer, minimum: 11 }
+        percent: { type: integer, minimum: -75, maximum: 200, default: 0, description: 'This much more XP than the budget, or less. Not with `cr`.' }
+        shape:
+          type: string
+          enum: [single, pack, swarm, mixed]
+          description: |
+            One monster, a few alike, many alike, or a leader with followers. Left out, it is `single` with `cr` and else
+            `mixed`, or `pack` or `single` where the budget affords no mixed group. A shape that is named is never
+            exchanged: `422 no-fitting-monsters` where nothing of it fits.
+        variant: { type: integer, minimum: 0, maximum: 99, default: 0, description: Another choice among monsters of equal XP. }
+    ChallengeResult:
+      type: object
+      description: What was made of the request's `challenge`.
+      required: [budget, xp, shape, percent, reachedPercent, sameAsUnchanged, enemies]
+      properties:
+        budget: { type: integer, description: The XP of the challenge before `percent`. }
+        xp: { type: integer, description: The XP the monsters have together. }
+        shape: { type: string, enum: [single, pack, swarm, mixed], description: The shape played. }
+        percent: { type: integer, description: The `percent` asked for; 0 where it was left out. }
+        reachedPercent:
+          type: integer
+          description: 'How far `xp` is from `budget`, in percent of it, rounded half away from zero: 20 is 20 % more, -4 is 4 % less.'
+        sameAsUnchanged: { type: boolean, description: Whether `percent` changed no monster. }
+        enemies:
+          type: array
+          description: The monsters, a leader first.
+          minItems: 1
+          items:
+            type: object
+            required: [monsterSlug, name, cr, count]
+            properties:
+              monsterSlug: { type: string }
+              name: { type: string }
+              cr: { type: number }
+              count: { type: integer, minimum: 1 }
+    EncounterDifficulty:
+      type: object
+      description: How big the fight is for the party, by the XP budgets of the rules (SRD 5.2.1, page 202).
+      required: [xp, budget, rating, crOfOneMonster, warnings]
+      properties:
+        xp: { type: integer, description: The XP of all the monsters. }
+        budget:
+          type: object
+          description: The budget of each member at its own level, summed.
+          required: [low, moderate, high]
+          properties:
+            low: { type: integer }
+            moderate: { type: integer }
+            high: { type: integer }
+        rating:
+          type: string
+          enum: [easy, low, moderate, high, above-high]
+          description: "The lowest budget that holds the XP. `easy`, at most half of Low, is the simulator's own."
+        crOfOneMonster: { type: number, description: The highest Challenge Rating whose XP is not above `xp`. }
+        warnings:
+          type: array
+          items:
+            type: object
+            required: [code, text]
+            properties:
+              code:
+                type: string
+                enum: [many-creatures, creature-above-party-level]
+                description: "More than two creatures for each member; a Challenge Rating above the lowest member's level."
+              text: { type: string, description: The warning for a person to read. }
     MemberStats:
       type: object
       description: Per-combatant means over all runs, attributed from the event log.
@@ -975,7 +1072,7 @@ components:
           items: { $ref: '#/components/schemas/CombatEvent' }
     EncounterResponse:
       type: object
-      required: [seed, map, runs, roundCap, winRate, avgRounds, avgRoundsEffective, members]
+      required: [seed, map, runs, roundCap, winRate, avgRounds, avgRoundsEffective, members, difficulty]
       properties:
         seed: { $ref: '#/components/schemas/Seed' }
         level: { type: integer, minimum: 1, maximum: 20, description: The request's `level`; left out when it had none. }
@@ -989,6 +1086,10 @@ components:
           type: array
           description: Every combatant, party first then enemies.
           items: { $ref: '#/components/schemas/MemberStats' }
+        difficulty: { $ref: '#/components/schemas/EncounterDifficulty' }
+        challenge:
+          $ref: '#/components/schemas/ChallengeResult'
+          description: Only for a request with `challenge`.
         engine: { $ref: '#/components/schemas/Engine' }
         log:
           oneOf:
