@@ -32,6 +32,8 @@ import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent.ConditionChange;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
+import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
+import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.content.feature.RageFeature;
@@ -49,12 +51,14 @@ import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
 /**
  * What the policy does about conditions: a creature stands up first, breaks free only when it could do nothing else,
  * heals nobody who cannot be healed, and uses an action that only frightens or poisons when that is worth more than
- * its attacks. Damage is a flat amount and the assumed chance to hit is one half, so what is compared is exact.
+ * its attacks. Damage is a flat amount and an attack is expected to hit half the time, so what is compared is exact.
  */
 class ConditionPolicyTest {
 
+    /** Everybody's Armor Class. By what the policy counts {@link SureBlow#even} hits it half the time. */
+    private static final int AC = 15;
     private static final Grid OPEN = Grid.open(30, 20);
-    private static final TurnPolicy POLICY = TacticalPolicy.create(new TacticsWeights(2, 1, 0.1, 5, 0.5));
+    private static final TurnPolicy POLICY = TacticalPolicy.DEFAULT;
     private static final String HERO = "hero";
     private static final String BEAST = "beast";
     private static final String ROAR = "Roar";
@@ -66,11 +70,11 @@ class ConditionPolicyTest {
     }
 
     private static AttackProfile melee(String name, int reachFt, int damage) {
-        return AttackProfile.builder(name, AttackKind.MELEE, 50, Dice.of(0, 1, damage), DamageType.SLASHING).reachFt(reachFt).build();
+        return SureBlow.even(AC, name, AttackKind.MELEE, damage, DamageType.SLASHING).reachFt(reachFt).build();
     }
 
     private static CombatantSpec.Builder spec(String id, Side side, Cell at, AttackProfile... attacks) {
-        return CombatantSpec.builder(id, id, side, 5, AbilityScores.allTens(), 1, STURDY).position(at).attacks(List.of(attacks))
+        return CombatantSpec.builder(id, id, side, 5, AbilityScores.allTens(), AC, STURDY).position(at).attacks(List.of(attacks))
                 .saveBonuses(Map.of(Ability.WIS, FAILS));
     }
 
@@ -111,12 +115,12 @@ class ConditionPolicyTest {
     @Test
     void aCreatureKnockedDownOnItsWalkStandsUpAgainWhenItHasTheMovement() {
         Combatant hero = new Combatant(spec(HERO, Side.PARTY, at(5, 5), melee("Sword", 5, 10)).build());
-        AttackProfile hook = AttackProfile.builder("Hook", AttackKind.MELEE, 50, Dice.of(0, 1, 1), DamageType.SLASHING).reachFt(5)
+        AttackProfile hook = SureBlow.even(AC, "Hook", AttackKind.MELEE, 1, DamageType.SLASHING).reachFt(5)
                 .onHit(Rider.of(Condition.PRONE, Until.OPEN)).build();
         // The guard is held until damaged, so the hero goes for the other one and takes the guard's strike on the way.
         Combatant guard = new Combatant(spec("guard", Side.ENEMY, at(4, 5), hook).build());
         guard.applyEffect(EffectSpec.of("wizard", "Fear", Ending.OPEN, Condition.CHARMED));
-        Combatant prey = new Combatant(CombatantSpec.builder("prey", "prey", Side.ENEMY, 5, AbilityScores.allTens(), 1, 5).position(at(8, 5)).build());
+        Combatant prey = new Combatant(CombatantSpec.builder("prey", "prey", Side.ENEMY, 5, AbilityScores.allTens(), AC, 5).position(at(8, 5)).build());
         EventLog log = roundOf(hero, guard, prey);
         assertThat(log.of(CombatEvent.Opportunity.class)).hasSize(1);
         assertThat(log.of(ConditionChange.class)).containsExactly(
@@ -153,7 +157,7 @@ class ConditionPolicyTest {
         CombatantSpec beast = spec(BEAST, Side.ENEMY, at(5, 5), claw)
                 .routines(List.of(new AttackRoutine(List.of(new AttackRoutine.Slot(List.of(claw)))))).build();
         Combatant sturdy = new Combatant(spec("sturdy", Side.PARTY, at(6, 5)).build());
-        CombatantSpec frail = CombatantSpec.builder("frail", "frail", Side.PARTY, 5, AbilityScores.allTens(), 1, 5).position(at(5, 8)).build();
+        CombatantSpec frail = CombatantSpec.builder("frail", "frail", Side.PARTY, 5, AbilityScores.allTens(), AC, 5).position(at(5, 8)).build();
         assertThat(roundOf(new Combatant(beast), sturdy, new Combatant(frail)).of(CombatEvent.Attack.class))
                 .extracting(CombatEvent.Attack::target).containsExactly("frail");
         assertThat(roundOf(keptProne(beast), sturdy, new Combatant(frail)).of(CombatEvent.Attack.class))
@@ -316,7 +320,7 @@ class ConditionPolicyTest {
 
     @Test
     void theAttackAHeldCreatureIsSparedGoesToSomebodyElseOrIsLost() {
-        AttackProfile bite = AttackProfile.builder("Bite", AttackKind.MELEE, 50, Dice.of(0, 1, 30), DamageType.PIERCING).reachFt(10)
+        AttackProfile bite = SureBlow.even(AC, "Bite", AttackKind.MELEE, 30, DamageType.PIERCING).reachFt(10)
                 .onHit(new Rider(Set.of(Condition.GRAPPLED), Until.OPEN, null,
                         Limits.NONE.withHold(new Limits.Hold(17, false, 10, 1, "Tail")), null, false)).build();
         AttackProfile tail = melee("Tail", 15, 20);
@@ -358,9 +362,9 @@ class ConditionPolicyTest {
                 false, false, new SaveAction.Usage.AtWill(), List.of(riders), null);
     }
 
-    /** A hero whose attack deals 40: that is its threat. */
+    /** A hero whose axe deals 50 six times in ten: its turn is worth 30. */
     private static Combatant threatening(String id, Cell at, Condition... immunities) {
-        return new Combatant(spec(id, Side.PARTY, at, melee("Axe", 5, 40)).conditionImmunities(Set.of(immunities)).build());
+        return new Combatant(spec(id, Side.PARTY, at, melee("Axe", 5, 50)).conditionImmunities(Set.of(immunities)).build());
     }
 
     /** Whether a beast with a claw for this much damage, expected to hit half the time, roars instead. */
@@ -373,14 +377,14 @@ class ConditionPolicyTest {
     }
 
     /**
-     * Half the time the save fails; the effect lasts one turn or counts as two; it is worth all of the 40 the hero deals,
-     * or two fifths of it. The beast roars when that is strictly more than half its claw.
+     * Half the time the save fails; the effect lasts one turn or counts as two; it is worth all of the 30 the hero is
+     * expected to deal, or two fifths of it. The beast roars when that is strictly more than half its claw.
      */
     @ParameterizedTest
     @CsvSource({
-        "FRIGHTENED, START_OF_SOURCE_TURN, 16", "POISONED, END_OF_TARGET_TURN, 16", "BLINDED, END_OF_SOURCE_TURN, 16",
-        "PRONE, OPEN, 32", "RESTRAINED, MINUTE, 32",
-        "INCAPACITATED, START_OF_SOURCE_TURN, 40", "PARALYZED, MINUTE, 80", "STUNNED, END_OF_SOURCE_TURN, 40"
+        "FRIGHTENED, START_OF_SOURCE_TURN, 12", "POISONED, END_OF_TARGET_TURN, 12", "BLINDED, END_OF_SOURCE_TURN, 12",
+        "PRONE, OPEN, 24", "RESTRAINED, MINUTE, 24",
+        "INCAPACITATED, START_OF_SOURCE_TURN, 30", "PARALYZED, MINUTE, 60", "STUNNED, END_OF_SOURCE_TURN, 30"
     })
     void anActionThatOnlyHindersIsUsedWhenItIsWorthMoreThanTheAttacks(Condition condition, Until until, int clawWorthTheSame) {
         SaveAction roar = roar(Cost.ACTION, null, Rider.of(condition, until));
@@ -391,11 +395,11 @@ class ConditionPolicyTest {
     @Test
     void everyCreatureCaughtCountsAndSoDoesTheDamage() {
         SaveAction roar = roar(Cost.ACTION, null, Rider.of(Condition.FRIGHTENED, Until.START_OF_SOURCE_TURN));
-        assertThat(roars(31, roar, threatening(HERO, at(11, 10)), threatening("second", at(9, 10)))).isTrue();
-        assertThat(roars(32, roar, threatening(HERO, at(11, 10)), threatening("second", at(9, 10)))).isFalse();
+        assertThat(roars(23, roar, threatening(HERO, at(11, 10)), threatening("second", at(9, 10)))).isTrue();
+        assertThat(roars(24, roar, threatening(HERO, at(11, 10)), threatening("second", at(9, 10)))).isFalse();
         SaveAction thunder = roar(Cost.ACTION, Dice.of(0, 1, 10), Rider.of(Condition.FRIGHTENED, Until.START_OF_SOURCE_TURN));
-        assertThat(roars(25, thunder, threatening(HERO, at(11, 10)))).isTrue();
-        assertThat(roars(26, thunder, threatening(HERO, at(11, 10)))).isFalse();
+        assertThat(roars(21, thunder, threatening(HERO, at(11, 10)))).isTrue();
+        assertThat(roars(22, thunder, threatening(HERO, at(11, 10)))).isFalse();
     }
 
     @Test
@@ -446,12 +450,9 @@ class ConditionPolicyTest {
         return ally;
     }
 
-    /**
-     * A sleeper's threat is what its attack deals when it hits, the action's worth what the attack is expected to deal: half of
-     * its damage here. So a hero that deals 20 wakes one that deals 10, and not one that deals 9.
-     */
+    /** A sleeper is worth the action when its own attack is expected to do at least as much to whom the creature would go for. */
     @ParameterizedTest
-    @CsvSource({"10, true", "9, false"})
+    @CsvSource({"20, true", "19, false"})
     void aSleeperIsWokenWhenItIsWorthTheAction(int sleepersDamage, boolean woken) {
         Combatant hero = new Combatant(spec(HERO, Side.PARTY, at(5, 5), melee("Axe", 5, 20)).build());
         Combatant sleeper = asleep("sleeper", at(4, 5), sleepersDamage);
@@ -461,10 +462,65 @@ class ConditionPolicyTest {
         assertThat(sleeper.hasCondition(Condition.UNCONSCIOUS)).isNotEqualTo(woken);
     }
 
+    /**
+     * What counts is what each is expected to do to that opponent, by its bonus and the other's Armor Class: against 25 the axe
+     * hits once in twenty and is worth 1, and a sword that hits six times in ten is worth 6.
+     */
+    @Test
+    void aSleeperThatHitsWhereTheCreatureMissesIsWoken() {
+        AttackProfile sword = AttackProfile.builder("Sword", AttackKind.MELEE, 16, Dice.of(0, 1, 10), DamageType.SLASHING).reachFt(5).build();
+        Combatant hero = new Combatant(spec(HERO, Side.PARTY, at(5, 5), melee("Axe", 5, 20)).build());
+        Combatant sleeper = new Combatant(spec("sleeper", Side.PARTY, at(4, 5), sword).build());
+        sleeper.applyEffect(sleep());
+        roundOf(hero, sleeper, new Combatant(CombatantSpec.builder(BEAST, BEAST, Side.ENEMY, 5, AbilityScores.allTens(), 25, STURDY).position(at(6, 5)).build()));
+        assertThat(sleeper.hasCondition(Condition.UNCONSCIOUS)).isFalse();
+    }
+
+    private static Combatant sleepingCaster(int spellDamage) {
+        Spell bolt = new Spell("bolt", "Bolt", 0, Spell.CastingTime.ACTION, 60, false,
+                SpellKind.AttackDamage.of((slot, level) -> Dice.of(0, 1, spellDamage), DamageType.FIRE));
+        Combatant caster = new Combatant(spec("caster", Side.PARTY, at(4, 5), melee("Dagger", 5, 2))
+                .spellcasting(new SpellcastingSpec(Ability.INT, List.of(), List.of(bolt), List.of(), false)).build());
+        caster.applyEffect(sleep());
+        return caster;
+    }
+
+    /** A caster is worth the best damage spell it can cast, which hits nine times in twenty here; the axe is worth 10. */
+    @ParameterizedTest
+    @CsvSource({"23, true", "22, false"})
+    void aSleepingCasterIsWorthItsSpell(int spellDamage, boolean woken) {
+        Combatant hero = new Combatant(spec(HERO, Side.PARTY, at(5, 5), melee("Axe", 5, 20)).build());
+        Combatant caster = sleepingCaster(spellDamage);
+        roundOf(hero, caster, new Combatant(spec(BEAST, Side.ENEMY, at(6, 5)).build()));
+        assertThat(caster.hasCondition(Condition.UNCONSCIOUS)).isNotEqualTo(woken);
+    }
+
+    /** And of two sleepers it is the one to wake when its spell is worth more than the other's sword, 13.5 here against 12. */
+    @Test
+    void ofASwordAndABetterSpellTheSpellIsWoken() {
+        Combatant hero = new Combatant(spec(HERO, Side.PARTY, at(5, 5), melee("Axe", 5, 20)).build());
+        Combatant sword = asleep("sword", at(4, 6), 24);
+        Combatant caster = sleepingCaster(30);
+        roundOf(hero, sword, caster, new Combatant(spec(BEAST, Side.ENEMY, at(6, 5)).build()));
+        assertThat(caster.hasCondition(Condition.UNCONSCIOUS)).isFalse();
+        assertThat(sword.hasCondition(Condition.UNCONSCIOUS)).isTrue();
+    }
+
+    /** A sleeper that the only opponent has charmed could do nothing to it: it sleeps on, and the creature attacks. */
+    @Test
+    void aSleeperCharmedByTheOpponentIsNotWoken() {
+        Combatant hero = new Combatant(spec(HERO, Side.PARTY, at(5, 5), melee("Axe", 5, 20)).build());
+        Combatant sleeper = asleep("sleeper", at(4, 5), 100);
+        sleeper.applyEffect(EffectSpec.of(BEAST, "Charm", Ending.OPEN, Condition.CHARMED));
+        EventLog log = roundOf(hero, sleeper, new Combatant(spec(BEAST, Side.ENEMY, at(6, 5)).build()));
+        assertThat(sleeper.hasCondition(Condition.UNCONSCIOUS)).isTrue();
+        assertThat(log.of(CombatEvent.Attack.class)).hasSize(1);
+    }
+
     /** Of two within reach the more dangerous; one farther off is left asleep, whatever it is worth. */
     @Test
     void theMostDangerousSleeperBesideTheCreatureIsWoken() {
-        Combatant hero = new Combatant(spec(HERO, Side.PARTY, at(5, 5), melee("Axe", 5, 20)).build());
+        Combatant hero = new Combatant(spec(HERO, Side.PARTY, at(5, 5), melee("Axe", 5, 12)).build());
         Combatant weaker = asleep("weaker", at(4, 5), 12);
         Combatant stronger = asleep("stronger", at(4, 6), 13);
         Combatant away = asleep("away", at(3, 5), 100);
@@ -479,7 +535,7 @@ class ConditionPolicyTest {
     void aCreatureWithOneOfTheTwoActionsWakesASleeperToo() {
         Combatant hero = new Combatant(spec(HERO, Side.PARTY, at(5, 5), melee("Axe", 5, 20)).build());
         hero.applyEffect(EffectSpec.of(BEAST, "Slowing Breath", Ending.OPEN).limiting(Limits.NONE.withActionOrBonus()));
-        Combatant sleeper = asleep("sleeper", at(4, 5), 10);
+        Combatant sleeper = asleep("sleeper", at(4, 5), 20);
         roundOf(hero, sleeper, new Combatant(spec(BEAST, Side.ENEMY, at(6, 5)).build()));
         assertThat(sleeper.hasCondition(Condition.UNCONSCIOUS)).isFalse();
     }

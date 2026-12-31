@@ -28,7 +28,7 @@ class PlayedDayTest {
 
     /** The size of the dice is written out here: a class's own (12, 10, 8 or 6), and as many as the hero's level. */
     @ParameterizedTest
-    @CsvSource({"barbarian, 5, 12", "paladin, 5, 10", "monk, 5, 8", "sorcerer, 11, 6", "wizard, 11, 6", "druid, 11, 8"})
+    @CsvSource({"barbarian, 5, 12", "paladin, 5, 10", "monk, 5, 8", "sorcerer, 5, 6", "wizard, 11, 6", "druid, 11, 8"})
     void aDayIsItsFightsInOrderWithTheHeroRestingBetweenThem(String build, int level, int hitDieSides) {
         Genome genome = ReferenceBuilds.ALL.stream().filter(b -> b.name().equals(build)).findFirst().orElseThrow().genome();
         try (SqliteContentSource source = SqliteContentSource.open()) {

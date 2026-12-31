@@ -110,9 +110,12 @@ class MonsterMovesTest {
 
     private static final Cell HOME = new Cell(2, 20);
 
-    /** A hero that stands still, this many feet east of the monster, with this share of its Hit Points gone. */
+    /**
+     * A hero that stands still, this many feet east of the monster, with this share of its Hit Points gone. It is as easy to hit
+     * as somebody without armour, and no easier: a creature that hits nearly always goes by damage alone.
+     */
     private static Combatant hero(int feetAway, int hp, int lost) {
-        return hero(feetAway, hp, lost, 5);
+        return hero(feetAway, hp, lost, 10);
     }
 
     private static Combatant hero(int feetAway, int hp, int lost, int ac) {

@@ -44,7 +44,7 @@ import org.omnomnom.dnd.sim.domain.scenario.Maps;
  */
 class MovementFuzzTest {
 
-    private static final int FIGHTS = 400;
+    private static final int FIGHTS = 1200;
     private static final int ROUND_CAP = 30;
 
     /** Leaves what its owner hits with the condition, on a failed Constitution save against 13. */

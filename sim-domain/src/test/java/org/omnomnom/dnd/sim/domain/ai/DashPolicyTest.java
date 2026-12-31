@@ -42,6 +42,8 @@ import org.omnomnom.dnd.sim.testsupport.Walks;
  */
 class DashPolicyTest {
 
+    /** Everybody's Armor Class. By what the policy counts {@link SureBlow#even} hits it half the time. */
+    private static final int AC = 15;
     private static final long SEED = 11;
     private static final Grid FIELD = Grid.open(30, 12);
     private static final String MOVER = "mover";
@@ -55,23 +57,22 @@ class DashPolicyTest {
     private static final String THREATS = "threats";
     private static final CombatEvent.Dash DASH = new CombatEvent.Dash(MOVER);
 
-    private static final TacticsWeights HALF = new TacticsWeights(2, 1, 0.1, 5, 0.5, 0.25);
-    private static final TurnPolicy POLICY = TacticalPolicy.create(HALF);
+    private static final TurnPolicy POLICY = TacticalPolicy.DEFAULT;
 
     private static Dice flat(int damage) {
         return Dice.of(0, 1, damage);
     }
 
     private static AttackProfile melee(String name, int reachFt, int damage) {
-        return AttackProfile.builder(name, AttackKind.MELEE, 50, flat(damage), DamageType.SLASHING).reachFt(reachFt).build();
+        return SureBlow.even(AC, name, AttackKind.MELEE, damage, DamageType.SLASHING).reachFt(reachFt).build();
     }
 
     private static AttackProfile bow(int rangeFt, int longFt) {
-        return AttackProfile.builder(SHORTBOW, AttackKind.RANGED, 50, flat(4), DamageType.PIERCING).rangeFt(rangeFt).rangeLongFt(longFt).build();
+        return SureBlow.even(AC, SHORTBOW, AttackKind.RANGED, 4, DamageType.PIERCING).rangeFt(rangeFt).rangeLongFt(longFt).build();
     }
 
     private static CombatantSpec.Builder spec(String id, Side side, Cell at, int hp) {
-        return CombatantSpec.builder(id, id, side, 5, AbilityScores.allTens(), 15, hp).position(at);
+        return CombatantSpec.builder(id, id, side, 5, AbilityScores.allTens(), AC, hp).position(at);
     }
 
     private static Combatant creature(String id, Side side, Cell at, int hp, AttackProfile... attacks) {
@@ -545,7 +546,7 @@ class DashPolicyTest {
         assertThat(dashesWith(stunned)).isTrue();
         assertThat(dashesWith(watcher(at(13, 6), bow(80, 320)))).isTrue();
         // nor an archer that carries a sword, which it does not hold
-        AttackProfile carried = AttackProfile.builder(SWORD, AttackKind.MELEE, 50, flat(8), DamageType.SLASHING).reachFt(5)
+        AttackProfile carried = SureBlow.even(AC, SWORD, AttackKind.MELEE, 8, DamageType.SLASHING).reachFt(5)
                 .wielding(Ability.DEX, AttackProfile.Hold.STOWED).build();
         assertThat(dashesWith(watcher(at(13, 6), bow(80, 320), carried))).isTrue();
         assertThat(dashesWith(watcher(at(13, 6)))).isTrue();

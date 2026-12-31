@@ -35,7 +35,6 @@ import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageResponse;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
-import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
@@ -47,6 +46,8 @@ import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
  */
 class SecondWeaponPolicyTest {
 
+    /** Everybody's Armor Class. By what the policy counts {@link SureBlow#usual} hits it six times in ten. */
+    private static final int AC = 12;
     private static final long SEED = 11;
     private static final Grid FIELD = Grid.open(40, 12);
     private static final String HERO = "hero";
@@ -59,7 +60,7 @@ class SecondWeaponPolicyTest {
     }
 
     private static AttackProfile.Builder weapon(String name, AttackKind kind, int damage, DamageType type) {
-        return AttackProfile.builder(name, kind, 20, Dice.of(0, 1, damage), type);
+        return SureBlow.usual(AC, name, kind, damage, type);
     }
 
     private static AttackProfile sword() {
@@ -79,7 +80,7 @@ class SecondWeaponPolicyTest {
     }
 
     private static CombatantSpec.Builder spec(String id, Side side, Cell at, int hp) {
-        return CombatantSpec.builder(id, id, side, 5, AbilityScores.allTens(), 1, hp).position(at);
+        return CombatantSpec.builder(id, id, side, 5, AbilityScores.allTens(), AC, hp).position(at);
     }
 
     private static CombatantSpec.Builder fighter(Cell at, int attacks) {

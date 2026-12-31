@@ -8,6 +8,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
@@ -45,12 +47,14 @@ import org.omnomnom.dnd.sim.testsupport.Walks;
  *
  * <p>Every creature is built by hand and no test depends on a lucky roll. Damage is a flat amount, a Dexterity save
  * bonus of -50 or +50 decides a saving throw whatever the d20 shows, and what the dragon did is read from the log,
- * where an attack is listed whether it hit or not. Unless a test says otherwise the policy assumes a hit chance of one
- * half, so that everything it compares is exact in binary: an attack is expected to deal half its damage, and a save
- * action half its damage to each creature it catches, or three quarters when a success halves it.
+ * where an attack is listed whether it hit or not. Unless a test says otherwise an attack is expected to hit half the
+ * time ({@link SureBlow}), so that everything the policy compares is exact in binary: an attack is expected to deal half
+ * its damage, and a save action half its damage to each creature it catches, or three quarters when a success halves it.
  */
 class SaveActionPolicyTest {
 
+    /** Everybody's Armor Class. By what the policy counts {@link SureBlow#even} hits it half the time. */
+    private static final int AC = 15;
     private static final String DRAGON = "dragon";
     private static final String BREATH = "Breath";
     private static final String CLAW = "Claw";
@@ -73,12 +77,12 @@ class SaveActionPolicyTest {
     /** 45 ft east of the lair. */
     private static final Cell FAR = new Cell(19, 10);
 
-    private static final TurnPolicy POLICY = TacticalPolicy.create(new TacticsWeights(2, 1, 0.1, 5, 0.5));
+    private static final TurnPolicy POLICY = TacticalPolicy.DEFAULT;
     /**
      * The same without the bonus for a target that this turn's attacks could finish. With the bonus a bystander with
      * hardly any Hit Points is always the creature the dragon goes for.
      */
-    private static final TurnPolicy NO_FINISH_BONUS = TacticalPolicy.create(new TacticsWeights(2, 1, 0.1, 0, 0.5));
+    private static final TurnPolicy NO_FINISH_BONUS = TacticalPolicy.create(new TacticsWeights(2, 1, 0.1, 0));
 
     private static Dice flat(int amount) {
         return Dice.of(0, 1, amount);
@@ -86,11 +90,11 @@ class SaveActionPolicyTest {
 
     /** A claw that reaches 10 ft. */
     private static AttackProfile claw(int damage) {
-        return AttackProfile.builder(CLAW, AttackKind.MELEE, 50, flat(damage), DamageType.SLASHING).reachFt(10).build();
+        return SureBlow.even(AC, CLAW, AttackKind.MELEE, damage, DamageType.SLASHING).reachFt(10).build();
     }
 
     private static AttackProfile rock(int damage) {
-        return AttackProfile.builder(ROCK, AttackKind.RANGED, 50, flat(damage), DamageType.BLUDGEONING)
+        return SureBlow.even(AC, ROCK, AttackKind.RANGED, damage, DamageType.BLUDGEONING)
                 .rangeFt(60).rangeLongFt(240).build();
     }
 
@@ -172,7 +176,7 @@ class SaveActionPolicyTest {
 
     /** A hero that stands still and cannot attack. */
     private static Combatant hero(String id, Cell at, int hp, int dexSave) {
-        return new Combatant(CombatantSpec.builder(id, id, Side.PARTY, 5, AbilityScores.allTens(), 15, hp)
+        return new Combatant(CombatantSpec.builder(id, id, Side.PARTY, 5, AbilityScores.allTens(), AC, hp)
                 .saveBonuses(Map.of(Ability.DEX, dexSave))
                 .position(at)
                 .build());
@@ -212,7 +216,7 @@ class SaveActionPolicyTest {
         return fight(1, POLICY, () -> second.setPosition(EAST), dragon, first, second);
     }
 
-    /** One round with the policy that assumes a hit chance of one half. */
+    /** One round with the default policy. */
     private static EventLog round(Combatant... all) {
         return fight(1, POLICY, all);
     }
@@ -259,10 +263,27 @@ class SaveActionPolicyTest {
     }
 
     @Test
-    void itsAttacksAreWeighedAtThePolicysOwnHitChance() {
-        // The breath is expected to deal 11. At the default hit chance of 0.6 the claw is expected to deal 12, not 10.
-        assertThat(deeds(fight(1, TacticalPolicy.DEFAULT, dragon(20, breath(22)), hero("h0", EAST)))).containsExactly(CLAW);
-        assertThat(deeds(fight(1, TacticalPolicy.DEFAULT, dragon(20, breath(26)), hero("h0", EAST)))).containsExactly(BREATH);
+    void itsAttacksAreWeighedAtTheChanceThatTheyHit() {
+        // The breath is expected to deal 11. A claw that hits six times in ten is expected to deal 12, not 10.
+        AttackProfile surer = SureBlow.usual(AC, CLAW, AttackKind.MELEE, 20, DamageType.SLASHING).reachFt(10).build();
+        assertThat(deeds(round(new Combatant(dragonSpec(breath(22)).attacks(List.of(surer)).build()), hero("h0", EAST)))).containsExactly(CLAW);
+        assertThat(deeds(round(new Combatant(dragonSpec(breath(26)).attacks(List.of(surer)).build()), hero("h0", EAST)))).containsExactly(BREATH);
+    }
+
+    /** Two claws for 20 are expected to deal 20 between them. */
+    @ParameterizedTest
+    @CsvSource({"40, Claw", "42, Breath"})
+    void itIsWeighedAgainstEveryAttackOfTheTurn(int breath, String deed) {
+        Combatant dragon = new Combatant(dragonSpec(breath(breath)).attacks(List.of(claw(20))).extraAttacks(1).build());
+        assertThat(deeds(round(dragon, hero("h0", EAST)))).containsOnly(deed);
+    }
+
+    /** A rock for 20 is expected to deal 10, and beside an enemy, where two rolls have to hit, 5. The breath is worth 6. */
+    @ParameterizedTest
+    @CsvSource({"12, Rock", "11, Breath"})
+    void aShotBesideAnEnemyIsWeighedAsTheShotItIs(int x, String deed) {
+        Combatant dragon = new Combatant(dragonSpec(breath(12)).attacks(List.of(rock(20))).build());
+        assertThat(deeds(round(dragon, hero("h0", new Cell(x, 10))))).containsExactly(deed);
     }
 
     @Test
@@ -452,21 +473,101 @@ class SaveActionPolicyTest {
     @Test
     void fromOutOfReachTheActionIsValuedAgainstItsTargetAlone() {
         // Two heroes side by side, 45 ft away. Once close the breath would catch both (12 expected), but from where
-        // the dragon stands it counts only its target (6 expected), less than the claw's 10: it goes in to claw, and
-        // since its claw cannot reach this turn it Dashes to within the claw's 10 ft and has no action left to use.
-        EventLog log = round(dragon(20, breath(12)), hero("h0", FAR), hero("h1", new Cell(19, 11)));
-        assertThat(moves(log)).containsExactly(Walks.straight(DRAGON, LAIR, new Cell(17, 10), 35));
-        assertThat(log.of(CombatEvent.Dash.class)).containsExactly(new CombatEvent.Dash(DRAGON));
-        assertThat(deeds(log)).isEmpty();
+        // the dragon stands it counts only its target (6 expected), less than the 10 of a rock: it goes in to claw, and
+        // since its claw cannot reach this turn it throws the rock.
+        EventLog log = round(clawOrRockDragon(20, breath(12)), hero("h0", FAR), hero("h1", new Cell(19, 11)));
+        assertThat(moves(log)).containsExactly(Walks.straight(DRAGON, LAIR, new Cell(16, 10), 30));
+        assertThat(deeds(log)).containsExactly(ROCK);
     }
 
     @Test
     void fromOutOfReachItsTargetCountsForNoMoreThanItHasLeft() {
-        // The breath is expected to deal 15, against the claw's 10, but a target with 5 Hit Points is worth only 5:
-        // the dragon goes in to claw, which takes a Dash.
-        assertThat(uses(round(dragon(20, breath(30)), hero("h0", FAR)))).containsExactly(breathed(1, 30));
-        EventLog log = round(dragon(20, breath(30)), hero("h0", FAR, 5, FAILS));
-        assertThat(moves(log)).containsExactly(Walks.straight(DRAGON, LAIR, new Cell(17, 10), 35));
+        // The breath is expected to deal 15, against the 10 of a rock, but a target with 5 Hit Points is worth only 5.
+        assertThat(deeds(round(clawOrRockDragon(20, breath(30)), hero("h0", FAR)))).containsExactly(BREATH);
+        assertThat(deeds(round(clawOrRockDragon(20, breath(30)), hero("h0", FAR, 5, FAILS)))).containsExactly(ROCK);
+    }
+
+    // ---- against attacks that it will not make -------------------------------------------------
+
+    /** 45 ft away the claw reaches nobody this turn, however much it would do: any breath is better than none. */
+    @Test
+    void anAttackThatIsNotMadeIsWorthNothing() {
+        EventLog log = round(dragon(200, breath(2)), hero("h0", FAR));
+        assertThat(moves(log)).containsExactly(Walks.straight(DRAGON, LAIR, new Cell(13, 10), 15));
+        assertThat(deeds(log)).containsExactly(BREATH);
+        assertThat(deeds(round(dragon(200, breath(2)), hero("h0", new Cell(18, 10))))).as("5 ft nearer").containsExactly(CLAW);
+    }
+
+    /** The three claws of a dragon's Multiattack, which moves 40 ft, and a breath that half of the damage gets past a save of. */
+    private static Combatant dragonOfTheSeed(int attackBonus, int claw, int breath, int coneFt) {
+        AttackProfile rend = SureBlow.builder(CLAW, AttackKind.MELEE, attackBonus, claw, DamageType.SLASHING).reachFt(10).build();
+        AttackRoutine.Slot one = new AttackRoutine.Slot(List.of(rend));
+        return new Combatant(dragonSpec(onASuccess(over(breath(breath), new Area.Cone(coneFt)), true, false)).speedFt(40)
+                .attacks(List.of(rend)).extraAttacks(2).routines(List.of(new AttackRoutine(List.of(one, one, one)))).build());
+    }
+
+    private static Combatant armoured(String id, Cell at, int armorClass, int hp) {
+        return new Combatant(CombatantSpec.builder(id, id, Side.PARTY, 5, AbilityScores.allTens(), armorClass, hp)
+                .saveBonuses(Map.of(Ability.DEX, FAILS)).position(at).build());
+    }
+
+    /**
+     * An adult white dragon and a wizard with 32 Hit Points. Its claws would be worth 48.6 at her, more than she has left, and
+     * they reach 50 ft in a turn. The cone reaches 60: 5 ft farther off it breathes from where it stands.
+     */
+    @ParameterizedTest
+    @CsvSource({"50, Claw", "55, Breath"})
+    void itDoesNotWalkUpToWhomItCouldBreatheOn(int feet, String deed) {
+        EventLog log = round(dragonOfTheSeed(11, 18, 54, 60), armoured("wizard", new Cell(10 + feet / 5, 10), 14, 32));
+        assertThat(deeds(log)).containsOnly(deed);
+        assertThat(moves(log)).hasSize(BREATH.equals(deed) ? 0 : 1);
+    }
+
+    /**
+     * A young red dragon beside a fighter. It would rather have the wounded wizard, whom it cannot get to, and at whom its claws
+     * would be worth 43.35. It will claw the fighter, and there they are worth 35.7 against an Armor Class of 17: less than the
+     * 42 of its breath, which does not ask for the armor.
+     */
+    @ParameterizedTest
+    @CsvSource({"17, Breath", "14, Claw"})
+    void itWeighsItsAttacksAtWhomItWillAttack(int armorClass, String deed) {
+        Combatant wizard = armoured("wizard", new Cell(21, 10), 14, STURDY);
+        wizard.takeDamage(900);
+        Combatant fighter = armoured("fighter", EAST, armorClass, STURDY);
+        EventLog log = round(dragonOfTheSeed(10, 17, 56, 30), fighter, wizard);
+        assertThat(deeds(log)).containsOnly(deed);
+        assertThat(moves(log)).isEmpty();
+        assertThat(fighter.hp()).isLessThan(STURDY);
+    }
+
+    /** A wounded hero 75 ft to the east, whom the dragon wants, and a sturdy one 35 ft to the west, whom it could claw. */
+    private static List<Combatant> oneToWantAndOneToClaw() {
+        Combatant wanted = hero("wanted", new Cell(25, 10));
+        wanted.takeDamage(900);
+        return List.of(wanted, hero("other", new Cell(3, 10)));
+    }
+
+    /**
+     * The claw at the hero to the west is worth 10, and the breath 15 once it is near the wanted one, so the dragon goes east.
+     * Its movement brings only a bystander with 5 Hit Points into the cone. From there the claw reaches nobody.
+     */
+    @Test
+    void afterClosingInItsAttacksCountForWhatTheyDoFromThere() {
+        List<Combatant> heroes = oneToWantAndOneToClaw();
+        Combatant bystander = hero("bystander", new Cell(19, 10), 5, FAILS);
+        EventLog log = fight(1, NO_FINISH_BONUS, dragon(20, RARE_BREATH), heroes.getFirst(), heroes.getLast(), bystander);
+        assertThat(moves(log)).containsExactly(Walks.straight(DRAGON, LAIR, new Cell(16, 10), 30));
+        assertThat(deeds(log)).containsExactly(BREATH);
+        assertThat(bystander.isConscious()).isFalse();
+    }
+
+    /** The same without the bystander: it does not turn back to the one it could have clawed. */
+    @Test
+    void weighingItsAttacksDoesNotSettleWhomItAttacks() {
+        List<Combatant> heroes = oneToWantAndOneToClaw();
+        EventLog log = fight(1, NO_FINISH_BONUS, dragon(20, RARE_BREATH), heroes.getFirst(), heroes.getLast());
+        assertThat(moves(log)).containsExactly(
+                Walks.straight(DRAGON, LAIR, new Cell(16, 10), 30), Walks.straight(DRAGON, new Cell(16, 10), new Cell(22, 10), 30));
         assertThat(deeds(log)).isEmpty();
     }
 
@@ -731,7 +832,7 @@ class SaveActionPolicyTest {
     @Test
     void itTramplesWhomItsAttacksHaveJustKnockedDown() {
         SaveAction trample = asking(named(snort(20), "Trample"), TargetState.PRONE);
-        AttackProfile sweep = AttackProfile.builder(CLAW, AttackKind.MELEE, 50, flat(20), DamageType.SLASHING).reachFt(10)
+        AttackProfile sweep = SureBlow.even(AC, CLAW, AttackKind.MELEE, 20, DamageType.SLASHING).reachFt(10)
                 .onHit(Rider.of(Condition.PRONE, Rider.Until.OPEN)).build();
         assertThat(deeds(round(new Combatant(dragonSpec(trample).attacks(List.of(sweep)).build()), hero("h0", EAST))))
                 .containsExactly(CLAW, "Trample");
@@ -772,7 +873,7 @@ class SaveActionPolicyTest {
         AttackRoutine biteAndRend = new AttackRoutine(List.of(
                 new AttackRoutine.Slot(List.of(bite)), new AttackRoutine.Slot(List.of(rend, boulder))));
         Combatant monster = new Combatant(
-                CombatantSpec.builder(DRAGON, "Monster", Side.ENEMY, 8, AbilityScores.of(20, 12, 18, 6, 12, 8), 15, 120)
+                CombatantSpec.builder(DRAGON, "Monster", Side.ENEMY, 8, AbilityScores.of(20, 12, 18, 6, 12, 8), AC, 120)
                         .attacks(List.of(bite, rend, boulder))
                         .extraAttacks(1)
                         .routines(List.of(biteAndRend))
