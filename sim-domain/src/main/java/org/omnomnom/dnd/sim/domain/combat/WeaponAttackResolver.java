@@ -91,6 +91,9 @@ final class WeaponAttackResolver {
         if (range.isEmpty() || target.isSparedFrom(self, profile) || self.isCharmedBy(target)) {
             return Optional.empty();
         }
+        if (turn != null) {
+            self.draw(profile);
+        }
         if (profile.isASpell() && target.isProofAgainstMagic()) {
             return Optional.of(missed(self, target, profile));
         }

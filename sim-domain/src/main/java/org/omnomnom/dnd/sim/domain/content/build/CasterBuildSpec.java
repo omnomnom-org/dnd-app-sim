@@ -2,6 +2,7 @@ package org.omnomnom.dnd.sim.domain.content.build;
 
 import java.util.List;
 import org.omnomnom.dnd.sim.domain.combat.FeatureFactory;
+import org.omnomnom.dnd.sim.domain.combat.HeroHabits;
 import org.omnomnom.dnd.sim.domain.combat.ResourceSpec;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
@@ -25,6 +26,7 @@ import org.omnomnom.dnd.sim.domain.grid.Cell;
  * @param mageArmor the caster has Mage Armor on its class's spell list and casts it before the first fight whenever it
  *     wears no armor and the spell would raise its Armor Class
  * @param items what named magic items add; {@link HeroItems#NONE} without
+ * @param habits defaults to {@link HeroHabits#STANDARD}
  */
 public record CasterBuildSpec(
         String id,
@@ -48,7 +50,8 @@ public record CasterBuildSpec(
         int extraHp,
         Ability unarmoredAcAbility,
         boolean mageArmor,
-        HeroItems items) {
+        HeroItems items,
+        HeroHabits habits) {
 
     public static Builder builder(
             String name, ClassInfo classInfo, int level, AbilityScores abilities, WeaponInfo weapon, Ability spellAbility) {
@@ -78,6 +81,7 @@ public record CasterBuildSpec(
         private Ability unarmoredAcAbility;
         private boolean mageArmor;
         private HeroItems items = HeroItems.NONE;
+        private HeroHabits habits = HeroHabits.STANDARD;
 
         private Builder(String name, ClassInfo classInfo, int level, AbilityScores abilities, WeaponInfo weapon, Ability spellAbility) {
             this.name = name;
@@ -104,11 +108,12 @@ public record CasterBuildSpec(
         public Builder unarmoredAcAbility(Ability v) { this.unarmoredAcAbility = v; return this; }
         public Builder mageArmor(boolean v) { this.mageArmor = v; return this; }
         public Builder items(HeroItems v) { this.items = v; return this; }
+        public Builder habits(HeroHabits v) { this.habits = v; return this; }
 
         public CasterBuildSpec build() {
             return new CasterBuildSpec(id, name, side, classInfo, subclass, level, abilities, weapon, armor, shield,
                     spellAbility, cantrips, spells, slots, position, resources, features, shortRestSlots, extraHp,
-                    unarmoredAcAbility, mageArmor, items);
+                    unarmoredAcAbility, mageArmor, items, habits);
         }
     }
 }

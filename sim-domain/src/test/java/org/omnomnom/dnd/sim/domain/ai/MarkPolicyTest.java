@@ -23,6 +23,7 @@ import org.omnomnom.dnd.sim.domain.combat.ResourceSpec;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
+import org.omnomnom.dnd.sim.domain.combat.spell.CastingWays;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
@@ -71,6 +72,14 @@ class MarkPolicyTest {
     private static Combatant ranger(int uses) {
         return new Combatant(spec(ACTOR, Side.PARTY, at(5, 5), 60).attacks(List.of(sword(10)))
                 .spellcasting(new SpellcastingSpec(Ability.WIS, List.of(), List.of(), List.of(SpellCatalog.HUNTERS_MARK), false))
+                .resources(List.of(ResourceSpec.longRest(ResourceIds.HUNTERS_MARK, uses))).build());
+    }
+
+    /** A ranger with two slots of level 1 beside its free uses, its weapon hitting for {@code damage}. */
+    private static Combatant rangerWithSlots(boolean countsItsWeapon, int uses, int damage, Spell... cantrips) {
+        return new Combatant(spec(ACTOR, Side.PARTY, at(5, 5), 60).attacks(List.of(sword(damage)))
+                .spellcasting(new SpellcastingSpec(Ability.WIS, List.of(new SpellcastingSpec.Slot(1, 2)), List.of(cantrips),
+                        List.of(SpellCatalog.HUNTERS_MARK), false, new CastingWays(false, countsItsWeapon, null)))
                 .resources(List.of(ResourceSpec.longRest(ResourceIds.HUNTERS_MARK, uses))).build());
     }
 
@@ -148,6 +157,67 @@ class MarkPolicyTest {
 
         assertThat(casts(log)).isEqualTo(marks ? List.of(MARK) : List.of());
         assertThat(marked(log)).isEqualTo(marks ? List.of(NEXT) : List.of());
+    }
+
+    /** Without a free use a mark takes a slot, for a ranger that reckons what it is worth by its weapon; else there is none. */
+    @ParameterizedTest
+    @CsvSource({"true, 1", "false, 2"})
+    void aRangerWithoutAFreeUseMarksFromASlot(boolean countsItsWeapon, int slotsLeft) {
+        Combatant ranger = rangerWithSlots(countsItsWeapon, 0, 10);
+
+        EventLog log = turn(ranger, foe(NEXT, at(6, 6), 100, 5));
+
+        assertThat(casts(log)).isEqualTo(countsItsWeapon ? List.of(MARK) : List.of());
+        assertThat(ranger.slotCount(1)).isEqualTo(slotsLeft);
+    }
+
+    @Test
+    void aFreeUseComesBeforeASlot() {
+        Combatant ranger = rangerWithSlots(true, 1, 10);
+
+        EventLog log = turn(ranger, foe(NEXT, at(6, 6), 100, 5));
+
+        assertThat(casts(log)).containsExactly(MARK);
+        assertThat(ranger.resourceCount(ResourceIds.HUNTERS_MARK)).isZero();
+        assertThat(ranger.slotCount(1)).isEqualTo(2);
+    }
+
+    /** A die that the next hit would not need: the creature has no more than one hit's damage in it. */
+    @Test
+    void aMarkThatWouldAddNothingKeepsTheSlot() {
+        assertThat(casts(turn(rangerWithSlots(true, 0, 10), foe(NEXT, at(6, 6), 10, 5)))).isEmpty();
+    }
+
+    /**
+     * Of the weapon and an attack cantrip the die is reckoned on the one that deals more in a turn. The blast deals more than
+     * this weapon, and a creature of five Hit Points has nothing left for the die after one beam of it, so no slot is spent;
+     * reckoned by the weapon alone it would be.
+     */
+    @ParameterizedTest
+    @CsvSource({"true, false", "false, true"})
+    void theDieIsReckonedOnWhatDealsMore(boolean blasts, boolean marks) {
+        Spell[] cantrips = blasts ? new Spell[] {SpellCatalog.ELDRITCH_BLAST} : new Spell[0];
+
+        EventLog log = turn(rangerWithSlots(true, 0, 1, cantrips), foe(NEXT, at(6, 6), 5, 5));
+
+        assertThat(casts(log).contains(MARK)).isEqualTo(marks);
+    }
+
+    /**
+     * The weapon hits for 10. At two attacks that hit six times in ten the die adds 42 in ten rounds, at one attack 21, and at
+     * two against an Armor Class of 20 only 24.5, each less 1.5 for the slot. The other spell of the slot is worth 31.5 less
+     * 1.5: more than the mark of one attack or of the hard target, and less than that of two attacks on the easy one.
+     */
+    @ParameterizedTest
+    @CsvSource({"1, 15, true", "0, 15, false", "1, 20, false"})
+    void aMarkByWeaponIsWorthWhatItsAttacksHit(int extraAttacks, int armorClass, boolean marks) {
+        Combatant ranger = new Combatant(spec(ACTOR, Side.PARTY, at(5, 5), 60).attacks(List.of(sword(10))).extraAttacks(extraAttacks)
+                .spellcasting(new SpellcastingSpec(Ability.WIS, List.of(new SpellcastingSpec.Slot(1, 2)), List.of(),
+                        List.of(SpellCatalog.HUNTERS_MARK, ruin(1, 63)), false, new CastingWays(false, true, null)))
+                .build());
+        Combatant target = new Combatant(foe(NEXT, at(6, 6), 1000, 5).spec().toBuilder().ac(armorClass).build());
+
+        assertThat(casts(turn(ranger, target))).containsExactly(marks ? MARK : "Ruin");
     }
 
     @Test
@@ -249,8 +319,12 @@ class MarkPolicyTest {
 
     /** A spell of level 3 that deals this much to whoever fails its save, and nothing else. */
     private static Spell ruin(int damage) {
-        return new Spell("ruin", "Ruin", 3, Spell.CastingTime.ACTION, 120, false,
-                SpellKind.SaveDamage.of(Ability.WIS, (slot, level) -> Dice.of(0, 1, damage), DamageType.PSYCHIC, SpellKind.OnSuccess.NONE));
+        return ruin(3, damage);
+    }
+
+    private static Spell ruin(int level, int damage) {
+        return new Spell("ruin", "Ruin", level, Spell.CastingTime.ACTION, 120, false,
+                SpellKind.SaveDamage.of(Ability.WIS, (slot, heroLevel) -> Dice.of(0, 1, damage), DamageType.PSYCHIC, SpellKind.OnSuccess.NONE));
     }
 
     /**

@@ -641,6 +641,27 @@ twice its level in Hit Points. The DC is 5 higher with each use, made or failed,
 Points alike, and what forbids healing does not forbid it: the text says that the Hit Points "change". It stays on its feet, so nothing that
 ends with a fall ends, its Rage included. **The optimizer does not count what it stands up with as support**: that would favour whoever drops most often.
 
+## Habits that lie idle
+
+A hero's build carries `HeroHabits`: which of four ways of casting the engine plays for them. Every hero is built with
+`HeroHabits.RULES_25`, which has none of them, and only a test or a measurement builds one with `HeroHabits.RULES_26`, which
+has all of them: no request, page or option does. The rest of this document says what heroes do; this section says what they
+would do under `RULES_26`, which rules version 26 is to turn on.
+
+- **Higher slots.** Healing Word rolls 2d4 more for each level of the slot above 1, Bless covers one creature more and Hold
+  Person holds one more for each level above its own. A healer takes the lowest slot that gives back all the patient is missing,
+  else the highest there is, for a friend at 0 Hit Points as for one who is up; a heal that gets nothing from a higher slot
+  stays at the lowest. Bless is still cast from the lowest slot there is. Shield takes the lowest slot there is, not one of
+  level 1 alone.
+- **A ranger's slots.** A ranger has the slots of their level (the paladin's table) and marks from one once their free uses are
+  gone, where the mark is worth more than the slot's other use, their weapon counted as well as their attack cantrip.
+- **Free hands.** A weapon beside a Shield fills both hands. A spell with a Somatic component then costs the weapon its
+  Opportunity Attack until an attack of the hero's own draws it again, and as a Reaction the hero can free no hand, so no
+  Shield is cast. A Holy Symbol on the Shield serves the Material component of a cleric and a paladin. War Caster, which would
+  lift all this, is not in the simulator.
+- **Circle Spells.** A druid has the spells of the Arid land that the engine plays: Fire Bolt and Burning Hands from level 3,
+  Fireball from 5, Blight from 7. No land can be chosen.
+
 ## Rules that are not in the seed
 
 The seed has the spells, the class features and the conditions. It does not have the general rules of combat and

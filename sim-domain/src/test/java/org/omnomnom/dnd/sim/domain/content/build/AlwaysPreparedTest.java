@@ -37,7 +37,7 @@ class AlwaysPreparedTest {
     }
 
     private static List<AlwaysPrepared.Row> rows() {
-        return Stream.concat(AlwaysPrepared.ROWS.stream(), AlwaysPrepared.CIRCLE_SPELLS.stream()).toList();
+        return Stream.of(AlwaysPrepared.ROWS, AlwaysPrepared.CIRCLE_SPELLS, AlwaysPrepared.ARID_LAND).flatMap(List::stream).toList();
     }
 
     @Test
@@ -56,11 +56,24 @@ class AlwaysPreparedTest {
     @Test
     void eachTableFeaturesRowsAreWhatItsTextSays() {
         for (String feature : TABLES) {
-            Map<Integer, Set<String>> written = new HashMap<>();
-            rows().stream().filter(row -> row.feature().equals(feature)).forEach(row -> row.spells().forEach(
-                    slug -> written.computeIfAbsent(row.level(), level -> new HashSet<>()).add(names.get(slug))));
-            assertThat(written).as(feature).isEqualTo(table(text(feature)));
+            List<AlwaysPrepared.Row> ofTheFeature = rows().stream().filter(row -> row.feature().equals(feature)).toList();
+            assertThat(written(ofTheFeature)).as(feature).isEqualTo(table(text(feature)));
         }
+    }
+
+    /** The feature has a table for each kind of land: these rows are held against the Arid one alone. */
+    @Test
+    void theAridRowsAreWhatTheTableOfTheAridLandSays() {
+        String text = text("land-circle-of-the-land-spells");
+
+        assertThat(written(AlwaysPrepared.ARID_LAND)).isEqualTo(table(text.substring(text.indexOf("Arid Land"), text.indexOf("Polar Land"))));
+    }
+
+    private static Map<Integer, Set<String>> written(List<AlwaysPrepared.Row> rows) {
+        Map<Integer, Set<String>> written = new HashMap<>();
+        rows.forEach(row -> row.spells().forEach(
+                slug -> written.computeIfAbsent(row.level(), level -> new HashSet<>()).add(names.get(slug))));
+        return written;
     }
 
     /** The names by level of the tables in a feature's text, whose rows read "3 | A, B" or "3 / A, B". */

@@ -1,5 +1,6 @@
 package org.omnomnom.dnd.sim.domain.content.build;
 
+import org.omnomnom.dnd.sim.domain.combat.HeroHabits;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.BuildProgression;
 import org.omnomnom.dnd.sim.domain.content.ClassInfo;
@@ -26,6 +27,7 @@ import org.omnomnom.dnd.sim.domain.grid.Cell;
  * @param spellcasting optional slots and spell list for a gish (Paladin, Ranger); may be null
  * @param featGrants what named feats add; {@link FeatGrants#NONE} without
  * @param items what named magic items add; {@link HeroItems#NONE} without
+ * @param habits defaults to {@link HeroHabits#STANDARD}
  */
 public record BuildSpec(
         String id,
@@ -46,7 +48,8 @@ public record BuildSpec(
         BuildProgression progression,
         SpellcastingSpec spellcasting,
         FeatGrants featGrants,
-        HeroItems items) {
+        HeroItems items,
+        HeroHabits habits) {
 
     /** The hero's levels in its class, which every class feature goes by. */
     public ClassLevel classLevel() {
@@ -77,6 +80,7 @@ public record BuildSpec(
         private SpellcastingSpec spellcasting;
         private FeatGrants featGrants = FeatGrants.NONE;
         private HeroItems items = HeroItems.NONE;
+        private HeroHabits habits = HeroHabits.STANDARD;
 
         private Builder(String name, ClassInfo classInfo, int level, AbilityScores abilities, WeaponInfo weapon) {
             this.name = name;
@@ -100,11 +104,12 @@ public record BuildSpec(
         public Builder spellcasting(SpellcastingSpec v) { this.spellcasting = v; return this; }
         public Builder featGrants(FeatGrants v) { this.featGrants = v; return this; }
         public Builder items(HeroItems v) { this.items = v; return this; }
+        public Builder habits(HeroHabits v) { this.habits = v; return this; }
 
         public BuildSpec build() {
             return new BuildSpec(id, name, side, classInfo, subclass, level, abilities, weapon, secondWeapon, twoHanded, armor, shield,
                     fightingStyle, unarmoredDefense, position, progression, spellcasting, featGrants,
-                    items);
+                    items, habits);
         }
     }
 }

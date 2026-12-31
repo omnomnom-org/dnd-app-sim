@@ -52,6 +52,8 @@ public final class Combatant {
 
     private String concentratingOn;
     private String markedTarget;
+    /** Whether it has put away the weapon that fills one of its two full hands, to cast. */
+    private boolean weaponStowed;
     /** The weapons whose magic it knows of, for having been hit with them. */
     private final Set<KnownWeapon> knownMagic = new HashSet<>();
     private ActiveForm activeForm;
@@ -502,6 +504,7 @@ public final class Combatant {
     public void leaveTheFight() {
         concentratingOn = null;
         markedTarget = null;
+        weaponStowed = false;
         effects.endAllOfTheFight(id);
         effects.endConcentrationBuffs(id);
         features().forEach(f -> f.onFightOver(this));
@@ -546,6 +549,42 @@ public final class Combatant {
 
     public List<Spell> spells() {
         return spells;
+    }
+
+    /** Whether it picks the slot of a spell by what is needed, which is not the ordinary way. */
+    public boolean picksSlotsByNeed() {
+        SpellcastingSpec casting = spec.spellcasting();
+        return casting != null && casting.picksSlotsByNeed();
+    }
+
+    /** Whether it reckons by its weapon attacks, too, what a mark is worth a slot, which is not the ordinary way. */
+    public boolean marksByWeapons() {
+        SpellcastingSpec casting = spec.spellcasting();
+        return casting != null && casting.marksByWeapons();
+    }
+
+    /** Whether both its hands are full and the spell needs one of them ({@code CastingWays.FullHands}). */
+    boolean handsAreFullFor(Spell spell) {
+        SpellcastingSpec casting = spec.spellcasting();
+        return !weaponStowed && casting != null && casting.needsAHandFor(spell);
+    }
+
+    /** It puts its weapon away to have a hand free. */
+    void stowWeapon() {
+        weaponStowed = true;
+    }
+
+    /** Whether the attack is with a weapon that it has put away and not drawn again. */
+    public boolean hasStowed(AttackProfile attack) {
+        SpellcastingSpec casting = spec.spellcasting();
+        return weaponStowed && casting != null && attack.isInHand() && casting.fillsAHand(attack.name());
+    }
+
+    /** It makes the attack on its own turn: a weapon it had put away is in its hand again. */
+    void draw(AttackProfile attack) {
+        if (hasStowed(attack)) {
+            weaponStowed = false;
+        }
     }
 
     /** Spell save DC: 8 + proficiency + spellcasting modifier (0 for non-casters). */
