@@ -182,7 +182,7 @@ class HeroPartyApiTest {
 
     @ParameterizedTest
     @ValueSource(strings = {
-        "species", "background", "feats", "items", "spells", "classes", "subclass", "effects", "equipment", "notPlayed"})
+        "species", "background", "feats", "items", "classes", "subclass", "effects", "equipment", "notPlayed"})
     void eachReservedNameIsRefusedOnAMemberAndInItsGenome(String name) throws Exception {
         assertRefusal(encounter(hero(",\"" + name + "\":\"x\""), 422), "not-built-yet", "party[0]." + name);
         assertRefusal(encounter("{\"type\":\"filler\",\"level\":5,\"role\":\"tank\",\"" + name + "\":[1]}", 422),
@@ -192,6 +192,18 @@ class HeroPartyApiTest {
                 "not-built-yet", "party[0].genome." + name);
         encounter(hero(",\"" + name + "\":null"), 200);
         encounter(hero(",\"" + name + "\":[]"), 200);
+    }
+
+    /** Spells are read on a member now: what is no list of entries is refused as of the wrong type, and a genome's as before. */
+    @Test
+    void spellsAreReadOnAMemberAndStayRefusedInAGenomeAndOnAFiller() throws Exception {
+        assertThat(encounter(hero(",\"spells\":\"x\""), 400).get("code").asString()).isEqualTo("malformed-json");
+        assertRefusal(encounter("{\"type\":\"filler\",\"level\":5,\"role\":\"tank\",\"spells\":[{}]}", 422),
+                "not-built-yet", "party[0].spells");
+        assertRefusal(encounter("{\"type\":\"build\",\"level\":5,\"genome\":{\"classSlug\":\"fighter\",\"spells\":{}}}", 422),
+                "not-built-yet", "party[0].genome.spells");
+        encounter(hero(",\"spells\":null"), 200);
+        encounter(hero(",\"spells\":[]"), 200);
     }
 
     @ParameterizedTest

@@ -3,9 +3,12 @@ package org.omnomnom.dnd.sim.adapter.in.web.content;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Pattern;
 import java.util.List;
 import org.omnomnom.dnd.sim.adapter.in.web.validation.ValidLevel;
+import org.omnomnom.dnd.sim.application.content.ContentCatalogs;
 import org.omnomnom.dnd.sim.application.content.ContentService;
+import org.omnomnom.dnd.sim.domain.opt.genome.BuildClass;
 import org.omnomnom.dnd.sim.domain.opt.report.Engine;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -16,6 +19,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/content")
 class ContentController {
+
+    private static final String CLASS_PATTERN =
+            "barbarian|bard|cleric|druid|fighter|monk|paladin|ranger|rogue|sorcerer|warlock|wizard";
 
     private final ContentService content;
 
@@ -31,6 +37,13 @@ class ContentController {
     @GetMapping("/classes")
     List<ContentService.ClassView> classes(@RequestParam @ValidLevel int level) {
         return content.classes(level);
+    }
+
+    @GetMapping("/spells")
+    ContentService.SpellsView spells(
+            @RequestParam("class") @Pattern(regexp = CLASS_PATTERN) String heroClass,
+            @RequestParam @Min(ContentCatalogs.LOWEST_LEVEL) @Max(ContentCatalogs.HIGHEST_LEVEL) int level) {
+        return content.spells(BuildClass.fromCode(heroClass), level);
     }
 
     @GetMapping("/roles")
