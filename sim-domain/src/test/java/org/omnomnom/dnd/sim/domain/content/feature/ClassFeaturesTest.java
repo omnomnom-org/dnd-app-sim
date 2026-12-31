@@ -188,6 +188,17 @@ class ClassFeaturesTest {
         assertThat(r.grantsAttackersAdvantage(null)).isFalse();
     }
 
+    /** "until the start of your next turn": after an hour's rest nobody has Advantage against the barbarian for its last blow. */
+    @Test
+    void recklessDoesNotLastFromOneFightToTheNext() {
+        Combatant barb = combatant("barb", b -> b.features(List.of(RecklessAttackFeature::new)));
+        RecklessAttackFeature reckless = (RecklessAttackFeature) barb.features().get(0);
+        reckless.outgoingAttack(barb, combatant("t"), GREATAXE);
+        assertThat(reckless.grantsAttackersAdvantage(barb)).isTrue();
+        barb.leaveTheFight();
+        assertThat(reckless.grantsAttackersAdvantage(barb)).isFalse();
+    }
+
     @Test
     void recklessDoesNothingOnRangedAttacks() {
         RecklessAttackFeature r = new RecklessAttackFeature();

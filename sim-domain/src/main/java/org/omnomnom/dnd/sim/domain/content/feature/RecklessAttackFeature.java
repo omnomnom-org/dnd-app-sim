@@ -7,7 +7,8 @@ import org.omnomnom.dnd.sim.domain.combat.OutgoingAttackMods;
 
 /**
  * Reckless Attack: advantage "on attack rolls using Strength", in the hand and thrown, and advantage to attackers until the
- * owner's next turn. Taken whenever the owner attacks with Strength (the AI does not decide), as upstream.
+ * owner's next turn, or until the fight is over: an hour's rest is longer than a round. Taken whenever the owner attacks
+ * with Strength (the AI does not decide), as upstream.
  */
 public final class RecklessAttackFeature implements Feature {
 
@@ -21,6 +22,11 @@ public final class RecklessAttackFeature implements Feature {
     @Override
     public void onTurnStart(Combatant self) {
         // The window ("until the start of your next turn") closes as the turn begins.
+        activeUntilNextTurn = false;
+    }
+
+    @Override
+    public void onFightOver(Combatant self) {
         activeUntilNextTurn = false;
     }
 
