@@ -631,7 +631,7 @@ Since rules version 19. A dragon's Fear takes a hero's turns away, so what the c
   which charms and poisons, it helps in the paladin's auras as well: the rest of it is felt there too, and the save is one "against an effect that applies the Charmed or Frightened condition". It is asked before the creature spends a way of its own (Indomitable, a Focus Point), for the Reaction is back in a round and those are not (a choice). Of two bards the first
   in the order of the party does it, and a save is rolled again once. A bard has no other Reaction here than an opportunity attack, so it holds this back for nothing.
 
-What is in the seed and not played is under [Known gaps](hero-builds.md#known-gaps); who charms, frightens and poisons is in
+What is in the seed and not played is graded feature by feature ([hero-fidelity.md](hero-fidelity.md)); who charms, frightens and poisons is in
 [monster-fidelity.md](monster-fidelity.md#who-charms-frightens-and-poisons).
 
 ### Relentless Rage

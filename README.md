@@ -71,7 +71,8 @@ fails if the committed file is stale.
 
 Not every stat block is played in full. Each monster carries a fidelity tier and a list of what is missing, returned by
 `GET /api/v1/content/monsters`. See [docs/monster-fidelity.md](docs/monster-fidelity.md) for what is modelled, the
-assumptions made and the plan for the rest.
+assumptions made and the plan for the rest. Heroes are not played in full either: the answer for a hero says which of
+its class features are missing, see [docs/hero-fidelity.md](docs/hero-fidelity.md).
 
 ### Scenarios
 

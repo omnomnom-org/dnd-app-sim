@@ -281,8 +281,10 @@ of `genome`: subclass (from level 3), scores, gear, Fighting Style, Hit Points, 
   was named), `unusual` (a score above 20 below level 19, or armor too heavy for the Strength), `role-incomplete`,
   `role-same-hero` and `mage-armor` (Mage Armor was cast before the fight and is in the Armor Class, for one level 1
   slot);
-- `fidelity.entries`: what of the hero the simulator does not play, or not wholly: the Ranger's spell slots, and for a
-  hero whose spells were chosen an entry for them as a whole and one for each spell.
+- `fidelity`: how much of the hero the simulator plays. `tier` (`full`, `partial`, `minimal`) and `text`, one line for
+  a person to read, come from the class features alone ([hero-fidelity.md](../hero-fidelity.md)). `entries` is what is
+  not played, or not wholly: the class features, and for a hero whose spells were chosen an entry for them as a whole and
+  one for each spell.
 
 **Refused, never dropped.** A member of this endpoint, its `genome` and its `abilityScores` hold no field the service
 does not read: `422 unknown-field`, also on a member without `level`. The names `species`, `background`, `feats`,
