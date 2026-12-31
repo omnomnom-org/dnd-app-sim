@@ -93,6 +93,11 @@ class ChallengeFightTest {
     }
 
     @Test
+    void theRosterIsBuiltWithTheContentAndNotForARequest() {
+        assertThat(catalogs.challengeRoster()).isSameAs(catalogs.challengeRoster());
+    }
+
+    @Test
     void theBudgetIsThatOfEveryCharactersOwnLevel() {
         EncounterResult result = challenged(heroes(1, 5, 20), of(null, 0, null));
 
