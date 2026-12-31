@@ -5,11 +5,17 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.omnomnom.dnd.sim.domain.content.species.Species;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -62,6 +68,32 @@ class HeroSpeciesApiTest {
         List<String> named = new ArrayList<>();
         problem.get("errors").forEach(error -> named.add(error.get("code").asString() + " " + error.get("field").asString()));
         return named;
+    }
+
+    /** Every species as a request names it, one of them for each option of a species that has some. */
+    private static Stream<String> everySpeciesAndOption() {
+        return Arrays.stream(Species.values()).flatMap(species -> species.options().isEmpty()
+                ? Stream.of("{\"species\":\"" + species.code() + "\"}")
+                : species.options().stream()
+                        .map(option -> "{\"species\":\"" + species.code() + "\",\"option\":\"" + option.code() + "\"}"));
+    }
+
+    /** An item makes the hero be asked whether it casts a spell, which the item's own rule wants to know. */
+    @ParameterizedTest
+    @MethodSource("everySpeciesAndOption")
+    void aHeroOfEverySpeciesAndOptionMayHoldAnItem(String species) throws Exception {
+        String members = IntStream.of(1, 3, 5, 11, 17)
+                .mapToObj(level -> "{\"type\":\"build\",\"level\":" + level + ",\"genome\":{\"classSlug\":\"fighter\"},"
+                        + "\"species\":" + species + ",\"items\":[{\"item\":\"cloak-of-protection\"}]}")
+                .collect(Collectors.joining(","));
+
+        JsonNode answered = encounter(members, 200).get("members");
+
+        assertThat(answered.valueStream()
+                        .filter(member -> member.has("hero"))
+                        .map(member -> member.get("hero").get("items").get(0).get("item").asString()))
+                .containsExactly("cloak-of-protection", "cloak-of-protection", "cloak-of-protection", "cloak-of-protection",
+                        "cloak-of-protection");
     }
 
     @Test

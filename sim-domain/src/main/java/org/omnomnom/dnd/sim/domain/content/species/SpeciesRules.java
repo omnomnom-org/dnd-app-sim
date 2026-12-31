@@ -62,13 +62,19 @@ public record SpeciesRules(String classSlug, int level, boolean caster) {
     /** A spell that a lineage or a legacy brings from a level on. */
     private record Gift(int fromLevel, String spell) {}
 
-    private static final Map<SpeciesOption, List<Gift>> SPELLS = Map.of(
-            SpeciesOption.DROW, List.of(new Gift(3, "Faerie Fire"), new Gift(5, "Darkness")),
-            SpeciesOption.HIGH_ELF, List.of(new Gift(3, "Detect Magic"), new Gift(5, "Misty Step")),
-            SpeciesOption.WOOD_ELF, List.of(new Gift(3, "Longstrider"), new Gift(5, "Pass without Trace")),
-            SpeciesOption.ABYSSAL, List.of(new Gift(1, "Poison Spray"), new Gift(3, "Ray of Sickness"), new Gift(5, HOLD_PERSON)),
-            SpeciesOption.CHTHONIC, List.of(new Gift(1, "Chill Touch"), new Gift(3, "False Life"), new Gift(5, "Ray of Enfeeblement")),
-            SpeciesOption.INFERNAL, List.of(new Gift(1, "Fire Bolt"), new Gift(3, "Hellish Rebuke"), new Gift(5, "Darkness")));
+    /** The spells that a lineage or a legacy brings, and the level of each; none by any other option. */
+    private static List<Gift> gifts(SpeciesOption option) {
+        return switch (option) {
+            case DROW -> List.of(new Gift(3, "Faerie Fire"), new Gift(5, "Darkness"));
+            case HIGH_ELF -> List.of(new Gift(3, "Detect Magic"), new Gift(5, "Misty Step"));
+            case WOOD_ELF -> List.of(new Gift(3, "Longstrider"), new Gift(5, "Pass without Trace"));
+            case ABYSSAL -> List.of(new Gift(1, "Poison Spray"), new Gift(3, "Ray of Sickness"), new Gift(5, HOLD_PERSON));
+            case CHTHONIC -> List.of(new Gift(1, "Chill Touch"), new Gift(3, "False Life"),
+                    new Gift(5, "Ray of Enfeeblement"));
+            case INFERNAL -> List.of(new Gift(1, "Fire Bolt"), new Gift(3, "Hellish Rebuke"), new Gift(5, "Darkness"));
+            default -> List.of();
+        };
+    }
 
     /** Whether the hero casts spells for its class, and so casts the cantrips and Hold Person that a species brings. */
     private boolean castsForTheirClass() {
@@ -336,7 +342,7 @@ public record SpeciesRules(String classSlug, int level, boolean caster) {
 
     /** The spells a lineage or a legacy has brought by the hero's level. */
     private List<String> spellsOf(SpeciesOption option) {
-        return SPELLS.get(option).stream().filter(gift -> gift.fromLevel() <= level).map(Gift::spell).toList();
+        return gifts(option).stream().filter(gift -> gift.fromLevel() <= level).map(Gift::spell).toList();
     }
 
     /** How often a use of Giant Ancestry comes back: as many times as the Proficiency Bonus. */

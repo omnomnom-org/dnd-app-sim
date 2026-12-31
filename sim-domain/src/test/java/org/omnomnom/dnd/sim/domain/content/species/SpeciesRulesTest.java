@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -94,6 +95,31 @@ class SpeciesRulesTest {
 
         assertThat(ancestry.grade()).isEqualTo(SpellGrade.FULL);
         assertThat(ancestry.text()).contains(said);
+    }
+
+    /** The options that bring a spell which everybody casts, and the level from which they do. */
+    private static final Map<SpeciesOption, Integer> CASTS_FROM =
+            Map.of(SpeciesOption.HIGH_ELF, 5, SpeciesOption.CHTHONIC, 3, SpeciesOption.INFERNAL, 3);
+
+    @ParameterizedTest
+    @EnumSource(SpeciesOption.class)
+    void everyOptionSaysAtEveryLevelWhetherItsHeroCastsASpell(SpeciesOption option) {
+        SpeciesChoice choice = new SpeciesChoice(option.species(), option);
+        int from = CASTS_FROM.getOrDefault(option, 21);
+
+        for (int level = 1; level <= 20; level++) {
+            assertThat(new SpeciesRules("fighter", level, false).castsASpell(choice))
+                    .as("level %d", level)
+                    .isEqualTo(level >= from);
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(Species.class)
+    void aSpeciesWithNothingToChooseBringsNoSpellToCast(Species species) {
+        if (species.options().isEmpty()) {
+            assertThat(new SpeciesRules("fighter", 20, false).castsASpell(new SpeciesChoice(species, null))).isFalse();
+        }
     }
 
     @Test
