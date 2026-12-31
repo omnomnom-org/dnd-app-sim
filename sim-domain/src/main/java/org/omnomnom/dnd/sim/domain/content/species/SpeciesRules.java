@@ -258,7 +258,7 @@ public record SpeciesRules(String classSlug, int level, boolean caster) {
     private List<SpeciesTrait> goliath(SpeciesOption gift) {
         return List.of(
                 giantAncestry(gift),
-                new SpeciesTrait("Large Form", LARGE_AND_FLIGHT_LEVEL, SpellGrade.NOT_PLAYED, "They never grow Large here."),
+                new SpeciesTrait("Large Form", LARGE_AND_FLIGHT_LEVEL, SpellGrade.NOT_PLAYED, "Nobody grows here; it would only make them faster."),
                 full("Powerful Build", "They have Advantage on checks to end the Grappled condition."));
     }
 

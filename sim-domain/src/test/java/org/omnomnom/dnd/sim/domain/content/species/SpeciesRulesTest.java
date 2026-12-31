@@ -305,6 +305,13 @@ class SpeciesRulesTest {
     }
 
     @Test
+    void whatStaysUnplayedSaysWhy() {
+        assertThat(trait(FIGHTER, SpeciesOption.CLOUDS_JAUNT, "Large Form").text())
+                .isEqualTo("Nobody grows here; it would only make them faster.");
+        assertThat(trait(FIGHTER, SpeciesOption.GOLD_DRAGON, "Draconic Flight").text()).isEqualTo("Heroes do not fly here.");
+    }
+
+    @Test
     void versatileSaysWhichFeatItGave() {
         SpeciesChoice human = new SpeciesChoice(Species.HUMAN, null);
 
