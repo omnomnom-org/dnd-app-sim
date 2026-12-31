@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
@@ -127,7 +128,13 @@ class SpellPolicyTest {
         List<String> discoveries = take(rules, offers.stream()
                 .filter(offer -> !prepared.contains(offer.spell().slug()) && !cantrips.contains(offer.spell().slug()))
                 .toList(), SpellList.DISCOVERIES, rules.allowed().magicalDiscoveries());
-        return new SpellPicks(cantrips, prepared, rules.allowed().magicalDiscoveries() > 0 ? discoveries : null);
+        List<String> arcanum = take(rules, offers, SpellList.ARCANUM, levels(rules).size());
+        return new SpellPicks(cantrips, prepared, rules.allowed().magicalDiscoveries() > 0 ? discoveries : null,
+                levels(rules).isEmpty() ? null : arcanum);
+    }
+
+    private static List<Integer> levels(SpellRules rules) {
+        return Objects.requireNonNullElse(rules.allowed().mysticArcanum(), List.of());
     }
 
     /** The first offers the rules take into that list, one after the other. */
@@ -142,6 +149,7 @@ class SpellPolicyTest {
                 case CANTRIPS -> new SpellPicks(taken, null, null);
                 case PREPARED -> new SpellPicks(null, taken, null);
                 case DISCOVERIES -> new SpellPicks(null, null, taken);
+                case ARCANUM -> new SpellPicks(null, null, null, taken);
             };
             if (!offer.lists().contains(list) || !rules.problems(trial).isEmpty()) {
                 taken.removeLast();

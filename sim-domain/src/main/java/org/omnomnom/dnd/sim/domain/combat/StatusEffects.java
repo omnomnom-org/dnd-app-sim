@@ -426,6 +426,11 @@ final class StatusEffects {
         return any(e -> e.limits().noReactions());
     }
 
+    /** Whether an effect keeps the creature from casting spells. */
+    boolean barsSpells() {
+        return any(e -> e.limits().noSpells());
+    }
+
     /** Whether an effect keeps the creature from regaining Hit Points. */
     boolean keepsFromHealing() {
         return any(e -> e.limits().noHealing());

@@ -1,6 +1,9 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.function.Predicate;
 
 /**
  * One way a creature can spend its Attack action when a stat block spells it out: an ordered list of attacks, each
@@ -18,6 +21,21 @@ public record AttackRoutine(List<Slot> slots) {
         if (slots.isEmpty()) {
             throw new IllegalArgumentException("an attack routine needs at least one attack");
         }
+    }
+
+    /**
+     * The routine with only the attack profiles that {@code made} keeps. A part that is left with neither a profile nor a save action
+     * goes; empty when every part does.
+     */
+    public Optional<AttackRoutine> keeping(Predicate<AttackProfile> made) {
+        List<Slot> left = new ArrayList<>();
+        for (Slot slot : slots) {
+            List<AttackProfile> options = slot.options().stream().filter(made).toList();
+            if (!options.isEmpty() || !slot.saveActions().isEmpty()) {
+                left.add(new Slot(options, slot.saveActions()));
+            }
+        }
+        return left.isEmpty() ? Optional.empty() : Optional.of(new AttackRoutine(left));
     }
 
     /** Whether some part of the routine may be {@code action}. */

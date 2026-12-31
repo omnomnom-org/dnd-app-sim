@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -12,6 +13,7 @@ import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.build.ClassKit;
 import org.omnomnom.dnd.sim.domain.content.build.HeroFidelity;
+import org.omnomnom.dnd.sim.domain.content.build.SpellList;
 import org.omnomnom.dnd.sim.domain.content.build.SpellPicks;
 import org.omnomnom.dnd.sim.domain.content.build.SpellRules;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
@@ -62,11 +64,13 @@ final class SpellReport {
         SpellPicks lists = lists();
         boolean discoveries = rules.allowed().magicalDiscoveries() > 0;
         HeroView.Source from = picks.choosesNothing() ? HeroView.Source.STANDARD : HeroView.Source.USER;
+        List<String> arcanum = arcanumShown(lists);
         HeroView.SpellEntry entry = new HeroView.SpellEntry(view.classSlug(), lists.cantrips(), lists.prepared(),
-                rules.alwaysPrepared(), discoveries ? lists.magicalDiscoveries() : null,
+                rules.alwaysPrepared(), discoveries ? lists.magicalDiscoveries() : null, arcanum,
                 new HeroView.SpellAllowed(rules.allowed().cantrips(), rules.allowed().prepared()),
                 new HeroView.SpellFrom(source(picks.cantrips()), source(picks.prepared()),
-                        discoveries ? source(picks.magicalDiscoveries()) : null));
+                        discoveries ? source(picks.magicalDiscoveries()) : null,
+                        arcanum == null ? null : source(picks.mysticArcanum())));
 
         List<HeroView.Graded> each = perSpell(lists);
         Set<String> notPlayed = each.stream()
@@ -74,14 +78,21 @@ final class SpellReport {
                 .map(HeroView.Graded::name)
                 .collect(Collectors.toSet());
         List<String> chosen = listed(
-                lists, picks.cantrips() != null, picks.prepared() != null, picks.magicalDiscoveries() != null);
+                lists, Stream.of(SpellList.values()).filter(list -> picks.of(list) != null).toArray(SpellList[]::new));
         int unplayed = (int) chosen.stream().filter(notPlayed::contains).count();
 
         List<HeroView.Graded> spells = new ArrayList<>();
         spells.add(whole(lists, from));
         spells.addAll(each);
         return view.withSpells(entry, from, FidelityReport.of(features, feats, new FidelityReport.Chosen(
-                picks.prepared() != null, picks.magicalDiscoveries() != null, chosen.size(), unplayed, spells)));
+                picks.prepared() != null, picks.magicalDiscoveries() != null,
+                picks.mysticArcanum() != null && !picks.mysticArcanum().isEmpty(), chosen.size(), unplayed, spells)));
+    }
+
+    /** The Mystic Arcanum as the answer lists it: left out where the hero has none, or has none and was asked for none. */
+    private List<String> arcanumShown(SpellPicks lists) {
+        List<String> arcanum = lists.mysticArcanum();
+        return arcanum == null || arcanum.isEmpty() && picks.mysticArcanum() == null ? null : arcanum;
     }
 
     private static HeroView.Source source(List<String> named) {
@@ -96,7 +107,7 @@ final class SpellReport {
         }
         List<String> prepared = new ArrayList<>(lists.prepared());
         prepared.add(MAGE_ARMOR);
-        return new SpellPicks(lists.cantrips(), prepared, lists.magicalDiscoveries());
+        return new SpellPicks(lists.cantrips(), prepared, lists.magicalDiscoveries(), lists.mysticArcanum());
     }
 
     /** One entry for each spell named and each spell always prepared. */
@@ -104,7 +115,9 @@ final class SpellReport {
         Map<String, HeroView.Source> spells = new LinkedHashMap<>();
         Stream.of(picks.cantrips() == null ? List.<String>of() : lists.cantrips(),
                         picks.prepared() == null ? List.<String>of() : lists.prepared(),
-                        picks.magicalDiscoveries() == null ? List.<String>of() : lists.magicalDiscoveries())
+                        picks.magicalDiscoveries() == null ? List.<String>of() : lists.magicalDiscoveries(),
+                        picks.mysticArcanum() == null ? List.<String>of()
+                                : Objects.requireNonNullElse(lists.mysticArcanum(), List.<String>of()))
                 .flatMap(List::stream)
                 .forEach(id -> spells.put(id, HeroView.Source.USER));
         rules.alwaysPrepared().forEach(id -> spells.putIfAbsent(id, HeroView.Source.STANDARD));
@@ -114,7 +127,8 @@ final class SpellReport {
     private HeroView.Graded graded(String id, HeroView.Source from) {
         SpellEntry spell = rules.spell(id).orElseThrow();
         if (held.contains(id)) {
-            return entry(id, from, spell.grade(), spell.text());
+            SpellEntry cast = rules.asCast(spell);
+            return entry(id, from, cast.grade(), cast.text());
         }
         if (MAGE_ARMOR.equals(id) && view.armorName() == null) {
             return entry(id, from, SpellGrade.NO_EFFECT, "Changes nothing: the hero's Armor Class without it is at least as high.");
@@ -135,18 +149,18 @@ final class SpellReport {
     // ---- the whole -----------------------------------------------------------------------------
 
     /** The spells of the lists asked for, without those always prepared. */
-    private List<String> listed(SpellPicks lists, boolean cantrips, boolean prepared, boolean discoveries) {
-        List<String> listed = new ArrayList<>();
-        if (cantrips) {
-            listed.addAll(lists.cantrips());
+    private List<String> listed(SpellPicks lists, SpellList... asked) {
+        return Stream.of(asked).flatMap(list -> counted(lists, list).stream()).toList();
+    }
+
+    private List<String> counted(SpellPicks lists, SpellList list) {
+        List<String> ids = lists.of(list);
+        if (ids == null || list == SpellList.DISCOVERIES && rules.allowed().magicalDiscoveries() == 0) {
+            return List.of();
         }
-        if (prepared) {
-            lists.prepared().stream().filter(id -> !rules.alwaysPrepared().contains(id)).forEach(listed::add);
-        }
-        if (discoveries && rules.allowed().magicalDiscoveries() > 0) {
-            listed.addAll(lists.magicalDiscoveries());
-        }
-        return listed;
+        return list == SpellList.PREPARED
+                ? ids.stream().filter(id -> !rules.alwaysPrepared().contains(id)).toList()
+                : ids;
     }
 
     private HeroView.Graded whole(SpellPicks lists, HeroView.Source from) {
@@ -154,13 +168,17 @@ final class SpellReport {
         if (rules.allowed().cantrips() > 0) {
             text.append(lists.cantrips().size()).append(" of ").append(rules.allowed().cantrips()).append(" cantrips and ");
         }
-        text.append(listed(lists, false, true, false).size())
+        text.append(listed(lists, SpellList.PREPARED).size())
                 .append(" of ").append(rules.allowed().prepared()).append(" prepared spells");
         if (rules.allowed().magicalDiscoveries() > 0) {
-            text.append(" and ").append(listed(lists, false, false, true).size()).append(" of ")
+            text.append(" and ").append(listed(lists, SpellList.DISCOVERIES).size()).append(" of ")
                     .append(rules.allowed().magicalDiscoveries()).append(" Magical Discoveries");
         }
-        List<String> listed = listed(lists, true, true, true);
+        if (arcanumShown(lists) != null) {
+            text.append(" and ").append(listed(lists, SpellList.ARCANUM).size()).append(" of ")
+                    .append(rules.allowed().mysticArcanum().size()).append(" Mystic Arcanum");
+        }
+        List<String> listed = listed(lists, SpellList.values());
         if (!listed.isEmpty()) {
             long played = listed.stream().filter(held::contains).count();
             text.append("; ").append(played).append(" of these ").append(listed.size())
@@ -185,7 +203,8 @@ final class SpellReport {
                 ? kit.casterPackage().slots()
                 : kit.gishSpellcasting().slots();
         int highestSlot = slots.stream().mapToInt(SpellcastingSpec.Slot::level).max().orElse(0);
-        int highestSpell = hero.spells().stream().mapToInt(Spell::level).max().orElse(0);
+        // A spell above the highest slot is a Mystic Arcanum, which takes no slot and so says nothing of them.
+        int highestSpell = hero.spells().stream().mapToInt(Spell::level).filter(level -> level <= highestSlot).max().orElse(0);
         if (highestSpell == 0 || highestSlot <= highestSpell) {
             return "";
         }

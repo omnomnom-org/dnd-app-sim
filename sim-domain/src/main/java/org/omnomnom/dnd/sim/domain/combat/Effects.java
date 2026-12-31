@@ -1,10 +1,12 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.function.Predicate;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent.ConditionChange;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
@@ -38,10 +40,19 @@ final class Effects {
 
     private final FightContext ctx;
     private final Rolls rolls;
+    private BiConsumer<Combatant, EffectSpec> toll = (bearer, effect) -> {};
 
     Effects(FightContext ctx, Rolls rolls) {
         this.ctx = ctx;
         this.rolls = rolls;
+    }
+
+    /**
+     * What to do when the bearer of an effect fails a repeated save that costs it something ({@link RepeatSave#onFailure}). Damage is
+     * dealt elsewhere, by what needs these effects itself.
+     */
+    void whenARepeatFails(BiConsumer<Combatant, EffectSpec> what) {
+        this.toll = what;
     }
 
     /** Put an effect on {@code bearer}. The same effect come again has its ending afresh. */
@@ -281,15 +292,19 @@ final class Effects {
     void endOfTurnOf(Combatant c, String turn) {
         List<StatusEffects.ActiveEffect> active = c.effects().active();
         Set<String> asked = new HashSet<>();
+        List<EffectSpec> toPay = new ArrayList<>();
         for (StatusEffects.ActiveEffect effect : active) {
             if (isSavedAgainstNow(effect) && asked.add(effect.spec().name())) {
                 repeatsOneSaveFor(c, turn, active.stream()
-                        .filter(other -> isSavedAgainstNow(other) && other.spec().name().equals(effect.spec().name())).toList());
+                        .filter(other -> isSavedAgainstNow(other) && other.spec().name().equals(effect.spec().name())).toList())
+                        .ifPresent(toPay::add);
             }
             if (effect.runsOut()) {
                 end(c, effect, ConditionChange.ENDED);
             }
         }
+        // Only when every save of the turn is made: what this costs may drop the creature and end effects on it.
+        toPay.forEach(effect -> toll.accept(c, effect));
     }
 
     /**
@@ -307,21 +322,31 @@ final class Effects {
      * the highest DC among them. It has nothing to repeat in this turn. Not in the seed; the 2024 rules as remembered: "when two
      * or more game features have the same name, only the effects of one of them, the most potent one, apply while the
      * durations of the effects overlap."
+     *
+     * @return the effect whose failed save costs the bearer something; empty when nothing is to be paid
      */
-    private void repeatsOneSaveFor(Combatant bearer, String turn, List<StatusEffects.ActiveEffect> ofOneName) {
+    private Optional<EffectSpec> repeatsOneSaveFor(Combatant bearer, String turn, List<StatusEffects.ActiveEffect> ofOneName) {
         EffectSpec hardest = hardest(ofOneName).orElseThrow();
         RepeatSave save = hardest.repeatSave();
         String buffTag = "repeat:" + hardest.name() + ":" + hardest.source();
         SavingThrow again = SavingThrow.against(save.ability(), save.dc()).ofMagic(save.magical())
-                .withAtStake(ofOneName.stream().flatMap(effect -> atStake(effect.spec()).stream()), bearer);
+                .withAtStake(ofOneName.stream().flatMap(effect -> atStake(effect.spec()).stream()), bearer)
+                .withDamageAtStake(costOfAFailure(bearer, save));
         if (rolls.save(turn, bearer, again, buffTag).success()) {
             ofOneName.stream().filter(effect -> effect.spec().repeatSave().endsOnSuccess())
                     .forEach(effect -> end(bearer, effect, ConditionChange.SAVED));
-            return;
+            return Optional.empty();
         }
         List<StatusEffects.ActiveEffect> firstStages = ofOneName.stream().filter(effect -> effect.spec().repeatSave().then() != null).toList();
         firstStages.forEach(effect -> end(bearer, effect, ConditionChange.ENDED));
         hardest(firstStages).ifPresent(effect -> apply(bearer, effect.repeatSave().then()));
+        return save.onFailure() == null ? Optional.empty() : Optional.of(hardest);
+    }
+
+    /** How much the bearer may expect to take if it fails the save. */
+    private static int costOfAFailure(Combatant bearer, RepeatSave save) {
+        RepeatSave.Toll cost = save.onFailure();
+        return cost == null ? 0 : DamageApplier.wouldDeal(bearer, Damage.of(cost.type(), (int) cost.dice().mean()));
     }
 
     /**

@@ -17,6 +17,8 @@ import org.omnomnom.dnd.sim.application.report.ReportStore;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.content.build.FightingStyle;
 import org.omnomnom.dnd.sim.domain.content.build.Role;
+import org.omnomnom.dnd.sim.domain.content.build.SpellPicks;
+import org.omnomnom.dnd.sim.domain.content.build.SpellRules;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Coded;
 import org.omnomnom.dnd.sim.domain.opt.evaluation.Interval;
@@ -77,6 +79,9 @@ public final class SimJacksonModule extends SimpleModule {
         setMixInAnnotation(HeroView.SpellFrom.class, OmitNulls.class);
         setMixInAnnotation(ContentService.SpellsView.class, OfClassMixin.class);
         setMixInAnnotation(ContentService.SpellView.class, SpellViewMixin.class);
+        // Only a warlock with Mystic Arcanum has a number and a list of it.
+        setMixInAnnotation(SpellRules.Allowed.class, ArcanumMixin.class);
+        setMixInAnnotation(SpellPicks.class, ArcanumMixin.class);
         // A hero who named no background and no feats is told of neither; its other nulls are printed.
         setMixInAnnotation(HeroView.class, HeroViewMixin.class);
         setMixInAnnotation(HeroView.BackgroundEntry.class, OmitNulls.class);
@@ -156,6 +161,11 @@ public final class SimJacksonModule extends SimpleModule {
     abstract static class SpellEntryMixin {
         @JsonProperty("class")
         abstract BuildClass ofClass();
+    }
+
+    abstract static class ArcanumMixin {
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        abstract Object mysticArcanum();
     }
 
     abstract static class HeroViewMixin {

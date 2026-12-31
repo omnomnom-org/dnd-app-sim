@@ -119,7 +119,10 @@ class WhomAnAreaSparesTest {
                 .containsExactlyElementsOf(said).containsExactly("glabrezu", "hezrou", "marilith", "nalfeshnee", "vrock");
     }
 
-    /** A spell with an area is for "each creature" in it, but for the caster of one that says so, and its school is the seed's: what an evoker sculpts are Evocations. */
+    /**
+     * A spell with an area is for "each creature" in it, but for the caster of one that says so and for one that is for those the
+     * caster chooses, and its school is the seed's: what an evoker sculpts are Evocations.
+     */
     @Test
     void everySpellWithAnAreaCatchesEachCreatureInIt() throws SQLException {
         List<String> withAnArea = SpellCatalog.all().values().stream().filter(spell -> spell.area() != null).map(Spell::name).toList();
@@ -129,7 +132,11 @@ class WhomAnAreaSparesTest {
             while (rs.next()) {
                 if (withAnArea.contains(rs.getString("spellName"))) {
                     // Entangle takes out its caster, and only that one: it is played as a hold, which does.
-                    String whom = rs.getString("spellName").equals("Entangle") ? "each creature (other than you) in" : "each creature in";
+                    String whom = switch (rs.getString("spellName")) {
+                        case "Entangle" -> "each creature (other than you) in";
+                        case "Weird" -> "each creature of your choice in";
+                        default -> "each creature in";
+                    };
                     assertThat(rs.getString("spellDescription")).as(rs.getString("spellName")).containsIgnoringCase(whom)
                             .doesNotContain("enemy");
                     if (rs.getString("schoolName").equals("Evocation")) {
@@ -139,7 +146,8 @@ class WhomAnAreaSparesTest {
             }
         }
         assertThat(withAnArea).containsExactlyInAnyOrder("Burning Hands", "Entangle", "Fireball", "Hypnotic Pattern", "Moonbeam",
-                "Vitriolic Sphere", "Ice Storm", "Cone of Cold", "Flame Strike", "Circle of Death", "Fire Storm", "Meteor Swarm");
+                "Vitriolic Sphere", "Ice Storm", "Cone of Cold", "Flame Strike", "Circle of Death", "Fire Storm", "Sunburst", "Meteor Swarm",
+                "Weird");
         assertThat(evocations).containsExactlyInAnyOrderElementsOf(Stream
                 .concat(SpellCatalog.EVOCATIONS_WITH_AN_AREA.stream(), SpellCatalog.HIGHER_EVOCATIONS_WITH_AN_AREA.stream()).toList());
     }

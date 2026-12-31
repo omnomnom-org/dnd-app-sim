@@ -108,6 +108,14 @@ final class DamageApplier {
         return new Dealt(outcome.hpLost(), outcome.hpLost());
     }
 
+    /** {@code target} dies outright, of no damage, so nothing that keeps a creature up against damage is asked. */
+    Dealt kill(Combatant source, Combatant target) {
+        boolean wasConscious = target.isConscious();
+        DamageOutcome outcome = target.kill();
+        settle(source, target, new Landed(wasConscious, outcome, 0, 0, null));
+        return new Dealt(outcome.hpLost(), outcome.hpLost());
+    }
+
     /**
      * The damage lands: each component is reduced by the target's response to its type, its features hear of what is left,
      * and it loses that many Hit Points at once. A component it absorbs does nothing here. Nothing is logged: a weapon

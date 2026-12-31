@@ -81,7 +81,8 @@ final class MonsterSpells {
 
     /** Nobody throws a spell at the fallen, at a friend or at whoever has charmed it. */
     private boolean canBeAttacked(Combatant self, Combatant target, AttackProfile spell) {
-        return target.isInTheFight() && target.side() != self.side() && !self.isCharmedBy(target) && !target.isSparedFrom(self, spell)
+        return self.mayMake(spell) && target.isInTheFight() && target.side() != self.side() && !self.isCharmedBy(target)
+                && !target.isSparedFrom(self, spell)
                 && ctx.distanceFt(self, target) <= spell.rangeFt();
     }
 }

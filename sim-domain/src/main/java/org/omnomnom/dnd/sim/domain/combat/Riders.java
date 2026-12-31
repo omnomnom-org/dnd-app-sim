@@ -60,6 +60,27 @@ final class Riders {
     }
 
     /**
+     * What a damage spell leaves on a creature that failed its save against it ({@link SpellKind.Lingering}), for its rounds and, if
+     * the spell asks for that, as long as the caster concentrates.
+     */
+    static EffectSpec leftBy(Combatant caster, Spell spell, SpellKind.SaveDamage sd) {
+        SpellKind.Lingering left = sd.onFail();
+        Condition[] conditions = left.condition() == null ? new Condition[0] : new Condition[] {left.condition()};
+        return EffectSpec.of(caster.id(), spell.name(), new Ending.Rounds(left.rounds()), conditions)
+                .repeating(again(caster, sd, left))
+                .limiting(left.barsSpells() ? Limits.NONE.barringSpells() : Limits.NONE)
+                .heldBy(spell.concentration() ? caster.id() : null);
+    }
+
+    private static RepeatSave again(Combatant caster, SpellKind.SaveDamage sd, SpellKind.Lingering left) {
+        if (!left.repeatSave()) {
+            return null;
+        }
+        RepeatSave save = new RepeatSave(sd.save(), caster.spellSaveDc(), true, true);
+        return left.onFailedRepeat() == null ? save : save.costing(new RepeatSave.Toll(left.onFailedRepeat(), sd.damageType()));
+    }
+
+    /**
      * What a spell that hinders does to a creature that failed its save and is still up. The seed, Vicious Mockery:
      * "Disadvantage on the next attack roll it makes before the end of its next turn". The roll uses it up, whatever it is
      * made with.

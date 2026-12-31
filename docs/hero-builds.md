@@ -461,13 +461,19 @@ with those three fillers against four ettins won .50 of its fights with Alert an
 
 Such a member may name its spells (the request is in [api/README.md](api/README.md#chosen-spells)). They replace lists
 of the class's package or, for paladin and ranger, of its spellcasting; the optimizer, the fillers and the reference
-builds keep the standard ones, and naming the standard lists gives the standard hero's fight. There are two
-exceptions. From level 3 the Life domain always prepares Bless, and from level 17 the Oath of Devotion always prepares
-Flame Strike. The standard lists do not hold them, and a cleric or paladin who names their prepared spells has them too.
+builds keep the standard ones, and naming the standard lists gives the standard hero's fight. There are exceptions:
+spells that are always prepared and that the standard lists do not hold. A hero who names their prepared spells has
+them too. The Life domain always prepares Bless from level 3, Mass Healing Word from level 5 and Mass Cure Wounds from
+level 9, the Oath of Devotion always prepares Flame Strike from level 17, and at level 20 a bard with the Words of
+Creation always prepares Power Word Heal and Power Word Kill. A character whose spells were picked can therefore do
+better in a later version of the simulator, when one more spell that the class always has prepared is played.
 
 - **Counts** are the class table's (`cantripsKnown`, `preparedSpells`). A spell must be of a level the class has a
-  slot for (a warlock's 6th level and higher spells are Mystic Arcanum, which is not played). Spells always prepared
-  take no place.
+  slot for. Spells always prepared take no place.
+- **Mystic Arcanum** (warlock 11): from level 11 a warlock may name one spell of level 6 from the warlock list under
+  `mysticArcanum`, at 13 one of level 7 beside it, at 15 one of level 8 and at 17 one of level 9. Each is cast once
+  without a slot, at its own level and with the warlock's save DC, comes back after a Long Rest, and takes no place
+  among the prepared spells. The standard warlock names none.
 - **Magical Secrets** (bard 10): spells of the cleric, druid and wizard lists among the prepared ones, at level *n* at
   most prepared(*n*) - prepared(9) + *n* - 9 of them. **Magical Discoveries** (Lore bard 6): two of those lists,
   cantrips or spells with a slot, which take no place; left out, they are Bless and Haste.
@@ -475,8 +481,8 @@ Flame Strike. The standard lists do not hold them, and a cleric or paladin who n
 - **What is played** is read from the hero that is built. A spell the engine does not play may be named; the answer
   says so, and the hero does without it. **For a paladin and a ranger, picking changes little yet**: few of their
   spells are played, and the ranger's spell slots are not, so of a ranger's picks nothing is cast. Today's picks
-  make a difference for sorcerer (20 spells and cantrips played, and Mage Armor), wizard (19, and Mage Armor), druid
-  (11), cleric (9), bard and warlock (6 each). The bard casts most damage spells of level 4 and higher only through
+  make a difference for wizard (25 spells and cantrips played, and Mage Armor), sorcerer (24, and Mage Armor), cleric
+  and druid (15 each), bard and warlock (13 each). The bard casts most damage spells of level 4 and higher only through
   Magical Secrets and Magical Discoveries.
 
 **What the choice does to fights**, measured on a prototype of the feature over the solo and party scenarios (changes
@@ -496,7 +502,7 @@ in win rate; it was not measured again on the code as built, and the ranger was 
 Haste is seldom worth its slot here, and Shield is cast only from a level 1 slot.
 
 **Not in this step:** spells the engine does not play yet; the ranger's spell slots; higher slots for Healing Word,
-Bless and Hold Person; the Circle Spells of a druid; Mystic Arcanum; the extra cantrip of Thaumaturge and Magician;
+Bless and Hold Person; the Circle Spells of a druid; the extra cantrip of Thaumaturge and Magician;
 Spell Mastery (18) and Signature Spells (20), so the wizard's extra always-prepared spells are left out and take a
 place when named as prepared. The wizard's spellbook is not asked for.
 

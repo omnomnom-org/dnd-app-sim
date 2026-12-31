@@ -16,6 +16,7 @@ record Resolvers(
         Concentration concentration = new Concentration(ctx, rolls, effects);
         DamageApplier applier = new DamageApplier(ctx, rolls, concentration, effects);
         LaterDamage later = new LaterDamage(ctx, applier);
+        effects.whenARepeatFails(later::failedRepeat);
         Riders riders = new Riders(rolls, effects, concentration, new ForcedMovement(ctx, effects), later);
         SaveActionResolver saveActions = new SaveActionResolver(ctx, new SaveActionStrike(ctx, rolls, applier, riders, later));
         applier.atDeath(saveActions::useAtDeath);
@@ -39,7 +40,7 @@ record Resolvers(
 
     /** Cast one of its own spells on itself with the action; false when it is none of those, or the action is spent. */
     boolean castOnItself(Combatant self, SelfSpell spell, TurnResources turn) {
-        if (!turn.action || !self.spec().selfSpells().contains(spell)) {
+        if (!turn.action || self.isBarredFromSpells() || !self.spec().selfSpells().contains(spell)) {
             return false;
         }
         turn.spendAction();

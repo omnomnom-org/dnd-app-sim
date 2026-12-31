@@ -62,9 +62,11 @@ out of the entries, though it still counts for the tier. The fields are in [api/
 A row speaks of the standard list. Where a person named a list, the rows about it step aside, from the entries, the line
 and the tier:
 
-- With the prepared spells named: Spellcasting or Pact Magic, the line's "Spells above level 3" among them, and Magical
-  Secrets. The ranger's row stays, as it is about its slots.
+- With the prepared spells named: Spellcasting or Pact Magic, the line's "Spells above level 3" among them, Magical
+  Secrets, and Words of Creation, whose two spells then have entries of their own. The ranger's row stays, as it is about
+  its slots.
 - With the Magical Discoveries named: their row.
+- With a spell named for Mystic Arcanum: that row.
 - Always: the tables of a subclass's spells, as each of their spells has an entry of its own.
 
 With only cantrips or discoveries named, the rows about the prepared list stay, since the standard list is what is

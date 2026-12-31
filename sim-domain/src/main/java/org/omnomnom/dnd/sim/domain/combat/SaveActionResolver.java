@@ -54,6 +54,9 @@ final class SaveActionResolver {
      * nothing yet has every action ready.
      */
     boolean isAvailable(Combatant self, Limited action) {
+        if (action.isASpell() && self.isBarredFromSpells()) {
+            return false;
+        }
         SaveActionUses uses = usesById.get(self.id());
         return uses == null || uses.isAvailable(action);
     }

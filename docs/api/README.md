@@ -324,11 +324,12 @@ A build with `level` may carry `spells`, one entry a class (`class` may be left 
  "spells": [{"cantrips": ["fire-bolt"], "prepared": ["fireball", "shield", "mage-armor", "scorching-ray"]}]}
 ```
 
-- `cantrips`, `prepared` (level 1 and higher) and, for a College of Lore bard from level 6, `magicalDiscoveries` each
-  stand by itself. A named list is the whole list and is not topped up, `[]` means none, a list left out is the
+- `cantrips`, `prepared` (level 1 and higher), for a College of Lore bard from level 6 `magicalDiscoveries` and for a
+  warlock from level 11 `mysticArcanum` (at most one spell of each level from 6 to 9 that the warlock has, each cast once
+  without a slot) each stand by itself. A named list is the whole list and is not topped up, `[]` means none, a list left out is the
   standard one. A request without `spells` is answered as it was.
 - `GET /api/v1/content/spells?class=wizard&level=5` lists what a request may name (slug, level, class lists, which of
-  the three lists it may stand in, grade and text), how many, and the standard lists. The grade is that of a hero of this
+  the four lists it may stand in, grade and text), how many, and the standard lists. The grade is that of a hero of this
   class and level: a ranger's Cure Wounds is `not-played`, because the ranger's spell slots are not, and a bard's Mage
   Armor is `no-effect`, because a bard wears armor.
 - The answer's `hero.spells` holds the lists as they stand, `alwaysPrepared`, `allowed` and `from`, and
