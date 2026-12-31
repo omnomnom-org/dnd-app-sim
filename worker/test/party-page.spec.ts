@@ -103,7 +103,7 @@ describe("paths and methods", () => {
 		expect(Object.getOwnPropertyNames(PartyPage.prototype)).toEqual(["constructor", "fetch"]);
 	});
 
-	it("lets the fight and the five lists through, to the one instance", async () => {
+	it("lets the fight and the six lists through, to the one instance", async () => {
 		const { page, forward, getByName } = createPage();
 		for (const sent of [
 			fight(),
@@ -112,6 +112,7 @@ describe("paths and methods", () => {
 			request("/api/v1/content/armors?level=5"),
 			request("/api/v1/content/spells?class=wizard&level=5"),
 			request("/api/v1/content/feats?class=wizard&level=5"),
+			request("/api/v1/content/items?class=wizard&level=5&q=belt"),
 		]) {
 			expect((await page.fetch(sent)).status).toBe(200);
 		}
@@ -122,8 +123,9 @@ describe("paths and methods", () => {
 			"GET /api/v1/content/armors?level=5",
 			"GET /api/v1/content/spells?class=wizard&level=5",
 			"GET /api/v1/content/feats?class=wizard&level=5",
+			"GET /api/v1/content/items?class=wizard&level=5&q=belt",
 		]);
-		expect(getByName.mock.calls).toEqual(Array(6).fill(["sim"]));
+		expect(getByName.mock.calls).toEqual(Array(7).fill(["sim"]));
 	});
 
 	it.each([
@@ -141,6 +143,7 @@ describe("paths and methods", () => {
 		["GET", "/api/v1/content/classes"],
 		["GET", "/api/v1/content/Monsters"],
 		["GET", "/api/v1/content/feats/x"],
+		["GET", "/api/v1/content/items/x"],
 		["GET", `${MONSTERS}/`],
 		["GET", `${MONSTERS};x=1`],
 		["GET", "/actuator/health"],

@@ -40,6 +40,7 @@ import org.omnomnom.dnd.sim.domain.grid.Cell;
  * @param specialMoves the ways to move that it has beside its walk (a charge, a teleport), each under a name of its own that no
  *     save action of the creature has
  * @param selfSpells the spells that it can cast on itself with its action, as often as it likes
+ * @param wornBonuses what the magic it wears adds to its rolls; {@link WornBonuses#NONE} for a creature that wears none
  */
 public record CombatantSpec(
         String id,
@@ -69,9 +70,12 @@ public record CombatantSpec(
         List<SaveAction> saveActions,
         boolean diesAtZero,
         List<SpecialMove> specialMoves,
-        List<SelfSpell> selfSpells) {
+        List<SelfSpell> selfSpells,
+        WornBonuses wornBonuses) {
 
     public CombatantSpec {
+        // Kept as nothing where it is nothing, so that the golden sheets of creatures that wear no magic do not change.
+        wornBonuses = WornBonuses.NONE.equals(wornBonuses) ? null : wornBonuses;
         saveProficiencies = saveProficiencies.isEmpty() ? Set.of() : Set.copyOf(EnumSet.copyOf(saveProficiencies));
         saveBonuses = saveBonuses.isEmpty() ? Map.of() : Map.copyOf(new EnumMap<>(saveBonuses));
         damageResponses = damageResponses.isEmpty() ? Map.of() : Map.copyOf(new EnumMap<>(damageResponses));
@@ -135,6 +139,11 @@ public record CombatantSpec(
         return limits;
     }
 
+    @Override
+    public WornBonuses wornBonuses() {
+        return wornBonuses == null ? WornBonuses.NONE : wornBonuses;
+    }
+
     public static Builder builder(String id, String name, Side side, int level, AbilityScores abilities, int ac, int maxHp) {
         return new Builder(id, name, side, level, abilities, ac, maxHp);
     }
@@ -162,6 +171,7 @@ public record CombatantSpec(
         b.diesAtZero = diesAtZero;
         b.specialMoves = specialMoves;
         b.selfSpells = selfSpells;
+        b.wornBonuses = wornBonuses();
         return b;
     }
 
@@ -194,6 +204,7 @@ public record CombatantSpec(
         private boolean diesAtZero;
         private List<SpecialMove> specialMoves = List.of();
         private List<SelfSpell> selfSpells = List.of();
+        private WornBonuses wornBonuses = WornBonuses.NONE;
 
         private Builder(String id, String name, Side side, int level, AbilityScores abilities, int ac, int maxHp) {
             this.id = id;
@@ -340,12 +351,17 @@ public record CombatantSpec(
             return this;
         }
 
+        public Builder wornBonuses(WornBonuses v) {
+            this.wornBonuses = v;
+            return this;
+        }
+
         public CombatantSpec build() {
             return new CombatantSpec(
                     id, name, side, level, size, abilities, ac, maxHp, speedFt, saveProficiencies, saveBonuses,
                     damageResponses, position, attacks, features, extraAttacks, resources, spellcasting,
                     legendaryActions, creatureType, demon, conditionImmunities, routines, legendaryOptions, saveActions, diesAtZero,
-                    specialMoves, selfSpells);
+                    specialMoves, selfSpells, wornBonuses);
         }
     }
 }

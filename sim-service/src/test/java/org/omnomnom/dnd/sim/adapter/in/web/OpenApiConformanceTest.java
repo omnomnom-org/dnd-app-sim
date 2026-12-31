@@ -482,6 +482,35 @@ class OpenApiConformanceTest {
     }
 
     @Test
+    void chosenItemsAndTheItemListConform() throws Exception {
+        String party = """
+                {"party":[
+                  {"type":"build","level":5,"genome":{"classSlug":"ranger"},
+                   "items":[{"item":"weapon-1","choices":{"on":"second"}},{"item":"cloak-of-protection"},{"item":"dwarven-plate"}]},
+                  {"type":"build","level":9,"genome":{"classSlug":"fighter","weaponName":"Longsword"},
+                   "items":[{"item":"elven-chain","choices":{"base":"Chain Shirt"}},{"item":"shield-2"}]},
+                  {"type":"build","level":5,"genome":{"classSlug":"wizard"},"items":[{"item":"wand-of-the-war-mage-1"}]}],
+                 "enemies":[{"monsterSlug":"troll","count":1}],"runs":2,"seed":7}""";
+
+        JsonNode answer = send("/api/v1/simulate/encounter", party, 200);
+
+        conforms(answer, "EncounterResponse");
+        for (int i = 0; i < 3; i++) {
+            JsonNode hero = answer.get("members").get(i).get("hero");
+            conforms(hero, "HeroView");
+            assertThat(hero.has("items")).isTrue();
+            assertThat(hero.has("attacks")).isTrue();
+        }
+        assertThat(answer.get("members").get(1).get("hero").get("notes").toString()).contains("armor-changed");
+        assertThat(answer.get("members").get(0).get("hero").get("notes").toString()).contains("item-not-worn-instead");
+        for (String query : new String[] {"class=fighter&level=5", "class=rogue&level=13", "class=wizard&level=1&q=wand"}) {
+            conforms(call(get("/api/v1/content/items?" + query), 200), "ItemCatalog");
+        }
+        conforms(call(get("/api/v1/content/items?class=wizard"), 400), "Problem");
+        conforms(call(get("/api/v1/content/items?class=artificer&level=3"), 400), "Problem");
+    }
+
+    @Test
     void problemResponses() throws Exception {
         conforms(send("/api/v1/simulate/encounter", "{\"level\":4}", 400), "Problem");
         conforms(send("/api/v1/simulate/encounter", "{oops", 400), "Problem");

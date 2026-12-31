@@ -16,4 +16,10 @@ public record FeatChoices(BackgroundChoice background, List<FeatChoice> feats) {
     public FeatChoices {
         feats = feats == null ? List.of() : List.copyOf(feats);
     }
+
+    /** Whether the background or one of the feats lets the hero cast a spell. */
+    boolean giveASpell() {
+        return background != null && background.background().feat().givesASpell()
+                || feats.stream().anyMatch(chosen -> chosen.feat().givesASpell());
+    }
 }

@@ -6,6 +6,7 @@ import java.util.Set;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.equipment.ArmorInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
+import org.omnomnom.dnd.sim.domain.content.item.MagicItem;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellEntry;
 
 /**
@@ -52,6 +53,9 @@ public interface ContentSource {
 
     /** How much of each class and subclass feature the simulator plays, in the order of class and level. */
     List<FeatureFidelity> featureFidelity();
+
+    /** Every magic item of the SRD, with what of it the simulator plays, by name. */
+    List<MagicItem> items();
 
     /** Experience points by challenge rating value, from the seeds. */
     Map<Double, Integer> xpByChallengeRating();

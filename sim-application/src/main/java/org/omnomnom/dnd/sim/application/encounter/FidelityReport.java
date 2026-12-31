@@ -21,8 +21,8 @@ import org.omnomnom.dnd.sim.domain.content.spell.SpellGrade;
  * subclass's spells always steps aside, as each of its spells has an entry of its own. The Ranger's row about spell
  * slots always stays, as no choice of spells changes it.
  *
- * <p>The feats a person named are judged by the same rule, and each has an entry. With the feat of level 19 named, the
- * row of the Epic Boon steps aside.
+ * <p>The feats and the magic items a person named are judged by the same rule, and each has an entry. With the feat of
+ * level 19 named, the row of the Epic Boon steps aside.
  */
 final class FidelityReport {
 
@@ -36,7 +36,7 @@ final class FidelityReport {
     private static final String WORDS_OF_CREATION = "bard-words-of-creation";
     private static final String MYSTIC_ARCANUM = "warlock-mystic-arcanum";
 
-    /** Chosen spells or feats are a big gap if at least this part of them is not played: a third. */
+    /** Chosen spells, feats or items are a big gap if at least this part of them is not played: a third. */
     private static final int BIG_PART = 3;
 
     private FidelityReport() {}
@@ -64,17 +64,39 @@ final class FidelityReport {
         static final Feats NONE = new Feats(false, List.of());
     }
 
-    /** The fidelity of a hero who chose no spells. */
+    /**
+     * The magic items a person named, as far as they change what is said of the hero.
+     *
+     * @param entries one entry for each item named
+     */
+    record Items(List<HeroView.Graded> entries) {
+
+        static final Items NONE = new Items(List.of());
+    }
+
+    /** What a person named for a hero besides its spells. */
+    record Named(Feats feats, Items items) {}
+
+    /** The fidelity of a hero who chose no spells and no items. */
     static HeroView.Fidelity of(HeroFidelity features, Feats feats) {
-        HeroFidelity judged = features.instead(row -> saidByFeats(row, feats), instead(feats));
-        return fidelity(judged, feats.entries());
+        return of(features, feats, Items.NONE);
+    }
+
+    /** The fidelity of a hero who chose no spells. */
+    static HeroView.Fidelity of(HeroFidelity features, Feats feats, Items items) {
+        HeroFidelity judged = features.instead(
+                row -> saidByFeats(row, feats), instead(feats), instead(items.entries(), "magic item"));
+        return fidelity(judged, Stream.concat(feats.entries().stream(), items.entries().stream()).toList());
     }
 
     /** The fidelity of a hero whose spells a person chose. */
-    static HeroView.Fidelity of(HeroFidelity features, Feats feats, Chosen chosen) {
+    static HeroView.Fidelity of(HeroFidelity features, Named named, Chosen chosen) {
+        Feats feats = named.feats();
+        Items items = named.items();
         Predicate<FeatureFidelity> aside = row -> saidByFeats(row, feats) || saidBySpells(row, chosen);
-        HeroFidelity judged = features.instead(aside, instead(feats), instead(features, aside, chosen));
-        return fidelity(judged, Stream.concat(feats.entries().stream(), chosen.entries().stream()).toList());
+        HeroFidelity judged = features.instead(
+                aside, instead(feats), instead(items.entries(), "magic item"), instead(features, aside, chosen));
+        return fidelity(judged, Stream.of(feats.entries(), items.entries(), chosen.entries()).flatMap(List::stream).toList());
     }
 
     /** The features that are left and then what was chosen, under the line and tier drawn from both. */
@@ -86,12 +108,16 @@ final class FidelityReport {
 
     /** What the named feats add to the line and the tier. */
     private static HeroFidelity.Instead instead(Feats feats) {
-        int counted = feats.entries().size();
-        int unplayed = (int) feats.entries().stream()
+        return instead(feats.entries(), "feat");
+    }
+
+    /** What named things add to the line and the tier, counted by their grade: none of them is a big thing played. */
+    private static HeroFidelity.Instead instead(List<HeroView.Graded> entries, String thing) {
+        int unplayed = (int) entries.stream()
                 .filter(entry -> SpellGrade.NOT_PLAYED.code().equals(entry.grade()))
                 .count();
-        return new HeroFidelity.Instead(missedMost(unplayed, counted, "feat"),
-                feats.entries().stream().anyMatch(FidelityReport::misses), 0);
+        return new HeroFidelity.Instead(missedMost(unplayed, entries.size(), thing),
+                entries.stream().anyMatch(FidelityReport::misses), 0);
     }
 
     /**

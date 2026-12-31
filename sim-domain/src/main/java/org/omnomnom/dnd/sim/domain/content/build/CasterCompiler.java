@@ -32,7 +32,7 @@ public final class CasterCompiler {
         } else {
             ac = unarmoredAc(spec);
         }
-        return ac + (spec.shield() ? 2 : 0);
+        return ac + (spec.shield() ? 2 : 0) + spec.items().protection().armorClass(spec.armor() != null, spec.shield());
     }
 
     /** Armor Class without armor and without Mage Armor: 10 + Dex, plus the ability Draconic Resilience adds. */
@@ -63,15 +63,16 @@ public final class CasterCompiler {
             ability = w.range() == AttackKind.RANGED ? Ability.DEX : Ability.STR;
         }
         int abilityMod = spec.abilities().modifier(ability);
+        int magic = spec.items().weapons().main();
         return new AttackProfile(
                 w.name(), w.range(),
                 w.range() == AttackKind.MELEE ? 5 : null,
                 w.range() == AttackKind.RANGED ? w.rangeNormalFt() : null,
                 null,
-                abilityMod + (spec.classInfo().training().isProficientWith(w) ? CoreRules.proficiencyBonus(spec.level()) : 0),
-                Dice.of(w.diceCount(), w.diceSides(), abilityMod),
+                magic + abilityMod + (spec.classInfo().training().isProficientWith(w) ? CoreRules.proficiencyBonus(spec.level()) : 0),
+                Dice.of(w.diceCount(), w.diceSides(), abilityMod + magic),
                 w.damageType(), List.of(), null, false, List.of(), null, List.of(),
-                new AttackProfile.Wielding(ability, AttackProfile.Hold.IN_HAND), null);
+                new AttackProfile.Wielding(ability, AttackProfile.Hold.IN_HAND, null, magic), null);
     }
 
     /** Compile a caster build into a {@link Combatant} with spellcasting. */
@@ -86,6 +87,7 @@ public final class CasterCompiler {
                 .attacks(List.of(backupAttack(spec)))
                 .resources(spec.resources())
                 .features(spec.features())
+                .wornBonuses(spec.items().worn())
                 .spellcasting(new SpellcastingSpec(spec.spellAbility(), slots, spec.cantrips(), spec.spells(), spec.shortRestSlots()))
                 .speedFt(CharacterCompiler.speedFt(spec.armor(), spec.abilities()))
                 .position(spec.position())

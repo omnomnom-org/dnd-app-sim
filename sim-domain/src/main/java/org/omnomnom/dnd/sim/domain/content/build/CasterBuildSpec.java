@@ -24,6 +24,7 @@ import org.omnomnom.dnd.sim.domain.grid.Cell;
  * @param unarmoredAcAbility when unarmored, AC is 10 + Dex + this ability's modifier (Draconic Resilience); may be null
  * @param mageArmor the caster has Mage Armor on its class's spell list and casts it before the first fight whenever it
  *     wears no armor and the spell would raise its Armor Class
+ * @param items what named magic items add; {@link HeroItems#NONE} without
  */
 public record CasterBuildSpec(
         String id,
@@ -46,7 +47,8 @@ public record CasterBuildSpec(
         boolean shortRestSlots,
         int extraHp,
         Ability unarmoredAcAbility,
-        boolean mageArmor) {
+        boolean mageArmor,
+        HeroItems items) {
 
     public static Builder builder(
             String name, ClassInfo classInfo, int level, AbilityScores abilities, WeaponInfo weapon, Ability spellAbility) {
@@ -75,6 +77,7 @@ public record CasterBuildSpec(
         private int extraHp;
         private Ability unarmoredAcAbility;
         private boolean mageArmor;
+        private HeroItems items = HeroItems.NONE;
 
         private Builder(String name, ClassInfo classInfo, int level, AbilityScores abilities, WeaponInfo weapon, Ability spellAbility) {
             this.name = name;
@@ -100,11 +103,12 @@ public record CasterBuildSpec(
         public Builder extraHp(int v) { this.extraHp = v; return this; }
         public Builder unarmoredAcAbility(Ability v) { this.unarmoredAcAbility = v; return this; }
         public Builder mageArmor(boolean v) { this.mageArmor = v; return this; }
+        public Builder items(HeroItems v) { this.items = v; return this; }
 
         public CasterBuildSpec build() {
             return new CasterBuildSpec(id, name, side, classInfo, subclass, level, abilities, weapon, armor, shield,
                     spellAbility, cantrips, spells, slots, position, resources, features, shortRestSlots, extraHp,
-                    unarmoredAcAbility, mageArmor);
+                    unarmoredAcAbility, mageArmor, items);
         }
     }
 }

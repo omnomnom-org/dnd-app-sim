@@ -14,6 +14,7 @@ import org.omnomnom.dnd.sim.domain.content.build.FeatChoices;
 import org.omnomnom.dnd.sim.domain.content.build.FeatPlay;
 import org.omnomnom.dnd.sim.domain.content.build.FightingStyle;
 import org.omnomnom.dnd.sim.domain.content.build.HeroChoices;
+import org.omnomnom.dnd.sim.domain.content.build.ItemChoices;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.opt.genome.BuildClass;
@@ -200,10 +201,12 @@ final class FeatReport {
 
     /** The styles the hero would have with these of its feats. */
     private Set<FightingStyle> stylesWith(List<FeatChoice> feats) {
+        ItemChoices items = HeroItemCheck.choicesOf(spec, own.items());
         HeroChoices chosen = new HeroChoices(
-                spec.abilityScores(), null, new FeatChoices(choices.background(), feats), spec.baseScores());
+                spec.abilityScores(), null, new FeatChoices(choices.background(), feats), spec.baseScores(), items);
         Genome build = HeroResolver.buildFor(ofClass, spec.role(), "");
-        return Genomes.stylesInUse(HeroGear.wanted(spec.genome(), build), own.with(ofClass, own.kitFor(ofClass).with(chosen)));
+        Genome wanted = HeroGear.wanted(spec.genome(), build, HeroItemCheck.putsShieldOn(items));
+        return Genomes.stylesInUse(wanted, own.with(ofClass, own.kitFor(ofClass).with(chosen)));
     }
 
     private static String titleOf(FightingStyle style) {

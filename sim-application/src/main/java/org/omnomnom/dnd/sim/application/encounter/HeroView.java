@@ -21,6 +21,8 @@ import org.omnomnom.dnd.sim.domain.opt.genome.BuildClass;
  * @param spells a class's spells; empty for a hero that casts none
  * @param background the background named; left out of the answer if none was
  * @param feats the feats of the hero; left out of the answer if the request named neither a background nor a feat
+ * @param items the magic items named; left out of the answer if none was
+ * @param attacks what the hero attacks with; left out of the answer unless magic items were named
  */
 public record HeroView(
         BuildClass classSlug,
@@ -40,14 +42,26 @@ public record HeroView(
         List<Note> notes,
         Fidelity fidelity,
         BackgroundEntry background,
-        List<FeatEntry> feats) {
+        List<FeatEntry> feats,
+        List<ItemEntry> items,
+        List<AttackEntry> attacks) {
 
     /** The same hero with the background and feats a person named written out. */
     HeroView withFeats(BackgroundEntry named, List<FeatEntry> had, List<Note> said, Fidelity withFeats) {
+        return new HeroView(classSlug, subclass, classes, abilityScores, weaponName, armorName, shield, twoHanded,
+                fightingStyle, maxHp, ac, speedFt, spells, from, noting(said), withFeats, named, had, items, attacks);
+    }
+
+    /** The same hero with the magic items a person named written out. */
+    HeroView withItems(List<ItemEntry> named, List<AttackEntry> with, List<Note> said, Fidelity withItems) {
+        return new HeroView(classSlug, subclass, classes, abilityScores, weaponName, armorName, shield, twoHanded,
+                fightingStyle, maxHp, ac, speedFt, spells, from, noting(said), withItems, background, feats, named, with);
+    }
+
+    private List<Note> noting(List<Note> said) {
         List<Note> all = new ArrayList<>(notes);
         all.addAll(said);
-        return new HeroView(classSlug, subclass, classes, abilityScores, weaponName, armorName, shield, twoHanded,
-                fightingStyle, maxHp, ac, speedFt, spells, from, List.copyOf(all), withFeats, named, had);
+        return List.copyOf(all);
     }
 
     /** The same hero with the spells a person chose written out. */
@@ -55,7 +69,7 @@ public record HeroView(
         From own = new From(from.abilityScores(), from.weaponName(), from.armorName(), from.shield(), from.twoHanded(),
                 from.fightingStyle(), spellsFrom);
         return new HeroView(classSlug, subclass, classes, abilityScores, weaponName, armorName, shield, twoHanded,
-                fightingStyle, maxHp, ac, speedFt, List.of(chosen), own, notes, withSpells, background, feats);
+                fightingStyle, maxHp, ac, speedFt, List.of(chosen), own, notes, withSpells, background, feats, items, attacks);
     }
 
     /**
@@ -77,6 +91,23 @@ public record HeroView(
      */
     public record FeatEntry(String feat, String name, String from, BuildClass ofClass, Integer level, List<Ability> raised,
             String swap, Source chosenBy) {}
+
+    /**
+     * One magic item named for the hero.
+     *
+     * @param item the item, or the kind of it that was named
+     * @param attuned whether the hero is attuned to it, as an item that asks for attunement is
+     * @param on main or second for a magic weapon; null and left out for anything else
+     */
+    public record ItemEntry(String item, String name, boolean attuned, String on) {}
+
+    /**
+     * One weapon the hero attacks with.
+     *
+     * @param toHit what is added to the d20
+     * @param damage the dice and what is added to them, as in 1d8+7
+     */
+    public record AttackEntry(String weapon, int toHit, String damage) {}
 
     /** A class of the hero with the hero's level in it; {@code ofClass} travels as {@code class}. */
     public record ClassEntry(BuildClass ofClass, int level, String subclass) {}

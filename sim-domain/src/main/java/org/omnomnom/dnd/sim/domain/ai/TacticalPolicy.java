@@ -26,6 +26,7 @@ import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.combat.SelfSpell;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
+import org.omnomnom.dnd.sim.domain.combat.WeaponKnowledge;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.core.Ability;
@@ -868,7 +869,7 @@ public final class TacticalPolicy {
         SpellKind.SaveDamage sd = roll.sd();
         double hindered = sd.hindersNextAttack()
                 ? SpellReach.chanceToFailASave(outlook, outlook.self(), sd, target)
-                        * SaveActionTactics.SHARE_HINDERED * ASSUMED_HIT * strongestAttack(target)
+                        * SaveActionTactics.SHARE_HINDERED * ASSUMED_HIT * strongestAttack(target, outlook.self())
                 : 0;
         return damageAfterASave(outlook, roll, target) + hindered;
     }
@@ -894,10 +895,14 @@ public final class TacticalPolicy {
                 SpellReach.chanceToFailASave(outlook, caster, sd, target), half, half && target.evades(sd.save()));
     }
 
-    /** Average damage of the creature's strongest single attack; 0 for one with nothing to attack with. */
-    private static double strongestAttack(Combatant c) {
-        AttackProfile weapon = primaryWeapon(c);
-        return weapon == null ? 0 : weaponAverageDamage(weapon);
+    /**
+     * Average damage of the creature's strongest single attack, as {@code observer} knows of it ({@link WeaponKnowledge}); 0 for
+     * one with nothing to attack with.
+     */
+    private static double strongestAttack(Combatant c, Combatant observer) {
+        return c.activeAttacks().stream()
+                .mapToDouble(weapon -> weaponAverageDamage(weapon) - WeaponKnowledge.unseenBonus(c, weapon, observer))
+                .max().orElse(0);
     }
 
     /**

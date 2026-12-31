@@ -180,4 +180,9 @@ public enum Feat implements Coded {
     public static Optional<Feat> bySlug(String slug) {
         return Arrays.stream(values()).filter(feat -> feat.code.equals(slug)).findFirst();
     }
+
+    /** Whether the feat lets whoever has it cast a spell. */
+    boolean givesASpell() {
+        return this == MAGIC_INITIATE;
+    }
 }

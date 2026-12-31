@@ -71,11 +71,27 @@ public record AttackProfile(
      * @param ability the ability the attack and damage rolls use
      * @param orElse the type that the creature may give the attack's own damage in place of the attack's ("it can deal your choice of
      *     Force damage or its normal damage type"); null for a weapon that has no choice
+     * @param magicBonus what the magic of the weapon adds to the attack roll and to the damage, which both of them already
+     *     count; 0 for a weapon that is not magic
      */
-    public record Wielding(Ability ability, Hold hold, DamageType orElse) {
+    public record Wielding(Ability ability, Hold hold, DamageType orElse, Integer magicBonus) {
+
+        public Wielding {
+            // Kept as nothing where it is nothing, so that the golden sheets of plain weapons do not change.
+            magicBonus = magicBonus == null || magicBonus == 0 ? null : magicBonus;
+        }
 
         public Wielding(Ability ability, Hold hold) {
-            this(ability, hold, null);
+            this(ability, hold, null, null);
+        }
+
+        public Wielding(Ability ability, Hold hold, DamageType orElse) {
+            this(ability, hold, orElse, null);
+        }
+
+        @Override
+        public Integer magicBonus() {
+            return magicBonus == null ? 0 : magicBonus;
         }
     }
 
@@ -170,6 +186,11 @@ public record AttackProfile(
 
     public int critRangeOrDefault() {
         return critRange != null ? critRange : DEFAULT_CRIT_RANGE;
+    }
+
+    /** What the magic of the weapon adds to the attack roll and to the damage; 0 for one that is not magic. */
+    public int magicBonus() {
+        return wielding == null ? 0 : wielding.magicBonus();
     }
 
     /**
@@ -290,6 +311,11 @@ public record AttackProfile(
 
         public Builder wielding(Ability ability, Hold hold) {
             this.wielding = new Wielding(ability, hold);
+            return this;
+        }
+
+        public Builder wielding(Wielding v) {
+            this.wielding = v;
             return this;
         }
 

@@ -46,6 +46,11 @@ record SecondWeapons(WeaponInfo besideMelee, WeaponInfo besideRanged) {
         return name == null ? null : source.weapon(name);
     }
 
+    /** Whether some main weapon goes with a second one that is not thrown away. */
+    boolean kept() {
+        return besideRanged != null || besideMelee != null && besideMelee.range() != AttackKind.MELEE;
+    }
+
     /**
      * The second weapon of a hero with this main weapon; null for none. A hero that holds a shield carries no weapon that
      * takes two hands, since to take the shield off is an action of its own: a ranger with a shield has no bow.
