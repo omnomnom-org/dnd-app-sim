@@ -258,6 +258,7 @@ public final class ContentJson {
             case SaveAction.Usage.AtWill() -> obj().put(TYPE, "at-will");
             case SaveAction.Usage.Recharge(int min) -> obj().put(TYPE, "recharge").put("min", min);
             case SaveAction.Usage.PerDay(int uses) -> obj().put(TYPE, "per-day").put("uses", uses);
+            case SaveAction.Usage.Pool(String resourceId) -> obj().put(TYPE, "pool").put("resource", resourceId);
         };
     }
 
