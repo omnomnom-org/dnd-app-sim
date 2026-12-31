@@ -9,6 +9,7 @@ import org.omnomnom.dnd.sim.application.evaluation.GenomeResolver;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.content.build.HeroChoices;
 import org.omnomnom.dnd.sim.domain.content.build.Role;
+import org.omnomnom.dnd.sim.domain.content.build.SpellPicks;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.opt.genome.BuildClass;
 import org.omnomnom.dnd.sim.domain.opt.genome.Genome;
@@ -49,7 +50,7 @@ final class HeroResolver {
         MartialCatalog own = catalogOf(spec, level);
         Genome played = Genomes.repair(HeroGear.wanted(given, build), own);
         HeroGear.requireAsGiven(given, played, own, genomeScope);
-        HeroView view = HeroViews.of(spec, played, own, Genomes.build(played, own, id));
+        HeroView view = view(spec, played, own, Genomes.build(played, own, id));
         return new Resolved(position -> {
             Combatant hero = Genomes.build(played, own, id);
             hero.setPosition(position);
@@ -57,13 +58,32 @@ final class HeroResolver {
         }, view);
     }
 
-    /** The catalog the hero is built from: its level's, with its own sheet in the kit of its class if it has one. */
+    private static HeroView view(PartyMemberSpec.Hero spec, Genome played, MartialCatalog own, Combatant hero) {
+        HeroView view = HeroViews.of(spec, played, own, hero);
+        return spec.spells().isEmpty()
+                ? view
+                : SpellReport.of(view, own.kitFor(played.classSlug()), hero, picksOf(spec));
+    }
+
+    /** What was chosen for the hero's class; {@link HeroSpellCheck} has seen that no entry names another. */
+    private static SpellPicks picksOf(PartyMemberSpec.Hero spec) {
+        return spec.spells().stream()
+                .map(PartyMemberSpec.SpellsChoice::picks)
+                .findFirst()
+                .orElse(null);
+    }
+
+    /**
+     * The catalog the hero is built from: its level's, with its own sheet and spells in the kit of its class if it has
+     * either.
+     */
     private static MartialCatalog catalogOf(PartyMemberSpec.Hero spec, MartialCatalog level) {
-        if (spec.abilityScores() == null) {
+        SpellPicks picks = picksOf(spec);
+        if (spec.abilityScores() == null && picks == null) {
             return level;
         }
         BuildClass c = spec.genome().classSlug();
-        return level.with(c, level.kitFor(c).with(new HeroChoices(spec.abilityScores())));
+        return level.with(c, level.kitFor(c).with(new HeroChoices(spec.abilityScores(), picks)));
     }
 
     private static Genome buildFor(BuildClass c, Role role, String scope) {

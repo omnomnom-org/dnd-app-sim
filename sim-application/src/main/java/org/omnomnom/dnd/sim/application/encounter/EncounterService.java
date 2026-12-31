@@ -175,6 +175,7 @@ public final class EncounterService {
         requireRequestLevel(cmd);
         SimLimits.require(cmd.runs(), limits.encounterRuns(), "runs", "runs per encounter");
         long seed = cmd.seed() != null ? cmd.seed() : Seeds.randomSeed();
+        HeroSpellCheck.require(cmd.party(), catalogs);
         List<Member> party = resolveParty(cmd, seed);
         Arena arena = resolveArena(cmd, party.size());
         if (party.size() > arena.partyCells().size()) {

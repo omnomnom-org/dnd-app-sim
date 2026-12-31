@@ -1,0 +1,175 @@
+package org.omnomnom.dnd.sim.application.encounter;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import org.omnomnom.dnd.sim.domain.combat.Combatant;
+import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
+import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
+import org.omnomnom.dnd.sim.domain.content.build.ClassKit;
+import org.omnomnom.dnd.sim.domain.content.build.SpellPicks;
+import org.omnomnom.dnd.sim.domain.content.build.SpellRules;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellEntry;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellGrade;
+
+/**
+ * What the answer says of the spells a person chose: the lists as they stand, and for the whole and for each spell how
+ * much of it is played. Whether a spell is played is read from the built hero, never from the list of grades: a spell
+ * the engine knows and this hero does not hold is not played.
+ */
+final class SpellReport {
+
+    private static final String SPELL = "spell";
+    private static final String MAGE_ARMOR = "mage-armor";
+
+    private final HeroView view;
+    private final ClassKit kit;
+    private final Combatant hero;
+    private final SpellPicks picks;
+    private final SpellRules rules;
+    /** Every spell the built hero casts, Mage Armor and Divine Smite among them where it does. */
+    private final Set<String> held;
+
+    private SpellReport(HeroView view, ClassKit kit, Combatant hero, SpellPicks picks) {
+        this.view = view;
+        this.kit = kit;
+        this.hero = hero;
+        this.picks = picks;
+        this.rules = kit.spellRules();
+        this.held = view.spells().stream()
+                .flatMap(entry -> Stream.of(entry.cantrips(), entry.prepared(), entry.alwaysPrepared()).flatMap(List::stream))
+                .collect(Collectors.toSet());
+    }
+
+    /** The view with the chosen spells written into it. */
+    static HeroView of(HeroView view, ClassKit kit, Combatant hero, SpellPicks picks) {
+        return new SpellReport(view, kit, hero, picks).report();
+    }
+
+    private HeroView report() {
+        SpellPicks lists = lists();
+        boolean discoveries = rules.allowed().magicalDiscoveries() > 0;
+        HeroView.Source from = picks.choosesNothing() ? HeroView.Source.STANDARD : HeroView.Source.USER;
+        HeroView.SpellEntry entry = new HeroView.SpellEntry(view.classSlug(), lists.cantrips(), lists.prepared(),
+                rules.alwaysPrepared(), discoveries ? lists.magicalDiscoveries() : null,
+                new HeroView.SpellAllowed(rules.allowed().cantrips(), rules.allowed().prepared()),
+                new HeroView.SpellFrom(source(picks.cantrips()), source(picks.prepared()),
+                        discoveries ? source(picks.magicalDiscoveries()) : null));
+
+        List<HeroView.Graded> perSpell = perSpell(lists);
+        List<HeroView.Graded> entries = new ArrayList<>(view.fidelity().entries());
+        entries.add(whole(lists, from));
+        entries.addAll(perSpell);
+        return view.withSpells(entry, from, entries);
+    }
+
+    private static HeroView.Source source(List<String> named) {
+        return named == null ? HeroView.Source.STANDARD : HeroView.Source.USER;
+    }
+
+    /** The named lists, and the standard ones where none was named. */
+    private SpellPicks lists() {
+        SpellPicks lists = rules.lists(picks);
+        if (picks.prepared() != null || !held.contains(MAGE_ARMOR)) {
+            return lists;
+        }
+        List<String> prepared = new ArrayList<>(lists.prepared());
+        prepared.add(MAGE_ARMOR);
+        return new SpellPicks(lists.cantrips(), prepared, lists.magicalDiscoveries());
+    }
+
+    /** One entry for each spell named and each spell always prepared. */
+    private List<HeroView.Graded> perSpell(SpellPicks lists) {
+        Map<String, HeroView.Source> spells = new LinkedHashMap<>();
+        Stream.of(picks.cantrips() == null ? List.<String>of() : lists.cantrips(),
+                        picks.prepared() == null ? List.<String>of() : lists.prepared(),
+                        picks.magicalDiscoveries() == null ? List.<String>of() : lists.magicalDiscoveries())
+                .flatMap(List::stream)
+                .forEach(id -> spells.put(id, HeroView.Source.USER));
+        rules.alwaysPrepared().forEach(id -> spells.putIfAbsent(id, HeroView.Source.STANDARD));
+        return spells.entrySet().stream().map(spell -> graded(spell.getKey(), spell.getValue())).toList();
+    }
+
+    private HeroView.Graded graded(String id, HeroView.Source from) {
+        SpellEntry spell = rules.spell(id).orElseThrow();
+        if (held.contains(id)) {
+            return entry(id, from, spell.grade(), spell.text());
+        }
+        if (MAGE_ARMOR.equals(id)) {
+            return entry(id, from, SpellGrade.NO_EFFECT,
+                    "Changes nothing: the hero's Armor Class without it is at least as high.");
+        }
+        if (!spell.grade().isPlayed()) {
+            return entry(id, from, spell.grade(), spell.text());
+        }
+        return entry(id, from, SpellGrade.NOT_PLAYED, whyNotCast(spell, from));
+    }
+
+    /** Why a spell the engine can play is not among the hero's. */
+    private String whyNotCast(SpellEntry spell, HeroView.Source from) {
+        SpellcastingSpec gish = kit.gishSpellcasting();
+        if (gish != null && gish.slots().isEmpty() && spell.level() > 0) {
+            return "The simulator does not play the " + rules.classSlug()
+                    + "'s spell slots yet, so this spell is not cast.";
+        }
+        return from == HeroView.Source.USER
+                ? "The simulator does not cast this spell for this hero yet."
+                : "The standard list does not hold it; name the prepared spells to have it.";
+    }
+
+    private static HeroView.Graded entry(String id, HeroView.Source from, SpellGrade grade, String text) {
+        return new HeroView.Graded(SPELL, id, from.code(), grade.code(), text);
+    }
+
+    // ---- the whole -----------------------------------------------------------------------------
+
+    private HeroView.Graded whole(SpellPicks lists, HeroView.Source from) {
+        List<String> cantrips = lists.cantrips();
+        List<String> prepared = lists.prepared().stream().filter(id -> !rules.alwaysPrepared().contains(id)).toList();
+        List<String> discoveries = rules.allowed().magicalDiscoveries() > 0 ? lists.magicalDiscoveries() : List.of();
+
+        StringBuilder text = new StringBuilder();
+        if (rules.allowed().cantrips() > 0) {
+            text.append(cantrips.size()).append(" of ").append(rules.allowed().cantrips()).append(" cantrips and ");
+        }
+        text.append(prepared.size()).append(" of ").append(rules.allowed().prepared()).append(" prepared spells");
+        if (rules.allowed().magicalDiscoveries() > 0) {
+            text.append(" and ").append(discoveries.size()).append(" of ")
+                    .append(rules.allowed().magicalDiscoveries()).append(" Magical Discoveries");
+        }
+        text.append(" chosen");
+        List<String> chosen = Stream.of(cantrips, prepared, discoveries).flatMap(List::stream).toList();
+        if (!chosen.isEmpty()) {
+            long played = chosen.stream().filter(held::contains).count();
+            text.append("; ").append(played).append(" of these ").append(chosen.size())
+                    .append(played == 1 ? " is played" : " are played");
+        }
+        text.append('.').append(spareSlots());
+        List<String> all = Stream.concat(chosen.stream(), rules.alwaysPrepared().stream()).toList();
+        return new HeroView.Graded(SPELL, "spells", from.code(), gradeOf(all).code(), text.toString());
+    }
+
+    private SpellGrade gradeOf(List<String> ids) {
+        List<String> grades = ids.stream().map(id -> graded(id, HeroView.Source.USER).grade()).toList();
+        if (grades.stream().noneMatch(grade -> SpellGrade.FULL.code().equals(grade) || SpellGrade.PARTIAL.code().equals(grade))) {
+            return SpellGrade.NOT_PLAYED;
+        }
+        return grades.stream().allMatch(SpellGrade.FULL.code()::equals) ? SpellGrade.FULL : SpellGrade.PARTIAL;
+    }
+
+    /** A word on the slots above the highest spell the hero casts. */
+    private String spareSlots() {
+        List<SpellcastingSpec.Slot> slots = kit.casterPackage() != null
+                ? kit.casterPackage().slots()
+                : kit.gishSpellcasting().slots();
+        int highestSlot = slots.stream().mapToInt(SpellcastingSpec.Slot::level).max().orElse(0);
+        int highestSpell = hero.spells().stream().mapToInt(Spell::level).max().orElse(0);
+        return highestSpell > 0 && highestSlot > highestSpell
+                ? " Slots above level " + highestSpell + " go to lower spells."
+                : "";
+    }
+}
