@@ -2,8 +2,7 @@ package org.omnomnom.dnd.sim.adapter.in.web.simulate;
 
 import com.fasterxml.jackson.annotation.JsonAnySetter;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Pattern;
 import java.util.List;
 import java.util.Locale;
@@ -20,6 +19,7 @@ final class ChallengeRequests {
 
     private static final String FIELD = "challenge";
     private static final String INVALID = "invalid-challenge";
+    private static final String WHOLE = "integer";
 
     private ChallengeRequests() {}
 
@@ -34,12 +34,12 @@ final class ChallengeRequests {
     }
 
     record ChallengeBody(
-            Double cr,
-            @Pattern(regexp = "low|moderate|high") String difficulty,
-            @Min(ChallengeSpec.MIN_XP) Integer xp,
-            @Min(-75) @Max(200) Integer percent,
-            @Pattern(regexp = "single|pack|swarm|mixed") String shape,
-            @Min(0) @Max(99) Integer variant,
+            @JsonNumber @Schema(type = "number") Object cr,
+            @Pattern(regexp = "low|moderate|high", message = "must be low, moderate or high") String difficulty,
+            @WholeNumber(min = ChallengeSpec.MIN_XP, max = Integer.MAX_VALUE) @Schema(type = WHOLE, minimum = "11") Object xp,
+            @WholeNumber(min = -75, max = 200) @Schema(type = WHOLE, minimum = "-75", maximum = "200") Object percent,
+            @Pattern(regexp = "single|pack|swarm|mixed", message = "must be single, pack, swarm or mixed") String shape,
+            @WholeNumber(min = 0, max = 99) @Schema(type = WHOLE, minimum = "0", maximum = "99") Object variant,
             @JsonAnySetter @JsonProperty(UnreadFields.MAP_NAME) Map<String, Object> unread) {
 
         UnreadFields.Unread unreadFields() {
@@ -55,12 +55,12 @@ final class ChallengeRequests {
                 errors.add(new FieldError(FIELD + ".percent", "goes with difficulty or xp, not with cr", INVALID));
             }
             return new ChallengeSpec(
-                    cr,
+                    cr == null ? null : ((Number) cr).doubleValue(),
                     difficulty == null ? null : Difficulty.valueOf(difficulty.toUpperCase(Locale.ROOT)),
-                    xp,
-                    percent == null ? 0 : percent,
+                    WholeNumber.Check.intOf(xp),
+                    Objects.requireNonNullElse(WholeNumber.Check.intOf(percent), 0),
                     shape == null ? null : Shape.valueOf(shape.toUpperCase(Locale.ROOT)),
-                    variant == null ? 0 : variant);
+                    Objects.requireNonNullElse(WholeNumber.Check.intOf(variant), 0));
         }
     }
 }

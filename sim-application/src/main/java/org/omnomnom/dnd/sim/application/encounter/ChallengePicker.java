@@ -20,6 +20,8 @@ import org.omnomnom.dnd.sim.domain.scenario.Shape;
 /** Turns a request that names a challenge into one that names its enemies. */
 final class ChallengePicker {
 
+    private static final double LARGEST_WRITTEN = 1_000;
+
     private ChallengePicker() {}
 
     /**
@@ -71,8 +73,8 @@ final class ChallengePicker {
                 .filter(entry -> entry.monster().cr() == cr)
                 .mapToInt(MonsterRoster.Entry::xp)
                 .findFirst()
-                .orElseThrow(() -> new BadRequestException("unknown-challenge-rating", "no monster to pick has Challenge Rating "
-                        + written(cr) + "; there are monsters of Challenge Rating " + ratings(roster), "challenge.cr"));
+                .orElseThrow(() -> new BadRequestException("unknown-challenge-rating", "no monster to pick has " + named(cr)
+                        + "; there are monsters of Challenge Rating " + ratings(roster), "challenge.cr"));
     }
 
     private static String ratings(MonsterRoster roster) {
@@ -81,6 +83,11 @@ final class ChallengePicker {
                 .distinct()
                 .map(ChallengePicker::written)
                 .collect(Collectors.joining(", "));
+    }
+
+    /** A number far from every rating is not written back: a whole one past the longs would read as another number. */
+    private static String named(double cr) {
+        return Math.abs(cr) < LARGEST_WRITTEN ? "Challenge Rating " + written(cr) : "that Challenge Rating";
     }
 
     /** A Challenge Rating as the books write it: 1/8, 1/4, 1/2 and whole numbers. */

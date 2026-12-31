@@ -162,6 +162,27 @@ class ChallengeFightTest {
                 .satisfies(e -> assertThat(e.errors()).extracting(SimException.FieldError::field).containsExactly("challenge.cr"));
     }
 
+    @ParameterizedTest
+    @CsvSource({"Infinity", "-Infinity", "1e300"})
+    void aNumberFarFromEveryRatingIsNotWrittenOut(double cr) {
+        List<PartyMemberSpec> party = heroes(5);
+
+        assertThatThrownBy(() -> challenged(party, rating(cr, null)))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageStartingWith("no monster to pick has that Challenge Rating; there are monsters of");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"SINGLE,single monster", "PACK,pack", "SWARM,swarm", "MIXED,mixed group"})
+    void aNamedShapeThatDoesNotFitIsCalledByItsName(Shape shape, String called) {
+        // Low less three quarters is 12 XP for one hero of level 1, below the cheapest monster to pick.
+        List<PartyMemberSpec> alone = heroes(1);
+        ChallengeSpec tiny = of(Difficulty.LOW, -75, shape);
+
+        assertThatThrownBy(() -> challenged(alone, tiny))
+                .hasMessage("No " + called + " fits a budget of 12 XP for this party. Ask for a bigger fight or another kind of group.");
+    }
+
     @Test
     void theShapesAreTriedOnlyForACallerWhoNamesNone() {
         // One hero of level 1 at Low has 50 XP: two monsters of 25 fit, a leader with followers does not.
@@ -217,6 +238,18 @@ class ChallengeFightTest {
     }
 
     @Test
+    void whetherThePercentageChangedTheFightIsSaidOfTheVariantAskedFor() {
+        List<PartyMemberSpec> party = heroes(5, 5, 5, 5);
+        // 1,890 XP buys the monster of 1,800 that 1,800 buys, for every variant.
+        ChallengeView first = challenged(party, new ChallengeSpec(null, null, 1_800, 0, Shape.SINGLE, 0)).challenge();
+        ChallengeView second = challenged(party, new ChallengeSpec(null, null, 1_800, 0, Shape.SINGLE, 1)).challenge();
+        ChallengeView more = challenged(party, new ChallengeSpec(null, null, 1_800, 5, Shape.SINGLE, 1)).challenge();
+
+        assertThat(more.enemies()).isEqualTo(second.enemies()).isNotEqualTo(first.enemies());
+        assertThat(more.sameAsUnchanged()).isTrue();
+    }
+
+    @Test
     void moreMonstersThanTheMapHoldsAreStillRefused() {
         List<PartyMemberSpec> six = heroes(11, 11, 11, 11, 11, 11);
         ChallengeSpec swarm = of(Difficulty.MODERATE, 0, Shape.SWARM);
@@ -224,7 +257,18 @@ class ChallengeFightTest {
         assertThatThrownBy(() -> fight(null, six, null, null, "open-field", swarm))
                 .isInstanceOf(UnprocessableException.class)
                 .asInstanceOf(type(UnprocessableException.class))
-                .satisfies(e -> assertThat(e.code()).isEqualTo("over-capacity"));
+                .satisfies(e -> assertThat(e.errors()).extracting(SimException.FieldError::field, SimException.FieldError::code)
+                        .containsExactly(tuple("challenge", "over-capacity")));
+    }
+
+    @Test
+    void moreNamedEnemiesThanTheMapHoldsAreLaidAtTheEnemies() {
+        List<PartyMemberSpec> party = heroes(11);
+        List<EnemyGroup> crowd = List.of(new EnemyGroup("goblin-minion", 18));
+
+        assertThatThrownBy(() -> fight(null, party, crowd, null, "open-field", null))
+                .asInstanceOf(type(UnprocessableException.class))
+                .satisfies(e -> assertThat(e.errors()).extracting(SimException.FieldError::field).containsExactly("enemies"));
     }
 
     @Test

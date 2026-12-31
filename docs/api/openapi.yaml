@@ -886,7 +886,7 @@ components:
             One monster, a few alike, many alike, or a leader with followers. Left out, it is `single` with `cr` and else
             `mixed`, or `pack` or `single` where the budget affords no mixed group. A shape that is named is never
             exchanged: `422 no-fitting-monsters` where nothing of it fits.
-        variant: { type: integer, minimum: 0, maximum: 99, default: 0, description: Another choice among monsters of equal XP. }
+        variant: { type: integer, minimum: 0, maximum: 99, default: 0, description: 'Another choice among monsters of equal XP. Where only one monster fits, it may change nothing.' }
     ChallengeResult:
       type: object
       description: What was made of the request's `challenge`.
@@ -1886,7 +1886,7 @@ components:
         instance: { type: string }
         code:
           type: string
-          description: 'Stable machine-readable code, for example `unknown-monster`, `over-capacity`, `unsupported-context`, `report-outdated`, `retired-scenario`, `unknown-field`, `not-built-yet`, `level-required`, `two-ability-scores`, `gear-does-not-fit`, `gear-not-used`, `role-not-offered`, `payload-too-large`, `too-expensive`.'
+          description: 'Stable machine-readable code, for example `unknown-monster`, `over-capacity`, `unsupported-context`, `report-outdated`, `retired-scenario`, `unknown-field`, `not-built-yet`, `level-required`, `two-ability-scores`, `gear-does-not-fit`, `gear-not-used`, `role-not-offered`, `no-fitting-monsters`, `payload-too-large`, `too-expensive`. In `errors[].code` also, for example, `invalid-challenge` and `unknown-challenge-rating`.'
         errors:
           type: array
           items:

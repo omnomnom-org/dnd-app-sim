@@ -311,9 +311,10 @@ unknown field, as this endpoint does outside its members.
 | `xp` | the budget itself, 11 or more |
 | `percent` | -75 to 200: that much more XP than the budget, or less. Not with `cr` |
 | `shape` | `single`, `pack`, `swarm` or `mixed`. Left out: `single` with `cr`, else `mixed`, or `pack` or `single` where no mixed group fits. A named shape is never exchanged |
-| `variant` | 0 to 99: another choice among monsters of equal XP |
+| `variant` | 0 to 99: another choice among monsters of equal XP. Where only one monster fits, it may change nothing |
 
-At most one of `difficulty`, `cr` and `xp`. The monsters are picked by the rule that builds the
+At most one of `difficulty`, `cr` and `xp`. `percent`, `xp` and `variant` are whole numbers (`25.0` is one) and `cr` is
+a number: a fraction where none belongs, or a text, is `400` with the field. The monsters are picked by the rule that builds the
 [scenario libraries](../scenarios.md), from every monster the simulator plays fairly (210 of 341) and not only from the
 libraries' roster. They never have more XP than the budget with its `percent`, and often less: XP comes in steps, so a
 percentage may change nothing (`sameAsUnchanged`). Where nothing fits at all, or nothing of a named shape, the request is
@@ -399,7 +400,8 @@ RFC 9457 `application/problem+json`. Stable `code` values include `unknown-monst
 `monster-has-no-attacks`, `over-capacity`, `unsupported-context` (party-context optimize), `unknown-role`,
 `invalid-seed`, `unknown-field`, `not-built-yet`, `level-required`, `two-ability-scores`, `gear-does-not-fit`,
 `gear-not-used`, `role-not-offered`, `no-fitting-monsters`, `too-expensive`, `payload-too-large`. `errors[]` carries field-level validation
-detail. `400` is malformed input, `422` well-formed but invalid, `409` cancelling a finished job, `413` a body too
+detail; there a `code` may be `invalid-challenge` (more than one of `cr`, `difficulty` and `xp`, or `percent` with `cr`)
+or `unknown-challenge-rating`. `400` is malformed input, `422` well-formed but invalid, `409` cancelling a finished job, `413` a body too
 large, `429` queue full.
 
 ## Security

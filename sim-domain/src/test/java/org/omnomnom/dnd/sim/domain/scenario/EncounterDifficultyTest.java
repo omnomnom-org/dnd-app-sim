@@ -109,6 +109,15 @@ class EncounterDifficultyTest {
     }
 
     @Test
+    void eachWarningSaysWhatItIsAbout() {
+        List<Warning> warnings = EncounterDifficulty.of(party(1, 4), some(9, "troll"), xpByCr).warnings();
+
+        assertThat(warnings).extracting(Warning::text).satisfiesExactly(
+                many -> assertThat(many).startsWith("There are more than two creatures for each character."),
+                above -> assertThat(above).startsWith("A creature has a Challenge Rating above the lowest level in the party."));
+    }
+
+    @Test
     void everyMonsterOfTheContentHasXpForItsRating() {
         assertThat(monsters.all()).isNotEmpty().allSatisfy(monster -> assertThat(xpByCr).containsKey(monster.cr()));
     }

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.tuple;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -165,9 +166,91 @@ class ChallengeApiTest {
             "{\"percent\":201}                      | challenge.percent",
             "{\"variant\":100}                      | challenge.variant",
             "{\"variant\":-1}                       | challenge.variant",
+            "{\"percent\":10.5}                     | challenge.percent",
+            "{\"percent\":\"25\"}                     | challenge.percent",
+            "{\"percent\":\"\"}                       | challenge.percent",
+            "{\"percent\":-75.5}                    | challenge.percent",
+            "{\"percent\":200.5}                    | challenge.percent",
+            "{\"xp\":1000.7}                        | challenge.xp",
+            "{\"xp\":\"1000\"}                        | challenge.xp",
+            "{\"xp\":\"\"}                            | challenge.xp",
+            "{\"xp\":10.5}                          | challenge.xp",
+            "{\"xp\":2147483647.5}                  | challenge.xp",
+            "{\"xp\":2147483648}                    | challenge.xp",
+            "{\"variant\":1.5}                      | challenge.variant",
+            "{\"variant\":\"1\"}                      | challenge.variant",
+            "{\"variant\":\"\"}                       | challenge.variant",
+            "{\"variant\":-0.5}                     | challenge.variant",
+            "{\"variant\":99.5}                     | challenge.variant",
+            "{\"cr\":\"\"}                            | challenge.cr",
+            "{\"cr\":\"0.25\"}                        | challenge.cr",
+            "{\"cr\":true}                          | challenge.cr",
+            "{\"cr\":0.1}                           | challenge.cr",
+            "{\"cr\":30.5}                          | challenge.cr",
     })
     void whatDoesNotGoTogetherOrIsOutOfRangeIsRefused(String challenge, String field) throws Exception {
         assertRefusal(page(challenge, 400), "invalid-request", field);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "{\"difficulty\":\"deadly\"}  | must be low, moderate or high",
+            "{\"shape\":\"horde\"}        | must be single, pack, swarm or mixed",
+            "{\"percent\":201}            | must be between -75 and 200",
+            "{\"xp\":10}                  | must be between 11 and 2147483647",
+            "{\"variant\":100}            | must be between 0 and 99",
+            "{\"variant\":1.5}            | must be a whole number",
+            "{\"cr\":\"0.25\"}              | must be a number",
+    })
+    void whatIsWrongIsSaidInASentence(String challenge, String message) throws Exception {
+        assertThat(page(challenge, 400).get("errors").get(0).get("message").asString()).isEqualTo(message);
+    }
+
+    @Test
+    void severalWrongNumbersAreNamedTogether() throws Exception {
+        JsonNode problem = page("{\"percent\":1.5,\"xp\":\"many\",\"variant\":-0.5}", 400);
+
+        assertThat(problem.get("errors")).extracting(e -> e.get("field").asString(), e -> e.get("message").asString())
+                .containsExactlyInAnyOrder(tuple("challenge.percent", "must be a whole number"),
+                        tuple("challenge.xp", "must be a whole number"), tuple("challenge.variant", "must be a whole number"));
+    }
+
+    @Test
+    void aNumberWrittenWithAPointThatIsWholeIsTaken() throws Exception {
+        JsonNode plain = page("{\"xp\":1800,\"percent\":25,\"shape\":\"single\",\"variant\":1}", 200);
+
+        assertThat(page("{\"xp\":1800.0,\"percent\":25.0,\"shape\":\"single\",\"variant\":1.0}", 200)).isEqualTo(plain);
+    }
+
+    @Test
+    void aVariantTakesAnotherMonsterAndLeftOutItIsTheFirst() throws Exception {
+        JsonNode unnamed = page("{\"xp\":1800,\"shape\":\"single\"}", 200).get("challenge");
+        JsonNode first = page("{\"xp\":1800,\"shape\":\"single\",\"variant\":0}", 200).get("challenge");
+        JsonNode second = page("{\"xp\":1800,\"shape\":\"single\",\"variant\":1}", 200).get("challenge");
+
+        assertThat(unnamed).isEqualTo(first);
+        assertThat(second.get("enemies")).isNotEqualTo(first.get("enemies"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"1e999", "-1e999", "1e300"})
+    void aNumberFarFromEveryRatingIsNotWrittenBackWrong(String cr) throws Exception {
+        JsonNode problem = page("{\"cr\":" + cr + "}", 400);
+
+        assertRefusal(problem, "invalid-request", "challenge.cr");
+        assertThat(problem.get("errors").get(0).get("message").asString())
+                .startsWith("no monster to pick has that Challenge Rating; there are monsters of Challenge Rating 1/8, ");
+    }
+
+    @Test
+    void moreMonstersThanTheMapHoldsAreLaidAtTheChallenge() throws Exception {
+        String six = String.join(",", Collections.nCopies(6,
+                "{\"type\":\"build\",\"level\":11,\"genome\":{\"classSlug\":\"fighter\"}}"));
+
+        JsonNode problem = send("{\"party\":[" + six
+                + "],\"map\":\"open-field\",\"seed\":1,\"challenge\":{\"shape\":\"swarm\"}}", 422);
+
+        assertRefusal(problem, "over-capacity", "challenge");
     }
 
     @ParameterizedTest

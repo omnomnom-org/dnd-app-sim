@@ -181,7 +181,9 @@ public final class EncounterService {
         List<Member> party = resolveParty(cmd, seed);
         List<Integer> levels = party.stream().map(m -> Objects.requireNonNullElse(m.level(), cmd.level())).toList();
         ChallengePicker.Picked picked = ChallengePicker.pick(cmd, levels, catalogs);
-        Arena arena = resolveArena(picked.command(), party.size());
+        // Enemies that do not fit on the map are laid at what the caller sent.
+        String sentAs = cmd.challenge() == null ? ENEMIES_FIELD : "challenge";
+        Arena arena = resolveArena(picked.command(), party.size(), sentAs);
         if (party.size() > arena.partyCells().size()) {
             throw new UnprocessableException("over-capacity",
                     "map " + arena.mapId() + " holds " + arena.partyCells().size() + " party members, got " + party.size(), "party");
@@ -292,7 +294,7 @@ public final class EncounterService {
         }
     }
 
-    private Arena resolveArena(EncounterCommand cmd, int partySize) {
+    private Arena resolveArena(EncounterCommand cmd, int partySize, String enemiesSentAs) {
         boolean hasEnemies = cmd.enemies() != null && !cmd.enemies().isEmpty();
         if (hasEnemies == (cmd.scenarioId() != null)) {
             throw new UnprocessableException("invalid-enemy-spec", "give exactly one of enemies or scenarioId", ENEMIES_FIELD);
@@ -306,7 +308,7 @@ public final class EncounterService {
                 .toList();
         if (plan.size() > map.enemyStarts().size()) {
             throw new UnprocessableException("over-capacity",
-                    "map " + map.id() + " holds " + map.enemyStarts().size() + " enemies, got " + plan.size(), ENEMIES_FIELD);
+                    "map " + map.id() + " holds " + map.enemyStarts().size() + " enemies, got " + plan.size(), enemiesSentAs);
         }
         return new Arena(map.id(), map.grid(), map.partyStarts(), plan, map.enemyStarts().subList(0, plan.size()));
     }
