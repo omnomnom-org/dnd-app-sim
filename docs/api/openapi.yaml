@@ -1897,7 +1897,7 @@ components:
         helpedOnly: { type: integer, minimum: 0, description: 'Turns acted that helped a companion and attacked nobody.' }
         helped: { type: integer, minimum: 0, description: 'Turns acted that helped a companion, whatever else they did.' }
         other: { type: integer, minimum: 0, description: 'Turns acted that did neither: a move, a Dash, something for the creature itself alone.' }
-        lost: { type: integer, minimum: 0, description: 'Turns a condition took, or that did nothing but try to shake one off.' }
+        lost: { type: integer, minimum: 0, description: 'Turns that a condition, or a command, denied it.' }
         down: { type: integer, minimum: 0, description: 'Turns that came to a creature at 0 Hit Points, or in which it fell before it could act.' }
         dead: { type: integer, minimum: 0, description: Turns that came to a dead creature. }
         struckBack: { type: integer, minimum: 0, description: 'Turns, all of them in `attacked`, in which it hurt an opponent that had hurt it since its own previous turn.' }
@@ -1905,8 +1905,8 @@ components:
         firstDownRoundSum: { type: integer, minimum: 0, description: 'The round in which that happened first, summed over those fights.' }
         downBeforeFirstTurnFights: { type: integer, minimum: 0, description: 'Fights in which it (one of them) was brought to 0 before it had acted once.' }
         broughtDown: { type: integer, minimum: 0, description: 'Opponents that its damage brought to 0 Hit Points or killed: monsters killed, for a hero; heroes downed, for a monster.' }
-        fallen: { type: integer, minimum: 0, description: 'How often it, or one of its kind, was brought to 0 Hit Points or killed, by whatever.' }
-        hpLost: { type: integer, minimum: 0, description: 'Hit Points it really lost, temporary ones included, after resistance; never more than it had.' }
+        fallen: { type: integer, minimum: 0, description: 'How often it, or one of its kind, went from above 0 Hit Points to 0 or to death, by whatever.' }
+        hpLost: { type: integer, minimum: 0, description: 'Hit Points it really lost: after resistance, without what Temporary Hit Points took; never more than it had.' }
         firstTurn:
           type: array
           minItems: 6

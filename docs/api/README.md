@@ -492,6 +492,85 @@ XP is not above the fight's) and `warnings`, for what the rules say to look out 
 member, and a Challenge Rating above the lowest member's level. The budgets measure XP and nothing else; they are no
 statement about how likely the party is to win, which is what `winRate` is for.
 
+### The story of the fight
+
+`"story": true` adds `story` to the answer: how the fights ended, how many rounds they took and what became of every
+turn, counted over all runs. It changes nothing else of the answer and nothing of the fights.
+
+```json
+{"party": [{"type": "build", "level": 3, "genome": {"classSlug": "fighter"}},
+           {"type": "build", "level": 3, "genome": {"classSlug": "cleric"}}],
+ "enemies": [{"monsterSlug": "ogre", "count": 2}], "runs": 50, "seed": 1, "story": true}
+```
+
+answers, among the rest, `"winRate": {"point": 0.22, ...}`, `"avgRounds": 7.8` and
+
+```json
+"story": {
+  "ladder": [4, 7, 0, 0, 39, 0],
+  "rounds": {"sum": 390, "min": 2, "max": 16},
+  "endedIn": {"won": {"7": 2, "9": 2, "10": 3, "12": 1, "13": 1, "14": 1, "16": 1},
+              "lost": {"2": 1, "3": 4, "4": 6, "5": 5, "6": 5, "7": 2, "8": 4, "9": 4, "10": 1, "11": 2, "12": 1,
+                       "13": 2, "14": 2},
+              "undecided": {}},
+  "nodes": {
+    "hero": {"came": 373, "acted": 304, "attacked": 272, "helpedOnly": 0, "helped": 0, "other": 32, "lost": 0,
+             "down": 61, "dead": 8, "struckBack": 40, "wentDownFights": 48, "firstDownRoundSum": 235,
+             "downBeforeFirstTurnFights": 0, "broughtDown": 23, "fallen": 85, "hpLost": 1839,
+             "firstTurn": [4, 7, 0, 0, 39, 0]},
+    "hero-2": {"came": 375, "acted": 280, "attacked": 274, "helpedOnly": 6, "helped": 59, "other": 0, "lost": 0,
+               "down": 82, "dead": 13, "struckBack": 28, "wentDownFights": 41, "firstDownRoundSum": 192,
+               "downBeforeFirstTurnFights": 0, "broughtDown": 17, "fallen": 48, "hpLost": 1167,
+               "firstTurn": [4, 7, 0, 0, 39, 0]},
+    "ogre": {"came": 751, "acted": 597, "attacked": 597, "helpedOnly": 0, "helped": 0, "other": 0, "lost": 0,
+             "down": 0, "dead": 154, "struckBack": 105, "wentDownFights": 29, "firstDownRoundSum": 132,
+             "downBeforeFirstTurnFights": 0, "broughtDown": 133, "fallen": 40, "hpLost": 4117,
+             "firstTurn": [4, 7, 0, 0, 39, 0]}
+  }
+}
+```
+
+**Nodes.** Every member of the party has a node under its `id`; the monsters of one kind share a node under their slug.
+So with `story` a member's `id` may not be the slug of a monster in the fight (`422 duplicate-id`).
+
+**Adding up.** Every number is a sum over the fights, except `rounds.min` and `rounds.max`. The stories of several
+requests for one matchup therefore add up field by field, taking the smaller `min` and the larger `max`; a share is a
+number divided by what it is a share of, for example `attacked / came`.
+
+**Turns.** `came` counts every time the order reached the creature while the fight went on, and each such turn is one of
+six kinds, which sum to it:
+
+| Kind | The turn |
+|---|---|
+| `attacked` | It did at least one thing aimed at an opponent, whether that hit, missed or was saved against. |
+| `helpedOnly` | It healed or helped a companion and aimed nothing at an opponent. |
+| `other` | Anything else it did: a move, a Dash, trying to get out of a hold, something for itself alone. |
+| `lost` | A condition, or a command, denied it. |
+| `down` | The creature was at 0 Hit Points, or fell before it could act. |
+| `dead` | The creature was dead. |
+
+The first three are the turns `acted`. `helped` counts the turns acted that helped a companion, whatever else they did.
+
+- What a spell is aimed at decides, not its name. Hunter's Mark, Hex and moving either to a new target are aimed at an
+  opponent. Bardic Inspiration is not played by the simulator.
+- Help is healing a companion, a spell or ability that gives a companion something, and waking one. Healing oneself is
+  not.
+- What is done outside one's own turn (Reactions, Opportunity Attacks, Legendary Actions) makes no turn and changes
+  none. Its damage, and whom it brings down, still count.
+
+**The other numbers.**
+
+- `struckBack`: turns, all of them in `attacked`, in which the creature took Hit Points from an opponent that had taken
+  some from it since its own previous turn. A hit that Temporary Hit Points took whole counts for neither.
+- `broughtDown`: opponents that the creature's damage brought to 0 Hit Points or killed. `fallen`: how often the creature
+  (or one of its kind) went there, by whatever, a companion's area included. A creature that dies of failed death saving
+  throws is nobody's kill and does not fall a second time.
+- `hpLost`: Hit Points really lost, after resistance and without what Temporary Hit Points took.
+- `wentDownFights`, `firstDownRoundSum`, `downBeforeFirstTurnFights`: fights in which the creature (or the first of its
+  kind) was brought to 0 Hit Points or killed, the rounds in which that first happened, summed, and the fights in which
+  it happened before the creature had acted once.
+- `firstTurn`: `ladder` again, counting only the fights in which the creature, or one of its kind, had a turn to act in.
+
 ## Genome input
 
 `GenomeInput` requires only `classSlug`. The CLI filled the rest from a seeded random genome and then
