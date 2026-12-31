@@ -119,7 +119,7 @@ class WhomAnAreaSparesTest {
                 .containsExactlyElementsOf(said).containsExactly("glabrezu", "hezrou", "marilith", "nalfeshnee", "vrock");
     }
 
-    /** A spell with an area is for "each creature" in it, and its school is the seed's: what an evoker sculpts are Evocations. */
+    /** A spell with an area is for "each creature" in it, but for the caster of one that says so, and its school is the seed's: what an evoker sculpts are Evocations. */
     @Test
     void everySpellWithAnAreaCatchesEachCreatureInIt() throws SQLException {
         List<String> withAnArea = SpellCatalog.all().values().stream().filter(spell -> spell.area() != null).map(Spell::name).toList();
@@ -128,7 +128,9 @@ class WhomAnAreaSparesTest {
                 ResultSet rs = st.executeQuery("SELECT spellSlug, spellName, schoolName, spellDescription FROM Spell JOIN MagicSchool USING (schoolID)")) {
             while (rs.next()) {
                 if (withAnArea.contains(rs.getString("spellName"))) {
-                    assertThat(rs.getString("spellDescription")).as(rs.getString("spellName")).containsIgnoringCase("each creature in")
+                    // Entangle takes out its caster, and only that one: it is played as a hold, which does.
+                    String whom = rs.getString("spellName").equals("Entangle") ? "each creature (other than you) in" : "each creature in";
+                    assertThat(rs.getString("spellDescription")).as(rs.getString("spellName")).containsIgnoringCase(whom)
                             .doesNotContain("enemy");
                     if (rs.getString("schoolName").equals("Evocation")) {
                         evocations.add(rs.getString("spellSlug"));
@@ -136,7 +138,7 @@ class WhomAnAreaSparesTest {
                 }
             }
         }
-        assertThat(withAnArea).containsExactlyInAnyOrder("Burning Hands", "Fireball", "Hypnotic Pattern", "Moonbeam");
+        assertThat(withAnArea).containsExactlyInAnyOrder("Burning Hands", "Entangle", "Fireball", "Hypnotic Pattern", "Moonbeam");
         assertThat(evocations).containsExactlyInAnyOrderElementsOf(SpellCatalog.EVOCATIONS_WITH_AN_AREA);
     }
 

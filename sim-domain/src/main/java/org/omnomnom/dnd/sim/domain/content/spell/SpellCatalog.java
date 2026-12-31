@@ -201,6 +201,13 @@ public final class SpellCatalog {
 
     private static final Map<String, Spell> BY_ID = new LinkedHashMap<>();
 
+    /**
+     * Entangle: the seed's 20-foot square is played as a circle of 10 feet. It holds whoever stands there when it is cast, but the
+     * ground is not Difficult Terrain: it does not slow.
+     */
+    public static final Spell ENTANGLE = new Spell("entangle", "Entangle", 1, CastingTime.ACTION, 90, true,
+            new SpellKind.Control(Ability.STR, Condition.RESTRAINED, 10, false, new Area.Sphere(10, 90), null).holding());
+
     static {
         for (Spell s : List.of(FIRE_BOLT, RAY_OF_FROST, ELDRITCH_BLAST, SACRED_FLAME, PRODUCE_FLAME, STARRY_WISP, VICIOUS_MOCKERY, GUIDING_BOLT,
                 BURNING_HANDS, HUNTERS_MARK, HEX, SCORCHING_RAY, MOONBEAM, MIND_SPIKE, FIREBALL, CURE_WOUNDS, HEALING_WORD, HOLD_PERSON,
@@ -208,6 +215,7 @@ public final class SpellCatalog {
             BY_ID.put(s.id(), s);
         }
         BY_ID.put(ENSNARING_STRIKE.id(), ENSNARING_STRIKE);
+        BY_ID.put(ENTANGLE.id(), ENTANGLE);
     }
 
     private SpellCatalog() {}

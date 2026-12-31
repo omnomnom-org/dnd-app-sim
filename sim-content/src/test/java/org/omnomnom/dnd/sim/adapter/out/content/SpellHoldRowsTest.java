@@ -15,6 +15,7 @@ import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Size;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
+import org.omnomnom.dnd.sim.domain.grid.Area;
 
 /** The spells that hold, against the seed's rows: what they are cast with, what they are saved against, what they cost. */
 class SpellHoldRowsTest {
@@ -58,5 +59,27 @@ class SpellHoldRowsTest {
                 .containsExactly(Ability.STR, Condition.RESTRAINED, 10, Size.LARGE, DamageType.PIERCING);
         assertThat(strike.ongoing().at(1, 5)).isEqualTo(Dice.of(1, 6));
         assertThat(strike.ongoing().at(3, 5)).isEqualTo(Dice.of(3, 6));
+    }
+
+    /** The square of 20 feet is played as a circle of 10, and the ground as ground: the hold is all of it. */
+    @Test
+    void entangleIsTheSeedsAsFarAsItHolds() throws SQLException {
+        Spell spell = SpellCatalog.ENTANGLE;
+        Row row = row(spell);
+        SpellKind.Control hold = (SpellKind.Control) spell.kind();
+
+        assertThat(spell)
+                .extracting(Spell::level, Spell::action, Spell::rangeFt, Spell::concentration)
+                .containsExactly(row.level(), Spell.CastingTime.ACTION, 90, row.concentration());
+        assertThat(row.castingTime()).isEqualTo("Action");
+        assertThat(row.range()).isEqualTo("90 feet");
+        assertThat(row.components()).isEqualTo("VS");
+        assertThat(row.text()).contains("20-foot square", "Difficult Terrain", "Each creature (other than you) in the area",
+                "Strength saving throw", "Restrained condition until the spell ends", "Strength (Athletics) check against your spell save DC");
+        assertThat(row.higher()).isNull();
+        assertThat(hold)
+                .extracting(SpellKind.Control::save, SpellKind.Control::condition, SpellKind.Control::rounds,
+                        SpellKind.Control::repeatSaveEndsEffect, SpellKind.Control::holds, SpellKind.Control::area)
+                .containsExactly(Ability.STR, Condition.RESTRAINED, 10, false, true, new Area.Sphere(10, 90));
     }
 }

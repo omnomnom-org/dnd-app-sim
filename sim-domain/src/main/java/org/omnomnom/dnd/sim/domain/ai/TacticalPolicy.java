@@ -72,6 +72,8 @@ public final class TacticalPolicy {
      * failed save does with it too.
      */
     static final double ROUNDS_DENIED = 2;
+    /** What the hold of a spell takes from a creature, in turns a round: it is Restrained, and fights on from where it stands. */
+    private static final double TURNS_A_HOLD_DENIES = 0.35;
     /** A creature below this fraction of its HP is worth a heal. */
     private static final double BADLY_HURT_FRACTION = 0.4;
     /** Rounds a buff is assumed to go on helping, when it is weighed against what the action would otherwise do. */
@@ -783,10 +785,15 @@ public final class TacticalPolicy {
     /**
      * Control valued as damage prevented: a locked creature loses its turns ({@link #worthOfATurn(Outlook, Combatant)}) for the rounds it
      * stays locked, weighted by the chance that it takes hold ({@link SpellReach#chanceToTakeHold}). Locking down one that the effect
-     * cannot take hold of, or that is held already, is worth nothing.
+     * cannot take hold of, or that is held already, is worth nothing. A spell that only holds ({@link SpellKind.Control#holds}) takes
+     * {@link #TURNS_A_HOLD_DENIES} of those turns.
      */
     private static double controlValue(Outlook outlook, SpellKind.Control ctl, Combatant t) {
-        return SpellReach.holds(ctl, t) ? worthOfATurn(outlook, t) * ROUNDS_DENIED * SpellReach.chanceToTakeHold(outlook, ctl, t) : 0;
+        if (!SpellReach.holds(ctl, t) || ctl.holds() && t.hasCondition(ctl.condition())) {
+            return 0;
+        }
+        double worth = worthOfATurn(outlook, t) * ROUNDS_DENIED * SpellReach.chanceToTakeHold(outlook, ctl, t);
+        return ctl.holds() ? worth * TURNS_A_HOLD_DENIES : worth;
     }
 
     /**

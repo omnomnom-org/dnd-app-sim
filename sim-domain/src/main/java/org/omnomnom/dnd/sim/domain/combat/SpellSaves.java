@@ -120,7 +120,7 @@ final class SpellSaves {
     }
 
     private Caught caughtBy(Cast c) {
-        return c.spell().area() == null ? Caught.only(open(c.spell(), List.of(c.target()))) : caught(c.self(), c.spell(), c.at().cell());
+        return c.spell().area() == null ? Caught.only(open(c.self(), c.spell(), List.of(c.target()))) : caught(c.self(), c.spell(), c.at().cell());
     }
 
     /**
@@ -130,7 +130,7 @@ final class SpellSaves {
      */
     Caught caught(Combatant caster, Spell spell, Cell aim) {
         Cell from = spell.area() instanceof Area.Sphere ? aim : caster.position();
-        Caught caught = areas.caught(caster, spell.area(), from, aim, c -> isOpenTo(spell, c));
+        Caught caught = areas.caught(caster, spell.area(), from, aim, c -> isOpenTo(caster, spell, c));
         return caught.friends().isEmpty() ? caught : caught.without(spared(caster, spell, caught.friends()));
     }
 
@@ -144,7 +144,7 @@ final class SpellSaves {
      * would take out of the spell if all of them stood in it.
      */
     Caught openTo(Combatant caster, Spell spell) {
-        Caught everybody = areas.everybody(caster, c -> isOpenTo(spell, c));
+        Caught everybody = areas.everybody(caster, c -> isOpenTo(caster, spell, c));
         return everybody.without(spared(caster, spell, everybody.friends()));
     }
 
@@ -157,16 +157,18 @@ final class SpellSaves {
         return friends.stream().filter(c -> c != caster).sorted(Comparator.comparingInt(Combatant::hp)).limit(howMany).toList();
     }
 
-    private static List<Combatant> open(Spell spell, List<Combatant> all) {
-        return all.stream().filter(c -> isOpenTo(spell, c)).toList();
+    private static List<Combatant> open(Combatant caster, Spell spell, List<Combatant> all) {
+        return all.stream().filter(c -> isOpenTo(caster, spell, c)).toList();
     }
 
     /**
      * Whether the spell does anything to a creature that it catches. Damage does. An effect that cannot take hold of it (the wrong
      * creature type, or immune to the condition) leaves it alone without a save, as one does a creature that is out of the fight.
+     * A spell that holds is for each creature "other than you".
      */
-    private static boolean isOpenTo(Spell spell, Combatant c) {
-        return !(spell.kind() instanceof SpellKind.Control ctl) || c.isInTheFight() && Conditions.isSusceptibleTo(c, ctl);
+    private static boolean isOpenTo(Combatant caster, Spell spell, Combatant c) {
+        return !(spell.kind() instanceof SpellKind.Control ctl)
+                || !(ctl.holds() && c == caster) && c.isInTheFight() && Conditions.isSusceptibleTo(c, ctl);
     }
 
     private boolean savesFrom(Cast c, SpellKind.SaveDamage sd, Combatant victim, int rolled) {

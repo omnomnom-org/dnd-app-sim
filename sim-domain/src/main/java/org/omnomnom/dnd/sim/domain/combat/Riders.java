@@ -52,6 +52,9 @@ final class Riders {
             limits = limits.hangingOn(control.carrier());
             conditions = new Condition[] {control.carrier(), control.condition()};
         }
+        if (control.holds()) {
+            limits = limits.withHold(Limits.Hold.ofSpell(caster.spellSaveDc()));
+        }
         impose(victim, EffectSpec.of(caster.id(), spell.name(), new Ending.Rounds(control.rounds()), conditions)
                 .repeating(control.repeatSaveEndsEffect() ? new RepeatSave(control.save(), caster.spellSaveDc(), true, true) : null)
                 .limiting(control.endsOnDamage() ? limits.endingOnDamage() : limits)
