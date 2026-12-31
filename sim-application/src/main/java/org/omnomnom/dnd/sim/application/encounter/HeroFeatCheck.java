@@ -157,19 +157,26 @@ final class HeroFeatCheck {
                 .forEach(problem -> add(problem.code(), path(scope, problem, at), problem.text()));
     }
 
-    /** The scores the hero starts from: its own assignment, else that of the build of its role. */
+    /** The scores the hero starts from: those it was created with, else its own assignment or that of its role's build. */
     static AbilityScores scores(PartyMemberSpec.Hero hero, BuildClass own, String scope) {
+        if (hero.baseScores() != null) {
+            return hero.baseScores();
+        }
         List<Integer> assignment = hero.genome().abilityAssignment() != null
                 ? hero.genome().abilityAssignment()
                 : HeroResolver.buildFor(own, hero.role(), scope).abilityAssignment();
         return Genomes.abilitiesFrom(assignment);
     }
 
-    /** Whether the hero has a build to take scores from: a role its class offers, and an assignment that is one. */
+    /**
+     * Whether the hero has a build and one set of scores to start from: a role its class offers, an assignment that is
+     * one, and no scores of its own creation beside other scores.
+     */
     private static boolean buildable(PartyMemberSpec.Hero hero, BuildClass own) {
         List<Integer> assignment = hero.genome().abilityAssignment();
         boolean assigns = assignment == null || assignment.stream().distinct().count() == Ability.values().length;
-        return assigns && (hero.role() == null || HeroKits.forRole(own, hero.role()).isPresent());
+        boolean twice = hero.baseScores() != null && (hero.abilityScores() != null || assignment != null);
+        return assigns && !twice && (hero.role() == null || HeroKits.forRole(own, hero.role()).isPresent());
     }
 
     private static String path(String scope, FeatProblem problem, List<Integer> at) {

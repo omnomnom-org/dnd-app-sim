@@ -15,6 +15,7 @@ import org.omnomnom.dnd.sim.domain.content.build.FeatPlay;
 import org.omnomnom.dnd.sim.domain.content.build.FightingStyle;
 import org.omnomnom.dnd.sim.domain.content.build.HeroChoices;
 import org.omnomnom.dnd.sim.domain.core.Ability;
+import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.opt.genome.BuildClass;
 import org.omnomnom.dnd.sim.domain.opt.genome.Genome;
 import org.omnomnom.dnd.sim.domain.opt.genome.Genomes;
@@ -63,9 +64,14 @@ final class FeatReport {
                 ? null : own.weaponByName(view.weaponName()), view.twoHanded(), view.armorName() != null);
         this.steps = sheet
                 ? List.of()
-                : AbilityProgression.walk(Genomes.abilitiesFrom(played.abilityAssignment()), choices, own.classByName(ofClass),
-                        spec.level()).steps();
+                : AbilityProgression.walk(startingScores(spec, played), choices, own.classByName(ofClass), spec.level())
+                        .steps();
         steps.stream().filter(step -> step.choice() != null).forEach(step -> stepOf.put(step.choice(), step));
+    }
+
+    /** The scores the hero was created with: the person's own, else those of the build. */
+    private static AbilityScores startingScores(PartyMemberSpec.Hero spec, Genome played) {
+        return spec.baseScores() != null ? spec.baseScores() : Genomes.abilitiesFrom(played.abilityAssignment());
     }
 
     static Told of(PartyMemberSpec.Hero spec, Genome played, MartialCatalog own, HeroView view) {
@@ -194,7 +200,8 @@ final class FeatReport {
 
     /** The styles the hero would have with these of its feats. */
     private Set<FightingStyle> stylesWith(List<FeatChoice> feats) {
-        HeroChoices chosen = new HeroChoices(spec.abilityScores(), null, new FeatChoices(choices.background(), feats));
+        HeroChoices chosen = new HeroChoices(
+                spec.abilityScores(), null, new FeatChoices(choices.background(), feats), spec.baseScores());
         Genome build = HeroResolver.buildFor(ofClass, spec.role(), "");
         return Genomes.stylesInUse(HeroGear.wanted(spec.genome(), build), own.with(ofClass, own.kitFor(ofClass).with(chosen)));
     }

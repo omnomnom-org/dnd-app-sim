@@ -30,7 +30,8 @@ import org.omnomnom.dnd.sim.domain.opt.genome.MartialCatalog;
  * <ol>
  * <li>class and level (later several classes);
  * <li>each field left empty: the person's, else the role's, else the standard build's;
- * <li>scores: those of a sheet, or the class's array; a sheet is final, and steps 4 to 6 are then skipped;
+ * <li>scores: those of a sheet, or the person's own at creation, or the class's array; a sheet is final, and steps
+ * 4 to 6 are then skipped;
  * <li>the background's +2 and +1;
  * <li>feats, slot by slot, each up to its maximum (20, a boon 30);
  * <li>Primal Champion, Body and Mind (+4, at most 25);
@@ -43,6 +44,8 @@ import org.omnomnom.dnd.sim.domain.opt.genome.MartialCatalog;
  * </ol>
  */
 final class HeroResolver {
+
+    private static final String TWO_ABILITY_SCORES = "two-ability-scores";
 
     private HeroResolver() {}
 
@@ -82,8 +85,13 @@ final class HeroResolver {
         }
         Genome build = buildFor(given.classSlug(), spec.role(), scope);
         HeroGear.requireGearCounts(given, genomeScope);
+        if (spec.baseScores() != null && (spec.abilityScores() != null || given.abilityAssignment() != null)) {
+            String other = spec.abilityScores() != null ? "abilityScores" : "genome.abilityAssignment";
+            throw new UnprocessableException(TWO_ABILITY_SCORES, "give baseScores or " + other + ", not both",
+                    scope + ".baseScores");
+        }
         if (spec.abilityScores() != null && given.abilityAssignment() != null) {
-            throw new UnprocessableException("two-ability-scores",
+            throw new UnprocessableException(TWO_ABILITY_SCORES,
                     "give abilityScores or genome.abilityAssignment, not both", scope + ".abilityScores");
         }
         GenomeResolver.validate(given, level, genomeScope);
@@ -116,16 +124,16 @@ final class HeroResolver {
     }
 
     /**
-     * The catalog the hero is built from: its level's, with its own sheet, spells, background and feats in the kit of its
-     * class if it has any of them.
+     * The catalog the hero is built from: its level's, with its own scores, spells, background and feats in the kit of
+     * its class if it has any of them.
      */
     private static MartialCatalog catalogOf(PartyMemberSpec.Hero spec, MartialCatalog level, FeatChoices feats) {
         SpellPicks picks = picksOf(spec);
-        if (spec.abilityScores() == null && picks == null && !spec.namesFeats()) {
+        if (spec.abilityScores() == null && spec.baseScores() == null && picks == null && !spec.namesFeats()) {
             return level;
         }
         BuildClass c = spec.genome().classSlug();
-        HeroChoices choices = new HeroChoices(spec.abilityScores(), picks, feats);
+        HeroChoices choices = new HeroChoices(spec.abilityScores(), picks, feats, spec.baseScores());
         return level.with(c, level.kitFor(c).with(choices));
     }
 

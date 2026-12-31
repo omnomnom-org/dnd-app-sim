@@ -36,6 +36,9 @@ final class PartyRequests {
 
     private static final int LOWEST_SCORE = 1;
     private static final int HIGHEST_SCORE = 30;
+    /** What three six-sided dice can give. */
+    private static final int LOWEST_ROLLED = 3;
+    private static final int HIGHEST_ROLLED = 18;
     private static final String REQUIRED = "required";
     private static final int MOST_SPELL_ENTRIES = 12;
     private static final int MOST_SPELLS = 40;
@@ -62,7 +65,7 @@ final class PartyRequests {
         }
     }
 
-    /** The six scores of a sheet; all of them, each 1 to 30. */
+    /** Six scores, of a sheet or of a hero's creation; all of them, each within the bounds of what they are. */
     record AbilityScoresBody(
             @WholeNumber @Schema(type = WHOLE) Object str,
             @WholeNumber @Schema(type = WHOLE) Object dex,
@@ -79,7 +82,7 @@ final class PartyRequests {
         }
 
         /** The scores; null, with what is wrong added to {@code errors}, if one is missing or out of range. */
-        AbilityScores toScores(String path, List<FieldError> errors) {
+        AbilityScores toScores(String path, int lowest, int highest, List<FieldError> errors) {
             Map<String, Integer> named = new LinkedHashMap<>();
             named.put("str", WholeNumber.Check.intOf(str));
             named.put("dex", WholeNumber.Check.intOf(dex));
@@ -88,18 +91,18 @@ final class PartyRequests {
             named.put("wis", WholeNumber.Check.intOf(wis));
             named.put("cha", WholeNumber.Check.intOf(cha));
             int before = errors.size();
-            named.forEach((name, score) -> check(path + "." + name, score, errors));
+            named.forEach((name, score) -> check(path + "." + name, score, lowest, highest, errors));
             return errors.size() > before
                     ? null
                     : AbilityScores.of(named.get("str"), named.get("dex"), named.get("con"), named.get("int"), named.get("wis"),
                             named.get("cha"));
         }
 
-        private static void check(String field, Integer score, List<FieldError> errors) {
+        private static void check(String field, Integer score, int lowest, int highest, List<FieldError> errors) {
             if (score == null) {
                 errors.add(new FieldError(field, "is required", REQUIRED));
-            } else if (score < LOWEST_SCORE || score > HIGHEST_SCORE) {
-                errors.add(new FieldError(field, "must be between " + LOWEST_SCORE + " and " + HIGHEST_SCORE, "out-of-range"));
+            } else if (score < lowest || score > highest) {
+                errors.add(new FieldError(field, "must be between " + lowest + " and " + highest, "out-of-range"));
             }
         }
     }
@@ -161,6 +164,7 @@ final class PartyRequests {
             @Schema(type = WHOLE, minimum = "1", maximum = "20") Object level,
             @Pattern(regexp = NAME_PATTERN, message = NAME_RULE) String name,
             @Valid AbilityScoresBody abilityScores,
+            @Valid AbilityScoresBody baseScores,
             @Size(max = MOST_SPELL_ENTRIES) List<@NotNull @Valid HeroSpellsBody> spells,
             @Valid BackgroundBody background,
             @Size(max = MOST_FEATS) List<@NotNull @Valid FeatBody> feats,
@@ -177,9 +181,9 @@ final class PartyRequests {
         Stream<UnreadFields.Unread> unreadUnder(String path) {
             Map<String, Object> own = new LinkedHashMap<>(unread);
             if (isBuild()) {
-                Stream<UnreadFields.Unread> scores = abilityScores == null
-                        ? Stream.empty()
-                        : Stream.of(new UnreadFields.Unread(path + ".abilityScores", abilityScores.unread()));
+                Stream<UnreadFields.Unread> scores = Stream.concat(
+                        unreadInScores(path + ".abilityScores", abilityScores),
+                        unreadInScores(path + ".baseScores", baseScores));
                 Stream<UnreadFields.Unread> held = genome == null
                         ? scores
                         : Stream.concat(Stream.of(new UnreadFields.Unread(path + ".genome", genome.unread())), scores);
@@ -196,6 +200,9 @@ final class PartyRequests {
             if (abilityScores != null) {
                 own.put("abilityScores", abilityScores);
             }
+            if (baseScores != null) {
+                own.put("baseScores", baseScores);
+            }
             if (spells != null) {
                 own.put("spells", spells);
             }
@@ -206,6 +213,10 @@ final class PartyRequests {
                 own.put("feats", feats);
             }
             return Stream.of(new UnreadFields.Unread(path, own));
+        }
+
+        private static Stream<UnreadFields.Unread> unreadInScores(String path, AbilityScoresBody scores) {
+            return scores == null ? Stream.empty() : Stream.of(new UnreadFields.Unread(path, scores.unread()));
         }
 
         private Stream<UnreadFields.Unread> unreadInSpells(String path) {
@@ -242,7 +253,8 @@ final class PartyRequests {
             if (level != null) {
                 return false;
             }
-            return name != null || isBuild() && (role != null || abilityScores != null || !choices().isEmpty() || namesFeats());
+            return name != null || isBuild() && (role != null || abilityScores != null || namesBaseScores()
+                    || !choices().isEmpty() || namesFeats());
         }
 
         PartyMemberSpec toSpec(String path, List<FieldError> errors) {
@@ -257,11 +269,20 @@ final class PartyRequests {
                 errors.add(new FieldError(path + ".genome", "is required for a build member", REQUIRED));
                 return null;
             }
-            AbilityScores scores = abilityScores == null ? null : abilityScores.toScores(path + ".abilityScores", errors);
+            AbilityScores scores = abilityScores == null
+                    ? null
+                    : abilityScores.toScores(path + ".abilityScores", LOWEST_SCORE, HIGHEST_SCORE, errors);
+            AbilityScores created = baseScores == null
+                    ? null
+                    : baseScores.toScores(path + ".baseScores", LOWEST_ROLLED, HIGHEST_ROLLED, errors);
             return level == null
                     ? new PartyMemberSpec.Build(id, genome.toInput())
                     : new PartyMemberSpec.Hero(id, name, WholeNumber.Check.intOf(level), role, scores, genome.toInput(), choices(),
-                            backgroundPick(), picks());
+                            backgroundPick(), picks(), created);
+        }
+
+        boolean namesBaseScores() {
+            return baseScores != null;
         }
 
         boolean namesFeats() {

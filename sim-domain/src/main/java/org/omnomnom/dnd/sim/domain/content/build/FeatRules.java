@@ -101,7 +101,8 @@ public final class FeatRules {
      * Everything wrong with the background and feats of a choice; empty for one that can be played as it stands.
      *
      * @param choices what was chosen, with the scores of the hero's sheet if it has one
-     * @param base the scores at creation
+     * @param base the scores of the hero's build at creation; a person's own ({@link HeroChoices#baseScores}) take
+     *     their place
      * @param named the Fighting Style the person named for the hero's build; null if it named none
      */
     public List<FeatProblem> problems(HeroChoices choices, AbilityScores base, FightingStyle named) {
@@ -259,7 +260,7 @@ public final class FeatRules {
     /** A feat of a class is checked at the level the class gives it, any other at the hero's own. */
     private void checkPrerequisites(HeroChoices choices, AbilityScores base, List<FeatProblem> problems) {
         List<AbilityProgression.Step> steps = choices.sheetScores() == null
-                ? AbilityProgression.walk(base, choices.feats(), classInfo, level).steps()
+                ? AbilityProgression.walk(base, choices, classInfo, level).steps()
                 : List.of();
         List<FeatChoice> feats = choices.feats().feats();
         for (int i = 0; i < feats.size(); i++) {
