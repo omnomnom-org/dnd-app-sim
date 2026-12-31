@@ -6,6 +6,9 @@ package org.omnomnom.dnd.sim.domain.combat.event;
  *
  * <p>A watch is a sink: a fight whose {@link EventSink} is a watch tells it all of this besides its events. It only listens:
  * nothing it does reaches the fight, and no die is rolled for it. Every method does nothing by default.
+ *
+ * <p>A watch is heard only as the outermost sink: the fight asks the sink it was given, and one that hands events on to a
+ * watch hands on none of the rest. Nothing warns of that.
  */
 public interface FightWatch extends EventSink {
 
