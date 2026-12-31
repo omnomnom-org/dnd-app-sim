@@ -33,7 +33,8 @@ final class BonusActions {
         }
         int missing = Math.max(1, target.maxHp() - target.hp());
         int draw = Math.min(pool, missing);
-        int healed = effects.heal(target, draw);
+        ctx.aimed(self.id(), target.id());
+        int healed = effects.heal(self, target, draw);
         self.spendResource(ResourceIds.LAY_ON_HANDS, draw);
         turn.spendBonus();
         ctx.log(new CombatEvent.Heal(self.id(), target.id(), healed));
@@ -80,6 +81,7 @@ final class BonusActions {
         }
         turn.spendBonus();
         self.setMarkedTarget(target.id());
+        ctx.aimed(self.id(), target.id());
         ctx.log(new CombatEvent.Marked(self.id(), target.id()));
         return true;
     }

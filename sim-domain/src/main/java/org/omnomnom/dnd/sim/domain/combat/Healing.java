@@ -39,7 +39,8 @@ public final class Healing {
         List<Integer> shares = shares(heal, amount, reached);
         int healed = 0;
         for (int i = 0; i < reached.size(); i++) {
-            int got = effects.healByMagic(reached.get(i), shares.get(i));
+            ctx.aimed(c.self().id(), reached.get(i).id());
+            int got = effects.healByMagic(c.self(), reached.get(i), shares.get(i));
             healed += got;
             // Of a heal that is divided the seed says "Creatures healed by this spell": who gets nothing keeps their conditions.
             if (got > 0 || !heal.divided()) {

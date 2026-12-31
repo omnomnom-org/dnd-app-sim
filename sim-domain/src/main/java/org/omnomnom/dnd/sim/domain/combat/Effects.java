@@ -143,10 +143,13 @@ final class Effects {
     /**
      * Restore Hit Points to {@code target}. A creature that comes back from 0 is up and lies Prone. Returns the Hit
      * Points restored.
+     *
+     * @param healer who gives them, the target itself for what its own features restore
      */
-    int heal(Combatant target, int amount) {
+    int heal(Combatant healer, Combatant target, int amount) {
         boolean wasDown = target.isDying();
         int healed = target.heal(amount);
+        ctx.healed(healer.id(), target.id(), healed, wasDown);
         if (wasDown && target.isConscious()) {
             liesProne(target);
         }
@@ -154,8 +157,8 @@ final class Effects {
     }
 
     /** The same for what a spell restores, which also closes what a spell that heals closes (an infernal wound). */
-    int healByMagic(Combatant target, int amount) {
-        int healed = heal(target, amount);
+    int healByMagic(Combatant healer, Combatant target, int amount) {
+        int healed = heal(healer, target, amount);
         if (healed > 0) {
             end(target, effect -> effect.limits().endedBy().contains(Limits.EndedBy.HEALING), ConditionChange.ENDED);
         }

@@ -18,6 +18,7 @@ import org.omnomnom.dnd.sim.domain.scenario.EncounterDifficulty;
  * @param engine the rules and libraries that played the runs
  * @param difficulty how big the fight is for the party by the rules' XP budgets
  * @param challenge what was made of the request's challenge; null for a request without one
+ * @param story what the fights were like; null for a request that did not ask
  */
 public record EncounterResult(
         long seed,
@@ -32,18 +33,25 @@ public record EncounterResult(
         CombatLog log,
         Engine engine,
         EncounterDifficulty difficulty,
-        ChallengeView challenge) {
+        ChallengeView challenge,
+        Story story) {
 
     /** What the runs gave, before the fight is sized. */
     EncounterResult(long seed, Integer level, String map, int runs, int roundCap, Interval winRate, double avgRounds,
             double avgRoundsEffective, List<MemberStats> members, CombatLog log, Engine engine) {
-        this(seed, level, map, runs, roundCap, winRate, avgRounds, avgRoundsEffective, members, log, engine, null, null);
+        this(seed, level, map, runs, roundCap, winRate, avgRounds, avgRoundsEffective, members, log, engine, null, null, null);
+    }
+
+    /** This answer with what its fights were like, if that was asked for. */
+    EncounterResult telling(Story told) {
+        return new EncounterResult(seed, level, map, runs, roundCap, winRate, avgRounds, avgRoundsEffective, members, log, engine,
+                difficulty, challenge, told);
     }
 
     /** This answer with the size of its fight. */
     EncounterResult sized(EncounterDifficulty size, ChallengeView picked) {
         return new EncounterResult(seed, level, map, runs, roundCap, winRate, avgRounds, avgRoundsEffective, members, log, engine,
-                size, picked);
+                size, picked, story);
     }
 
     /**

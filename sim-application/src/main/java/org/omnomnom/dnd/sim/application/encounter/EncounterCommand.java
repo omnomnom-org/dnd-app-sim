@@ -13,6 +13,7 @@ import java.util.List;
  * @param mapId a map id, or null for the default (open field for one hero, the party field for more)
  * @param seed null to have the server draw one
  * @param challenge the size of fight to pick monsters for, or null
+ * @param story whether the answer also tells what the fights were like ({@link Story})
  */
 public record EncounterCommand(
         Integer level,
@@ -25,9 +26,16 @@ public record EncounterCommand(
         int roundCap,
         boolean includeLog,
         int logRun,
-        ChallengeSpec challenge) {
+        ChallengeSpec challenge,
+        boolean story) {
 
     public static final int DEFAULT_ROUND_CAP = 50;
+
+    /** A request that asks for no story. */
+    public EncounterCommand(Integer level, List<PartyMemberSpec> party, List<EnemyGroup> enemies, String scenarioId, String mapId,
+            int runs, Long seed, int roundCap, boolean includeLog, int logRun, ChallengeSpec challenge) {
+        this(level, party, enemies, scenarioId, mapId, runs, seed, roundCap, includeLog, logRun, challenge, false);
+    }
 
     /** A request that names its enemies or its scenario. */
     public EncounterCommand(Integer level, List<PartyMemberSpec> party, List<EnemyGroup> enemies, String scenarioId, String mapId,
@@ -37,7 +45,7 @@ public record EncounterCommand(
 
     /** This request with these enemies in place of its challenge. */
     EncounterCommand withEnemies(List<EnemyGroup> picked) {
-        return new EncounterCommand(level, party, picked, scenarioId, mapId, runs, seed, roundCap, includeLog, logRun);
+        return new EncounterCommand(level, party, picked, scenarioId, mapId, runs, seed, roundCap, includeLog, logRun, null, story);
     }
 
     public record EnemyGroup(String monsterSlug, int count) {}

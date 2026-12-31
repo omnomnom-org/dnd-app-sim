@@ -201,6 +201,7 @@ final class SaveActionResolver {
             return OptionalInt.empty();
         }
         spend(self, action);
+        ctx.aimedAtFoes(self.id());
         return OptionalInt.of(carryOut(self, action, caught));
     }
 
