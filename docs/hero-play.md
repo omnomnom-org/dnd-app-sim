@@ -312,8 +312,9 @@ A goliath's Cloud's Jaunt and a high elf's Misty Step are used as a monster's te
 would attack with a weapon and no walk it accepts brings it to anybody. Unlike a monster, the hero also jumps to a cell
 from which it still has to walk, as far as its movement then takes it; it jumps to the nearest cell from which it gets
 there. While a friend of it stands it jumps only once a friend is within 5 feet of an enemy (a choice): ahead of them it
-would be alone with everybody. It never jumps away from anybody, and a use is not spent where no cell would do. Misty
-Step is a spell: it is logged as one, a raging barbarian does not cast it, and it takes no spell slot.
+would be alone with everybody, so in a party it is seldom used. It never jumps away from anybody, and a use is not spent
+where no cell would do. Misty Step is a spell: it is logged as one, a raging barbarian does not cast it, and it takes no
+spell slot.
 
 ### Adrenaline Rush
 

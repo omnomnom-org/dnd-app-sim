@@ -10,11 +10,15 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.combat.event.FightWatch;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
+import org.omnomnom.dnd.sim.domain.content.build.SpeciesSheets;
+import org.omnomnom.dnd.sim.domain.content.species.Species;
+import org.omnomnom.dnd.sim.domain.content.species.SpeciesOption;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
@@ -201,6 +205,77 @@ class FightWatchTest {
         Skirmish skirmish = Skirmish.heardBy(watch, OPEN, dragon, hero);
         assertThat(skirmish.turnOf(dragon, SPEED).useSaveAction(breath, hero.position())).hasValue(9);
         assertThat(watch.calls).containsExactly("foes dragon", "hurt dragon hero 9 false false");
+    }
+
+    private static CombatantSpec.Builder warrior() {
+        return Skirmish.spec("hero", Side.PARTY, 40, at(1, 1)).attacks(List.of(Skirmish.melee("Sword", 5, 1)));
+    }
+
+    private static Combatant foeWith(int hp, AttackProfile... attacks) {
+        return new Combatant(Skirmish.spec("foe", Side.ENEMY, hp, at(2, 1)).attacks(List.of(attacks)).build());
+    }
+
+    @Test
+    void aBreathInPlaceOfAnAttackIsADeedAgainstFoesAndItsKillIsTheHeroes() {
+        SaveAction cone = new SaveAction("Breath Weapon", SaveAction.Cost.ACTION, new Area.Cone(15), Ability.DEX, 100,
+                Dice.of(0, 1, 9), DamageType.FIRE, List.of(), true, false, new SaveAction.Usage.Pool(ResourceIds.BREATH_WEAPON),
+                List.of(), null, null);
+        Combatant hero = new Combatant(warrior().inPlaceOfAnAttack(List.of(cone))
+                .resources(List.of(ResourceSpec.longRest(ResourceIds.BREATH_WEAPON, 1))).build());
+        Combatant foe = foeWith(5);
+        Recording watch = new Recording();
+
+        Skirmish.heardBy(watch, OPEN, hero, foe).turnOf(hero, SPEED).breathe(cone, List.of(foe.position()));
+
+        assertThat(watch.calls).containsExactly("foes hero", "hurt hero foe 5 true false");
+    }
+
+    /** The sword alone leaves the foe standing. */
+    @ParameterizedTest
+    @EnumSource(names = {"FIRES_BURN", "FROSTS_CHILL"})
+    void theDamageOfAGiftIsPartOfTheHitThatBringsAFoeDown(SpeciesOption gift) {
+        Combatant hero = new Combatant(SpeciesSheets.of(warrior(), gift));
+        Combatant foe = foeWith(2);
+        Recording watch = new Recording();
+
+        Skirmish.heardBy(watch, OPEN, hero, foe).turnOf(hero, SPEED).attack(foe, hero.attacks().getFirst());
+
+        assertThat(watch.calls).containsExactly("aimed hero foe", "hurt hero foe 2 true false");
+    }
+
+    /** Like a counter, and unlike the breath: the only deed here is the foe's. */
+    @ParameterizedTest
+    @EnumSource(names = {"STORMS_THUNDER", "INFERNAL"})
+    void anAnswerToDamageIsNoDeedAndItsKillIsTheHeroes(SpeciesOption trait) {
+        Combatant hero = new Combatant(SpeciesSheets.of(warrior(), trait));
+        AttackProfile claw = Skirmish.melee("Claw", 5, 3);
+        Combatant foe = foeWith(1, claw);
+        Recording watch = new Recording();
+
+        Skirmish.heardBy(watch, OPEN, hero, foe).turnOf(foe, SPEED).attack(hero, claw);
+
+        assertThat(watch.calls).containsExactly("aimed foe hero", "hurt foe hero 3 false false", "hurt hero foe 1 true true");
+    }
+
+    @Test
+    void aJumpByAGiftOrASpellAndARushAreNoDeeds() {
+        SpecialMove.Teleport jaunt = new SpecialMove.Teleport("Cloud's Jaunt", SaveAction.Cost.BONUS_ACTION, 30,
+                new SaveAction.Usage.Pool(ResourceIds.GIANT_ANCESTRY), 0, true);
+        SpecialMove.Teleport step = new SpecialMove.Teleport("Misty Step", SaveAction.Cost.BONUS_ACTION, 30,
+                new SaveAction.Usage.Pool(ResourceIds.MISTY_STEP), 2, true);
+        Combatant goliath = new Combatant(warrior().specialMoves(List.of(jaunt))
+                .resources(List.of(ResourceSpec.longRest(ResourceIds.GIANT_ANCESTRY, 1))).build());
+        Combatant elf = new Combatant(Skirmish.spec("elf", Side.PARTY, 40, at(1, 3)).specialMoves(List.of(step))
+                .resources(List.of(ResourceSpec.longRest(ResourceIds.MISTY_STEP, 1))).build());
+        Combatant orc = new Combatant(SpeciesSheets.of(Skirmish.spec("orc", Side.PARTY, 40, at(1, 5)), Species.ORC));
+        Recording watch = new Recording();
+        Skirmish skirmish = Skirmish.heardBy(watch, OPEN, goliath, elf, orc, Skirmish.foe("foe", at(12, 1)));
+
+        assertThat(skirmish.turnOf(goliath, SPEED).teleport(jaunt, at(5, 1))).isTrue();
+        assertThat(skirmish.turnOf(elf, SPEED).teleport(step, at(5, 3))).isTrue();
+        assertThat(skirmish.turnOf(orc, SPEED).dashForBonusAction()).isTrue();
+
+        assertThat(watch.calls).isEmpty();
     }
 
     /** It did not go down: the hit took what it had but one, and what the feature lifts it to is a healing of its own. */

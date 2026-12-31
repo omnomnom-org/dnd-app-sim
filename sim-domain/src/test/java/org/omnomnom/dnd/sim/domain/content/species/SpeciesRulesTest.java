@@ -155,7 +155,8 @@ class SpeciesRulesTest {
         "HIGH_ELF, 5, PARTIAL, 'Their cantrip, Prestidigitation, does nothing in a fight. Once between Long Rests they cast Misty Step, never with a spell slot: with their Bonus Action"
                 + " they teleport up to 30 feet on a turn on which they would attack with a weapon and could reach nobody by"
                 + " walking, to where they then can, walking on from there if they need to. While friends of theirs stand, they wait"
-                + " until one of them is beside an enemy. They never use it to get away from anybody. Detect Magic is not cast here.'"})
+                + " until one of them is beside an enemy, so in a party they seldom use it. They never use it to get away from"
+                + " anybody. Detect Magic is not cast here.'"})
     void aDrowAndAHighElfByTheirSpells(SpeciesOption option, int level, SpellGrade grade, String text) {
         SpeciesTrait lineage = trait(new SpeciesRules("fighter", level, false), option, "Elven Lineage");
 

@@ -35,7 +35,7 @@ public record SpeciesRules(String classSlug, int level, boolean caster) {
     /** When a teleport of a Bonus Action is made. */
     private static final String STEPS = " on a turn on which they would attack with a weapon and could reach nobody by walking, to"
             + " where they then can, walking on from there if they need to. While friends of theirs stand, they wait until one of them"
-            + " is beside an enemy. They never use it to get away from anybody.";
+            + " is beside an enemy, so in a party they seldom use it. They never use it to get away from anybody.";
     private static final String SHIELD_FIRST = " If they can cast Shield, they keep their Reaction for it while a spell slot is left.";
     /** What is said of each spell of a lineage or a legacy that everybody casts, whose cantrips and slots they need not. */
     private static final Map<String, String> CAST = Map.of(
