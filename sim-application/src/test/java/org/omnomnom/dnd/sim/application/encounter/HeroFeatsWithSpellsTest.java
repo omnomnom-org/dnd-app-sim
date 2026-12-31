@@ -33,7 +33,7 @@ class HeroFeatsWithSpellsTest {
     private static HeroView view(int level, BuildClass c, SpellPicks picks) {
         List<PartyMemberSpec.FeatPick> feats = List.of(feat(ALERT), feat(SKILLED));
         PartyMemberSpec.Hero hero = new PartyMemberSpec.Hero(null, null, level, null, null, GenomeInput.of(c),
-                List.of(new PartyMemberSpec.SpellsChoice(null, picks)), null, feats);
+                List.of(new PartyMemberSpec.SpellsChoice(null, picks)), null, feats, null);
         return HeroResolver.resolve(hero, "hero", "party[0]", catalogs.heroes(level).martial()).view();
     }
 
