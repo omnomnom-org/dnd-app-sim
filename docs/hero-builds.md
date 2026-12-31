@@ -531,6 +531,11 @@ yet. `mechanics/item-mechanics.json` says of each which it is and why.
   An item is played only where it changes a modifier. A score of 21 where the hero has 20 changes no roll, so the belt is
   `no-effect` and says so. Of two items on one score only the one that decides it is played: gauntlets beside a storm
   giant's belt are `no-effect`, and so is a manual whose +2 a belt sets aside.
+- **Strength for a hero who fights with spells.** A giant's belt or gauntlets can make a weapon do more damage than a
+  spell, and the simulator then has a bard, cleric, druid, sorcerer, warlock or wizard strike with it without weighing
+  that they then stand where they are struck: with a storm giant's belt on the cleric, a level 5 fighter, cleric, wizard
+  and rogue won .452 of their fights against four trolls, against .590 without it (3,000 fights each), so for these six
+  classes the items are `partial`.
 - **A Beast** keeps its own: what a druid wears merges with the form, so no bonus to saving throws, checks or spell
   attacks counts in it.
 - **A creature does not know a magic weapon** until it is hit by it: see

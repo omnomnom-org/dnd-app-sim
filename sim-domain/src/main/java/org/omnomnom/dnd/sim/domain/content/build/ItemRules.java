@@ -44,6 +44,9 @@ public final class ItemRules {
     /** Every score an item sets is odd, so one that is lower by 1 has the same modifier already. */
     private static final String IF_LOWER = ", if theirs is lower by 2 or more.";
     private static final String FREE_HAND = ", with a weapon that leaves a hand free";
+    /** The policy takes the larger damage and does not weigh that a hero who strikes stands where it is struck. */
+    private static final String STRIKES_INSTEAD = " The simulator lets a hero of this class strike with their weapon where"
+            + " that does more damage than a spell, which often costs the party fights.";
 
     private final ClassLevel of;
     private final boolean caster;
@@ -85,8 +88,11 @@ public final class ItemRules {
         Optional<String> needs = refusals.classFault(choice, List.of());
         Optional<String> nothing = needs.isPresent() ? Optional.empty() : nothingForTheClass(choice);
         SpellGrade grade = nothing.isPresent() ? SpellGrade.NO_EFFECT : item.play().grade();
-        String text = nothing.map(why -> choice.name() + CHANGES_NOTHING + why).orElseGet(() -> listed(item, kind, bothHands ? FREE_HAND : ""));
-        return new ItemListing(needs.isEmpty(), needs.orElse(null), grade, text);
+        String text = nothing.map(why -> choice.name() + CHANGES_NOTHING + why)
+                .orElseGet(() -> listed(item, kind, bothHands ? FREE_HAND : ""));
+        return grade == SpellGrade.FULL && temptsACaster(choice)
+                ? new ItemListing(needs.isEmpty(), needs.orElse(null), SpellGrade.PARTIAL, ended(text) + STRIKES_INSTEAD)
+                : new ItemListing(needs.isEmpty(), needs.orElse(null), grade, text);
     }
 
     /** What the answer says of an item a hero has. */
@@ -96,9 +102,22 @@ public final class ItemRules {
             return new ItemPlay(item.play().grade(), listed(item, choice.kind(), ""));
         }
         ItemPlay play = played(choice, wearing);
+        if (play.grade() == SpellGrade.FULL && temptsACaster(choice)) {
+            play = new ItemPlay(SpellGrade.PARTIAL, play.text() + STRIKES_INSTEAD);
+        }
         return play.grade() != SpellGrade.NO_EFFECT && lostInBeastForm(choice)
                 ? new ItemPlay(play.grade(), play.text() + BEAST)
                 : play;
+    }
+
+    /** Whether the item gives a hero who fights with spells the Strength to strike harder than they cast. */
+    private boolean temptsACaster(ItemChoice choice) {
+        return caster && choice.effects().getFirst() instanceof ItemEffect.SetScore(Ability ability, var value)
+                && ability == Ability.STR;
+    }
+
+    private static String ended(String text) {
+        return text.endsWith(".") ? text : text + ".";
     }
 
     /** Why the item does nothing for any hero of the class, if it does nothing. */

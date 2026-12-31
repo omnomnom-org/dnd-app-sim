@@ -102,7 +102,8 @@ Each item that a member names has an entry (`of`: `item`; `from`: `user`; `name`
 chosen feats and before the chosen spells. Its grade is the one `GET /content/items` shows for the class and level,
 except where the hero's gear, scores or other items make it `no-effect`: a belt for a hero that has the same modifier
 without it, Bracers of Defense beside armor. Its text says what the item does for this hero, with the hero's own numbers
-and weapon, and so is worded otherwise than the list's. A War Mage's wand held with a weapon and a shield, or with a weapon in two hands, is
+and weapon, and so is worded otherwise than the list's. A giant's belt and gauntlets are `partial` for a bard, cleric,
+druid, sorcerer, warlock and wizard, whom the simulator then has strike where casting would often serve the party better. A War Mage's wand held with a weapon and a shield, or with a weapon in two hands, is
 `partial`, as hands are not counted.
 
 They count in the line and the tier by the same rule as the chosen feats, beside them: a third or more `not-played` is

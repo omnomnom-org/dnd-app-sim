@@ -40,6 +40,8 @@ import org.omnomnom.dnd.sim.domain.opt.genome.HeroKits;
  */
 class ItemRulesTest {
 
+    private static final String COSTS_FIGHTS = "which often costs the party fights";
+
     /** Scores low enough for most items to change something. */
     private static final AbilityScores BASE = AbilityScores.of(13, 14, 12, 15, 10, 8);
 
@@ -194,7 +196,7 @@ class ItemRulesTest {
 
     /** Whether the list said under which condition the item does less. */
     private static boolean namedCondition(ItemChoice choice, ItemListing listed, SpellGrade answered) {
-        if (listed.grade() != SpellGrade.FULL) {
+        if (!listed.grade().isPlayed()) {
             return false;
         }
         return switch (choice.effects().getFirst()) {
@@ -209,6 +211,29 @@ class ItemRulesTest {
                     && listed.text().contains("a prepared spell or cantrip that has an attack roll");
             default -> false;
         };
+    }
+
+    /** A belt or gauntlets on a hero who fights with spells: played, and the list and the answer warn of what it does. */
+    @ParameterizedTest
+    @MethodSource("classes")
+    void strengthFromAnItemIsGradedPartlyPlayedForAHeroWhoFightsWithSpells(String classSlug) {
+        boolean withSpells = List.of("bard", "cleric", "druid", "sorcerer", "warlock", "wizard").contains(classSlug);
+        ClassKit kit = ClassKit.load(source, classSlug, 5);
+        ItemRules rules = kit.itemRules();
+        for (String slug : List.of("gauntlets-of-ogre-power", "belt-of-giant-strength", "belt-of-giant-strength-storm")) {
+            ItemShelf.Named named = new ItemShelf(items).find(slug).orElseThrow();
+            ItemListing listed = rules.listing(named.item(), named.kind(), false);
+            SpellGrade expected = withSpells ? SpellGrade.PARTIAL : SpellGrade.FULL;
+            assertThat(listed).extracting(ItemListing::grade, one -> one.text().contains(COSTS_FIGHTS))
+                    .as(slug).containsExactly(expected, withSpells);
+            if (named.lacksItsKind()) {
+                continue;
+            }
+            ItemChoice choice = new ItemChoice(named.item(), named.kind(), null, null);
+            ItemPlay play = rules.play(choice, wearing(kit, Grip.standard(classSlug), choice));
+            assertThat(play).extracting(ItemPlay::grade, one -> one.text().contains(COSTS_FIGHTS))
+                    .as(slug).containsExactly(expected, withSpells);
+        }
     }
 
     /** Where no hero of a class can have anything of an item, the list says so and does not leave it to the answer. */
