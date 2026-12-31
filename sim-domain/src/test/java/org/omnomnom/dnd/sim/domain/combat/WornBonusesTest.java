@@ -38,7 +38,11 @@ class WornBonusesTest {
     private static final WornBonuses ONE_EACH = new WornBonuses(1, 1, 1);
 
     private static CombatantSpec.Builder spec(String id, WornBonuses worn) {
-        return CombatantSpec.builder(id, id, Side.PARTY, LEVEL, AbilityScores.of(14, 14, 14, 10, 16, 8), 15, 40)
+        return spec(id, AbilityScores.of(14, 14, 14, 10, 16, 8), worn);
+    }
+
+    private static CombatantSpec.Builder spec(String id, AbilityScores abilities, WornBonuses worn) {
+        return CombatantSpec.builder(id, id, Side.PARTY, LEVEL, abilities, 15, 40)
                 .saveProficiencies(Set.of(Ability.WIS))
                 .spellcasting(new SpellcastingSpec(Ability.WIS, List.of(), List.of(), List.of(), false))
                 .wornBonuses(worn);
@@ -114,6 +118,15 @@ class WornBonusesTest {
     void theBonusToChecksCountsOnBreakingFree(boolean strengthOnly) {
         assertThat(escapesByOne(creature(WornBonuses.NONE), strengthOnly)).isFalse();
         assertThat(escapesByOne(creature(new WornBonuses(0, 1, 0)), strengthOnly)).isTrue();
+    }
+
+    /** Strength 10 is three short with the bonus too, so only the Dexterity of 14 can break this grip. */
+    @Test
+    void theBonusToChecksCountsOnBreakingFreeByDexterity() {
+        AbilityScores nimble = AbilityScores.of(10, 14, 14, 10, 16, 8);
+
+        assertThat(escapesByOne(new Combatant(spec("hero", nimble, WornBonuses.NONE).build()), false)).isFalse();
+        assertThat(escapesByOne(new Combatant(spec("hero", nimble, new WornBonuses(0, 1, 0)).build()), false)).isTrue();
     }
 
     private static int initiativeOf(Combatant creature) {

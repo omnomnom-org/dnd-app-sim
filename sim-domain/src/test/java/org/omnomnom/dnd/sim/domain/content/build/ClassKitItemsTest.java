@@ -193,6 +193,39 @@ class ClassKitItemsTest {
         assertThat(numbers(hero)).isEqualTo(changed(numbers(plain), "AC 15", "AC 17"));
     }
 
+    @Test
+    void aManualRaisesNoScorePast30() {
+        HeroItems items = HeroItems.of(new ItemChoices(List.of(item("manual-of-gainful-exercise"))));
+
+        assertThat(List.of(28, 29, 30))
+                .map(strength -> items.raised(AbilityScores.of(strength, 10, 10, 10, 10, 10)).str())
+                .containsExactly(30, 30, 30);
+    }
+
+    /** A barbarian without armor: 10, 2 for Dexterity and 1 for Constitution. */
+    @Test
+    void bracersOfDefenseDoNothingBesideAShield() {
+        ItemChoice bracers = item("bracers-of-defense");
+        ClassKit kit = kit("barbarian", 1, null, bracers);
+
+        assertThat(List.of(false, true))
+                .map(shield -> kit.martial("hero", "H", Side.PARTY, new Cell(0, 0), FIGHTER,
+                        new Loadout(source.weapon(Gear.LONGSWORD), false, null, shield, null)).ac())
+                .containsExactly(15, 15);
+    }
+
+    @Test
+    void onlyAShieldPutsAShieldOnAHero() {
+        List<ItemChoice> others = source.items().stream()
+                .flatMap(one -> Stream.concat(Stream.of(one.slug()), one.play().kinds().stream().map(kind -> kind.slug())))
+                .map(ClassKitItemsTest::item)
+                .filter(choice -> choice.effects().stream().noneMatch(ItemEffect.Shield.class::isInstance))
+                .toList();
+
+        assertThat(others).hasSizeGreaterThan(250).allSatisfy(choice ->
+                assertThat(HeroItems.of(new ItemChoices(List.of(choice))).protection().shield()).as(choice.slug()).isFalse());
+    }
+
     /** What a level 1 fighter is told of each of its items; {@code base} is its scores before the background. */
     private static List<String> said(int strength, String... slugs) {
         ItemChoice[] items = Arrays.stream(slugs).map(ClassKitItemsTest::item).toArray(ItemChoice[]::new);
