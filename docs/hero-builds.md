@@ -102,12 +102,14 @@ What a class may use is read from the seed's proficiency rows:
 | Cleric | light, medium | yes | simple |
 | Druid | light | yes | simple |
 | Bard, warlock | light | no | simple |
-| Rogue | light | no | simple; longsword, rapier, scimitar, shortsword, whip, hand crossbow |
+| Rogue | light | no | simple; rapier, scimitar, shortsword, whip, hand crossbow |
 | Monk | none | no | simple; scimitar, shortsword, hand crossbow |
 | Sorcerer, wizard | none | no | simple |
 
-(The seed stores the rogue's and the monk's single weapons as rows of kind `tool`; they are read as the weapon
-proficiencies they are.)
+The single weapons are the martial weapons with the property the class asks for: Finesse or Light for the rogue, Light
+for the monk. (Until rules version 25 the seed gave the rogue the longsword as well, which has neither, and a rogue
+that could not use its melee weapon was repaired to one: a weapon without Finesse, and so without Sneak Attack. Now
+it is the rapier.)
 
 - The proficiency bonus is added to an attack only with a weapon the class is proficient with.
 - Armor that asks for more Strength than its wearer has makes the hero 10 ft slower.
@@ -424,12 +426,6 @@ scores of a sheet are final: no background, increase or capstone is added to the
   At level 17 two ability assignments that swap the 15 and the 14 reach the same capped scores (both 20), for every
   class: in a sample of operator-made level 17 fighters, 4,550 keys are 3,345 heroes. De-duplicating by the compiled
   hero instead of the genome is later work.
-- **The rogue's longsword.** The seed's proficiency rows give the rogue Longswords beside Rapiers, Scimitars,
-  Shortswords, Whips and Hand crossbows. The longsword is a row left from the 2014 rules: the 2024 text gives the
-  rogue martial weapons with the Finesse or Light property, and the seed's own longsword has neither. The simulator
-  does not patch seed data in code, so a rogue is proficient with a longsword, and the repair turns a rogue's
-  greataxe or greatsword into one (the catalog's first melee weapon it is proficient with): a Strength weapon without
-  Finesse, and so without Sneak Attack. With the row gone it would be the rapier.
 - **The rest of the Fiend patron's spells** (Command, Suggestion, Stinking Cloud, Fire Shield, Wall of Fire, Geas,
   Insect Plague) are not spells the engine plays for any class.
 - **The Heavy weapon property** (Disadvantage with a heavy weapon below Strength or Dexterity 13) is in the seed and
