@@ -5,14 +5,16 @@ import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
 import org.omnomnom.dnd.sim.domain.combat.Feature;
 import org.omnomnom.dnd.sim.domain.combat.FeatureFactory;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 import org.omnomnom.dnd.sim.domain.combat.ResourceSpec;
-import org.omnomnom.dnd.sim.domain.content.feature.FiresBurnFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.GiftOfAHit;
 import org.omnomnom.dnd.sim.domain.content.feature.HeroicInspirationFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.HillsTumbleFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.LuckFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.PowerfulBuildFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.RelentlessEnduranceFeature;
@@ -37,11 +39,11 @@ final class SpeciesLayer {
     private SpeciesLayer() {}
 
     static CombatantSpec lay(CombatantSpec hero, SpeciesChoice choice) {
-        List<Feature> features = new ArrayList<>();
+        List<FeatureFactory> features = new ArrayList<>();
         List<ResourceSpec> pools = new ArrayList<>(hero.resources());
         traits(choice, hero.level(), features, pools);
         List<FeatureFactory> all = new ArrayList<>(hero.features());
-        features.forEach(feature -> all.add(FeatureFactory.shared(feature)));
+        all.addAll(features);
         return hero.toBuilder()
                 .maxHp(hero.maxHp() + (choice.species() == Species.DWARF ? hero.level() : 0))
                 .speedFt(hero.speedFt() + choice.extraSpeedFt())
@@ -59,34 +61,48 @@ final class SpeciesLayer {
         return responses;
     }
 
-    private static void traits(SpeciesChoice choice, int level, List<Feature> features, List<ResourceSpec> pools) {
+    private static void traits(SpeciesChoice choice, int level, List<FeatureFactory> features, List<ResourceSpec> pools) {
         switch (choice.species()) {
-            case DWARF -> features.add(against("dwarven-resilience", Condition.POISONED));
-            case ELF -> features.add(against("fey-ancestry", Condition.CHARMED));
-            case GNOME -> features.add(
-                    new SaveAdvantageFeature("gnomish-cunning", Set.of(), EnumSet.of(Ability.INT, Ability.WIS, Ability.CHA)));
+            case DWARF -> features.add(shared(against("dwarven-resilience", Condition.POISONED)));
+            case ELF -> features.add(shared(against("fey-ancestry", Condition.CHARMED)));
+            case GNOME -> features.add(shared(
+                    new SaveAdvantageFeature("gnomish-cunning", Set.of(), EnumSet.of(Ability.INT, Ability.WIS, Ability.CHA))));
             case GOLIATH -> {
-                features.add(new PowerfulBuildFeature());
-                if (choice.option() == SpeciesOption.FIRES_BURN) {
-                    features.add(new FiresBurnFeature());
+                features.add(shared(new PowerfulBuildFeature()));
+                ancestry(choice.option()).ifPresent(gift -> {
+                    features.add(gift);
                     pools.add(ResourceSpec.longRest(ResourceIds.GIANT_ANCESTRY, CoreRules.proficiencyBonus(level)));
-                }
+                });
             }
             case HALFLING -> {
-                features.add(against("brave", Condition.FRIGHTENED));
-                features.add(new LuckFeature());
+                features.add(shared(against("brave", Condition.FRIGHTENED)));
+                features.add(shared(new LuckFeature()));
             }
             case HUMAN -> {
-                features.add(new HeroicInspirationFeature());
+                features.add(shared(new HeroicInspirationFeature()));
                 pools.add(ResourceSpec.longRest(ResourceIds.HEROIC_INSPIRATION, 1));
             }
             case ORC -> {
-                features.add(new RelentlessEnduranceFeature());
+                features.add(shared(new RelentlessEnduranceFeature()));
                 pools.add(ResourceSpec.longRest(ResourceIds.RELENTLESS_ENDURANCE, 1));
             }
             // Their one played trait is the Resistance above.
             case DRAGONBORN, TIEFLING -> { }
         }
+    }
+
+    /** The goliath's gift of Giant Ancestry, where it is played. */
+    private static Optional<FeatureFactory> ancestry(SpeciesOption gift) {
+        return switch (gift) {
+            case FIRES_BURN -> Optional.of(GiftOfAHit::firesBurn);
+            case FROSTS_CHILL -> Optional.of(GiftOfAHit::frostsChill);
+            case HILLS_TUMBLE -> Optional.of(shared(new HillsTumbleFeature()));
+            default -> Optional.empty();
+        };
+    }
+
+    private static FeatureFactory shared(Feature stateless) {
+        return FeatureFactory.shared(stateless);
     }
 
     private static Feature against(String id, Condition condition) {

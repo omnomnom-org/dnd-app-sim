@@ -144,12 +144,13 @@ class ClassKitSpeciesTest {
 
     @ParameterizedTest
     @CsvSource({"1, 2", "5, 3", "9, 4", "13, 5", "17, 6"})
-    void fireBurnsAsOftenAsTheProficiencyBonus(int level, int uses) {
+    void aGiftOfTheGiantsComesBackAsOftenAsTheProficiencyBonus(int level, int uses) {
         Combatant goliath = standard("barbarian", level, chosen(SpeciesOption.FIRES_BURN));
 
         assertThat(goliath.resourceCount(ResourceIds.GIANT_ANCESTRY)).isEqualTo(uses);
         assertThat(standard("barbarian", level, chosen(SpeciesOption.HILLS_TUMBLE)).resourceCount(ResourceIds.GIANT_ANCESTRY))
-                .isZero();
+                .isEqualTo(uses);
+        assertThat(standard("barbarian", level, chosen(Species.ORC)).resourceCount(ResourceIds.GIANT_ANCESTRY)).isZero();
     }
 
     @ParameterizedTest

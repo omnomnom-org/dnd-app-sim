@@ -30,7 +30,7 @@ final class SpellResolver {
         this.ctx = ctx;
         this.applier = applier;
         this.effects = effects;
-        this.attacks = new SpellAttacks(ctx, rolls, applier);
+        this.attacks = new SpellAttacks(ctx, rolls, applier, riders);
         this.saves = new SpellSaves(ctx, rolls, applier, riders, later);
         this.words = new PowerWords(applier, riders, rolls);
     }

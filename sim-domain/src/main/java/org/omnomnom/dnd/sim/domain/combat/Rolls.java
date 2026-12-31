@@ -6,6 +6,8 @@ import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.IntToDoubleFunction;
 import java.util.stream.IntStream;
+import org.omnomnom.dnd.sim.domain.combat.AttackResolver.AttackParams;
+import org.omnomnom.dnd.sim.domain.combat.AttackResolver.AttackResult;
 import org.omnomnom.dnd.sim.domain.combat.AttackResolver.SaveParams;
 import org.omnomnom.dnd.sim.domain.combat.AttackResolver.SaveResult;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
@@ -45,6 +47,28 @@ final class Rolls {
      * Roll what the attacker's buffs add to an attack roll (Bless's +1d4). Whoever makes the attack logs it, when it knows what
      * the attack came to. {@code tag} keeps the stream distinct per attack.
      */
+    /**
+     * The new roll that a feature of {@code self} gives for a weapon attack that has just missed, from a stream of its own: asked
+     * of the last attack of a turn of its own, from the second round on, of a roll without Disadvantage ({@link Feature#rerollsAMiss}).
+     *
+     * @param streamLabel the label of the roll that missed
+     * @param turn the attacker's own turn; null outside it, where nothing is rolled again
+     */
+    Optional<AttackResult> againAfterAMiss(Combatant self, AttackParams params, String streamLabel, TurnResources turn) {
+        boolean last = turn != null && !turn.hasAnotherAttack(self.extraAttacks());
+        if (!last || ctx.round() < 2 || params.advantage() == Advantage.DISADVANTAGE) {
+            return Optional.empty();
+        }
+        for (Feature f : self.features()) {
+            Optional<String> name = f.rerollsAMiss(self);
+            if (name.isPresent()) {
+                ctx.log(CombatEvent.AbilityUse.harmless(self.id(), name.get(), CombatEvent.AbilityUse.NO_COST));
+                return Optional.of(AttackResolver.resolveAttack(ctx.rng().stream(streamLabel + REROLL_SUFFIX), params));
+            }
+        }
+        return Optional.empty();
+    }
+
     AttackBoosts attackBoosts(Combatant self, String tag) {
         List<BuffBonus> buffs = self.buffAttackBonuses();
         if (buffs.isEmpty()) {

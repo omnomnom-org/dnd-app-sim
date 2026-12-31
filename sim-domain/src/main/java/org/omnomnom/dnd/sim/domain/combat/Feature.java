@@ -98,10 +98,42 @@ public interface Feature {
     }
 
     /**
+     * A ray of a spell of the owner's that attacks has hit: what its features add to that ray, doubled on a Critical Hit as the
+     * ray's own dice are. A feature pays here what {@link #onHit} would make it pay; {@link #onHit} is not asked of a spell.
+     */
+    default List<ExtraDamage> onSpellHit(Combatant self, Combatant target) {
+        return List.of();
+    }
+
+    /**
+     * What a hit with a weapon that did damage brings besides, to a target that is still conscious: asked after
+     * {@link #onHitEffect}, once the damage is done.
+     */
+    default Optional<HitEffect> onHitThatHurt(OnHitContext ctx) {
+        return Optional.empty();
+    }
+
+    /** What a ray of the owner's that hit and did damage brings besides, to a target that is still conscious. */
+    default Optional<HitEffect> onSpellHitThatHurt(Combatant self, Combatant target) {
+        return Optional.empty();
+    }
+
+    /**
      * A save-or-condition effect imposed when the owner hits (Stunning Strike). The feature decides whether it
      * triggers (spending resources or once-per-turn state); the encounter rolls the save and applies it.
      */
     default Optional<HitEffect> onHitEffect(OnHitContext ctx) {
+        return Optional.empty();
+    }
+
+    /**
+     * Whether the owner rolls again a weapon attack of its own that has just missed (Heroic Inspiration): asked for the last
+     * attack of a turn of its own, from the second round, so that a failed saving throw has had the use first. What is rolled
+     * again was rolled without Disadvantage, so the new d20 stands for the one die that the rules roll again.
+     *
+     * @return what the log calls what allows it, with the use spent; empty for no such thing
+     */
+    default Optional<String> rerollsAMiss(Combatant self) {
         return Optional.empty();
     }
 

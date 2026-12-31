@@ -33,15 +33,17 @@ row for each case. The sentences of an answer are built in `SpeciesRules`, the o
 | elf | Trance | nothing | `no-effect` | no spell that puts to sleep is played |
 | gnome | Gnomish Cunning | Advantage on Intelligence, Wisdom and Charisma saving throws | `full` | |
 | gnome | Gnomish Lineage | nothing | `no-effect` | its spells do nothing in a fight |
-| goliath | Giant Ancestry: Fire's Burn | 1d10 Fire damage more on a hit with a weapon or an Unarmed Strike, as many times a day as the Proficiency Bonus | `partial` | not on attacks with spells |
-| goliath | Giant Ancestry: the other five | nothing | `not-played` | each is a choice to make in the fight: Cloud's Jaunt (a Bonus Action), Frost's Chill and Hill's Tumble (which hit), Stone's Endurance and Storm's Thunder (a Reaction) |
+| goliath | Giant Ancestry: Fire's Burn | 1d10 Fire damage more on a hit with a weapon, an Unarmed Strike or a spell that attacks, as many times a day as the Proficiency Bonus | `full` | |
+| goliath | Giant Ancestry: Frost's Chill | 1d6 Cold damage more on such a hit, and the creature is 10 ft slower until the goliath's next turn, as many times a day | `full` | |
+| goliath | Giant Ancestry: Hill's Tumble | a Large or smaller creature falls Prone on a hit of a melee weapon or an Unarmed Strike that can be followed up, as many times a day | `full` | |
+| goliath | Giant Ancestry: the other three | nothing | `not-played` | each is a choice to make in the fight: Cloud's Jaunt (a Bonus Action), Stone's Endurance and Storm's Thunder (a Reaction) |
 | goliath | Large Form (level 5) | nothing | `not-played` | a Bonus Action, and a larger creature on the map |
 | goliath | Powerful Build | Advantage on checks to end the Grappled condition | `full` | carrying has no place in a fight |
 | halfling | Brave | Advantage on saving throws to avoid or end Frightened | `full` | |
 | halfling | Halfling Nimbleness | nothing | `not-played` | nobody walks through a larger creature |
 | halfling | Luck | a 1 on the d20 of an attack, a saving throw, a check to escape, Initiative or a death save is rolled again | `full` | |
 | halfling | Naturally Stealthy | nothing | `not-played` | nobody hides behind a creature |
-| human | Resourceful | after each Long Rest one reroll of a failed saving throw with Heroic Inspiration | `partial` | a missed attack is not rolled again |
+| human | Resourceful | after each Long Rest one new roll with Heroic Inspiration: of a failed saving throw, or from the second round of a weapon attack that misses as the last of their turn | `full`, for a hero built as a caster `partial` | an attack with a spell is not rolled again, nor a die of damage |
 | human | Skillful | nothing | `no-effect` | there are no skills in a fight |
 | human | Versatile | the Origin feat that the person names, `from: "species"` | `full` with one, else `not-played` | no feat is chosen for them |
 | orc | Adrenaline Rush | nothing | `not-played` | a Bonus Action to choose |
@@ -56,8 +58,15 @@ Size is not asked, as nothing that is played depends on it.
 - **In the form of a Beast** a druid's traits rest: its speed, Resistances, Advantage and Luck are the Beast's, which has
   none of them. The Hit Points of Dwarven Toughness are the druid's own and stay, and a feat of Versatile stays.
 - **Resistance does not add up.** A tiefling who rages takes half of the Fire damage, not a quarter.
-- **Fire's Burn is used at the first hits of the day**, Opportunity Attacks included, and never on a target that is
-  immune to Fire or absorbs it. A Critical Hit doubles its die.
+- **Fire's Burn and Frost's Chill are used at the first hits of the day**, Opportunity Attacks and each ray or beam of a
+  spell included, and never on a target that is immune to the damage or absorbs it. A Critical Hit doubles the die.
+  Frost's Chill slows only when damage is done, and two chills slow no more than one.
+- **Hill's Tumble is used on a hit somebody can follow up**: the goliath has another attack this turn, or a friend
+  stands within 5 ft of the target. On an Opportunity Attack only the friend counts. There is no saving throw, and no
+  use is spent on a creature that lies Prone already, is immune to it or is larger than Large. Never on a spell attack or
+  an arrow.
+- **Heroic Inspiration waits for a saving throw in the first round.** From the second, the last weapon attack of a turn
+  takes it if it misses and was not made with Disadvantage.
 - **Relentless Endurance comes after Relentless Rage**: a raging barbarian tries the saving throw of the rage first, and
   the orc's trait holds if that fails. It also holds when Hit Points are lost without damage.
 - **A spell from a species does not yet make a Spellcaster for attunement**: a fighter who is a High Elf cannot attune

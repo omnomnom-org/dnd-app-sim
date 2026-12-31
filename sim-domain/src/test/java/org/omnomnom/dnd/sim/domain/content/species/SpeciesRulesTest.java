@@ -63,14 +63,14 @@ class SpeciesRulesTest {
         assertThat(FIGHTER.listed(Species.HALFLING, null)).extracting(SpeciesTrait::grade).containsExactly(
                 SpellGrade.FULL, SpellGrade.NOT_PLAYED, SpellGrade.FULL, SpellGrade.NOT_PLAYED);
         assertThat(FIGHTER.listed(Species.HUMAN, null)).extracting(SpeciesTrait::grade).containsExactly(
-                SpellGrade.PARTIAL, SpellGrade.NO_EFFECT, SpellGrade.NOT_PLAYED);
+                SpellGrade.FULL, SpellGrade.NO_EFFECT, SpellGrade.NOT_PLAYED);
         assertThat(FIGHTER.listed(Species.ORC, null)).extracting(SpeciesTrait::grade).containsExactly(
                 SpellGrade.NOT_PLAYED, SpellGrade.NO_EFFECT, SpellGrade.FULL);
     }
 
     @ParameterizedTest
-    @CsvSource({"CLOUDS_JAUNT", "FROSTS_CHILL", "HILLS_TUMBLE", "STONES_ENDURANCE", "STORMS_THUNDER"})
-    void fiveGiftsOfTheGiantsAreNotPlayed(SpeciesOption gift) {
+    @CsvSource({"CLOUDS_JAUNT", "STONES_ENDURANCE", "STORMS_THUNDER"})
+    void threeGiftsOfTheGiantsAreNotPlayed(SpeciesOption gift) {
         SpeciesTrait ancestry = trait(FIGHTER, gift, "Giant Ancestry");
 
         assertThat(ancestry.grade()).isEqualTo(SpellGrade.NOT_PLAYED);
@@ -87,20 +87,32 @@ class SpeciesRulesTest {
         assertThat(trait(high, Species.DWARF, "Dwarven Toughness").text())
                 .isEqualTo("Their Hit Point maximum is 17 higher at level 17.");
         assertThat(trait(low, SpeciesOption.FIRES_BURN, "Giant Ancestry").text()).isEqualTo(
-                "When they hit with a weapon or an Unarmed Strike, they deal 1d10 Fire damage more, 2 times a day. Not on attacks"
-                        + " with spells.");
+                "At their first hits of the day, with a weapon, an Unarmed Strike or a spell that attacks, they deal 1d10 Fire"
+                        + " damage more, 2 times a day.");
         assertThat(trait(high, SpeciesOption.FIRES_BURN, "Giant Ancestry").text()).contains("6 times a day");
     }
 
     @Test
-    void aCasterIsToldThatItSeldomHits() {
+    void theGiftsOfAHitAreFullForACasterToo() {
         SpeciesRules wizard = new SpeciesRules("wizard", 5, true);
 
-        SpeciesTrait burn = trait(wizard, SpeciesOption.FIRES_BURN, "Giant Ancestry");
+        for (SpeciesOption gift : List.of(SpeciesOption.FIRES_BURN, SpeciesOption.FROSTS_CHILL, SpeciesOption.HILLS_TUMBLE)) {
+            SpeciesTrait ancestry = trait(wizard, gift, "Giant Ancestry");
 
-        assertThat(burn.grade()).isEqualTo(SpellGrade.PARTIAL);
-        assertThat(burn.text()).endsWith("Not on attacks with spells. They seldom hit with a weapon.");
-        assertThat(trait(FIGHTER, SpeciesOption.FIRES_BURN, "Giant Ancestry").text()).doesNotContain("seldom");
+            assertThat(ancestry.grade()).as(gift.title()).isEqualTo(SpellGrade.FULL);
+            assertThat(ancestry.text()).as(gift.title()).contains("3 times a day");
+        }
+    }
+
+    @Test
+    void aHumanThatAttacksWithSpellsGetsNoNewRollForThem() {
+        SpeciesTrait caster = trait(new SpeciesRules("wizard", 5, true), Species.HUMAN, "Resourceful");
+        SpeciesTrait fighter = trait(FIGHTER, Species.HUMAN, "Resourceful");
+
+        assertThat(caster.grade()).isEqualTo(SpellGrade.PARTIAL);
+        assertThat(caster.text()).endsWith("Not an attack with a spell.");
+        assertThat(fighter.grade()).isEqualTo(SpellGrade.FULL);
+        assertThat(fighter.text()).contains("a weapon attack that misses as the last of their turn");
     }
 
     @ParameterizedTest

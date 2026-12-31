@@ -128,12 +128,14 @@ public record SpeciesRules(String classSlug, int level, boolean caster) {
     private SpeciesTrait giantAncestry(SpeciesOption gift) {
         String name = "Giant Ancestry: " + gift.title();
         return switch (gift) {
-            case FIRES_BURN -> partial(name, ("When they hit with a weapon or an Unarmed Strike, they deal 1d10 Fire damage more, %d times"
-                    + " a day. Not on attacks with spells.").formatted(CoreRules.proficiencyBonus(level))
-                    + (caster ? " They seldom hit with a weapon." : ""));
+            case FIRES_BURN -> full(name, ("At their first hits of the day, with a weapon, an Unarmed Strike or a spell that attacks,"
+                    + " they deal 1d10 Fire damage more, %s.").formatted(timesADay()));
             case CLOUDS_JAUNT -> notPlayed(name, "They do not teleport here.");
-            case FROSTS_CHILL -> notPlayed(name, "Their hits deal no Cold damage and slow nobody here.");
-            case HILLS_TUMBLE -> notPlayed(name, "Their hits knock nobody Prone here.");
+            case FROSTS_CHILL -> full(name, ("At their first hits of the day, with a weapon, an Unarmed Strike or a spell that attacks,"
+                    + " they deal 1d6 Cold damage more and slow the creature by 10 feet until their next turn, %s.")
+                    .formatted(timesADay()));
+            case HILLS_TUMBLE -> full(name, ("They knock a Large or smaller creature Prone with a hit in melee, %s, when they have"
+                    + " another attack on that turn or a friend stands within 5 feet of it.").formatted(timesADay()));
             case STONES_ENDURANCE -> notPlayed(name, "They take the full damage of every hit here.");
             case STORMS_THUNDER -> notPlayed(name, "They deal no Thunder damage back here.");
             default -> throw new IllegalArgumentException("no gift of the giants: " + gift);
@@ -150,12 +152,18 @@ public record SpeciesRules(String classSlug, int level, boolean caster) {
 
     private List<SpeciesTrait> human(Optional<String> versatileFeat) {
         return List.of(
-                partial("Resourceful", "After each Long Rest they reroll one failed saving throw with Heroic Inspiration, not a"
-                        + " missed attack."),
+                resourceful(),
                 noEffect("Skillful", "There are no skills in a fight."),
                 // A feat stays in the form of a Beast, so this one never rests.
                 versatileFeat.map(feat -> new SpeciesTrait(VERSATILE, 1, SpellGrade.FULL, "They have " + feat + " from it."))
                         .orElseGet(() -> notPlayed(VERSATILE, "They get one Origin feat, and none is named.")));
+    }
+
+    /** Heroic Inspiration rolls a saving throw or a weapon attack again; a hero that attacks with spells gets no more of it. */
+    private SpeciesTrait resourceful() {
+        String text = "Once between Long Rests they roll again with Heroic Inspiration: a failed saving throw, or from the second"
+                + " round a weapon attack that misses as the last of their turn.";
+        return caster ? partial("Resourceful", text + " Not an attack with a spell.") : full("Resourceful", text);
     }
 
     private List<SpeciesTrait> orc() {
@@ -178,6 +186,11 @@ public record SpeciesRules(String classSlug, int level, boolean caster) {
     /** The spells a lineage or a legacy has brought by the hero's level. */
     private List<String> spellsOf(SpeciesOption option) {
         return SPELLS.get(option).stream().filter(gift -> gift.fromLevel() <= level).map(Gift::spell).toList();
+    }
+
+    /** How often a use of Giant Ancestry comes back: as many times as the Proficiency Bonus. */
+    private String timesADay() {
+        return CoreRules.proficiencyBonus(level) + " times a day";
     }
 
     private static String damageOf(SpeciesOption option) {

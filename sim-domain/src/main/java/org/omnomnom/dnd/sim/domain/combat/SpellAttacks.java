@@ -11,6 +11,7 @@ import org.omnomnom.dnd.sim.domain.combat.Cast.Outcome;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
+import org.omnomnom.dnd.sim.domain.rng.Rng;
 
 /** The attack rolls of a spell that makes them (Fire Bolt, Scorching Ray, Eldritch Blast): whom each goes at and what it deals. */
 final class SpellAttacks {
@@ -18,11 +19,13 @@ final class SpellAttacks {
     private final FightContext ctx;
     private final Rolls rolls;
     private final DamageApplier applier;
+    private final Riders riders;
 
-    SpellAttacks(FightContext ctx, Rolls rolls, DamageApplier applier) {
+    SpellAttacks(FightContext ctx, Rolls rolls, DamageApplier applier, Riders riders) {
         this.ctx = ctx;
         this.rolls = rolls;
         this.applier = applier;
+        this.riders = riders;
     }
 
     /**
@@ -90,10 +93,36 @@ final class SpellAttacks {
         List<Damage.Component> rolled = new ArrayList<>();
         rolled.add(new Damage.Component(ad.damageType(), raw + perBeamBonus));
         Marks.extraDamage(self, target).ifPresent(mark -> rolled.add(markDamage(c, mark, result.crit())));
+        rolled.addAll(gifts(c, target, result.crit(), ray));
         AttackBoosts judged = boosts.judgedBy(result, total -> applier.reactions().letsThrough(target, AttackKind.RANGED, total));
         DamageApplier.Landed landed = applier.landHit(self, target, new Damage(rolled, result.crit()).less(rolls.offDamage(self, tag)));
         judged.log(ctx, self, landed.toDealt().taken());
-        return applier.followUp(self, target, landed);
+        Dealt dealt = applier.followUp(self, target, landed);
+        if (dealt.damage() > 0 && target.isConscious()) {
+            bringsBesides(self, target);
+        }
+        return dealt;
+    }
+
+    /** What the caster's features add to a ray that hit, from a stream of their own so that the ray's dice stay what they were. */
+    private List<Damage.Component> gifts(Cast c, Combatant target, boolean crit, int ray) {
+        Combatant self = c.self();
+        List<ExtraDamage> gifts = self.features().stream().flatMap(f -> f.onSpellHit(self, target).stream()).toList();
+        if (gifts.isEmpty()) {
+            return List.of();
+        }
+        Rng stream = ctx.rng().stream(self.id() + ":" + c.spell().id() + ":" + target.id() + ":gift:" + ray);
+        return gifts.stream()
+                .map(gift -> new Damage.Component(
+                        gift.type(), gift.damage().roll(stream) + (crit ? gift.damage().withoutBonus().roll(stream) : 0)))
+                .toList();
+    }
+
+    private void bringsBesides(Combatant self, Combatant target) {
+        for (Feature f : self.features()) {
+            f.onSpellHitThatHurt(self, target)
+                    .ifPresent(effect -> new FeatureHits(riders, rolls, applier.concentration()).onHit(self, target, f, effect));
+        }
     }
 
     /** What the caster's mark on the target adds to a spell attack that hit it: its dice, twice on a critical hit. */

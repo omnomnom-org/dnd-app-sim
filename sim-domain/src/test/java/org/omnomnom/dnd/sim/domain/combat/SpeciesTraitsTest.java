@@ -371,21 +371,6 @@ class SpeciesTraitsTest {
         assertThat(goliath.resourceCount(ResourceIds.GIANT_ANCESTRY)).isEqualTo(3);
     }
 
-    @Test
-    void aSpellThatAttacksAddsNoFireAndSpendsNoUse() {
-        Spell bolt = new Spell("bolt", "Bolt", 0, Spell.CastingTime.ACTION, 60, false,
-                SpellKind.AttackDamage.of((slot, level) -> Dice.of(0, 1, 7), DamageType.COLD));
-        CombatantSpec.Builder mage = base().abilities(AbilityScores.of(10, 10, 10, 30, 10, 10))
-                .spellcasting(new SpellcastingSpec(Ability.INT, List.of(), List.of(), List.of(bolt), false));
-        Combatant goliath = new Combatant(SpeciesSheets.of(mage, SpeciesOption.FIRES_BURN));
-        Combatant foe = foe();
-
-        Skirmish.on(OPEN, goliath, foe).turnOf(goliath, SPEED).castSpell(bolt, foe, 0, false, List.of());
-
-        assertThat(foe.maxHp() - foe.hp()).isEqualTo(7);
-        assertThat(goliath.resourceCount(ResourceIds.GIANT_ANCESTRY)).isEqualTo(3);
-    }
-
     // ---- Heroic Inspiration --------------------------------------------------------------------
 
     /** A save that no roll of these creatures makes, against something that takes their turns. */
@@ -443,6 +428,55 @@ class SpeciesTraitsTest {
         new Rolls(skirmish.ctx()).deathSave(human);
 
         assertThat(used(skirmish)).containsExactly("Heroic Inspiration");
+    }
+
+    /** A seed whose roll of the Blade is a 1 and whose new roll of it hits. */
+    private static long seedOfAMissThenAHit() {
+        String label = HERO + ":Blade:" + FOE;
+        return LongStream.range(0, 10_000).filter(seed -> face(seed, label, 1) == 1 && face(seed, label + ":reroll", 1) >= 10)
+                .findFirst().orElseThrow();
+    }
+
+    /** A turn of the hero in the given round, on which it attacks the foe; returns the damage done. */
+    private static int attacksInRound(Combatant hero, int round, AttackProfile attack) {
+        Combatant foe = foe();
+        Skirmish skirmish = Skirmish.seeded(seedOfAMissThenAHit(), OPEN, hero, foe);
+        for (int started = 0; started < round; started++) {
+            skirmish.ctx().nextRound();
+        }
+        skirmish.turnOf(hero, SPEED).attack(foe, attack);
+        return foe.maxHp() - foe.hp();
+    }
+
+    @Test
+    void aHumanRollsAMissedLastAttackAgainFromTheSecondRound() {
+        Combatant early = of(Species.HUMAN);
+        assertThat(attacksInRound(early, 1, BLADE)).isZero();
+        assertThat(early.resourceCount(ResourceIds.HEROIC_INSPIRATION)).isEqualTo(1);
+
+        Combatant human = of(Species.HUMAN);
+        assertThat(attacksInRound(human, 2, BLADE)).isEqualTo(5);
+        assertThat(human.resourceCount(ResourceIds.HEROIC_INSPIRATION)).isZero();
+        assertThat(attacksInRound(human, 3, BLADE)).isZero();
+        assertThat(attacksInRound(of(Species.ORC), 2, BLADE)).isZero();
+    }
+
+    @Test
+    void aMissThatIsNotTheLastOfTheTurnIsNotRolledAgain() {
+        Combatant human = new Combatant(SpeciesSheets.of(base().extraAttacks(1), Species.HUMAN));
+
+        assertThat(attacksInRound(human, 2, BLADE)).isZero();
+        assertThat(human.resourceCount(ResourceIds.HEROIC_INSPIRATION)).isEqualTo(1);
+    }
+
+    @Test
+    void aRollWithDisadvantageIsNotRolledAgain() {
+        // a bow beside an enemy
+        Combatant human = of(Species.HUMAN);
+
+        attacksInRound(human, 2, Skirmish.ranged("Blade", 5));
+
+        assertThat(human.resourceCount(ResourceIds.HEROIC_INSPIRATION)).isEqualTo(1);
     }
 
     // ---- in the form of a Beast ----------------------------------------------------------------

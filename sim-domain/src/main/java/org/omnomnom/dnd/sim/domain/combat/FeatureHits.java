@@ -8,13 +8,18 @@ import org.omnomnom.dnd.sim.domain.dice.Circumstances;
 /**
  * What a feature of the attacker does on a hit: the target saves, and on a failure has the condition, on a success what is left
  * of the effect (Stunning Strike). A target immune to the condition makes no save. What casts a spell with the hit (Ensnaring
- * Strike) leaves what {@link HitEffect#onFailure} says, on a failure only, and its caster concentrates on it.
+ * Strike) leaves what {@link HitEffect#onFailure} says, on a failure only, and its caster concentrates on it. An effect that is
+ * {@link HitEffect#sure} is there without a save.
  */
 record FeatureHits(Riders riders, Rolls rolls, Concentration concentration) {
 
     void onHit(Combatant attacker, Combatant target, Feature feature, HitEffect effect) {
         Condition condition = effect.condition();
-        if (target.isImmuneTo(condition)) {
+        if (condition != null && target.isImmuneTo(condition)) {
+            return;
+        }
+        if (effect.sure() != null) {
+            surely(attacker, target, effect, feature.id());
             return;
         }
         String label = attacker.id() + ":" + feature.id() + ":" + target.id() + Rolls.SAVE_SUFFIX;
@@ -31,6 +36,12 @@ record FeatureHits(Riders riders, Rolls rolls, Concentration concentration) {
         for (Limits left : effect.onSuccess()) {
             riders.impose(target, EffectSpec.of(attacker.id(), feature.id(), ending).limiting(left));
         }
+    }
+
+    private void surely(Combatant attacker, Combatant target, HitEffect effect, String name) {
+        HitEffect.Sure sure = effect.sure();
+        Condition[] conditions = effect.condition() == null ? new Condition[0] : new Condition[] {effect.condition()};
+        riders.impose(target, EffectSpec.of(attacker.id(), name, sure.ending(), conditions).limiting(sure.limits()));
     }
 
     /** The save against a spell that is cast with a hit; the caster concentrates on it if it takes hold. */
