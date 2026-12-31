@@ -417,8 +417,11 @@ level 9, the Oath of Devotion always prepares Flame Strike from level 17, and at
 Creation always prepares Power Word Heal and Power Word Kill.
 
 - **Counts** are the class table's (`cantripsKnown`, `preparedSpells`). A spell must be of a level the class has a
-  slot for (a warlock's 6th level and higher spells are Mystic Arcanum, which is not played). Spells always prepared
-  take no place.
+  slot for. Spells always prepared take no place.
+- **Mystic Arcanum** (warlock 11): from level 11 a warlock may name one spell of level 6 from the warlock list under
+  `mysticArcanum`, at 13 one of level 7 beside it, at 15 one of level 8 and at 17 one of level 9. Each is cast once
+  without a slot, at its own level and with the warlock's save DC, comes back after a Long Rest, and takes no place
+  among the prepared spells. The standard warlock names none.
 - **Magical Secrets** (bard 10): spells of the cleric, druid and wizard lists among the prepared ones, at level *n* at
   most prepared(*n*) - prepared(9) + *n* - 9 of them. **Magical Discoveries** (Lore bard 6): two of those lists,
   cantrips or spells with a slot, which take no place; left out, they are Bless and Haste.
@@ -447,7 +450,7 @@ in win rate; it was not measured again on the code as built, and the ranger was 
 Haste is seldom worth its slot here, and Shield is cast only from a level 1 slot.
 
 **Not in this step:** spells the engine does not play yet; the ranger's spell slots; higher slots for Healing Word,
-Bless and Hold Person; the Circle Spells of a druid; Mystic Arcanum; the extra cantrip of Thaumaturge and Magician;
+Bless and Hold Person; the Circle Spells of a druid; the extra cantrip of Thaumaturge and Magician;
 Spell Mastery (18) and Signature Spells (20), so the wizard's extra always-prepared spells are left out and take a
 place when named as prepared. The wizard's spellbook is not asked for.
 

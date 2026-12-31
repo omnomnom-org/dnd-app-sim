@@ -11,7 +11,9 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
@@ -29,11 +31,12 @@ import org.omnomnom.dnd.sim.domain.content.spell.SpellGrade;
  */
 public final class SpellRules {
 
-    private static final String WARLOCK = "warlock";
     private static final String BARD = "bard";
     private static final String COLLEGE_OF_LORE = "college-of-lore";
     private static final String MAGICAL_DISCOVERIES = "lore-magical-discoveries";
     private static final String MAGICAL_SECRETS = "bard-magical-secrets";
+    private static final String WORDS_OF_CREATION = "bard-words-of-creation";
+    private static final String MYSTIC_ARCANUM = "warlock-mystic-arcanum";
 
     /** The lists Magical Discoveries and Magical Secrets reach beside the bard's own. */
     private static final List<String> OTHER_LISTS = List.of("cleric", "druid", "wizard");
@@ -46,15 +49,21 @@ public final class SpellRules {
     private static final String DIVINE_SMITE = "divine-smite";
     private static final int ARCANUM_FROM = 11;
     private static final int ARCANUM_LOWEST = 6;
+    private static final int ARCANUM_HIGHEST = 9;
+    private static final int LEVELS_PER_ARCANUM = 2;
 
-    /** How many spells of each kind a hero may choose; 0 where there is nothing to choose. */
-    public record Allowed(int cantrips, int prepared, int magicalDiscoveries, int fromOtherLists) {}
+    /**
+     * How many spells of each kind a hero may choose; 0 where there is nothing to choose.
+     *
+     * @param mysticArcanum the spell levels a warlock has an arcanum of, one spell for each; null for a hero that has none
+     */
+    public record Allowed(int cantrips, int prepared, int magicalDiscoveries, int fromOtherLists, List<Integer> mysticArcanum) {}
 
     /** A spell a request may name, as it is for this hero, and the lists it may name it in. */
     public record Offer(SpellEntry spell, List<SpellList> lists) {}
 
     /** What the engine gets of a choice. */
-    record Played(List<Spell> cantrips, List<Spell> spells, boolean mageArmor) {}
+    record Played(List<Spell> cantrips, List<Spell> spells, boolean mageArmor, List<FreeCast> freeCasts) {}
 
     private final ClassLevel of;
     private final CasterPackage standardPackage;
@@ -84,7 +93,7 @@ public final class SpellRules {
         source.spells().forEach(spell -> spells.put(spell.slug(), spell));
         int highest = source.spellSlots(slug, of.level()).stream().mapToInt(SpellcastingSpec.Slot::level).max().orElse(0);
         boolean casts = casterPackage != null || gish != null;
-        Allowed allowed = casts ? allowed(source, of) : new Allowed(0, 0, 0, 0);
+        Allowed allowed = casts ? allowed(source, of) : new Allowed(0, 0, 0, 0, null);
         return new SpellRules(of, casterPackage, gish, spells, highest, allowed);
     }
 
@@ -95,7 +104,14 @@ public final class SpellRules {
         int fromOtherLists = of.has(MAGICAL_SECRETS)
                 ? counts.prepared() - source.spellCounts(BARD, LEVEL_BEFORE_SECRETS).prepared() + of.level() - LEVEL_BEFORE_SECRETS
                 : 0;
-        return new Allowed(counts.cantrips(), counts.prepared(), discoveries, fromOtherLists);
+        List<Integer> arcanum = of.has(MYSTIC_ARCANUM) ? arcanumLevels(of.level()) : null;
+        return new Allowed(counts.cantrips(), counts.prepared(), discoveries, fromOtherLists, arcanum);
+    }
+
+    /** The seed: an arcanum of level 6 at warlock level 11, then one of the next level at levels 13, 15 and 17. */
+    private static List<Integer> arcanumLevels(int level) {
+        int highest = Math.min(ARCANUM_HIGHEST, ARCANUM_LOWEST + (level - ARCANUM_FROM) / LEVELS_PER_ARCANUM);
+        return IntStream.rangeClosed(ARCANUM_LOWEST, highest).boxed().toList();
     }
 
     /** Whether the class casts spells at all. */
@@ -138,7 +154,15 @@ public final class SpellRules {
             prepared.add(MageArmor.SPELL_ID);
         }
         List<String> cantrips = standardPackage == null ? List.of() : ids(standardPackage.cantrips());
-        return new SpellPicks(cantrips, prepared, discoveries);
+        return new SpellPicks(cantrips, prepared, discoveries, standardArcanum());
+    }
+
+    private List<String> standardArcanum() {
+        return allowed.mysticArcanum() == null ? null : standardFreeCasts().stream().map(cast -> cast.spell().id()).toList();
+    }
+
+    private List<FreeCast> standardFreeCasts() {
+        return standardPackage == null ? List.of() : standardPackage.freeCasts();
     }
 
     private List<String> standardDiscoveries() {
@@ -173,7 +197,9 @@ public final class SpellRules {
         List<String> discoveries = picks.magicalDiscoveries() == null
                 ? standardDiscoveries()
                 : ordered(picks.magicalDiscoveries(), standardSpells());
-        return new SpellPicks(cantrips, prepared, discoveries);
+        boolean namesArcanum = allowed.mysticArcanum() != null && picks.mysticArcanum() != null;
+        List<String> arcanum = namesArcanum ? ordered(picks.mysticArcanum(), List.of()) : standardArcanum();
+        return new SpellPicks(cantrips, prepared, discoveries, arcanum);
     }
 
     /** What the engine gets of a choice that has no problems. */
@@ -189,7 +215,18 @@ public final class SpellRules {
                 ? new LinkedHashSet<>(standardAsItIs(picks))
                 : chosenAndAlways(held.prepared());
         discoveredSpells.forEach(chosen::add);
-        return new Played(cantrips, engineSpells(ordered(chosen, standardSpells()), standardSpells()), mageArmor(picks));
+        return new Played(cantrips, engineSpells(ordered(chosen, standardSpells()), standardSpells()), mageArmor(picks),
+                freeCasts(picks));
+    }
+
+    /** A named Mystic Arcanum stands in the place of the standard one. */
+    private List<FreeCast> freeCasts(SpellPicks picks) {
+        if (picks.mysticArcanum() == null) {
+            return standardFreeCasts();
+        }
+        return engineSpells(ordered(picks.mysticArcanum(), List.of()), List.of()).stream()
+                .map(spell -> new FreeCast(spell, MYSTIC_ARCANUM))
+                .toList();
     }
 
     /**
@@ -285,7 +322,7 @@ public final class SpellRules {
      */
     public SpellEntry forThisHero(SpellEntry spell) {
         if (!spell.grade().isPlayed() || spell.level() == 0 || alwaysPrepared.contains(spell.slug())) {
-            return spell;
+            return asCast(spell);
         }
         if (engineSlots().isEmpty()) {
             return spell.graded(SpellGrade.NOT_PLAYED,
@@ -295,6 +332,22 @@ public final class SpellRules {
             // It comes with the feature that always prepares it.
             case DIVINE_SMITE -> spell.graded(SpellGrade.NOT_PLAYED, "The simulator casts it only from level 2, with Paladin's Smite.");
             case MageArmor.SPELL_ID -> mageArmorForThisHero(spell);
+            default -> asCast(spell);
+        };
+    }
+
+    /**
+     * The spell with the grade and the text it has for a hero of this class and level who does cast it: its own, unless a feature of
+     * theirs that the simulator does not play would add to it.
+     */
+    public SpellEntry asCast(SpellEntry spell) {
+        if (!of.has(WORDS_OF_CREATION)) {
+            return spell;
+        }
+        return switch (spell.slug()) {
+            case "power-word-heal" -> spell.graded(SpellGrade.PARTIAL,
+                    "The target does not stand up at once, and Words of Creation gives them no second target.");
+            case "power-word-kill" -> spell.graded(SpellGrade.PARTIAL, "Words of Creation gives them no second target.");
             default -> spell;
         };
     }
@@ -318,6 +371,7 @@ public final class SpellRules {
             case CANTRIPS -> allowed.cantrips() > 0;
             case PREPARED -> casts();
             case DISCOVERIES -> allowed.magicalDiscoveries() > 0;
+            case ARCANUM -> allowed.mysticArcanum() != null;
         };
     }
 
@@ -328,6 +382,7 @@ public final class SpellRules {
             case CANTRIPS -> own;
             case PREPARED -> own || alwaysPrepared.contains(spell.slug()) || other && allowed.fromOtherLists() > 0;
             case DISCOVERIES -> other;
+            case ARCANUM -> own;
         };
     }
 
@@ -337,6 +392,7 @@ public final class SpellRules {
             case CANTRIPS -> cantrip;
             case PREPARED -> !cantrip && spell.level() <= highestSlot;
             case DISCOVERIES -> spell.level() <= highestSlot;
+            case ARCANUM -> allowed.mysticArcanum().contains(spell.level());
         };
     }
 
@@ -353,6 +409,9 @@ public final class SpellRules {
             if (list == SpellList.DISCOVERIES && allowed.magicalDiscoveries() == 0) {
                 problems.add(new SpellProblem("discoveries-not-available", list, SpellProblem.WHOLE_LIST,
                         "only a College of Lore bard of level 6 or higher has Magical Discoveries"));
+            } else if (list == SpellList.ARCANUM && allowed.mysticArcanum() == null) {
+                problems.add(new SpellProblem("arcanum-not-available", list, SpellProblem.WHOLE_LIST,
+                        "only a warlock of level 11 or higher has Mystic Arcanum"));
             } else {
                 problemsOf(list, named, problems);
             }
@@ -374,17 +433,47 @@ public final class SpellRules {
                 addSpellProblem(list, i, spell, problems);
             }
         }
-        addCountProblem(list, named, problems);
+        if (list == SpellList.ARCANUM) {
+            addArcanumCountProblem(named, problems);
+        } else {
+            addCountProblem(list, named, problems);
+        }
     }
 
     private void addSpellProblem(SpellList list, int index, SpellEntry spell, List<SpellProblem> problems) {
         if (!isListedFor(spell, list)) {
             problems.add(new SpellProblem("spell-not-on-list", list, index, notOnList(spell, list)));
+        } else if (list == SpellList.ARCANUM) {
+            addArcanumProblem(index, spell, problems);
         } else if (list != SpellList.DISCOVERIES && (spell.level() == 0) != (list == SpellList.CANTRIPS)) {
             problems.add(new SpellProblem("wrong-spell-level", list, index, wrongLevel(spell, list)));
         } else if (spell.level() > highestSlot) {
             problems.add(new SpellProblem("spell-level-too-high", list, index, tooHigh(spell)));
         }
+    }
+
+    private void addArcanumProblem(int index, SpellEntry spell, List<SpellProblem> problems) {
+        if (spell.level() < ARCANUM_LOWEST) {
+            problems.add(new SpellProblem("wrong-spell-level", SpellList.ARCANUM, index,
+                    levelOf(spell) + "; Mystic Arcanum takes a spell of level 6 or higher"));
+        } else if (!fits(spell, SpellList.ARCANUM)) {
+            problems.add(new SpellProblem("spell-level-too-high", SpellList.ARCANUM, index,
+                    levelOf(spell) + "; " + hero() + " has Mystic Arcanum up to level " + allowed.mysticArcanum().getLast()));
+        }
+    }
+
+    /** One spell of each level, so no number of spells alone says whether there are too many. */
+    private void addArcanumCountProblem(List<String> named, List<SpellProblem> problems) {
+        named.stream()
+                .distinct()
+                .map(spells::get)
+                .filter(spell -> spell != null && isListedFor(spell, SpellList.ARCANUM) && fits(spell, SpellList.ARCANUM))
+                .collect(Collectors.groupingBy(SpellEntry::level, TreeMap::new, Collectors.counting()))
+                .entrySet().stream()
+                .filter(level -> level.getValue() > 1)
+                .findFirst()
+                .ifPresent(level -> problems.add(tooMany(SpellList.ARCANUM, level.getValue() + " spells of level " + level.getKey()
+                        + " named, Mystic Arcanum holds one of each level")));
     }
 
     private void addCountProblem(SpellList list, List<String> named, List<SpellProblem> problems) {
@@ -393,6 +482,7 @@ public final class SpellRules {
             case CANTRIPS -> allowed.cantrips();
             case PREPARED -> allowed.prepared();
             case DISCOVERIES -> allowed.magicalDiscoveries();
+            case ARCANUM -> allowed.mysticArcanum().size();
         };
         if (list != SpellList.DISCOVERIES && counted.size() > most) {
             problems.add(tooMany(list, counted.size() + " named, " + hero() + countedAs(list, most)));
@@ -445,15 +535,20 @@ public final class SpellRules {
 
     private static String wrongLevel(SpellEntry spell, SpellList list) {
         return list == SpellList.CANTRIPS
-                ? spell.name() + " is a level " + spell.level() + " spell, not a cantrip"
+                ? levelOf(spell) + ", not a cantrip"
                 : spell.name() + " is a cantrip; name it under cantrips";
     }
 
+    private static String levelOf(SpellEntry spell) {
+        return spell.name() + " is a level " + spell.level() + " spell";
+    }
+
     private String tooHigh(SpellEntry spell) {
-        if (WARLOCK.equals(classSlug()) && of.level() >= ARCANUM_FROM && spell.level() >= ARCANUM_LOWEST) {
-            return "Mystic Arcanum is not played yet; leave it out";
+        if (allowed.mysticArcanum() != null && fits(spell, SpellList.ARCANUM)) {
+            return levelOf(spell) + "; a warlock casts it with Mystic Arcanum,"
+                    + " so name it under mysticArcanum";
         }
-        return spell.name() + " is a level " + spell.level() + " spell; " + hero() + " has slots up to level " + highestSlot;
+        return levelOf(spell) + "; " + hero() + " has slots up to level " + highestSlot;
     }
 
     /** At most the first characters of a name a stranger chose, cut between characters and not within one. */

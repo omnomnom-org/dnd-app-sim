@@ -963,7 +963,7 @@ public final class TacticalPolicy {
      * wounded/best kill target); control spells against the control target (the one against whom they are worth
      * the most, {@link #controlTargetFor}). The first of equally valuable choices wins.
      *
-     * @param slotSpent the turn's one spell slot is spent already, so only cantrips are considered
+     * @param slotSpent the turn's one spell slot is spent already, so only what takes none is considered
      */
     private static SpellChoice bestSpell(Outlook outlook, Targets targets, Footing here, boolean slotSpent) {
         List<SpellChoice> choices = castable(outlook, targets.enemies(), slotSpent).stream().map(c -> choice(outlook, c, targets, here)).toList();
@@ -1008,10 +1008,26 @@ public final class TacticalPolicy {
         for (Spell spell : self.spells()) {
             if (isForTheAction(spell, self.concentratingOn() != null)) {
                 AreaSpellTactics area = Castable.areaOf(outlook, spell, enemies);
-                slots.stream().filter(slot -> slot >= spell.level()).forEach(slot -> castable.add(new Castable(spell, slot, area)));
+                levelsToCastAt(self, spell, slots).forEach(slot -> castable.add(new Castable(spell, slot, area)));
             }
         }
         return castable;
+    }
+
+    /** The slot levels the creature may cast a spell at: of those it has, and the spell's own where a use of its own pays. */
+    private static Stream<Integer> levelsToCastAt(Combatant self, Spell spell, List<Integer> slots) {
+        Stream<Integer> paid = slots.stream().filter(slot -> slot >= spell.level());
+        return hasFreeCast(self, spell) ? Stream.concat(Stream.of(spell.level()), paid).distinct() : paid;
+    }
+
+    /** Whether a use of the creature's own pays for the spell at its own level, as a Mystic Arcanum does, in place of a slot. */
+    private static boolean hasFreeCast(Combatant self, Spell spell) {
+        return spell.level() > 0 && self.resourceCount(spell.id()) > 0;
+    }
+
+    /** The slot level a cast is paid with: 0 for a cantrip and for one that a use of the creature's own pays for. */
+    private static int price(Combatant self, Castable cast) {
+        return cast.slotLevel() == cast.spell().level() && hasFreeCast(self, cast.spell()) ? 0 : cast.slotLevel();
     }
 
     /** Whether a creature that has a slot for the spell considers it for its action ({@link #castable}). */
@@ -1067,7 +1083,7 @@ public final class TacticalPolicy {
         double usual = aimed.value();
         boolean attackCantrip = cast.slotLevel() == 0 && spell.kind() instanceof SpellKind.AttackDamage;
         double worth = attackCantrip ? here.cantrip(usual, Footing.chanceToHit(outlook.self().spellAttackBonus(), target)) : usual;
-        double ev = worth - cast.slotLevel() * SLOT_PENALTY;
+        double ev = worth - price(outlook.self(), cast) * SLOT_PENALTY;
         boolean forNothing = usual <= 0 && !(spell.kind() instanceof SpellKind.Control) && !costsNothingToTry(cast, target);
         return new SpellChoice(spell, cast.slotLevel(), forNothing ? Math.min(ev, NO_ATTACK) : ev, spell.rangeFt(), aimed.target());
     }
@@ -1585,7 +1601,8 @@ public final class TacticalPolicy {
         double rounds = Math.min(MOST_ROUNDS_OF_A_MARK, Math.ceil(hitPoints / attack.get().perTurn()));
         double worth = attack.get().hits() * perHit * rounds - slot * SLOT_PENALTY;
         double other = castable(outlook, targets.enemies(), false).stream()
-                .filter(cast -> cast.slotLevel() > 0)
+                // A cast that takes no slot competes with the mark only for Concentration.
+                .filter(cast -> price(self, cast) > 0 || cast.slotLevel() > 0 && cast.spell().concentration())
                 .mapToDouble(cast -> choice(outlook, cast, targets, Footing.FREE).ev())
                 .max()
                 .orElse(0);

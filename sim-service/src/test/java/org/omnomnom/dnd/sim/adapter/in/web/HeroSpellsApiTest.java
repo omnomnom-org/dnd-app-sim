@@ -166,6 +166,50 @@ class HeroSpellsApiTest {
     }
 
     @Test
+    void aWarlocksArcanumGoesInAndComesOutAsAListOfItsOwn() throws Exception {
+        String warlock = "{\"type\":\"build\",\"level\":13,\"genome\":{\"classSlug\":\"warlock\"},"
+                + "\"spells\":[{\"mysticArcanum\":[\"finger-of-death\",\"circle-of-death\"]}]}";
+
+        JsonNode spells = encounter(warlock, 200).get("members").get(0).get("hero").get("spells").get(0);
+
+        assertThat(texts(spells.get("mysticArcanum"))).containsExactly("circle-of-death", "finger-of-death");
+        assertThat(texts(spells.get("prepared"))).isNotEmpty().doesNotContain("finger-of-death");
+        assertThat(spells.get("from").get("mysticArcanum").asString()).isEqualTo("user");
+        assertThat(spells.get("allowed")).isEqualTo(mapper.readTree("{\"cantrips\":4,\"prepared\":12}"));
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+        "warlock|10|\"eyebite\"|arcanum-not-available party[0].spells[0].mysticArcanum",
+        "warlock|11|\"finger-of-death\"|spell-level-too-high party[0].spells[0].mysticArcanum[0]",
+        "warlock|11|\"eyebite\",\"circle-of-death\"|too-many-spells party[0].spells[0].mysticArcanum",
+    })
+    void anArcanumThatCannotBeHadIsRefused(String genomeClass, int level, String named, String expected) throws Exception {
+        String member = "{\"type\":\"build\",\"level\":" + level + ",\"genome\":{\"classSlug\":\"" + genomeClass + "\"},"
+                + "\"spells\":[{\"mysticArcanum\":[" + named + "]}]}";
+
+        assertThat(named(encounter(member, 422))).containsExactly(expected);
+    }
+
+    /** The page of today reads the list of choices; only a warlock from level 11 gets something new in it. */
+    @Test
+    void theCatalogSaysOfTheArcanumOnlyWhereThereIsOne() throws Exception {
+        JsonNode eleven = call(get("/api/v1/content/spells?class=warlock&level=11"), 200);
+        JsonNode ten = call(get("/api/v1/content/spells?class=warlock&level=10"), 200);
+
+        assertThat(texts(eleven.get("allowed").get("mysticArcanum"))).containsExactly("6");
+        assertThat(eleven.get("standard").get("mysticArcanum").size()).isZero();
+        assertThat(ten.get("allowed").has("mysticArcanum") || ten.get("standard").has("mysticArcanum")).isFalse();
+        List<String> arcanum = new ArrayList<>();
+        eleven.get("spells").forEach(spell -> {
+            if (texts(spell.get("for")).contains("mysticArcanum")) {
+                arcanum.add(spell.get("slug").asString() + " " + spell.get("level").asInt());
+            }
+        });
+        assertThat(arcanum).isNotEmpty().allMatch(spell -> spell.endsWith(" 6")).contains("eyebite 6");
+    }
+
+    @Test
     void theCatalogOfAClassWithoutSpellsIsEmpty() throws Exception {
         JsonNode answer = call(get("/api/v1/content/spells?class=fighter&level=20"), 200);
 

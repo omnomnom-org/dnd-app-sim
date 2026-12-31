@@ -15,7 +15,8 @@ import org.omnomnom.dnd.sim.domain.content.spell.SpellGrade;
  *
  * <p>For a hero whose spells a person chose, the rows about a list the person named step aside, from the entries, the
  * line and the tier alike, and what the chosen spells lack is said in their place. With the prepared spells named these
- * are the rows about spellcasting and Magical Secrets; with the Magical Discoveries named, theirs. A table of a
+ * are the rows about spellcasting, Magical Secrets and Words of Creation; with the Magical Discoveries named, theirs; with a spell
+ * named for Mystic Arcanum, that one. A table of a
  * subclass's spells always steps aside, as each of its spells has an entry of its own. The Ranger's row about spell
  * slots always stays, as no choice of spells changes it.
  */
@@ -27,6 +28,8 @@ final class FidelityReport {
     private static final String RANGER_SPELLCASTING = "ranger-spellcasting";
     private static final String MAGICAL_SECRETS = "bard-magical-secrets";
     private static final String MAGICAL_DISCOVERIES = "lore-magical-discoveries";
+    private static final String WORDS_OF_CREATION = "bard-words-of-creation";
+    private static final String MYSTIC_ARCANUM = "warlock-mystic-arcanum";
 
     /** A big gap is one of at least this part of the chosen spells: a third. */
     private static final int BIG_PART = 3;
@@ -38,11 +41,12 @@ final class FidelityReport {
      *
      * @param prepared whether the person named the prepared spells
      * @param discoveries whether the person named the Magical Discoveries
+     * @param arcanum whether the person named a spell for Mystic Arcanum
      * @param counted how many spells the lists that the person named hold
      * @param unplayed how many of those are not played
      * @param entries the entry for the spells as a whole and one for each spell
      */
-    record Chosen(boolean prepared, boolean discoveries, int counted, int unplayed, List<HeroView.Graded> entries) {}
+    record Chosen(boolean prepared, boolean discoveries, boolean arcanum, int counted, int unplayed, List<HeroView.Graded> entries) {}
 
     /** The fidelity of a hero who chose no spells. */
     static HeroView.Fidelity of(HeroFidelity features) {
@@ -90,8 +94,9 @@ final class FidelityReport {
     private static boolean saidBySpells(FeatureFidelity row, Chosen chosen) {
         String slug = row.slug();
         return HeroFidelity.SUBCLASS_SPELLS.contains(slug)
-                || chosen.prepared() && (aboutPrepared(row) || MAGICAL_SECRETS.equals(slug))
-                || chosen.discoveries() && MAGICAL_DISCOVERIES.equals(slug);
+                || chosen.prepared() && (aboutPrepared(row) || MAGICAL_SECRETS.equals(slug) || WORDS_OF_CREATION.equals(slug))
+                || chosen.discoveries() && MAGICAL_DISCOVERIES.equals(slug)
+                || chosen.arcanum() && MYSTIC_ARCANUM.equals(slug);
     }
 
     private static boolean aboutPrepared(FeatureFidelity row) {

@@ -116,7 +116,7 @@ final class CasterPackages {
         List<SpellcastingSpec.Slot> slots = source.spellSlots(classSlug, of.level());
         return new CasterPackage(
                 d.ability, d.cantrips, castableWith(slots, d.spells), source.weapon(d.weaponName), d.shield, slots, d.resources,
-                d.features, d.extraHp, d.unarmoredAc, d.shortRestSlots, mageArmor);
+                List.of(), d.features, d.extraHp, d.unarmoredAc, d.shortRestSlots, mageArmor);
     }
 
     /**

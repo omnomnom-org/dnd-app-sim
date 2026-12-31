@@ -9,18 +9,26 @@ import java.util.List;
  * @param cantrips the spells of level 0
  * @param prepared the prepared spells of level 1 and higher
  * @param magicalDiscoveries the two spells a College of Lore bard may take from other classes' lists
+ * @param mysticArcanum the spells of level 6 and higher a warlock casts once each without a slot, apart from the prepared ones
  */
-public record SpellPicks(List<String> cantrips, List<String> prepared, List<String> magicalDiscoveries) {
+public record SpellPicks(
+        List<String> cantrips, List<String> prepared, List<String> magicalDiscoveries, List<String> mysticArcanum) {
 
     public SpellPicks {
         cantrips = copy(cantrips);
         prepared = copy(prepared);
         magicalDiscoveries = copy(magicalDiscoveries);
+        mysticArcanum = copy(mysticArcanum);
+    }
+
+    /** A choice that names no Mystic Arcanum. */
+    public SpellPicks(List<String> cantrips, List<String> prepared, List<String> magicalDiscoveries) {
+        this(cantrips, prepared, magicalDiscoveries, null);
     }
 
     /** Whether nothing at all was chosen. */
     public boolean choosesNothing() {
-        return cantrips == null && prepared == null && magicalDiscoveries == null;
+        return cantrips == null && prepared == null && magicalDiscoveries == null && mysticArcanum == null;
     }
 
     /** The list of one kind; null if it was not chosen. */
@@ -29,6 +37,7 @@ public record SpellPicks(List<String> cantrips, List<String> prepared, List<Stri
             case CANTRIPS -> cantrips;
             case PREPARED -> prepared;
             case DISCOVERIES -> magicalDiscoveries;
+            case ARCANUM -> mysticArcanum;
         };
     }
 

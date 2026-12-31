@@ -326,6 +326,7 @@ class HeroSpellsTest {
             case CANTRIPS -> new SpellPicks(List.of(slug), null, null);
             case PREPARED -> new SpellPicks(null, List.of(slug), null);
             case DISCOVERIES -> new SpellPicks(null, null, List.of(slug));
+            case ARCANUM -> new SpellPicks(null, null, null, List.of(slug));
         };
     }
 
@@ -405,7 +406,13 @@ class HeroSpellsTest {
                         "too-many-spells@party[0].spells[0].cantrips"),
                 Arguments.of(BuildClass.BARD, 5, new SpellPicks(null, null, List.of(FIREBALL)),
                         "discoveries-not-available@party[0].spells[0].magicalDiscoveries"),
-                Arguments.of(BuildClass.FIGHTER, 5, prepared(SHIELD), "class-has-no-spells@party[0].spells[0]"));
+                Arguments.of(BuildClass.FIGHTER, 5, prepared(SHIELD), "class-has-no-spells@party[0].spells[0]"),
+                Arguments.of(BuildClass.WARLOCK, 10, new SpellPicks(null, null, null, List.of("eyebite")),
+                        "arcanum-not-available@party[0].spells[0].mysticArcanum"),
+                Arguments.of(BuildClass.WARLOCK, 11, new SpellPicks(null, null, null, List.of("eyebite", "circle-of-death")),
+                        "too-many-spells@party[0].spells[0].mysticArcanum"),
+                Arguments.of(BuildClass.WARLOCK, 11, new SpellPicks(null, null, null, List.of("finger-of-death")),
+                        "spell-level-too-high@party[0].spells[0].mysticArcanum[0]"));
     }
 
     @ParameterizedTest
