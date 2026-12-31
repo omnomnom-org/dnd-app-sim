@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.omnomnom.dnd.sim.domain.combat.Skirmish.at;
 
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -15,7 +16,10 @@ import org.omnomnom.dnd.sim.domain.content.build.ClassKit;
 import org.omnomnom.dnd.sim.domain.content.build.HeroChoices;
 import org.omnomnom.dnd.sim.domain.content.build.SpellPicks;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
+import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
+import org.omnomnom.dnd.sim.domain.core.DamageResponse;
+import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 
@@ -130,6 +134,25 @@ class ArcanumCastTest {
 
         assertThat(casts(skirmish)).containsOnlyOnce(FINGER.name());
         assertThat(warlock.resourceCount(FINGER.id())).isZero();
+    }
+
+    /**
+     * The foe takes no fire and no force and always saves, so Circle of Death deals half: worth a little more than the Hex
+     * die on three beams, and less
+     * than that if a slot of level 6 were counted against it.
+     */
+    @Test
+    void theHeroCountsNoSlotAgainstTheArcanum() {
+        Combatant warlock = warlock(13, SpellCatalog.CIRCLE_OF_DEATH.id());
+        Combatant foe = new Combatant(Skirmish.spec("foe", Side.ENEMY, 2000, at(10, 2))
+                .saveBonuses(Map.of(Ability.CON, 60))
+                .damageResponses(Map.of(DamageType.FIRE, DamageResponse.IMMUNE, DamageType.FORCE, DamageResponse.IMMUNE))
+                .build());
+        Skirmish skirmish = Skirmish.on(OPEN, warlock, foe);
+
+        TacticalPolicy.DEFAULT.act(skirmish.turnOf(warlock, 30));
+
+        assertThat(casts(skirmish)).contains(SpellCatalog.CIRCLE_OF_DEATH.name());
     }
 
     /** Without any Pact slot left the Arcanum is still cast. */

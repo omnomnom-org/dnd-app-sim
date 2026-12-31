@@ -102,13 +102,15 @@ class SpellConditionsAndWordsTest {
         assertThat(145 - foe.hp()).isBetween(least, most);
     }
 
+    /** The creature resists the damage, at most 72 of it then, so that nothing but the word's kill could end it. */
     @Test
     void powerWordKillSparesACreatureWith101() {
         Combatant mage = mage(SpellCatalog.POWER_WORD_KILL);
-        Combatant foe = foe("foe", at(10, 5), ALWAYS);
+        Combatant foe = new Combatant(foeSpec("foe", at(10, 5), ALWAYS)
+                .damageResponses(Map.of(DamageType.PSYCHIC, DamageResponse.RESISTANT)).build());
         foe.setHp(101);
         cast(Skirmish.on(OPEN, mage, foe), mage, SpellCatalog.POWER_WORD_KILL, foe);
-        assertThat(101 - foe.hp()).isBetween(12, 101);
+        assertThat(101 - foe.hp()).isBetween(6, 72);
     }
 
     /** A hero dies of it outright: no death saves. */
