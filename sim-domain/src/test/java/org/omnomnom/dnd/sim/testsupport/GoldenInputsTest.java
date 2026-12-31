@@ -5,16 +5,24 @@ import static org.assertj.core.api.Assertions.tuple;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.zip.GZIPInputStream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
+import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
+import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
+import org.omnomnom.dnd.sim.domain.content.build.ClassKit;
+import org.omnomnom.dnd.sim.domain.content.build.SpellPicks;
+import org.omnomnom.dnd.sim.domain.content.build.SpellRules;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCatalog;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.opt.genome.BuildClass;
 import org.omnomnom.dnd.sim.domain.opt.genome.Genome;
 import org.omnomnom.dnd.sim.domain.opt.genome.Genomes;
@@ -66,6 +74,29 @@ class GoldenInputsTest {
     private static Optional<String> difference(String resource, JsonNode chosen) throws IOException {
         JsonNode committed = committed(resource);
         return GoldenFile.firstDifference(committed, chosen).or(() -> GoldenFile.firstDifference(chosen, committed));
+    }
+
+    /** A sweep is not asked for the two events of ground. That holds only while no standard list names a spell that lays any. */
+    @Test
+    void noStandardListLaysGroundSoNoSweepIsAskedForItsEvents() {
+        List<String> standard = new ArrayList<>();
+        for (BuildClass buildClass : BuildClass.values()) {
+            for (int level = 1; level <= 20; level++) {
+                SpellRules rules = ClassKit.load(source, buildClass.code(), level).spellRules();
+                SpellPicks lists = rules.lists(new SpellPicks(null, null, null, null));
+                standard.addAll(rules.alwaysPrepared());
+                standard.addAll(lists.prepared());
+                standard.addAll(lists.magicalDiscoveries() == null ? List.of() : lists.magicalDiscoveries());
+            }
+        }
+
+        assertThat(standard.stream().distinct().map(SpellCatalog.all()::get).filter(Objects::nonNull).map(Spell::kind).toList())
+                .isNotEmpty()
+                .noneMatch(GoldenInputsTest::laysGround);
+    }
+
+    private static boolean laysGround(SpellKind kind) {
+        return kind instanceof SpellKind.HurtfulGround || kind instanceof SpellKind.Control control && control.roughens();
     }
 
     /** The comparison is not a formality: one seed, one score or one monster changed by hand is seen. */

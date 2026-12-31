@@ -69,8 +69,13 @@ public final class GoldenInputs {
 
     /** What the build sweep has to log at least, beside one event of every kind there is. */
     static final Map<String, Integer> SWEEP_NEEDS = Map.of("legendary", 50, "recharge", 50, "ability", 100);
-    /** How many kinds of event there are: read off the engine, so that a new one is asked for without anybody counting. */
-    static final int EVENT_KINDS = CombatEvent.class.getPermittedSubclasses().length;
+    /**
+     * The kinds only ground that stays makes. No standard spell list names a spell that lays ground, so no hero built
+     * by rule can log them: {@code GoldenInputsTest} holds that, and fails the day a list names one.
+     */
+    static final Set<String> KINDS_OF_GROUND = Set.of("groundLaid", "groundLifted");
+    /** How many kinds of event a sweep logs: read off the engine, so that a new one is asked for without anybody counting. */
+    static final int EVENT_KINDS = CombatEvent.class.getPermittedSubclasses().length - KINDS_OF_GROUND.size();
 
     private static final long BUILD_SEED = 20261011;
     private static final long POINT_SEED = 20261012;
