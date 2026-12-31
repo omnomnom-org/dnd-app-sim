@@ -270,9 +270,16 @@ public final class ItemRules {
         }
         boolean changes = without == null || !without.name().equals(armor.name())
                 || without.isTooHeavyFor(wearing.scores().worn().str());
-        return changes
-                ? full(choice, "their " + armor.name() + " needs no Strength.")
-                : nothing(choice, "their armor and Speed are the same without it.");
+        String theirs = "their " + armor.name();
+        if (changes) {
+            return full(choice, theirs + " needs no Strength.");
+        }
+        if (armor.category() != ArmorInfo.Category.LIGHT) {
+            return nothing(choice, "their armor and Speed are the same without it.");
+        }
+        return nothing(choice, wearing.worn().named()
+                ? theirs + " is Light, and only Medium or Heavy armor is made of mithral."
+                : "no armor of mithral would give them more than " + theirs + ".");
     }
 
     private ItemPlay spellAttack(ItemChoice choice, int bonus, Wearing wearing) {

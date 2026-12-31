@@ -2,6 +2,7 @@ package org.omnomnom.dnd.sim.application.encounter;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.content.build.ClassKit;
@@ -68,11 +69,8 @@ final class ItemReport {
             if (choice.item().play().grade() == SpellGrade.NOT_PLAYED) {
                 instead(choice, notes);
             }
-            choice.effects().stream()
-                    .filter(ItemEffect.IsArmor.class::isInstance)
-                    .findFirst()
-                    .ifPresent(armor -> armorChanged(choice, notes));
         }
+        armorChanged(notes);
         return new Told(List.copyOf(had), attacks(hero), List.copyOf(notes), new FidelityReport.Items(List.copyOf(graded)));
     }
 
@@ -99,24 +97,36 @@ final class ItemReport {
         }
     }
 
-    /** A word where the item that is the hero's armor gives less than the armor it would wear without. */
-    private void armorChanged(ItemChoice choice, List<HeroView.Note> notes) {
-        ArmorInfo without = wearing.worn().without();
-        if (without == null) {
+    /**
+     * A word where an item changes the armor worn: the item that is the armor, or makes it of mithral, is named; where a
+     * score an item sets lets the hero wear another armor, the items are.
+     */
+    private void armorChanged(List<HeroView.Note> notes) {
+        Optional<ItemChoice> itself = choices.items().stream().filter(ItemReport::isAboutArmor).findFirst();
+        ArmorInfo without = itself.isPresent() ? wearing.worn().without() : wearing.worn().bare();
+        ArmorInfo worn = wearing.worn().armor();
+        if (worn == null || without != null && without.name().equals(worn.name())) {
             return;
         }
+        notes.add(new HeroView.Note(ARMOR_FIELD, "armor-changed", itself
+                .map(choice -> changedBy(choice, worn, without))
+                .orElseGet(() -> "With their items they wear " + worn.name() + "; without them they would wear "
+                        + (without == null ? "no armor." : without.name() + "."))));
+    }
+
+    private static boolean isAboutArmor(ItemChoice choice) {
+        return choice.effects().stream()
+                .anyMatch(effect -> effect instanceof ItemEffect.IsArmor || effect instanceof ItemEffect.NoStrengthNeeded);
+    }
+
+    private String changedBy(ItemChoice choice, ArmorInfo worn, ArmorInfo without) {
         int dex = wearing.scores().worn().modifier(Ability.DEX);
         int bonus = choice.effects().stream()
                 .filter(ItemEffect.ArmorClass.class::isInstance)
                 .mapToInt(effect -> ((ItemEffect.ArmorClass) effect).bonus())
                 .sum();
-        ArmorInfo worn = wearing.worn().armor();
-        int with = worn.baseAc() + worn.dexBonus(dex) + bonus;
-        int plain = without.baseAc() + without.dexBonus(dex);
-        if (plain > with) {
-            notes.add(new HeroView.Note(ARMOR_FIELD, "armor-changed", choice.name() + " gives " + with
-                    + "; without it they would wear " + without.name() + " with " + plain + "."));
-        }
+        String gives = choice.name() + " gives " + (worn.baseAc() + worn.dexBonus(dex) + bonus) + "; without it they would wear ";
+        return gives + (without == null ? "no armor." : without.name() + " with " + (without.baseAc() + without.dexBonus(dex)) + ".");
     }
 
     private static List<HeroView.AttackEntry> attacks(Combatant hero) {

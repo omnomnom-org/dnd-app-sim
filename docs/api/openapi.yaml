@@ -1523,7 +1523,7 @@ components:
         have `increase-lost` (a raise fell on a score at its maximum), `feat-unexplained` (a feat from `other`),
         `no-background` and `style-already-held` (the class gives the Fighting Style of a named feat without it). A hero
         with items may also have `item-not-worn-instead` (an armor, shield or weapon that is not played: the text says
-        what they fight with) and `armor-changed` (Elven Chain or Glamoured Studded Leather replaced a better armor).
+        what they fight with) and `armor-changed` (an item changed the armor worn).
         `field` names the field of `hero` it is about, or `role`.
       required: [field, code, text]
       properties:

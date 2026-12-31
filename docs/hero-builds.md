@@ -507,7 +507,7 @@ yet. `mechanics/item-mechanics.json` says of each which it is and why.
 | Armor, +1 to +3 | to Armor Class, on the armor worn |
 | Shield, +1 to +3 | to Armor Class; it is a shield, so the hero carries one |
 | Elven Chain, Glamoured Studded Leather | are the armor itself, +1; Elven Chain needs no training |
-| Mithral Armor | no Strength is needed for the armor |
+| Mithral Armor | no Strength is needed for the armor; it is worn only where it gives more Armor Class, never less |
 | Cloak of Protection, Ring of Protection | +1 to Armor Class and saving throws |
 | Stone of Good Luck | +1 to ability checks (Initiative among them) and saving throws |
 | Bracers of Defense | +2 to Armor Class without armor and shield |
@@ -524,7 +524,8 @@ yet. `mechanics/item-mechanics.json` says of each which it is and why.
   cast yet, so such a hero has nothing of a wand of the war mage unless its class has a spell with an attack roll.
 - **Gear.** Armor and a shield sit on the hero's armor and arm; what the member named is never replaced without a
   refusal or a note. A magic shield counts as `genome.shield: true`. Elven Chain and Glamoured Studded Leather take the
-  place of the armor of the rule, and the answer says so where that armor was better.
+  place of the armor of the rule. Whenever an item changes the armor a hero wears, through mithral, a score it sets or
+  by being that armor, the note `armor-changed` says so.
 - **Scores.** A belt, gauntlets, headband or amulet sets its score after everything else, so with `abilityScores` the
   sheet's scores are those without it. A manual or tome is taken to be in the sheet's scores already, and is only named.
 - **A Beast** keeps its own: what a druid wears merges with the form, so no bonus to saving throws, checks or spell

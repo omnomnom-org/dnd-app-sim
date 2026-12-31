@@ -39,6 +39,7 @@ import org.omnomnom.dnd.sim.domain.grid.Cell;
  */
 public final class ClassKit {
 
+    private static final int UNARMORED_ARMOR_CLASS = 10;
     private static final String BARBARIAN = "barbarian";
     private static final String MONK = "monk";
     private static final String PALADIN = "paladin";
@@ -161,13 +162,14 @@ public final class ClassKit {
         AbilityScores own = grown(base);
         AbilityScores raised = choices.sheetScores() == null ? items.raised(own) : own;
         AbilityScores worn = items.set(raised);
+        ArmorInfo bare = held.armor() != null ? held.armor() : ruleArmor(choices.sheetScores() == null ? own : raised);
         ArmorInfo without = held.armor() != null ? held.armor() : ruleArmor(worn);
         ArmorInfo armor = held.armor() != null ? held.armor() : armorFor(base);
         boolean shield = held.shield() || items.protection().shield();
         WeaponInfo weapon = weaponOf(held);
         return new Wearing(
                 new Wearing.Arms(weapon, held.twoHanded(), secondBeside(weapon, shield)),
-                new Wearing.Worn(without, armor, held.armor() != null, shield, held.shieldDeclined()),
+                new Wearing.Worn(bare, without, armor, held.armor() != null, shield, held.shieldDeclined()),
                 new Wearing.Scores(own, raised, worn),
                 hasSpellAttack(),
                 choices.sheetScores() != null);
@@ -353,6 +355,9 @@ public final class ClassKit {
      * The armor a hero of this class with these starting scores wears at this level when nobody chose one for it: the
      * best the class is trained for, the level can pay for and the hero is strong enough for (see {@link ArmorChoice}).
      * Null for a hero that goes unarmored: a barbarian (Unarmored Defense), and a class trained for no armor.
+     *
+     * <p>An item that is the hero's armor is worn instead. Mithral is worn only where it lets the hero wear an armor that
+     * gives more than the one it would wear without: it never costs Armor Class.
      */
     public ArmorInfo armorFor(AbilityScores base) {
         List<String> ownArmor = items.protection().ownArmor();
@@ -360,16 +365,28 @@ public final class ClassKit {
         if (!ownArmor.isEmpty()) {
             return itemArmor(ownArmor, scores);
         }
+        ArmorInfo plain = ruleArmor(scores);
         if (items.protection().anyStrength() && !BARBARIAN.equals(classInfo.slug())) {
-            List<ArmorInfo> heavier = armors.stream()
-                    .filter(armor -> armor.category() == ArmorInfo.Category.MEDIUM || armor.category() == ArmorInfo.Category.HEAVY)
-                    .toList();
-            ArmorInfo best = ArmorChoice.best(heavier, classInfo.training(), scores, level, false);
-            if (best != null) {
-                return best;
+            ArmorInfo mithral = mithralArmor(scores);
+            if (mithral != null && armorClass(mithral, scores) > armorClass(plain, scores)) {
+                return mithral;
             }
         }
-        return ruleArmor(scores);
+        return plain;
+    }
+
+    /** The best Medium or Heavy armor the hero could have made of mithral, which asks for no Strength. */
+    private ArmorInfo mithralArmor(AbilityScores scores) {
+        List<ArmorInfo> heavier = armors.stream()
+                .filter(armor -> armor.category() == ArmorInfo.Category.MEDIUM || armor.category() == ArmorInfo.Category.HEAVY)
+                .toList();
+        return ArmorChoice.best(heavier, classInfo.training(), scores, level, false);
+    }
+
+    /** The Armor Class that the armor alone gives at these scores; of none, that of a bare body. */
+    private static int armorClass(ArmorInfo armor, AbilityScores scores) {
+        int dex = scores.modifier(Ability.DEX);
+        return armor == null ? UNARMORED_ARMOR_CLASS + dex : armor.baseAc() + armor.dexBonus(dex);
     }
 
     private ArmorInfo ruleArmor(AbilityScores scores) {

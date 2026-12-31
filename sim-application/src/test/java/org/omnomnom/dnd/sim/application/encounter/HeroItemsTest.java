@@ -24,6 +24,7 @@ import org.omnomnom.dnd.sim.application.execution.SimulationExecutor;
 import org.omnomnom.dnd.sim.domain.content.build.Role;
 import org.omnomnom.dnd.sim.domain.content.build.SpellPicks;
 import org.omnomnom.dnd.sim.domain.core.Ability;
+import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.opt.genome.BuildClass;
 
 /** A hero with magic items: what is refused, what the answer says, and what the fight is. */
@@ -356,6 +357,41 @@ class HeroItemsTest {
                 .filteredOn(note -> "item-not-worn-instead".equals(note.code()))
                 .extracting(HeroView.Note::field, HeroView.Note::text)
                 .containsExactly(tuple(field, text));
+    }
+
+    private static PartyMemberSpec.Hero onASheet(int level, AbilityScores sheet, String... slugs) {
+        return new PartyMemberSpec.Hero(
+                null, null, level, null, sheet, GenomeInput.of(BuildClass.FIGHTER), List.of(), null, List.of(), items(slugs));
+    }
+
+    /** A fighter of Strength 10: mithral lets it wear Splint Armor, and the gauntlets make it strong enough for it. */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+        "mithral-armor | Mithral Armor gives 17; without it they would wear Scale Mail with 14.",
+        "gauntlets-of-ogre-power | With their items they wear Splint Armor; without them they would wear Scale Mail."
+    })
+    void aPersonIsToldWhenAnItemChangesTheArmorWorn(String slug, String text) {
+        assertThat(view(onASheet(5, AbilityScores.of(10, 10, 14, 10, 12, 8), slug)).notes())
+                .filteredOn(note -> "armor-changed".equals(note.code()))
+                .extracting(HeroView.Note::text)
+                .containsExactly(text);
+    }
+
+    /** Studded Leather gives this ranger more than any armor of mithral would: it keeps it, and is told why. */
+    @Test
+    void mithralNeverCostsArmorClass() {
+        HeroView view = view(with(8, BuildClass.RANGER, "mithral-armor"));
+        HeroView bare = view(with(8, BuildClass.RANGER));
+
+        assertThat(view)
+                .extracting(HeroView::armorName, HeroView::ac)
+                .containsExactly("Studded Leather Armor", bare.ac());
+        assertThat(view.fidelity().entries())
+                .filteredOn(entry -> "item".equals(entry.of()))
+                .extracting(HeroView.Graded::grade, HeroView.Graded::text)
+                .containsExactly(tuple("no-effect", "Mithral Armor changes nothing for them: no armor of mithral would give them"
+                        + " more than their Studded Leather Armor."));
+        assertThat(view.notes()).filteredOn(note -> "armor-changed".equals(note.code())).isEmpty();
     }
 
     @Test

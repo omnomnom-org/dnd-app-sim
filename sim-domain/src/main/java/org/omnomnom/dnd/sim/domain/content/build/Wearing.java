@@ -24,13 +24,15 @@ public record Wearing(Arms arms, Worn worn, Scores scores, boolean hasSpellAttac
     /**
      * What a hero has on.
      *
-     * @param without what it would wear with everything else but no item that is its armor or changes it; null for none
+     * @param bare what it would wear with no item at all; null for none
+     * @param without what it would wear with the scores its items give but no item that is its armor or changes it; null
+     *     for none
      * @param armor what it wears; null for none
      * @param named the armor is one the person named
      * @param shield it carries a shield, an item's counted in
      * @param shieldDeclined the person said it carries none
      */
-    public record Worn(ArmorInfo without, ArmorInfo armor, boolean named, boolean shield, boolean shieldDeclined) {}
+    public record Worn(ArmorInfo bare, ArmorInfo without, ArmorInfo armor, boolean named, boolean shield, boolean shieldDeclined) {}
 
     /**
      * A hero's scores on the way to those it fights with.
