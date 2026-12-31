@@ -12,6 +12,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
+
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
@@ -162,6 +163,19 @@ class HealsOfSeveralTest {
         List<Integer> before = others.stream().map(Combatant::hp).toList();
         cast(fight(cleric, others), cleric, SpellCatalog.MASS_CURE_WOUNDS, others.getFirst(), 5);
         assertThat(healed(others, before)).containsExactly("aimed", healedWithIt);
+    }
+
+    /** Befuddlement "can also be ended by the Greater Restoration, Heal, or Wish spell": Heal ends it, another heal does not. */
+    @ParameterizedTest
+    @CsvSource({"heal, 6, false", "mass-cure-wounds, 5, true"})
+    void healLetsABefuddledFriendCastAgain(String slug, int slot, boolean stillBarred) {
+        Spell spell = Stream.of(SpellCatalog.HEAL, SpellCatalog.MASS_CURE_WOUNDS).filter(s -> s.id().equals(slug)).findFirst()
+                .orElseThrow();
+        Combatant cleric = cleric(spell);
+        Combatant friend = friend("friend", new Cell(12, 10), MAX, 100);
+        friend.applyEffect(EffectSpec.of("foe", "Befuddlement", Ending.OPEN).limiting(Limits.NONE.barringSpells()));
+        cast(fight(cleric, List.of(friend)), cleric, spell, friend, slot);
+        assertThat(friend.isBarredFromSpells()).isEqualTo(stillBarred);
     }
 
     @Test

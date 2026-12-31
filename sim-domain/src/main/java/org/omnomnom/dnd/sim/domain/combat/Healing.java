@@ -45,6 +45,9 @@ public final class Healing {
             if (got > 0 || !heal.divided()) {
                 effects.endConditions(reached.get(i), heal.ends(), ConditionChange.ENDED);
             }
+            if (heal.liftsSpellBar()) {
+                effects.end(reached.get(i), effect -> effect.limits().noSpells(), ConditionChange.ENDED);
+            }
         }
         return Cast.Outcome.healed(healed, reached.size());
     }

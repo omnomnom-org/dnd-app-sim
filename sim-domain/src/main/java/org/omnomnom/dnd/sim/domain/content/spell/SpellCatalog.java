@@ -257,8 +257,8 @@ public final class SpellCatalog {
     /**
      * Befuddlement. The seed: "The target makes an Intelligence saving throw. On a failed save, the target takes 10d12 Psychic damage
      * and can't cast spells or take the Magic action. At the end of every 30 days, the target repeats the save ... On a successful
-     * save, the target takes half as much damage only." No fight lasts 30 days: the bar is played for 60 rounds, and nothing ends it
-     * sooner.
+     * save, the target takes half as much damage only." The seed also has the effect ended by Greater Restoration, Heal or Wish. No
+     * fight lasts 30 days: the bar is played for 60 rounds, and of the three only Heal is played here, which ends it sooner.
      */
     public static final Spell BEFUDDLEMENT = new Spell("befuddlement", "Befuddlement", 8, CastingTime.ACTION, 150, false,
             SpellKind.SaveDamage.of(Ability.INT, (slot, level) -> Dice.of(10, 12), DamageType.PSYCHIC, SpellKind.OnSuccess.HALF)
@@ -288,8 +288,7 @@ public final class SpellCatalog {
             new SpellKind.PowerWord(150, new SpellKind.Word.Stuns(Ability.CON), new SpellKind.Word.Halts()));
 
     /**
-     * Power Word Kill. The seed: "If the target you choose has 100 Hit Points or fewer, it dies. Otherwise, it takes 12d12 Psychic
-     * damage."
+     * Power Word Kill. The seed: "If the target has 100 Hit Points or fewer, it dies. Otherwise, it takes 12d12 Psychic damage."
      */
     public static final Spell POWER_WORD_KILL = new Spell("power-word-kill", "Power Word Kill", 9, CastingTime.ACTION, 60, false,
             new SpellKind.PowerWord(100, new SpellKind.Word.Kills(), new SpellKind.Word.Wounds(Dice.of(12, 12), DamageType.PSYCHIC)));
@@ -328,9 +327,13 @@ public final class SpellCatalog {
 
     public static final Spell HEAL = new Spell("heal", "Heal", 6, CastingTime.ACTION, 60, false,
             new SpellKind.Heal((slot, level) -> flat(70 + 10 * Math.max(0, slot - 6)), false)
-                    .ending(Condition.BLINDED, Condition.DEAFENED, Condition.POISONED));
+                    .ending(Condition.BLINDED, Condition.DEAFENED, Condition.POISONED)
+                    .liftingSpellBar());
 
-    /** Mass Heal. The seed: "You restore up to 700 Hit Points, divided as you choose among them." */
+    /**
+     * Mass Heal. The seed: "You restore up to 700 Hit Points, divided as you choose among any number of creatures that you can see
+     * within range."
+     */
     public static final Spell MASS_HEAL = new Spell("mass-heal", "Mass Heal", 9, CastingTime.ACTION, 60, false,
             new SpellKind.Heal((slot, level) -> flat(700), false)
                     .dividedAmongAll()

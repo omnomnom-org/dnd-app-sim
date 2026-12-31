@@ -78,7 +78,7 @@ class SpellConditionsAndWordsTest {
 
     // ---- Power Word Kill --------------------------------------------------------------------------
 
-    /** "If the target you choose has 100 Hit Points or fewer, it dies." Temporary Hit Points are none of them. */
+    /** "If the target has 100 Hit Points or fewer, it dies." Temporary Hit Points are none of them. */
     @Test
     void powerWordKillKillsAtAHundredHitPoints() {
         Combatant mage = mage(SpellCatalog.POWER_WORD_KILL);

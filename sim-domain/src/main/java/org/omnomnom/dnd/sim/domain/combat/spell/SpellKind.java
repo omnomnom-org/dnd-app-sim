@@ -256,8 +256,10 @@ public sealed interface SpellKind {
      * @param dice what it restores; an amount without a roll is written as dice of no dice ({@code Dice.of(0, 1, 70)})
      * @param several how it goes to more than the creature it is cast at; null for a heal of that one
      * @param ends the conditions that end on whom it reaches; of a heal that is divided, on whom it gives Hit Points
+     * @param liftsSpellBar it also ends, on whom it reaches, what keeps a creature from casting spells (Heal, Befuddlement)
      */
-    record Heal(DamageScaling dice, boolean addSpellMod, Several several, Set<Condition> ends) implements SpellKind {
+    record Heal(DamageScaling dice, boolean addSpellMod, Several several, Set<Condition> ends, boolean liftsSpellBar)
+            implements SpellKind {
 
         public Heal {
             ends = Set.copyOf(ends);
@@ -265,22 +267,27 @@ public sealed interface SpellKind {
 
         /** A heal of one creature that ends nothing. */
         public Heal(DamageScaling dice, boolean addSpellMod) {
-            this(dice, addSpellMod, null, Set.of());
+            this(dice, addSpellMod, null, Set.of(), false);
         }
 
         /** The same for up to so many creatures, within this radius of a point; 0 for any creatures within range. */
         public Heal toSeveral(int creatures, int withinFt) {
-            return new Heal(dice, addSpellMod, new Several(creatures, withinFt, false), ends);
+            return new Heal(dice, addSpellMod, new Several(creatures, withinFt, false), ends, liftsSpellBar);
         }
 
         /** The same amount, divided among any number of creatures within range. */
         public Heal dividedAmongAll() {
-            return new Heal(dice, addSpellMod, new Several(Integer.MAX_VALUE, 0, true), ends);
+            return new Heal(dice, addSpellMod, new Several(Integer.MAX_VALUE, 0, true), ends, liftsSpellBar);
         }
 
         /** The same, which also ends these conditions. */
         public Heal ending(Condition... conditions) {
-            return new Heal(dice, addSpellMod, several, Set.of(conditions));
+            return new Heal(dice, addSpellMod, several, Set.of(conditions), liftsSpellBar);
+        }
+
+        /** The same, which also lets its target cast spells again. */
+        public Heal liftingSpellBar() {
+            return new Heal(dice, addSpellMod, several, ends, true);
         }
 
         /** Whether it may reach more than the creature it is cast at. */
