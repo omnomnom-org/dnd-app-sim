@@ -10,6 +10,8 @@ import org.omnomnom.dnd.sim.domain.content.build.Role;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCatalog;
 import org.omnomnom.dnd.sim.domain.opt.evaluation.PartyEvaluator;
 import org.omnomnom.dnd.sim.domain.opt.genome.MartialCatalog;
+import org.omnomnom.dnd.sim.domain.scenario.ChallengeRule;
+import org.omnomnom.dnd.sim.domain.scenario.MonsterRoster;
 
 /**
  * Every immutable catalog the service reads, built once at startup from the content source: the compiled monsters; for
@@ -37,6 +39,7 @@ public final class ContentCatalogs {
     private final Map<Integer, LevelContent> levels;
 
     private final Map<Integer, HeroContent> heroes;
+    private final MonsterRoster challengeRoster;
 
     private ContentCatalogs(
             MonsterCatalog monsters, Map<Double, Integer> xp, Map<Integer, LevelContent> levels, Map<Integer, HeroContent> heroes) {
@@ -44,6 +47,7 @@ public final class ContentCatalogs {
         this.xpByChallengeRating = Map.copyOf(xp);
         this.levels = Map.copyOf(levels);
         this.heroes = Map.copyOf(heroes);
+        this.challengeRoster = ChallengeRule.roster(monsters, xp);
     }
 
     public static ContentCatalogs load(ContentSource source) {
@@ -68,6 +72,11 @@ public final class ContentCatalogs {
 
     public Map<Double, Integer> xpByChallengeRating() {
         return xpByChallengeRating;
+    }
+
+    /** The monsters a fight is picked from for a caller who names none. */
+    public MonsterRoster challengeRoster() {
+        return challengeRoster;
     }
 
     /** The catalogs for a level; throws {@link UnprocessableException} for an unsupported level. */

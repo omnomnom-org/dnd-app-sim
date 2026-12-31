@@ -6,6 +6,7 @@ import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.opt.evaluation.Interval;
 import org.omnomnom.dnd.sim.domain.opt.report.Engine;
 import org.omnomnom.dnd.sim.domain.opt.genome.Genome;
+import org.omnomnom.dnd.sim.domain.scenario.EncounterDifficulty;
 
 /**
  * Aggregate results of an encounter simulation.
@@ -15,6 +16,8 @@ import org.omnomnom.dnd.sim.domain.opt.genome.Genome;
  * @param members every combatant, party first then enemies
  * @param log one run's full event log, or null when not requested
  * @param engine the rules and libraries that played the runs
+ * @param difficulty how big the fight is for the party by the rules' XP budgets
+ * @param challenge what was made of the request's challenge; null for a request without one
  */
 public record EncounterResult(
         long seed,
@@ -27,7 +30,21 @@ public record EncounterResult(
         double avgRoundsEffective,
         List<MemberStats> members,
         CombatLog log,
-        Engine engine) {
+        Engine engine,
+        EncounterDifficulty difficulty,
+        ChallengeView challenge) {
+
+    /** What the runs gave, before the fight is sized. */
+    EncounterResult(long seed, Integer level, String map, int runs, int roundCap, Interval winRate, double avgRounds,
+            double avgRoundsEffective, List<MemberStats> members, CombatLog log, Engine engine) {
+        this(seed, level, map, runs, roundCap, winRate, avgRounds, avgRoundsEffective, members, log, engine, null, null);
+    }
+
+    /** This answer with the size of its fight. */
+    EncounterResult sized(EncounterDifficulty size, ChallengeView picked) {
+        return new EncounterResult(seed, level, map, runs, roundCap, winRate, avgRounds, avgRoundsEffective, members, log, engine,
+                size, picked);
+    }
 
     /**
      * Per-combatant means over all runs, attributed from the event log.

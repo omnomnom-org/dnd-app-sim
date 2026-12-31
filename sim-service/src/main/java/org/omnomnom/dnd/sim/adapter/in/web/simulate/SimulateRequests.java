@@ -16,9 +16,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import org.omnomnom.dnd.sim.adapter.in.web.error.RequestValidationException;
 import org.omnomnom.dnd.sim.adapter.in.web.validation.ValidLevel;
 import org.omnomnom.dnd.sim.application.content.ContentCatalogs;
+import org.omnomnom.dnd.sim.application.encounter.ChallengeSpec;
 import org.omnomnom.dnd.sim.application.encounter.EncounterCommand;
 import org.omnomnom.dnd.sim.application.encounter.PartyMemberSpec;
 import org.omnomnom.dnd.sim.application.error.SimException.FieldError;
@@ -82,7 +84,8 @@ final class SimulateRequests {
             @Min(0) @Max(MAX_SEED) Long seed,
             @Min(1) @Max(100) Integer roundCap,
             Boolean includeLog,
-            @Min(0) Integer logRun) implements RefusesUnread {
+            @Min(0) Integer logRun,
+            @Valid ChallengeRequests.ChallengeBody challenge) implements RefusesUnread {
 
         /** Reserved fields are refused before unknown ones; what a member holds is refused, and the body's own ignored. */
         @Override
@@ -90,10 +93,12 @@ final class SimulateRequests {
             if (party == null) {
                 return;
             }
-            List<UnreadFields.Unread> unread = IntStream.range(0, party.size())
-                    .filter(i -> party.get(i) != null)
-                    .boxed()
-                    .flatMap(i -> party.get(i).unreadUnder(memberPath(i)))
+            List<UnreadFields.Unread> unread = Stream.concat(
+                            IntStream.range(0, party.size())
+                                    .filter(i -> party.get(i) != null)
+                                    .boxed()
+                                    .flatMap(i -> party.get(i).unreadUnder(memberPath(i))),
+                            Stream.ofNullable(challenge).map(ChallengeRequests.ChallengeBody::unreadFields))
                     .toList();
             UnreadFields.refuseReserved(unread);
             UnreadFields.refuseUnknown(unread);
@@ -103,9 +108,8 @@ final class SimulateRequests {
         EncounterCommand toCommand() {
             List<FieldError> errors = new ArrayList<>();
             boolean hasEnemies = enemies != null && !enemies.isEmpty();
-            if (hasEnemies == (scenarioId != null)) {
-                errors.add(new FieldError("enemies", "give exactly one of enemies or scenarioId", "invalid-enemy-spec"));
-            }
+            ChallengeRequests.requireOneWay(hasEnemies, scenarioId != null, challenge, errors);
+            ChallengeSpec size = challenge == null ? null : challenge.toSpec(errors);
             List<PartyMemberSpec> members = new ArrayList<>();
             for (int i = 0; i < party.size(); i++) {
                 PartyMemberSpec spec = party.get(i).toSpec(memberPath(i), errors);
@@ -128,7 +132,8 @@ final class SimulateRequests {
                     seed,
                     roundCap != null ? roundCap : EncounterCommand.DEFAULT_ROUND_CAP,
                     includeLog != null && includeLog,
-                    logRun != null ? logRun : 0);
+                    logRun != null ? logRun : 0,
+                    size);
         }
 
         private static String memberPath(int index) {

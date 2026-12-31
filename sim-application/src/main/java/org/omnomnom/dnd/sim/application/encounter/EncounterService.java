@@ -8,6 +8,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
@@ -36,6 +37,7 @@ import org.omnomnom.dnd.sim.domain.opt.genome.MartialCatalog;
 import org.omnomnom.dnd.sim.domain.opt.report.Engine;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
 import org.omnomnom.dnd.sim.domain.rng.Seeds;
+import org.omnomnom.dnd.sim.domain.scenario.EncounterDifficulty;
 import org.omnomnom.dnd.sim.domain.scenario.MapLayout;
 import org.omnomnom.dnd.sim.domain.scenario.Maps;
 import org.omnomnom.dnd.sim.domain.scenario.PartyScenarios;
@@ -177,7 +179,11 @@ public final class EncounterService {
         SimLimits.require(cmd.runs(), limits.encounterRuns(), "runs", "runs per encounter");
         long seed = cmd.seed() != null ? cmd.seed() : Seeds.randomSeed();
         List<Member> party = resolveParty(cmd, seed);
-        Arena arena = resolveArena(cmd, party.size());
+        List<Integer> levels = party.stream().map(m -> Objects.requireNonNullElse(m.level(), cmd.level())).toList();
+        ChallengePicker.Picked picked = ChallengePicker.pick(cmd, levels, catalogs);
+        // Enemies that do not fit on the map are laid at what the caller sent.
+        String sentAs = cmd.challenge() == null ? ENEMIES_FIELD : "challenge";
+        Arena arena = resolveArena(picked.command(), party.size(), sentAs);
         if (party.size() > arena.partyCells().size()) {
             throw new UnprocessableException("over-capacity",
                     "map " + arena.mapId() + " holds " + arena.partyCells().size() + " party members, got " + party.size(), "party");
@@ -185,7 +191,8 @@ public final class EncounterService {
         if (cmd.includeLog() && cmd.logRun() >= cmd.runs()) {
             throw new UnprocessableException("invalid-log-run", "logRun must be below runs", "logRun");
         }
-        return executor.call(() -> run(cmd, seed, party, arena));
+        EncounterResult played = executor.call(() -> run(picked.command(), seed, party, arena));
+        return played.sized(EncounterDifficulty.of(levels, arena.plan(), catalogs.xpByChallengeRating()), picked.view());
     }
 
     // ---- request resolution --------------------------------------------------------------------
@@ -287,7 +294,7 @@ public final class EncounterService {
         }
     }
 
-    private Arena resolveArena(EncounterCommand cmd, int partySize) {
+    private Arena resolveArena(EncounterCommand cmd, int partySize, String enemiesSentAs) {
         boolean hasEnemies = cmd.enemies() != null && !cmd.enemies().isEmpty();
         if (hasEnemies == (cmd.scenarioId() != null)) {
             throw new UnprocessableException("invalid-enemy-spec", "give exactly one of enemies or scenarioId", ENEMIES_FIELD);
@@ -301,7 +308,7 @@ public final class EncounterService {
                 .toList();
         if (plan.size() > map.enemyStarts().size()) {
             throw new UnprocessableException("over-capacity",
-                    "map " + map.id() + " holds " + map.enemyStarts().size() + " enemies, got " + plan.size(), ENEMIES_FIELD);
+                    "map " + map.id() + " holds " + map.enemyStarts().size() + " enemies, got " + plan.size(), enemiesSentAs);
         }
         return new Arena(map.id(), map.grid(), map.partyStarts(), plan, map.enemyStarts().subList(0, plan.size()));
     }
