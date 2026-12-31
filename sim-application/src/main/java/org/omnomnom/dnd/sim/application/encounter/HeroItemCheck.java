@@ -137,7 +137,7 @@ final class HeroItemCheck {
     private static List<ItemProblem> problems(
             PartyMemberSpec.Hero hero, BuildClass own, MartialCatalog level, FeatChoices feats, ItemChoices items) {
         SpellPicks picks = hero.spells().stream().map(PartyMemberSpec.SpellsChoice::picks).findFirst().orElse(null);
-        HeroChoices choices = new HeroChoices(hero.abilityScores(), picks, feats, items);
+        HeroChoices choices = new HeroChoices(hero.abilityScores(), picks, feats, hero.baseScores(), items);
         MartialCatalog mine = level.with(own, level.kitFor(own).with(choices));
         ClassKit kit = mine.kitFor(own);
         Genome build = HeroResolver.buildFor(own, hero.role(), "");
@@ -161,7 +161,8 @@ final class HeroItemCheck {
                 || level.weapons().stream().anyMatch(one -> one.name().equals(given.weaponName()));
         boolean armor = given.armorName() == null
                 || level.armors().stream().anyMatch(one -> one.name().equals(given.armorName()));
-        return assigns && weapon && armor && (hero.role() == null || HeroKits.forRole(own, hero.role()).isPresent());
+        return assigns && !HeroFeatCheck.namesScoresTwice(hero) && weapon && armor
+                && (hero.role() == null || HeroKits.forRole(own, hero.role()).isPresent());
     }
 
     /** One named item, if there is such an item and it says which kind; else empty, with what is wrong added. */

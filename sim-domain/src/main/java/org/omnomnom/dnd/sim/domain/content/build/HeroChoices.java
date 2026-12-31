@@ -3,25 +3,29 @@ package org.omnomnom.dnd.sim.domain.content.build;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 
 /**
- * What a person chose for a hero that changes what its class is built from: the ability scores of its sheet, the spells
- * it casts, its background, its feats and its magic items.
+ * What a person chose for a hero that changes what its class is built from: the ability scores of its sheet or those it
+ * was created with, the spells it casts, its background, its feats and its magic items.
  *
  * @param sheetScores the final scores of a sheet, taken as they are (no background, no increase of a level and no
  *     capstone is added to them); null for a hero whose scores follow the rules
  * @param spells the spells chosen for the hero's class; null for the standard ones
  * @param feats the background and feats named; {@link FeatChoices#NONE} for neither
+ * @param baseScores the scores the hero was created with (rolled, or bought with points), before its background and the
+ *     increases of its levels; null for the array of its build. Equal ones are served by the class's ability and then
+ *     Constitution ({@link AbilityProgression#walk})
  * @param items the magic items named; {@link ItemChoices#NONE} for none
  */
-public record HeroChoices(AbilityScores sheetScores, SpellPicks spells, FeatChoices feats, ItemChoices items) {
+public record HeroChoices(
+        AbilityScores sheetScores, SpellPicks spells, FeatChoices feats, AbilityScores baseScores, ItemChoices items) {
 
     public HeroChoices {
         feats = feats == null ? FeatChoices.NONE : feats;
         items = items == null ? ItemChoices.NONE : items;
     }
 
-    /** The choices of a hero who has no magic item. */
+    /** The choices of a hero whose scores at creation are those of its build, and who has no magic item. */
     public HeroChoices(AbilityScores sheetScores, SpellPicks spells, FeatChoices feats) {
-        this(sheetScores, spells, feats, ItemChoices.NONE);
+        this(sheetScores, spells, feats, null, ItemChoices.NONE);
     }
 
     public HeroChoices(AbilityScores sheetScores, SpellPicks spells) {
@@ -31,5 +35,10 @@ public record HeroChoices(AbilityScores sheetScores, SpellPicks spells, FeatChoi
     /** The choices of a hero who casts the standard spells. */
     public HeroChoices(AbilityScores sheetScores) {
         this(sheetScores, null);
+    }
+
+    /** The scores the hero starts from: its own, else those of its build. */
+    public AbilityScores startingFrom(AbilityScores build) {
+        return baseScores != null ? baseScores : build;
     }
 }

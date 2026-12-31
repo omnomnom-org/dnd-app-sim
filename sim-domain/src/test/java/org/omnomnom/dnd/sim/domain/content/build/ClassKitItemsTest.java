@@ -63,7 +63,7 @@ class ClassKitItemsTest {
 
     private static ClassKit kit(String classSlug, int level, AbilityScores sheet, ItemChoice... items) {
         return ClassKit.load(source, classSlug, level)
-                .with(new HeroChoices(sheet, null, null, new ItemChoices(List.of(items))));
+                .with(new HeroChoices(sheet, null, null, null, new ItemChoices(List.of(items))));
     }
 
     /** A hero of a class that chooses its weapon, in the armor the kit gives, with a shield if an item is one. */

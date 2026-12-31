@@ -100,7 +100,7 @@ class ItemRulesTest {
 
     /** A hero of a class with this grip where it chooses its weapon, and nothing else named. */
     private static Fingerprint hero(ClassKit kit, Grip grip, ItemChoice choice) {
-        ClassKit own = choice == null ? kit : kit.with(new HeroChoices(null, null, null, new ItemChoices(List.of(choice))));
+        ClassKit own = choice == null ? kit : kit.with(new HeroChoices(null, null, null, null, new ItemChoices(List.of(choice))));
         if (own.isCaster()) {
             return Fingerprint.of(own.armorFor(BASE), own.caster("hero", "H", Side.PARTY, new Cell(0, 0), BASE));
         }
@@ -113,7 +113,7 @@ class ItemRulesTest {
     }
 
     private static Wearing wearing(ClassKit kit, Grip grip, ItemChoice choice) {
-        ClassKit own = kit.with(new HeroChoices(null, null, null, new ItemChoices(List.of(choice))));
+        ClassKit own = kit.with(new HeroChoices(null, null, null, null, new ItemChoices(List.of(choice))));
         if (own.isCaster()) {
             return own.wearing(BASE, new ClassKit.Held(null, false, null, own.casterPackage().shield(), false));
         }

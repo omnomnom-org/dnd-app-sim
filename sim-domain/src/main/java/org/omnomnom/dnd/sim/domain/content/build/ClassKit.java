@@ -332,8 +332,9 @@ public final class ClassKit {
 
     /**
      * The scores of a hero of this class at this level, from the scores it was created with; those of its sheet, whatever
-     * it was created with, for a hero a person gave a sheet ({@link HeroChoices}). Its items come last: what a manual or a
-     * tome adds (a sheet has that already), then what a belt or another item sets.
+     * it was created with, for a hero a person gave a sheet ({@link HeroChoices}). A person's own scores at creation
+     * take the place of {@code base}. Its items come last: what a manual or a tome adds (a sheet has that already), then
+     * what a belt or another item sets.
      */
     public AbilityScores scores(AbilityScores base) {
         AbilityScores own = grown(base);
@@ -345,9 +346,9 @@ public final class ClassKit {
         if (choices.sheetScores() != null) {
             return choices.sheetScores();
         }
-        AbilityScores grown = FeatChoices.NONE.equals(choices.feats())
+        AbilityScores grown = choices.baseScores() == null && FeatChoices.NONE.equals(choices.feats())
                 ? AbilityProgression.at(base, classInfo.featLevels(), level)
-                : AbilityProgression.walk(base, choices.feats(), classInfo, level).scores();
+                : AbilityProgression.walk(base, choices, classInfo, level).scores();
         return AbilityProgression.withClassFeatures(grown, classInfo, level);
     }
 

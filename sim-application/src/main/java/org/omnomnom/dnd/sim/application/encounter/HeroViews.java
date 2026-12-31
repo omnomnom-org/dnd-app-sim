@@ -111,7 +111,8 @@ final class HeroViews {
         GenomeInput given = spec.genome();
         HeroView.Source filled = spec.role() == null ? HeroView.Source.STANDARD : HeroView.Source.ROLE;
         HeroView.Source gear = ownGear(given.classSlug()) ? filled : HeroView.Source.STANDARD;
-        boolean ownScores = spec.abilityScores() != null || given.abilityAssignment() != null;
+        boolean ownScores =
+                spec.abilityScores() != null || spec.baseScores() != null || given.abilityAssignment() != null;
         boolean ownStyle = given.fightingStyle() != null && given.fightingStyle() == played.fightingStyle();
         boolean armorItem = items.items().stream()
                 .anyMatch(item -> item.effects().stream().anyMatch(ItemEffect.IsArmor.class::isInstance));

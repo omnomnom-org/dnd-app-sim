@@ -39,7 +39,10 @@ public final class AbilityProgression {
             "barbarian-primal-champion", List.of(Ability.STR, Ability.CON),
             "monk-body-and-mind", List.of(Ability.DEX, Ability.WIS));
 
-    /** The ability a class goes by first, which gets an increase of a named walk where two scores are equal. */
+    /**
+     * The ability a class goes by first, which gets the increase where two scores are equal, for a hero who names a
+     * background or a feat or was created with its own scores.
+     */
     private static final Map<String, Ability> MAIN_ABILITY = Map.ofEntries(
             Map.entry("barbarian", Ability.STR), Map.entry("bard", Ability.CHA), Map.entry("cleric", Ability.WIS),
             Map.entry("druid", Ability.WIS), Map.entry("fighter", Ability.STR), Map.entry("monk", Ability.DEX),
@@ -101,9 +104,26 @@ public final class AbilityProgression {
      * then what it has from elsewhere. With {@link FeatChoices#NONE} the scores are those of {@link #at}.
      */
     public static Walk walk(AbilityScores base, FeatChoices choices, ClassInfo classInfo, int level) {
-        List<Ability> ties = FeatChoices.NONE.equals(choices)
-                ? List.of()
-                : List.of(MAIN_ABILITY.getOrDefault(classInfo.slug(), Ability.STR), Ability.CON);
+        return walk(base, choices, classInfo, level, !FeatChoices.NONE.equals(choices));
+    }
+
+    /**
+     * The walk of a hero with these choices, from the scores it was created with if it has its own, else from those of
+     * its build. A hero with its own scores has equal ones served as one that names a background or a feat does, whether
+     * it names any or not: rolled scores are often equal, those of an array never.
+     *
+     * @param build the scores its build assigns
+     */
+    public static Walk walk(AbilityScores build, HeroChoices choices, ClassInfo classInfo, int level) {
+        boolean byClass = choices.baseScores() != null || !FeatChoices.NONE.equals(choices.feats());
+        return walk(choices.startingFrom(build), choices.feats(), classInfo, level, byClass);
+    }
+
+    /** @param byClass whether equal scores go to the class's ability and Constitution before the order of a build */
+    private static Walk walk(AbilityScores base, FeatChoices choices, ClassInfo classInfo, int level, boolean byClass) {
+        List<Ability> ties = byClass
+                ? List.of(MAIN_ABILITY.getOrDefault(classInfo.slug(), Ability.STR), Ability.CON)
+                : List.of();
         Map<Ability, Integer> scores = toMap(base);
         List<Step> steps = new ArrayList<>();
         steps.add(backgroundStep(scores, choices, ties));

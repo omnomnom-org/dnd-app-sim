@@ -72,7 +72,9 @@ What is not there:
 
 ### Ability scores
 
-A genome assigns the standard array (15, 14, 13, 12, 10, 8) to the six abilities. `AbilityProgression` then adds:
+A genome assigns the standard array (15, 14, 13, 12, 10, 8) to the six abilities. A person who rolled their scores, or
+bought them with points, may give [their own six numbers](api/README.md#rolled-scores) instead, each 3 to 18; they stand
+where the array stands, and everything below is added to them in the same way. `AbilityProgression` then adds:
 
 1. **A background**: +2 to the highest score and +1 to the second highest (the simulator's assumption, see above).
 2. **An Ability Score Improvement at every level at which the class grants a feat**: +2 to the highest score below 20,
@@ -82,6 +84,11 @@ A genome assigns the standard array (15, 14, 13, 12, 10, 8) to the six abilities
 
 The feat levels are read from the seed: 4, 8, 12, 16 and 19 for every class, with 6 and 14 more for the fighter and
 10 for the rogue. Level 19 is the Epic Boon, which is not modelled and counts as one more increase.
+
+Two equal scores are served in the order Strength, Dexterity, Constitution, Intelligence, Wisdom, Charisma; for a hero
+who names a background or a feat, and for one with its own scores, the ability its class goes by first and then
+Constitution come before that order. No two scores of the standard array are ever equal where this decides, so the array
+given as own scores makes the same hero as the array assigned.
 
 **The allocation is a fixed function of the scores and the level, not a gene.** A hero always raises what it is best
 at. A person who puts a hero together may choose instead ([Picking feats](#picking-feats)); for every other hero, and
@@ -413,7 +420,7 @@ Such a member may name its background and its feats (the request is in
 [api/README.md](api/README.md#chosen-feats-and-background)). The optimizer, the fillers and the reference builds name
 none, and their heroes are unchanged.
 
-- **Scores.** The array of the build comes first, then the background's three points, then every feat level in order:
+- **Scores.** The array of the build, or the person's own rolled scores, comes first, then the background's three points, then every feat level in order:
   the feat that was named for it, else an Ability Score Improvement by the rule above. A named feat that raises less,
   or nothing, leaves the hero with less than the rules would have given. So a feat that is not played can make a hero
   weaker than leaving its place open. A raise on a score at its maximum is lost, and the answer says so.
@@ -527,7 +534,8 @@ yet. `mechanics/item-mechanics.json` says of each which it is and why.
   place of the armor of the rule. Whenever an item changes the armor a hero wears, through mithral, a score it sets or
   by being that armor, the note `armor-changed` says so.
 - **Scores.** A belt, gauntlets, headband or amulet sets its score after everything else, so with `abilityScores` the
-  sheet's scores are those without it. A manual or tome is taken to be in the sheet's scores already, and is only named.
+  sheet's scores are those without it. A manual or tome is taken to be in the sheet's scores already, and is only named; to the array and to `baseScores` it
+  adds.
   An item is played only where it changes a modifier. A score of 21 where the hero has 20 changes no roll, so the belt is
   `no-effect` and says so. Of two items on one score only the one that decides it is played: gauntlets beside a storm
   giant's belt are `no-effect`, and so is a manual whose +2 a belt sets aside.

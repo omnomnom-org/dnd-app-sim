@@ -100,6 +100,36 @@ class HeroItemsApiTest {
                 .doesNotContain("items", "attacks");
     }
 
+    /**
+     * The background, the levels and the manual start from the person's own scores, the belt comes after them, and a feat
+     * asks for what the hero has without it.
+     */
+    @Test
+    void ownScoresAManualAndABeltGoTogether() throws Exception {
+        String own = ",\"baseScores\":{\"str\":%d,\"dex\":8,\"con\":14,\"int\":16,\"wis\":12,\"cha\":8}";
+        String more = ",\"items\":[{\"item\":\"manual-of-bodily-health\"},{\"item\":\"belt-of-giant-strength-hill\"}]"
+                + ",\"feats\":[{\"feat\":\"grappler\",\"from\":\"class\",\"level\":4,\"choices\":{\"raise\":[\"str\"]}}]";
+
+        JsonNode hero = encounter(member("wizard", 5, own.formatted(13) + more), 200).get("members").get(0).get("hero");
+
+        // Background +2 Intelligence and +1 Constitution, Grappler +1 Strength, the manual +2 Constitution, the belt last.
+        assertThat(hero.get("abilityScores")).isEqualTo(mapper.readTree(
+                "{\"str\":21,\"dex\":8,\"con\":17,\"int\":18,\"wis\":12,\"cha\":8}"));
+        assertThat(named(encounter(member("wizard", 5, own.formatted(12) + more), 422)))
+                .containsExactly("feat-prerequisite party[0].feats[0].feat");
+    }
+
+    @Test
+    void twoSetsOfScoresAreSaidBeforeAnythingOfTheItems() throws Exception {
+        String scores = ":{\"str\":13,\"dex\":8,\"con\":14,\"int\":16,\"wis\":12,\"cha\":8}";
+        String cloaks = ",\"items\":[{\"item\":\"cloak-of-protection\"},{\"item\":\"cloak-of-protection\"}]";
+
+        JsonNode problem = encounter(
+                member("wizard", 5, ",\"baseScores\"" + scores + ",\"abilityScores\"" + scores + cloaks), 422);
+
+        assertThat(named(problem)).containsExactly("two-ability-scores party[0].baseScores");
+    }
+
     @Test
     void thereIsNoAttunedAndNoQuantity() throws Exception {
         JsonNode problem = encounter(fighter("""

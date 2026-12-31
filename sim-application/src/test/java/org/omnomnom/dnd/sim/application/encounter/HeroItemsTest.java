@@ -76,7 +76,7 @@ class HeroItemsTest {
     }
 
     private static PartyMemberSpec.Hero hero(int level, GenomeInput genome, List<PartyMemberSpec.ItemPick> items) {
-        return new PartyMemberSpec.Hero(null, null, level, null, null, genome, List.of(), null, List.of(), items);
+        return new PartyMemberSpec.Hero(null, null, level, null, null, genome, List.of(), null, List.of(), null, items);
     }
 
     private static PartyMemberSpec.Hero hero(int level, BuildClass c, PartyMemberSpec.ItemPick... items) {
@@ -193,7 +193,7 @@ class HeroItemsTest {
     void theFaultsOfItemsFeatsAndGearAreNamedInOneRefusal() {
         PartyMemberSpec.Hero gearAndFeat = new PartyMemberSpec.Hero(null, null, 5, null, null,
                 gear(BuildClass.WIZARD, "Longsword", null, null, null), List.of(), null,
-                List.of(new PartyMemberSpec.FeatPick("alrt", "other", null, null, List.of(), null, null)), List.of());
+                List.of(new PartyMemberSpec.FeatPick("alrt", "other", null, null, List.of(), null, null)), null, List.of());
         PartyMemberSpec.Hero item = with(5, BuildClass.FIGHTER, "wepon-1");
 
         assertThat(refusal(gearAndFeat, item))
@@ -217,7 +217,7 @@ class HeroItemsTest {
     void anItemOfAHeroWhoseFeatCannotBeReadIsStillHeldAgainstTheRules() {
         PartyMemberSpec.Hero both = new PartyMemberSpec.Hero(null, null, 5, null, null, GenomeInput.of(BuildClass.FIGHTER),
                 List.of(), new PartyMemberSpec.BackgroundPick("noble", List.of()),
-                List.of(new PartyMemberSpec.FeatPick("alrt", "other", null, null, List.of(), null, null)),
+                List.of(new PartyMemberSpec.FeatPick("alrt", "other", null, null, List.of(), null, null)), null,
                 items("holy-avenger"));
 
         assertThat(refusal(both))
@@ -244,7 +244,7 @@ class HeroItemsTest {
                 ? List.of(new PartyMemberSpec.FeatPick("magic-initiate", "other", null, null, List.of(), null, null))
                 : List.of();
         return new PartyMemberSpec.Hero(
-                null, null, 5, null, null, GenomeInput.of(BuildClass.FIGHTER), List.of(), sage, feats, items);
+                null, null, 5, null, null, GenomeInput.of(BuildClass.FIGHTER), List.of(), sage, feats, null, items);
     }
 
     /** The SRD asks of a Spellcaster only that it can cast a spell, from whatever feature: Magic Initiate gives two. */
@@ -279,7 +279,7 @@ class HeroItemsTest {
     @Test
     void aHeroWhoCannotBeBuiltAtAllIsRefusedForThat() {
         PartyMemberSpec.Hero role = new PartyMemberSpec.Hero(null, null, 5, Role.BUFFER, null,
-                GenomeInput.of(BuildClass.ROGUE), List.of(), null, List.of(), items("wepon-1"));
+                GenomeInput.of(BuildClass.ROGUE), List.of(), null, List.of(), null, items("wepon-1"));
         PartyMemberSpec.Hero weapon = hero(5, gear(BuildClass.FIGHTER, "Longswrd", null, null, null), items(SHIELD_1));
 
         assertThatThrownBy(() -> fights(1, role))
@@ -314,7 +314,7 @@ class HeroItemsTest {
     void itemsStandInTheLineAfterTheFeatsAndBeforeTheSpells() {
         PartyMemberSpec.Hero all = new PartyMemberSpec.Hero(null, null, 5, null, null, GenomeInput.of(BuildClass.WIZARD),
                 List.of(new PartyMemberSpec.SpellsChoice(null, new SpellPicks(null, List.of("detect-magic"), null))), null,
-                List.of(new PartyMemberSpec.FeatPick("magic-initiate", "other", null, null, List.of(), null, null)),
+                List.of(new PartyMemberSpec.FeatPick("magic-initiate", "other", null, null, List.of(), null, null)), null,
                 items("wand-of-magic-missiles"));
 
         assertThat(view(all).fidelity().text()).startsWith("Weaker than at the table. Missing most: the only chosen feat, "
@@ -368,7 +368,7 @@ class HeroItemsTest {
 
     private static PartyMemberSpec.Hero onASheet(int level, AbilityScores sheet, String... slugs) {
         return new PartyMemberSpec.Hero(
-                null, null, level, null, sheet, GenomeInput.of(BuildClass.FIGHTER), List.of(), null, List.of(), items(slugs));
+                null, null, level, null, sheet, GenomeInput.of(BuildClass.FIGHTER), List.of(), null, List.of(), null, items(slugs));
     }
 
     /** A fighter of Strength 10: mithral lets it wear Splint Armor, and the gauntlets make it strong enough for it. */
@@ -426,7 +426,7 @@ class HeroItemsTest {
                 ? List.of()
                 : List.of(new PartyMemberSpec.FeatPick(feat, "other", null, null, List.of(), null, null));
         PartyMemberSpec.Hero spec = new PartyMemberSpec.Hero(null, null, 5, role, null, GenomeInput.of(BuildClass.FIGHTER),
-                List.of(), null, feats, slug == null ? List.of() : items(slug));
+                List.of(), null, feats, null, slug == null ? List.of() : items(slug));
 
         String said = view(spec).notes().stream()
                 .filter(note -> "role-incomplete".equals(note.code()))
