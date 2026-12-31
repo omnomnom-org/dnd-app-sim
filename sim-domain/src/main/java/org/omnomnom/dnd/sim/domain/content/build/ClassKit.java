@@ -123,7 +123,7 @@ public final class ClassKit {
         BuildProgression progression = casterPackage == null ? source.progression(classSlug, level) : BuildProgression.NONE;
         SpellcastingSpec gish = switch (classSlug) {
             case PALADIN -> CasterPackages.paladinSpellcasting(source, classSlug, level);
-            case RANGER -> CasterPackages.rangerSpellcasting();
+            case RANGER -> CasterPackages.rangerSpellcasting(source, classSlug, level, habits);
             default -> null;
         };
         List<ArmorInfo> armors = ArmorChoice.CATALOG.stream().map(source::armor).toList();
@@ -260,7 +260,10 @@ public final class ClassKit {
         return magic.casterPackage();
     }
 
-    /** The short spell list of a martial class that has one, with its slots (the Paladin) or without (the Ranger); else null. */
+    /**
+     * The short spell list of a martial class that has one, else null: the Paladin's with its slots, the Ranger's with
+     * slots only where the kit's habits give them.
+     */
     public SpellcastingSpec gishSpellcasting() {
         return magic.gishSpellcasting();
     }

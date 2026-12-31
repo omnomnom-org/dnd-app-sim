@@ -135,7 +135,7 @@ class ShieldTest {
     @ParameterizedTest
     @CsvSource({"0, 3, 2", "1, 3, 1"})
     void whoPicksSlotsByNeedTakesTheLowestThereIs(int ones, int twos, int slot) {
-        Combatant mage = aMage(new CastingWays(true), 0, ones, twos);
+        Combatant mage = aMage(new CastingWays(true, false), 0, ones, twos);
         Skirmish skirmish = Skirmish.on(OPEN, mage, ogre);
 
         assertThat(blow(skirmish, mage, CLUB)).isZero();

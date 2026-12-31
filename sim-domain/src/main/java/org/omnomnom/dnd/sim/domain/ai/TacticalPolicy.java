@@ -1599,7 +1599,7 @@ public final class TacticalPolicy {
      *       Action, and does nothing while that one stands. A Hex cannot be moved on the turn on which its creature dropped:
      *       the engine refuses it, and nothing else is tried.
      *   <li>One that concentrates on something else keeps that.
-     *   <li>Otherwise a mark that a free use pays for is cast; a ranger out of uses marks no more.
+     *   <li>Otherwise a mark that a free use pays for is cast; a ranger out of uses and without slots marks no more.
      *   <li>A mark that costs a slot is cast when it is worth more than the slot's best other use ({@link #worthItsSlot}).
      * </ul>
      */
@@ -1644,14 +1644,16 @@ public final class TacticalPolicy {
      * <p>The mark adds its die to every hit of the caster's cantrip for the rest of the fight. So its worth is the attack rolls
      * of the caster's best attack cantrip that are expected to hit in a turn, times what the die adds to a hit, times the
      * rounds the fight has left, less the price of the slot. A hit adds the die's average, but no more than what one average
-     * hit of the cantrip leaves the damage target. The rounds are the Hit Points of all the enemies over what the cantrip is
-     * expected to deal a turn, rounded up, and at most {@link #MOST_ROUNDS_OF_A_MARK}. For a caster with no attack cantrip
-     * that can hurt the damage target it is worth nothing, and so is a die that cannot hurt it.
+     * hit leaves the damage target. The rounds are the Hit Points of all the enemies over what those attacks are expected to
+     * deal a turn, rounded up, and at most {@link #MOST_ROUNDS_OF_A_MARK}. For a caster with no attack cantrip that can hurt
+     * the damage target it is worth nothing, and so is a die that cannot hurt it. A caster that counts its weapons for a mark
+     * ({@link org.omnomnom.dnd.sim.domain.combat.spell.CastingWays#marksByWeapons}) reckons with the attacks of its best
+     * weapon instead where those deal more.
      */
     private static boolean worthItsSlot(Outlook outlook, Spell mark, Targets targets) {
         Combatant self = outlook.self();
         Integer slot = firstSlotAtLeast(self, mark.level());
-        Optional<CantripAttack> attack = bestCantripAttack(self, targets.damage());
+        Optional<HitsOfATurn> attack = hitsForAMark(self, targets.damage());
         if (slot == null || attack.isEmpty() || !(mark.kind() instanceof SpellKind.Mark kind)
                 || targets.damage().isUnhurtBy(kind.damageType())) {
             return false;
@@ -1670,12 +1672,34 @@ public final class TacticalPolicy {
     }
 
     /**
-     * What an attack cantrip does in a turn.
+     * What the die of a mark would go on: the turn of the caster's best attack cantrip, or of its best weapon where it counts
+     * that and it deals more; the cantrip of equals.
+     */
+    private static Optional<HitsOfATurn> hitsForAMark(Combatant self, Combatant target) {
+        Optional<HitsOfATurn> cantrip = bestCantripAttack(self, target);
+        if (!self.castingWays().marksByWeapons()) {
+            return cantrip;
+        }
+        return Picks.firstMax(Stream.concat(cantrip.stream(), bestWeaponAttacks(self, target).stream()).toList(), HitsOfATurn::perTurn);
+    }
+
+    /** Of the caster's weapons that can hurt {@code target}, the one whose Attack action deals most to it. */
+    private static Optional<HitsOfATurn> bestWeaponAttacks(Combatant self, Combatant target) {
+        List<HitsOfATurn> attacks = self.activeAttacks().stream()
+                .filter(weapon -> weapon.averageDamageTo(target) > 0)
+                .map(weapon -> new HitsOfATurn((1 + self.extraAttacks()) * Footing.chanceToHit(weapon.attackBonus(), target),
+                        weapon.averageDamageTo(target)))
+                .toList();
+        return Picks.firstMax(attacks, HitsOfATurn::perTurn);
+    }
+
+    /**
+     * What an attack cantrip, or the Attack action with a weapon, does in a turn.
      *
      * @param hits how many of its attack rolls are expected to hit
      * @param perHit the average damage of one that hits
      */
-    private record CantripAttack(double hits, double perHit) {
+    private record HitsOfATurn(double hits, double perHit) {
 
         /** What it is expected to deal a turn. */
         double perTurn() {
@@ -1684,17 +1708,17 @@ public final class TacticalPolicy {
     }
 
     /** Of the caster's cantrips with an attack roll that can hurt {@code target}, the one that deals most in a turn. */
-    private static Optional<CantripAttack> bestCantripAttack(Combatant self, Combatant target) {
-        List<CantripAttack> attacks = self.cantrips().stream()
+    private static Optional<HitsOfATurn> bestCantripAttack(Combatant self, Combatant target) {
+        List<HitsOfATurn> attacks = self.cantrips().stream()
                 .filter(cantrip -> cantrip.kind() instanceof SpellKind.AttackDamage && SpellReach.hurts(cantrip.kind(), target))
                 .map(cantrip -> cantripAttack(self, cantrip, (SpellKind.AttackDamage) cantrip.kind(), target))
                 .toList();
-        return Picks.firstMax(attacks, CantripAttack::perTurn);
+        return Picks.firstMax(attacks, HitsOfATurn::perTurn);
     }
 
-    private static CantripAttack cantripAttack(Combatant self, Spell cantrip, SpellKind.AttackDamage ad, Combatant target) {
+    private static HitsOfATurn cantripAttack(Combatant self, Spell cantrip, SpellKind.AttackDamage ad, Combatant target) {
         double hits = raysOf(self, cantrip, ad, 0) * Footing.chanceToHit(self.spellAttackBonus(), target);
-        return new CantripAttack(hits, averageRay(self, ad, 0, target));
+        return new HitsOfATurn(hits, averageRay(self, ad, 0, target));
     }
 
     /**

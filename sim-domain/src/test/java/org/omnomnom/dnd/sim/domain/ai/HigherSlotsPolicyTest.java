@@ -32,7 +32,7 @@ class HigherSlotsPolicyTest {
 
     private static final Grid FIELD = Grid.open(40, 20);
     private static final Cell CASTER = new Cell(10, 10);
-    private static final CastingWays BY_NEED = new CastingWays(true);
+    private static final CastingWays BY_NEED = new CastingWays(true, false);
     private static final Spell HEALING_WORD = SpellCatalog.fromHigherSlots(SpellCatalog.HEALING_WORD);
     private static final Spell HOLD_PERSON = SpellCatalog.fromHigherSlots(SpellCatalog.HOLD_PERSON);
 

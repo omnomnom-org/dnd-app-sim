@@ -75,7 +75,7 @@ class HeroHabitsTest {
         Combatant cleric = cleric(HeroHabits.RULES_26);
 
         assertThat(fromHigherSlots(cleric)).containsExactly(Dice.of(6, 4), 5, 2);
-        assertThat(cleric.castingWays().slotsByNeed()).isTrue();
+        assertThat(cleric.castingWays()).isEqualTo(new CastingWays(true, false));
     }
 
     @Test
@@ -84,6 +84,29 @@ class HeroHabitsTest {
 
         assertThat(fromHigherSlots(cleric)).containsExactly(Dice.of(2, 4), 3, 0);
         assertThat(cleric.castingWays()).isSameAs(CastingWays.NONE);
+    }
+
+    /** A ranger of level 5 with a longbow. */
+    private static Combatant ranger(HeroHabits habits) {
+        return ClassKit.load(source, "ranger", 5, habits).martial("r", "Ranger", Side.PARTY, new Cell(0, 0),
+                AbilityScores.allTens(), new Loadout(source.weapon("Longbow"), false, null, false, null));
+    }
+
+    /** The seed: four slots of level 1 and two of level 2 at level 5, the paladin's table. */
+    @Test
+    void aRangerWithItsSlotsHasThemAndReckonsAMarkByItsWeapon() {
+        Combatant ranger = ranger(new HeroHabits(false, true, false, false));
+
+        assertThat(List.of(ranger.slotCount(1), ranger.slotCount(2), ranger.slotCount(3))).containsExactly(4, 2, 0);
+        assertThat(ranger.castingWays()).isEqualTo(new CastingWays(false, true));
+    }
+
+    @Test
+    void theRangerEverybodyGetsHasNoSlots() {
+        Combatant ranger = ranger(HeroHabits.STANDARD);
+
+        assertThat(ranger.slotCount(1)).isZero();
+        assertThat(ranger.castingWays()).isSameAs(CastingWays.NONE);
     }
 
     @Test

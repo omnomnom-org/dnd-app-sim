@@ -9,6 +9,7 @@ import java.util.stream.Collectors;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
 import org.omnomnom.dnd.sim.domain.combat.FeatureFactory;
 import org.omnomnom.dnd.sim.domain.combat.Recharge;
+import org.omnomnom.dnd.sim.domain.combat.HeroHabits;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 import org.omnomnom.dnd.sim.domain.combat.ResourceSpec;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
@@ -175,10 +176,12 @@ final class CasterPackages {
 
     /**
      * The ranger always has Hunter's Mark prepared (the seed, Favored Enemy: "You always have the Hunter's Mark spell
-     * prepared."). Its own spell slots are not modelled, so it casts the spell with the free uses of that feature alone.
+     * prepared."). It casts the spell with the free uses of that feature, and with its own slots where its habits give it
+     * them; else its slots are not modelled.
      */
-    static SpellcastingSpec rangerSpellcasting() {
-        return new SpellcastingSpec(Ability.WIS, List.of(), List.of(), List.of(SpellCatalog.HUNTERS_MARK), false);
+    static SpellcastingSpec rangerSpellcasting(ContentSource source, String classSlug, int level, HeroHabits habits) {
+        List<SpellcastingSpec.Slot> slots = habits.rangerSlots() ? source.spellSlots(classSlug, level) : List.of();
+        return new SpellcastingSpec(Ability.WIS, slots, List.of(), List.of(SpellCatalog.HUNTERS_MARK), false);
     }
 
     /** The spells of a list a caster has a slot for at its level: a spell above its highest slot is not prepared. */

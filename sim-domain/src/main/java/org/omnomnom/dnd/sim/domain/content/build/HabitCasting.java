@@ -1,7 +1,9 @@
 package org.omnomnom.dnd.sim.domain.content.build;
 
+import java.util.List;
 import org.omnomnom.dnd.sim.domain.combat.HeroHabits;
 import org.omnomnom.dnd.sim.domain.combat.spell.CastingWays;
+import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 
@@ -12,11 +14,15 @@ final class HabitCasting {
 
     /** The very same spellcasting for a hero whose habits change nothing about it. */
     static SpellcastingSpec of(SpellcastingSpec casting, HeroHabits habits) {
-        if (!habits.higherSlots()) {
+        CastingWays ways = new CastingWays(habits.higherSlots(),
+                habits.rangerSlots() && casting.spells().contains(SpellCatalog.HUNTERS_MARK));
+        if (ways.equals(CastingWays.NONE)) {
             return casting;
         }
-        return new SpellcastingSpec(casting.ability(), casting.slots(), casting.cantrips(),
-                casting.spells().stream().map(SpellCatalog::fromHigherSlots).toList(), casting.shortRestSlots(),
-                new CastingWays(true));
+        List<Spell> spells = habits.higherSlots()
+                ? casting.spells().stream().map(SpellCatalog::fromHigherSlots).toList()
+                : casting.spells();
+        return new SpellcastingSpec(casting.ability(), casting.slots(), casting.cantrips(), spells,
+                casting.shortRestSlots(), ways);
     }
 }
