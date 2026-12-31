@@ -12,6 +12,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import org.omnomnom.dnd.sim.application.content.ContentCatalogs;
+import org.omnomnom.dnd.sim.application.error.SimException.FieldError;
 import org.omnomnom.dnd.sim.application.error.UnprocessableException;
 import org.omnomnom.dnd.sim.application.evaluation.GenomeInput;
 import org.omnomnom.dnd.sim.application.evaluation.GenomeResolver;
@@ -202,8 +203,13 @@ public final class EncounterService {
         return spec instanceof PartyMemberSpec.Hero || (spec instanceof PartyMemberSpec.Filler f && f.level() != null);
     }
 
+    /**
+     * The members in order. Gear that does not fit is gathered over all of them, so that one answer names all there is to
+     * change; anything else wrong with a member refuses the request at once.
+     */
     private List<Member> resolveParty(EncounterCommand cmd, long seed) {
         List<Member> out = new ArrayList<>();
+        List<FieldError> gear = new ArrayList<>();
         Set<String> ids = new HashSet<>();
         int builds = 0;
         for (int i = 0; i < cmd.party().size(); i++) {
@@ -211,10 +217,18 @@ public final class EncounterService {
             if (!(spec instanceof PartyMemberSpec.Filler)) {
                 builds++;
             }
-            Member member = memberFor(spec, i, builds, cmd.level(), seed);
-            requireUsableId(member.id(), i, ids);
-            out.add(member);
+            try {
+                Member member = memberFor(spec, i, builds, cmd.level(), seed);
+                requireUsableId(member.id(), i, ids);
+                out.add(member);
+            } catch (UnprocessableException refusal) {
+                if (!HeroGear.isAboutGear(refusal)) {
+                    throw refusal;
+                }
+                gear.addAll(refusal.errors());
+            }
         }
+        HeroGear.refuseGathered(gear);
         return out;
     }
 

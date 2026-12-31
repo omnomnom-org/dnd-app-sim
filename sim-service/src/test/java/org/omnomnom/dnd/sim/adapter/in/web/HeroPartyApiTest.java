@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.omnomnom.dnd.sim.application.execution.SimLimits;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -167,6 +168,14 @@ class HeroPartyApiTest {
         assertThat(drawn).containsExactlyElementsOf(expected);
     }
 
+    @Autowired
+    SimLimits limits;
+
+    @Test
+    void anEncounterMayPlayTwoMinutesAsTheServiceIsShipped() {
+        assertThat(limits.encounterSeconds()).isEqualTo(120);
+    }
+
     // ---- reserved and unknown fields --------------------------------------------------------------
 
     @Test
@@ -287,6 +296,80 @@ class HeroPartyApiTest {
         assertThat(longName.get("detail").asString()).hasSizeLessThan(120);
     }
 
+    @Test
+    void aGenomeWithoutALevelIsSearchedForWhatNobodyReads() throws Exception {
+        String request = "{\"level\":3,\"party\":[{\"type\":\"build\",\"genome\":{\"classSlug\":\"fighter\",%s}}]," + TROLL + "}";
+
+        assertRefusal(send(ENCOUNTER, request.formatted("\"wepon\":1"), 422), "unknown-field", "party[0].genome.wepon");
+        assertRefusal(send(ENCOUNTER, request.formatted("\"feats\":[1]"), 422), "not-built-yet", "party[0].genome.feats");
+    }
+
+    @Test
+    void aReservedFieldIsRefusedBeforeAnUnknownOne() throws Exception {
+        assertRefusal(encounter(hero(",\"feets\":1,\"feats\":[1]"), 422), "not-built-yet", "party[0].feats");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "\"type\":null,", "\"type\":\"robot\",", "\"type\":\"Build\",", "\"type\":\"\",",
+        "\"tpye\":\"build\",", "\"junk\":1,", "\"feats\":[1],"})
+    void aTypeThatIsMissingOrUnknownIsWhatTheAnswerNames(String type) throws Exception {
+        String member = "{" + type + "\"genome\":{\"classSlug\":\"fighter\"}}";
+
+        assertRefusal(send(ENCOUNTER, "{\"level\":5,\"party\":[" + member + "]," + TROLL + "}", 400),
+                "invalid-request", "party[0].type");
+        assertRefusal(send(ENCOUNTER, "{\"level\":5,\"party\":[{" + type + "\"role\":\"tank\",\"abilityScores\":{}}]," + TROLL
+                + "}", 400), "invalid-request", "party[0].type");
+    }
+
+    // ---- whole numbers ----------------------------------------------------------------------------
+
+    private static final String SCORES = "\"abilityScores\":{\"str\":%s,\"dex\":14,\"con\":14,\"int\":10,\"wis\":10,\"cha\":10}";
+
+    @ParameterizedTest
+    @ValueSource(strings = {"5.5", "5.9", "\"5\"", "true", "[5]", "{}"})
+    void aLevelThatIsNoWholeNumberIsRefused(String level) throws Exception {
+        assertRefusal(encounter("{\"type\":\"build\",\"genome\":{\"classSlug\":\"fighter\"},\"level\":" + level + "}", 400),
+                "invalid-request", "party[0].level");
+        assertRefusal(encounter("{\"type\":\"filler\",\"role\":\"tank\",\"level\":" + level + "}", 400),
+                "invalid-request", "party[0].level");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"str", "dex", "con", "int", "wis", "cha"})
+    void aScoreThatIsNoWholeNumberIsRefused(String ability) throws Exception {
+        for (String score : List.of("12.7", "\"12\"")) {
+            String scores = SCORES.formatted(14).replaceFirst("\"" + ability + "\":\\d\\d", "\"" + ability + "\":" + score);
+
+            assertRefusal(encounter(hero("," + scores), 400), "invalid-request", "party[0].abilityScores." + ability);
+        }
+    }
+
+    @Test
+    void whatIsNoWholeNumberIsNamedBesideTheOtherErrorsOfTheRequest() throws Exception {
+        JsonNode problem = encounter("{\"type\":\"build\",\"genome\":{\"classSlug\":\"fighter\"},\"level\":5.5,\"name\":\"<b>\","
+                + SCORES.formatted("12.7") + "}", 400);
+
+        assertThat(problem.get("errors")).extracting(e -> e.get("field").asString())
+                .containsExactlyInAnyOrder("party[0].level", "party[0].name", "party[0].abilityScores.str");
+    }
+
+    @Test
+    void aWholeNumberMayBeWrittenWithAPoint() throws Exception {
+        JsonNode played = encounter("{\"type\":\"build\",\"genome\":{\"classSlug\":\"fighter\"},\"level\":5.0,"
+                + SCORES.formatted("15.0") + "}", 200).get("members").get(0);
+
+        assertThat(played.get("level").asInt()).isEqualTo(5);
+        assertThat(played.get("hero").get("abilityScores").get("str").asInt()).isEqualTo(15);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"1e400", "4294967306", "-4294967286", "18446744073709551626"})
+    void aNumberPastTheIntsDoesNotWrapIntoTheRange(String number) throws Exception {
+        assertRefusal(encounter("{\"type\":\"build\",\"genome\":{\"classSlug\":\"fighter\"},\"level\":" + number + "}", 400),
+                "invalid-request", "party[0].level");
+        assertRefusal(encounter(hero("," + SCORES.formatted(number)), 400), "invalid-request", "party[0].abilityScores.str");
+    }
+
     // ---- what a level is needed for ---------------------------------------------------------------
 
     @ParameterizedTest
@@ -340,6 +423,14 @@ class HeroPartyApiTest {
         assertThat(name).hasSize(40);
         assertThat(encounter(hero(",\"name\":\"" + name + "\""), 200).get("members").get(0).get("name").asString())
                 .isEqualTo(name);
+    }
+
+    @Test
+    void aRefusedNameIsToldTheRuleInWords() throws Exception {
+        JsonNode problem = encounter(hero(",\"name\":\"Bob (tank)\""), 400);
+
+        assertThat(problem.get("errors").get(0).get("message").asString())
+                .isEqualTo("must be 1 to 40 letters, digits, spaces and . , ' ’ -, and start with a letter or a digit");
     }
 
     @ParameterizedTest

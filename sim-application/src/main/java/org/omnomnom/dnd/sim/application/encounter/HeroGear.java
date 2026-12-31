@@ -21,6 +21,10 @@ import org.omnomnom.dnd.sim.domain.opt.genome.MartialCatalog;
 final class HeroGear {
 
     private static final String NOT_FITTING = "gear-does-not-fit";
+    private static final String NOT_USED = "gear-not-used";
+
+    /** How many errors one refusal of a party's gear names. */
+    private static final int MOST_NAMED = 10;
 
     private HeroGear() {}
 
@@ -54,8 +58,8 @@ final class HeroGear {
         addIf(named, given.shield(), "shield");
         addIf(named, given.twoHanded(), "twoHanded");
         addIf(named, given.fightingStyle(), "fightingStyle");
-        refuse("gear-not-used", named.stream()
-                .map(field -> new FieldError(scope + "." + field, why + "; leave " + field + " out", "gear-not-used"))
+        refuse(NOT_USED, named.stream()
+                .map(field -> new FieldError(scope + "." + field, why + "; leave " + field + " out", NOT_USED))
                 .toList());
     }
 
@@ -137,6 +141,18 @@ final class HeroGear {
 
     private static FieldError misfit(String scope, String field, String why) {
         return new FieldError(scope + "." + field, why, NOT_FITTING);
+    }
+
+    /** Whether a member was refused for its gear, which the other members can be looked at after. */
+    static boolean isAboutGear(UnprocessableException refusal) {
+        return NOT_FITTING.equals(refusal.code()) || NOT_USED.equals(refusal.code());
+    }
+
+    /** Refuse what was gathered of a party's gear, if anything was. */
+    static void refuseGathered(List<FieldError> errors) {
+        if (!errors.isEmpty()) {
+            refuse(errors.get(0).code(), errors.stream().limit(MOST_NAMED).toList());
+        }
     }
 
     private static void refuse(String code, List<FieldError> errors) {

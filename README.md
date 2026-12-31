@@ -101,7 +101,8 @@ The service runs as a Cloudflare Container behind the Worker in `worker/` (scaff
 `cloudflare/templates/containers-template`). The repository-root `Dockerfile` builds the `sim-service` boot jar and runs
 it on a JRE 21 with the `prod` profile (`application-prod.yaml`): reports in D1, API keys required, rate limiting on, and
 an executor sized to the instance's vCPUs. The Worker proxies `/api/v1/*` and `/actuator/health` to one named container
-instance (jobs and rate-limit buckets are in memory) and returns `404` for everything else. Instance size, the idle
+instance (jobs and rate-limit buckets are in memory) and returns `404` for everything else. A second, private way in
+serves [the Party Builder page](#the-party-builder-pages-entrance). Instance size, the idle
 timeout before the container sleeps and the readiness wait are constants in `worker/src/index.ts`; Durable
 Object-managed containers do not take them from `wrangler.jsonc`. Keep `INSTANCE` and `sim.executor.threads` in step.
 
@@ -130,3 +131,41 @@ npx wrangler secret put SIM_API_KEYS                     # comma-separated keys
 npx wrangler deploy                                      # builds and pushes the image, deploys the Worker
 SIM_API_KEY=<key> scripts/smoke-test.sh https://dnd-app-sim.<subdomain>.workers.dev
 ```
+
+### The Party Builder page's entrance
+
+The Party Builder page of [`dnd-app`](https://github.com/omnomnom-org/dnd-app) lets its visitors play fights without an API key.
+It reaches the simulator through `PartyPage` (`worker/src/party-page.ts`), a named entrypoint of this Worker: it has no
+address of its own, only a Worker or Pages project of the same Cloudflare account that binds it (`service =
+"dnd-app-sim"`, `entrypoint = "PartyPage"`) can call it.
+
+- It lets through `POST /api/v1/simulate/encounter` and `GET /api/v1/content/{monsters,weapons,armors}`, nothing else.
+  A fight's body may be 64 KB (65,536 bytes) at most; a larger one is answered `413`.
+- The caller names the visitor in `X-Visitor-Key` with a hash of the address, never the address itself: exactly 64
+  lower-case hex characters (a SHA-256), anything else is answered `400`. Each visitor gets
+  12 fights and 60 list reads a minute (`ratelimits` in `worker/wrangler.jsonc`). Cloudflare counts these per location and
+  roughly: a brake, not a limit on the bill.
+- At most 2 of the page's fights run at once, over all visitors; a third is told `busy`. A fight keeps its place until the
+  container has answered, also when the visitor has gone, but no longer than 150 seconds from being handed to the
+  container: then it is answered `502` and a later answer is thrown away. The fight itself is not stopped by this. A list
+  read is given 30 seconds.
+- The caller's headers are dropped. The request goes on with a key derived from the first entry of `SIM_API_KEYS`, which
+  the container is started with beside the owner's keys. There is no further secret, and the caller never holds a key. All
+  visitors together share the per-key limits of the service; the owner's keys keep their own.
+
+**Shutting it off:** set `PARTY_PAGE` in `worker/wrangler.jsonc` to `off` (any value but `on`) and merge to `main`. Every
+call is then answered `503` with `code: "closed"`, and the container is not touched. The variable can also be changed in
+the Cloudflare dashboard, which acts at once but only until the next deploy puts the file's value back. Do this first:
+rolling back the page is not enough, because earlier Pages deployments may stay reachable and keep their binding. Do not
+remove `PartyPage` itself while `dnd-app` binds it; its deploys are expected to fail then.
+
+**Rotating keys:** the page's key follows the first key, so there is nothing else to change. A running container keeps the
+keys it was started with, so the Worker remembers a hash of them and restarts the container once, before the first request
+after they changed. That request waits for the start, and what the container held in memory (jobs, rate-limit counts) is
+lost. A container that has not stopped after 30 seconds is waited for no longer: the request is answered `503` with
+`code: "restarting"`, and the next one tries again. Code from before a deploy can still answer for a moment, with the old
+keys. Changing the repository secret `SIM_API_KEYS` takes effect with the next deploy.
+
+**Rolling the Worker back** to a version from before this entrance: that version starts the container without the page's
+key and does not record it. Let the container fall asleep (20 minutes without requests) before deploying forward again,
+or the page is told `restarting` for as long as it stays awake, and the container keeps the keys that version gave it.

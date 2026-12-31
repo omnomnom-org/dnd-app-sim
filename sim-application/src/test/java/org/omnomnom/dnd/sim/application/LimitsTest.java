@@ -3,11 +3,17 @@ package org.omnomnom.dnd.sim.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.awaitility.Awaitility.await;
 
 import java.time.Clock;
 import java.time.Instant;
 import java.time.InstantSource;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -15,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
 import org.omnomnom.dnd.sim.application.content.ContentCatalogs;
 import org.omnomnom.dnd.sim.application.encounter.EncounterCommand;
+import org.omnomnom.dnd.sim.application.encounter.EncounterResult;
 import org.omnomnom.dnd.sim.application.encounter.EncounterService;
 import org.omnomnom.dnd.sim.application.encounter.PartyMemberSpec;
 import org.omnomnom.dnd.sim.application.error.UnprocessableException;
@@ -85,6 +92,25 @@ class LimitsTest {
                     .isInstanceOfSatisfying(UnprocessableException.class, e -> assertThat(e.code()).isEqualTo("too-expensive"))
                     .hasMessage("120 seconds were not enough for 5 runs (2 played); ask for fewer");
             assertThat(slow.simulate(encounter(2)).runs()).isEqualTo(2);
+        }
+    }
+
+    @Test
+    void theTimeARequestWaitsForAWorkerIsNotItsOwn() throws Exception {
+        AtomicLong now = new AtomicLong();
+        CountDownLatch free = new CountDownLatch(1);
+        try (SimulationExecutor oneWorker = new SimulationExecutor(1, 1);
+                ExecutorService caller = Executors.newSingleThreadExecutor()) {
+            EncounterService service = new EncounterService(catalogs, oneWorker, SimLimits.defaults(),
+                    () -> Instant.EPOCH.plusSeconds(now.get()));
+            oneWorker.submit(() -> free.await(30, TimeUnit.SECONDS));
+            Future<EncounterResult> waiting = caller.submit(() -> service.simulate(encounter(2)));
+            await().atMost(30, TimeUnit.SECONDS).until(() -> oneWorker.queued() == 1);
+
+            now.set(3_600);
+            free.countDown();
+
+            assertThat(waiting.get(30, TimeUnit.SECONDS).runs()).isEqualTo(2);
         }
     }
 

@@ -21,6 +21,22 @@ import org.omnomnom.dnd.sim.domain.opt.genome.MartialCatalog;
  * Builds a hero somebody put together. A field left out is filled from the build of the role, else from the standard
  * build of the class; armor is chosen by the rule for the hero's own scores. Nothing is drawn at random, and what was
  * named is played as named or the request is refused.
+ *
+ * <p>What is laid on a hero is laid on in one order, which whatever is added here keeps. Not all of it exists yet.
+ * <ol>
+ * <li>class and level (later several classes);
+ * <li>each field left empty: the person's, else the role's, else the standard build's;
+ * <li>scores: those of a sheet, or the class's array; a sheet is final, and steps 4 to 6 are then skipped;
+ * <li>the background's +2 and +1;
+ * <li>feats, slot by slot, each up to its maximum (20, a boon 30);
+ * <li>Primal Champion, Body and Mind (+4, at most 25);
+ * <li>items: first those that raise a score, then those that set it;
+ * <li>armor by the rule from the scores after step 7, or an item that is armor;
+ * <li>weapon, shield, grip and style: what the rules would change of the person's is refused;
+ * <li>spells: those of the class, those always prepared, those chosen;
+ * <li>compilation, with the sums of the items, in both compilers;
+ * <li>features are added in the order class, subclass, feats, items, species, rows. Their order decides the dice.
+ * </ol>
  */
 final class HeroResolver {
 

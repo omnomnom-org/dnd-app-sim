@@ -462,7 +462,8 @@ public final class Reachable {
      */
     private boolean mightGetTo(int x, int y, DirectWalk arriving, Box out) {
         int index = patch.index(x, y);
-        return index == search.start || patch.canStop(index) && !(out.holds(x, y) && arriving.keptNone(index));
+        return index == search.start
+                || index >= 0 && patch.canStop(index) && !(out.holds(x, y) && arriving.keptNone(index));
     }
 
     /** For each index of {@code ground}, whether it is a cell of {@code mine} the creature might get to. */
