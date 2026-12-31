@@ -148,6 +148,16 @@ public record AttackProfile(
         return wielding == null ? null : wielding.mastery();
     }
 
+    /** This attack with so much less added to its damage. */
+    AttackProfile lessDamage(int less) {
+        return with(Dice.of(damage.count(), damage.sides(), damage.bonus() - less), wielding);
+    }
+
+    private AttackProfile with(Dice otherDamage, Wielding otherWielding) {
+        return new AttackProfile(name, kind, reachFt, rangeFt, rangeLongFt, attackBonus, otherDamage, damageType, extraDamage,
+                critRange, finesse, onHit, advantageWhen, conditionalDamage, otherWielding, casting);
+    }
+
     /** Whether the attack is a spell that the creature casts. */
     public boolean isASpell() {
         return casting != null;

@@ -546,6 +546,143 @@ class WeaponMasteriesTest {
         return attacks(fight).stream().map(CombatEvent.Attack::target).toList();
     }
 
+    @Test
+    void aHitGoesOnToASecondCreatureWithTheWeaponsDamageAndNoModifier() {
+        Combatant hero = wielder();
+        Combatant first = beside();
+        Combatant second = foe("second", at(6, 6));
+        Skirmish fight = fight(hero, first, second);
+
+        attack(fight, hero, first, blade(Mastery.CLEAVE));
+
+        assertThat(targets(fight)).containsExactly(FOE, "second");
+        assertThat(100 - first.hp()).isEqualTo(DAMAGE);
+        assertThat(100 - second.hp()).isEqualTo(DAMAGE - 4);
+    }
+
+    @Test
+    void aCleaveOfAWeakWielderKeepsItsNegativeModifier() {
+        Combatant hero = new Combatant(strong(HERO, at(5, 5)).abilities(AbilityScores.of(8, 10, 10, 10, 10, 10)).build());
+        Combatant first = beside();
+        Combatant second = foe("second", at(6, 6));
+
+        attack(fight(hero, first, second), hero, first, blade(Mastery.CLEAVE));
+
+        assertThat(100 - second.hp()).isEqualTo(DAMAGE);
+    }
+
+    @Test
+    void aCleaveKeepsTheRageBonus() {
+        RageFeature rage = new RageFeature(2, false);
+        Combatant hero = wielder(it -> it.features(List.of(() -> rage))
+                .resources(List.of(ResourceSpec.longRest(ResourceIds.RAGE, 1))));
+        assertThat(rage.startAsBonusAction(hero)).isTrue();
+        Combatant first = beside();
+        Combatant second = foe("second", at(6, 6));
+
+        attack(fight(hero, first, second), hero, first, blade(Mastery.CLEAVE));
+
+        assertThat(100 - second.hp()).isEqualTo(DAMAGE - 4 + 2);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        // too far from the first, though in reach
+        "4, 5, 10",
+        // too far from the wielder, though beside the first
+        "7, 5, 5"
+    })
+    void aCreatureTooFarFromEitherIsNotCleaved(int x, int y, int reach) {
+        Combatant hero = wielder();
+        Combatant first = beside();
+        Combatant second = foe("second", at(x, y));
+        Skirmish fight = fight(hero, first, second);
+        AttackProfile axe = AttackProfile.builder(BLADE, AttackKind.MELEE, 20, Dice.of(0, 1, DAMAGE), DamageType.SLASHING)
+                .reachFt(reach)
+                .wielding(new AttackProfile.Wielding(Ability.STR, AttackProfile.Hold.IN_HAND, null, 0, Mastery.CLEAVE, Set.of()))
+                .build();
+
+        attack(fight, hero, first, axe);
+
+        assertThat(targets(fight)).containsExactly(FOE);
+    }
+
+    @Test
+    void aThrownWeaponDoesNotCleaveAndNeitherDoesAFriend() {
+        Combatant hero = wielder();
+        Combatant friend = new Combatant(strong("friend", at(6, 6)).build());
+        Combatant first = beside();
+        Combatant second = foe("second", at(6, 4));
+        Skirmish fight = fight(hero, friend, first, second);
+
+        attack(fight, hero, first, weapon(BLADE, AttackKind.RANGED, 20, Mastery.CLEAVE, Set.of()));
+
+        assertThat(targets(fight)).containsExactly(FOE);
+        assertThat(friend.hp()).isEqualTo(40);
+    }
+
+    @Test
+    void theCreatureWithTheFewestHitPointsIsCleaved() {
+        Combatant hero = wielder();
+        Combatant first = beside();
+        Combatant strong = foe("strong", at(6, 6));
+        Combatant weak = foe("weak", at(6, 4));
+        weak.setHp(50);
+        Skirmish fight = fight(hero, first, strong, weak);
+
+        attack(fight, hero, first, blade(Mastery.CLEAVE));
+
+        assertThat(targets(fight)).containsExactly(FOE, "weak");
+    }
+
+    /** One that is out of reach is passed over for one that is not, however few its Hit Points. */
+    @Test
+    void theCleaveGoesToACreatureInReachThoughOneOutOfReachIsWeaker() {
+        Combatant hero = wielder();
+        Combatant first = beside();
+        Combatant far = foe("far", at(7, 5));
+        far.setHp(10);
+        Combatant near = foe("near", at(6, 6));
+        Skirmish fight = fight(hero, first, far, near);
+
+        attack(fight, hero, first, blade(Mastery.CLEAVE));
+
+        assertThat(targets(fight)).containsExactly(FOE, "near");
+    }
+
+    @Test
+    void oneTurnHasOneCleaveWhateverTheNumberOfItsHits() {
+        Combatant hero = wielder(it -> it.extraAttacks(1));
+        Combatant first = beside();
+        Combatant second = foe("second", at(6, 6));
+        Combatant third = foe("third", at(6, 4));
+        Skirmish fight = fight(hero, first, second, third);
+        TurnApi turn = fight.turnOf(hero, 30);
+
+        assertThat(turn.attack(first, blade(Mastery.CLEAVE))).isPresent();
+        assertThat(turn.attack(first, blade(Mastery.CLEAVE))).isPresent();
+
+        assertThat(attacks(fight)).hasSize(3);
+    }
+
+    @Test
+    void anOpportunityAttackInAnothersTurnCleavesAgainAndTheLogHasBoth() {
+        AttackProfile axe = blade(Mastery.CLEAVE);
+        Combatant hero = wielder(it -> it.attacks(List.of(axe)));
+        Combatant first = beside();
+        Combatant second = foe("second", at(6, 6));
+        Skirmish fight = fight(hero, first, second);
+        attack(fight, hero, first, axe);
+        assertThat(attacks(fight)).hasSize(2);
+
+        fight.effects().turnStarts(first);
+        fight.turnOf(first, 30).move(route(at(6, 5), at(7, 5), at(8, 5)));
+
+        assertThat(fight.of(CombatEvent.Opportunity.class))
+                .extracting(CombatEvent.Opportunity::target)
+                .containsExactlyInAnyOrder(FOE, "second");
+    }
+
     // ---- with the traits of a species -------------------------------------------------------------
 
     private static Combatant hillGiant(int uses) {
@@ -591,6 +728,38 @@ class WeaponMasteriesTest {
         assertThat(speedOf(foe)).isEqualTo(10);
     }
 
+    @ParameterizedTest
+    @CsvSource({"1, 0", "2, 0", "3, 1"})
+    void aCleaveThatHitsMayBurnAsOftenAsTheTraitHasUses(int uses, int left) {
+        Combatant hero = wielder(it -> it.features(List.of(GiftOfAHit::firesBurn))
+                .resources(List.of(ResourceSpec.longRest(ResourceIds.GIANT_ANCESTRY, uses))));
+        Combatant first = beside();
+        Combatant second = foe("second", at(6, 6));
+        Skirmish fight = fight(hero, first, second);
+
+        attack(fight, hero, first, blade(Mastery.CLEAVE));
+
+        assertThat(attacks(fight)).hasSize(2);
+        assertThat(hero.resourceCount(ResourceIds.GIANT_ANCESTRY)).isEqualTo(left);
+    }
+
+    @Test
+    void aCleaveThatMissesBurnsNothing() {
+        Combatant hero = wielder(it -> it.features(List.of(GiftOfAHit::firesBurn))
+                .resources(List.of(ResourceSpec.longRest(ResourceIds.GIANT_ANCESTRY, 2))));
+        Combatant first = beside();
+        Combatant second = new Combatant(CombatantSpec
+                .builder("second", "second", Side.ENEMY, 5, AbilityScores.allTens(), OUT_OF_REACH_AC, 100).position(at(6, 6)).build());
+        String cleaving = HERO + ":" + BLADE + ":cleave:second";
+        long seed = seed(s -> d20(s, HERO + ":" + BLADE + ":" + FOE) > 1 && d20(s, cleaving) < 20);
+        Skirmish fight = Skirmish.seeded(seed, OPEN, hero, first, second);
+
+        attack(fight, hero, first, blade(Mastery.CLEAVE));
+
+        assertThat(attacks(fight)).extracting(CombatEvent.Attack::hit).containsExactly(true, false);
+        assertThat(hero.resourceCount(ResourceIds.GIANT_ANCESTRY)).isEqualTo(1);
+    }
+
     /** Answers damage with its Reaction. */
     private static final class Answering implements Feature {
         @Override
@@ -604,4 +773,18 @@ class WeaponMasteriesTest {
         }
     }
 
+    @Test
+    void damageIsAnsweredOnlyWhenTheCleaveIsDoneToo() {
+        Combatant hero = wielder();
+        Combatant first = foe(FOE, at(6, 5), it -> it.features(List.of(Answering::new)));
+        Combatant second = foe("second", at(6, 6));
+        Skirmish fight = fight(hero, first, second);
+
+        attack(fight, hero, first, blade(Mastery.CLEAVE));
+
+        assertThat(fight.events().stream()
+                .filter(e -> e instanceof CombatEvent.Attack || e instanceof CombatEvent.AbilityUse)
+                .map(e -> e.getClass().getSimpleName()))
+                .containsExactly("Attack", "Attack", "AbilityUse");
+    }
 }

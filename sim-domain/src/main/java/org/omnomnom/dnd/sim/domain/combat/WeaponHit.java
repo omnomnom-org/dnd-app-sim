@@ -23,9 +23,10 @@ record WeaponHit(
      * add on a hit), each of its own type. A crit doubles the dice of every component but never the flat bonuses. A feature of
      * the attacker may set a lowest face for the weapon's own dice (Great Weapon Fighting); the riders roll as they are.
      * What the attack deals only at certain times comes last, or in place of its own damage.
+     *
+     * @param tag what the streams of this attack's dice are named by
      */
-    Damage rollDamage(FightContext ctx) {
-        String tag = self.id() + ":" + profile.name() + ":" + target.id();
+    Damage rollDamage(FightContext ctx, String tag) {
         Rng stream = ctx.rng().stream(tag + ":dmg");
         List<ExtraDamage> extras = new ArrayList<>(profile.extraDamage());
         Marks.extraDamage(self, target).ifPresent(extras::add);

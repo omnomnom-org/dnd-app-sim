@@ -1,5 +1,9 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Stream;
 import org.omnomnom.dnd.sim.domain.core.Ability;
@@ -21,11 +25,15 @@ final class WeaponMasteries {
 
     private static final int SLOW_FT = 10;
     private static final int PUSH_FT = 10;
+    /** How near the second creature of a Cleave stands to the first. */
+    private static final int BESIDE_FT = 5;
 
     private final FightContext ctx;
     private final Rolls rolls;
     private final DamageApplier damage;
     private final Riders riders;
+    /** The moment of the fight ({@link FightContext#moment}) in which each creature last cleaved. */
+    private final Map<String, Integer> cleaved = new HashMap<>();
 
     WeaponMasteries(FightContext ctx, Rolls rolls, DamageApplier damage, Riders riders) {
         this.ctx = ctx;
@@ -112,4 +120,27 @@ final class WeaponMasteries {
         }
     }
 
+    /**
+     * The creature that a hit with Cleave goes on to: of the enemies within 5 feet of the first that the attack reaches, the one
+     * with the fewest Hit Points. Once in a turn, whoever's turn it is; an empty answer uses nothing up.
+     */
+    Optional<Combatant> cleavedInto(Combatant self, Combatant first, AttackProfile profile) {
+        if (profile.mastery() != Mastery.CLEAVE || profile.kind() != AttackKind.MELEE || !self.isConscious()
+                || Objects.equals(cleaved.get(self.id()), ctx.moment())) {
+            return Optional.empty();
+        }
+        Optional<Combatant> second = ctx.roster().opponentsToFight(self).stream()
+                .filter(other -> other != first
+                        && ctx.distanceFt(first, other) <= BESIDE_FT
+                        && ctx.distanceFt(self, other) <= profile.reachFtOrDefault()
+                        && !other.isSparedFrom(self, profile))
+                .min(Comparator.comparingInt(Combatant::hp));
+        second.ifPresent(other -> cleaved.put(self.id(), ctx.moment()));
+        return second;
+    }
+
+    /** The attack on that second creature: the damage is the weapon's, without the ability modifier unless that is negative. */
+    AttackProfile ofCleave(Combatant self, AttackProfile profile) {
+        return profile.lessDamage(Math.max(0, self.abilities().modifier(profile.wielding().ability())));
+    }
 }
