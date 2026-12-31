@@ -421,6 +421,11 @@ final class StatusEffects {
         return isThere(e -> e.source().equals(sourceId) && e.name().equals(name));
     }
 
+    /** Whether something that goes by that name is on the creature, whoever has put it there. */
+    boolean isUnderAny(String name) {
+        return isThere(e -> e.name().equals(name));
+    }
+
     /** Whether an effect takes the creature's Reactions. */
     boolean takesReactions() {
         return any(e -> e.limits().noReactions());

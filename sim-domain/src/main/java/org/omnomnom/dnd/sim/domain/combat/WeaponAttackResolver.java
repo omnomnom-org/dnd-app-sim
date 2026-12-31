@@ -10,7 +10,8 @@ import org.omnomnom.dnd.sim.domain.dice.Circumstances;
 
 /**
  * Resolves one weapon attack: range or reach, condition- and feature-derived advantage, the roll, auto-crit against
- * inert targets, damage (dice doubled on a crit), mitigation, application, and save-or-condition riders on a hit.
+ * inert targets, damage (dice doubled on a crit), mitigation, application, save-or-condition riders on a hit, and what the
+ * mastery property of the weapon adds ({@link WeaponMasteries}).
  */
 final class WeaponAttackResolver {
 
@@ -41,6 +42,7 @@ final class WeaponAttackResolver {
     private final DamageApplier damage;
     private final Riders riders;
     private final HitReactions reactions;
+    private final WeaponMasteries masteries;
 
     WeaponAttackResolver(FightContext ctx, Rolls rolls, DamageApplier damage, Riders riders) {
         this.ctx = ctx;
@@ -48,6 +50,7 @@ final class WeaponAttackResolver {
         this.damage = damage;
         this.riders = riders;
         this.reactions = damage.reactions();
+        this.masteries = new WeaponMasteries(riders);
     }
 
     /**
@@ -144,9 +147,11 @@ final class WeaponAttackResolver {
         }
         damage.settle(self, target, landed);
 
-        applyOnHitEffects(hit, dealt.damage());
+        hit.takeEffect(ctx, rolls, riders, damage.concentration(), dealt.damage());
+        masteries.afterAHit(hit, dealt);
         return Optional.of(new Blow(true, dealt));
     }
+
 
     /**
      * The attack roll. One that misses with the last attack of a turn of its own may be rolled again
@@ -225,27 +230,5 @@ final class WeaponAttackResolver {
             turn.strikes();
         }
         return new AttackSituation(ctx.roster().hasAdjacentAlly(self, target), target.isHeldBy(self), ctx.round(), chargedFt);
-    }
-
-    /**
-     * What a hit does beyond damage, whatever the attack was made as: the attacker's features that trigger (Stunning
-     * Strike), on a target that is still up, then what its stat block gives the attack.
-     */
-    private void applyOnHitEffects(WeaponHit hit, int dealt) {
-        Combatant self = hit.self();
-        Combatant target = hit.target();
-        if (target.isConscious()) {
-            for (Feature f : self.features()) {
-                f.onHitEffect(hit.context(ctx)).ifPresent(effect -> featureHits().onHit(self, target, f, effect));
-                if (dealt > 0) {
-                    f.onHitThatHurt(hit.context(ctx)).ifPresent(effect -> featureHits().onHit(self, target, f, effect));
-                }
-            }
-        }
-        riders.onHit(self, target, hit.profile(), hit.situation());
-    }
-
-    private FeatureHits featureHits() {
-        return new FeatureHits(riders, rolls, damage.concentration());
     }
 }

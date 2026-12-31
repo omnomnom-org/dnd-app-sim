@@ -7,7 +7,8 @@ import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.rng.Rng;
 
 /**
- * One weapon attack that hit: what its damage is rolled from, and what the features and riders of the hit are told.
+ * One weapon attack that hit: what its damage is rolled from, what the features and riders of the hit are told, and what they
+ * do with it.
  *
  * @param adv the advantage state the attack roll was made with
  * @param situation the moment of the roll
@@ -63,6 +64,25 @@ record WeaponHit(
     private int roll(Dice dice, int minimumFace, Rng stream) {
         int rolled = dice.roll(stream, minimumFace);
         return crit ? rolled + dice.withoutBonus().roll(stream, minimumFace) : rolled;
+    }
+
+    /**
+     * What a hit does beyond damage, whatever the attack was made as: the attacker's features that trigger (Stunning
+     * Strike), on a target that is still up, then what its stat block gives the attack.
+     *
+     * @param dealt what of the damage came through
+     */
+    void takeEffect(FightContext ctx, Rolls rolls, Riders riders, Concentration concentration, int dealt) {
+        if (target.isConscious()) {
+            FeatureHits hits = new FeatureHits(riders, rolls, concentration);
+            for (Feature f : self.features()) {
+                f.onHitEffect(context(ctx)).ifPresent(effect -> hits.onHit(self, target, f, effect));
+                if (dealt > 0) {
+                    f.onHitThatHurt(context(ctx)).ifPresent(effect -> hits.onHit(self, target, f, effect));
+                }
+            }
+        }
+        riders.onHit(self, target, profile, situation);
     }
 
     /** What a feature is told about the hit; who stands beside the target is looked up at the moment of asking. */

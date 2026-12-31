@@ -143,6 +143,11 @@ public record AttackProfile(
         }
     }
 
+    /** The mastery property that the creature can use with this attack; null for none. */
+    Mastery mastery() {
+        return wielding == null ? null : wielding.mastery();
+    }
+
     /** Whether the attack is a spell that the creature casts. */
     public boolean isASpell() {
         return casting != null;
