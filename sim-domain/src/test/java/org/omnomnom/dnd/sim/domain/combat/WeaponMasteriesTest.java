@@ -248,6 +248,28 @@ class WeaponMasteriesTest {
 
     // ---- Topple -----------------------------------------------------------------------------------
 
+    /** The save of a Topple has a DC that the d20 of the target meets exactly or misses by one. */
+    @ParameterizedTest
+    @CsvSource({"STR, 5, 15", "DEX, 5, 14", "STR, 9, 16"})
+    void toppleAsksAConstitutionSaveAgainstEightTheAbilityOfTheAttackAndTheProficiency(Ability ability, int level, int dc) {
+        assertThat(toppled(ability, level, dc - 1)).isTrue();
+        assertThat(toppled(ability, level, dc)).isFalse();
+    }
+
+    private static boolean toppled(Ability ability, int level, int face) {
+        String save = HERO + ":topple:" + FOE + Rolls.SAVE_SUFFIX;
+        long seed = seed(s -> d20(s, save) == face && d20(s, HERO + ":" + BLADE + ":" + FOE) > 1);
+        Combatant hero = new Combatant(CombatantSpec
+                .builder(HERO, HERO, Side.PARTY, level, AbilityScores.of(18, 16, 10, 10, 10, 10), 1, 40).position(at(5, 5)).build());
+        Combatant foe = beside();
+        Skirmish fight = Skirmish.seeded(seed, OPEN, hero, foe);
+        AttackProfile hammer = weapon(BLADE, AttackKind.MELEE, 20, DAMAGE, ability, Mastery.TOPPLE, Set.of());
+
+        attack(fight, hero, foe, hammer);
+
+        return foe.hasCondition(Condition.PRONE);
+    }
+
     private static long seed(java.util.function.LongPredicate wanted) {
         return LongStream.range(0, 100_000).filter(wanted).findFirst().orElseThrow();
     }
@@ -272,6 +294,137 @@ class WeaponMasteriesTest {
         }
     }
 
+    @Test
+    void aCreatureThatCanFallIsAskedForTheSave() {
+        Counted counted = new Counted();
+        Combatant hero = wielder();
+        Combatant foe = foe(FOE, at(6, 5), it -> it.features(List.of(() -> counted)));
+
+        attack(fight(hero, foe), hero, foe, blade(Mastery.TOPPLE));
+
+        assertThat(counted.asked).containsExactly(Ability.CON);
+    }
+
+    @Test
+    void aCreatureThatCannotBeProneIsAskedForNoSave() {
+        Counted counted = new Counted();
+        Combatant hero = wielder();
+        Combatant foe = foe(FOE, at(6, 5),
+                it -> it.features(List.of(() -> counted)).conditionImmunities(Set.of(Condition.PRONE)));
+
+        attack(fight(hero, foe), hero, foe, blade(Mastery.TOPPLE));
+
+        assertThat(counted.asked).isEmpty();
+        assertThat(foe.hasCondition(Condition.PRONE)).isFalse();
+    }
+
+    @Test
+    void aCreatureThatLiesAlreadyIsAskedForNoSave() {
+        Counted counted = new Counted();
+        Combatant hero = wielder();
+        Combatant foe = foe(FOE, at(6, 5), it -> it.features(List.of(() -> counted)));
+        Skirmish fight = fight(hero, foe);
+        fight.effects().apply(foe, EffectSpec.of(HERO, "trip", Ending.OPEN, Condition.PRONE));
+
+        attack(fight, hero, foe, blade(Mastery.TOPPLE));
+
+        assertThat(counted.asked).isEmpty();
+        assertThat(foe.effects().isUnderAny(TOPPLE)).isFalse();
+    }
+
+    @Test
+    void nothingComesUponACreatureThatTheHitHasDropped() {
+        Combatant hero = wielder();
+        Combatant foe = foe(FOE, at(6, 5), it -> it.features(List.of()));
+        foe.setHp(3);
+        Skirmish fight = fight(hero, foe);
+
+        attack(fight, hero, foe, blade(Mastery.TOPPLE));
+
+        assertThat(foe.isConscious()).isFalse();
+        assertThat(foe.effects().isUnderAny(TOPPLE)).isFalse();
+    }
+
+    // ---- Push -------------------------------------------------------------------------------------
+
+    @ParameterizedTest
+    @CsvSource({"MEDIUM, 8", "LARGE, 8", "HUGE, 6"})
+    void pushMovesACreatureThatIsLargeOrSmallerTenFeetAway(Size size, int endsAt) {
+        Combatant hero = wielder();
+        Combatant foe = foe(FOE, at(6, 5), it -> it.size(size));
+
+        attack(fight(hero, foe), hero, foe, blade(Mastery.PUSH));
+
+        assertThat(foe.position()).isEqualTo(at(endsAt, 5));
+    }
+
+    @Test
+    void aPushStopsAtAWall() {
+        Combatant hero = wielder();
+        Combatant foe = beside();
+        Skirmish fight = Skirmish.on(Grid.builder(24, 12).wall(at(8, 5)).build(), hero, foe);
+
+        attack(fight, hero, foe, blade(Mastery.PUSH));
+
+        assertThat(foe.position()).isEqualTo(at(7, 5));
+    }
+
+    @Test
+    void aPushComesOnlyWithTheLastAttackOfTheTurn() {
+        Combatant hero = wielder(it -> it.extraAttacks(1));
+        Combatant foe = beside();
+        Skirmish fight = fight(hero, foe);
+        TurnApi turn = fight.turnOf(hero, 30);
+
+        assertThat(turn.attack(foe, blade(Mastery.PUSH))).isPresent();
+        assertThat(foe.position()).isEqualTo(at(6, 5));
+
+        assertThat(turn.attack(foe, blade(Mastery.PUSH))).isPresent();
+        assertThat(foe.position()).isEqualTo(at(8, 5));
+    }
+
+    @Test
+    void anOpportunityAttackPushesNobodyOffItsWalk() {
+        AttackProfile hammer = blade(Mastery.PUSH);
+        Combatant hero = wielder(it -> it.attacks(List.of(hammer)));
+        Combatant foe = beside();
+        Skirmish fight = fight(hero, foe);
+
+        MoveOutcome outcome = fight.turnOf(foe, 30).move(route(at(6, 5), at(7, 5), at(8, 5)));
+
+        assertThat(fight.of(CombatEvent.Opportunity.class)).hasSize(1).allSatisfy(made -> assertThat(made.hit()).isTrue());
+        assertThat(outcome).isEqualTo(MoveOutcome.ARRIVED);
+        assertThat(foe.position()).isEqualTo(at(8, 5));
+    }
+
+    @Test
+    void aPushMovesNobodyButItsTarget() {
+        Combatant hero = wielder();
+        Combatant friend = new Combatant(strong("friend", at(5, 6)).build());
+        Combatant foe = beside();
+        Combatant other = foe("other", at(6, 6));
+
+        attack(fight(hero, friend, foe, other), hero, foe, blade(Mastery.PUSH));
+
+        assertThat(List.of(hero.position(), friend.position(), other.position())).containsExactly(at(5, 5), at(5, 6), at(6, 6));
+        assertThat(foe.position()).isEqualTo(at(8, 5));
+    }
+
+    @Test
+    void aCreaturePushedIntoThornsIsHurtByThem() {
+        Combatant hero = wielder();
+        Combatant foe = beside();
+        Combatant druid = Skirmish.hero("druid", 40, at(20, 0));
+        Skirmish fight = fight(hero, foe, druid);
+        fight.ctx().grounds().lay(new Ground("druid", "Spike Growth", Set.of(at(7, 5), at(8, 5)), true,
+                new Ground.Harm(Dice.of(0, 1, 2), DamageType.PIERCING)));
+        druid.setConcentratingOn("spike-growth");
+
+        attack(fight, hero, foe, blade(Mastery.PUSH));
+
+        assertThat(foe.hp()).isEqualTo(100 - DAMAGE - 2 - 2);
+    }
+
     // ---- Cleave -----------------------------------------------------------------------------------
 
     private static List<String> targets(Skirmish fight) {
@@ -283,6 +436,32 @@ class WeaponMasteriesTest {
     private static Combatant hillGiant(int uses) {
         return wielder(it -> it.features(List.of(FeatureFactory.shared(new HillsTumbleFeature())))
                 .resources(List.of(ResourceSpec.longRest(ResourceIds.GIANT_ANCESTRY, uses))));
+    }
+
+    @Test
+    void aTumbleThatLaysTheTargetDownLeavesToppleNothingToAsk() {
+        Counted counted = new Counted();
+        Combatant hero = hillGiant(1);
+        Combatant friend = new Combatant(strong("friend", at(6, 6)).build());
+        Combatant foe = foe(FOE, at(6, 5), it -> it.features(List.of(() -> counted)));
+
+        attack(fight(hero, friend, foe), hero, foe, blade(Mastery.TOPPLE));
+
+        assertThat(foe.hasCondition(Condition.PRONE)).isTrue();
+        assertThat(foe.effects().isUnderAny(TOPPLE)).isFalse();
+        assertThat(counted.asked).isEmpty();
+    }
+
+    @Test
+    void aTumbleThatIsNotWorthItLeavesToppleToAsk() {
+        Counted counted = new Counted();
+        Combatant hero = hillGiant(1);
+        Combatant foe = foe(FOE, at(6, 5), it -> it.features(List.of(() -> counted)));
+
+        attack(fight(hero, foe), hero, foe, blade(Mastery.TOPPLE));
+
+        assertThat(hero.resourceCount(ResourceIds.GIANT_ANCESTRY)).isEqualTo(1);
+        assertThat(counted.asked).containsExactly(Ability.CON);
     }
 
     /** Frost's Chill is not Slow: each has a name of its own, so the two take 20 feet off. */

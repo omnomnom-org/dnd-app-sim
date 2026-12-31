@@ -1,5 +1,10 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
+import java.util.stream.Stream;
+import org.omnomnom.dnd.sim.domain.core.Ability;
+import org.omnomnom.dnd.sim.domain.core.Condition;
+import org.omnomnom.dnd.sim.domain.core.Size;
+
 /**
  * What the mastery property of a weapon does with an attack that is made with it ({@link AttackProfile#mastery}). What it puts
  * on a creature goes through {@link Riders#impose}, so what a creature is immune to stays off it, and nothing comes upon one that
@@ -11,12 +16,18 @@ final class WeaponMasteries {
     private static final String SAP = "mastery-sap";
     private static final String VEX = "mastery-vex";
     private static final String SLOW = "mastery-slow";
+    private static final String TOPPLE = "mastery-topple";
 
     private static final int SLOW_FT = 10;
+    private static final int PUSH_FT = 10;
 
+    private final FightContext ctx;
+    private final Rolls rolls;
     private final Riders riders;
 
-    WeaponMasteries(Riders riders) {
+    WeaponMasteries(FightContext ctx, Rolls rolls, Riders riders) {
+        this.ctx = ctx;
+        this.rolls = rolls;
         this.riders = riders;
     }
 
@@ -43,13 +54,45 @@ final class WeaponMasteries {
                             .limiting(Limits.NONE.withNextAttack(Limits.NextAttack.FROM_ITS_SOURCE_WITH_ADVANTAGE)));
                 }
             }
-            // The other properties are not played.
-            case TOPPLE, PUSH, CLEAVE, GRAZE, NICK -> { }
+            case TOPPLE -> topple(hit);
+            case PUSH -> push(hit);
+            // Cleave is a second attack and Graze is what a miss does; Nick is not played.
+            case CLEAVE, GRAZE, NICK -> { }
         }
     }
 
     private void impose(WeaponHit hit, EffectSpec effect) {
         riders.impose(hit.target(), effect);
+    }
+
+    /** A Constitution save against 8, the ability of the attack and the Proficiency Bonus; on a failure the target is Prone. */
+    private void topple(WeaponHit hit) {
+        Combatant self = hit.self();
+        Combatant target = hit.target();
+        if (target.hasCondition(Condition.PRONE) || target.isImmuneTo(Condition.PRONE)) {
+            return;
+        }
+        int dc = 8 + self.abilities().modifier(hit.profile().wielding().ability()) + self.proficiencyBonus();
+        EffectSpec prone = EffectSpec.of(self.id(), TOPPLE, Ending.OPEN, Condition.PRONE);
+        SavingThrow asked = SavingThrow.against(Ability.CON, dc).withAtStake(Stream.of(prone.burden()), target);
+        String label = self.id() + ":topple:" + target.id() + Rolls.SAVE_SUFFIX;
+        if (!rolls.save(label, target, asked, "topple:" + self.id()).success()) {
+            impose(hit, prone);
+        }
+    }
+
+    /**
+     * 10 feet straight away, for a target that is Large or smaller. Only with the last attack of a turn of the attacker's own:
+     * one that pushed earlier might put its target out of reach of the attacks it has left, and one that pushed on an
+     * Opportunity Attack would move a creature off the path it is walking.
+     */
+    private void push(WeaponHit hit) {
+        Combatant self = hit.self();
+        boolean lastOfItsTurn = hit.source() == WeaponAttackResolver.Source.ACTION && hit.turn() != null
+                && !hit.turn().hasAnotherAttack(self.extraAttacks());
+        if (lastOfItsTurn && hit.target().size().compareTo(Size.LARGE) <= 0) {
+            riders.push(hit.target(), self, new ForcedMove(ForcedMove.Way.AWAY, PUSH_FT));
+        }
     }
 
 }

@@ -50,7 +50,7 @@ final class WeaponAttackResolver {
         this.damage = damage;
         this.riders = riders;
         this.reactions = damage.reactions();
-        this.masteries = new WeaponMasteries(riders);
+        this.masteries = new WeaponMasteries(ctx, rolls, riders);
     }
 
     /**
