@@ -255,6 +255,45 @@ class StoryBookTest {
                 .containsExactly(3, 1);
     }
 
+    @Test
+    void aBlowThatTheTemporaryHitPointsTakeWholeLeavesNoGrudge() {
+        StoryBook book = book("hero", "foe");
+        Combatant hero = hero("hero", 40, 0, SECOND);
+        hero.grantTempHp(5);
+        play(book, 1, Map.of("foe", inTurn(attack("hero", 2)), "hero", strike("foe", 1)), hero, foe("foe", 100, 0, FIRST));
+        assertThat(book.story().nodes().get("hero"))
+                .extracting(Story.Node::hpLost, Story.Node::attacked, Story.Node::struckBack)
+                .containsExactly(0, 1, 0);
+    }
+
+    /** The foe has hurt the friend, whose turn it is, and it is the hero that hits the foe in it. */
+    @Test
+    void aCompanionsReactionInSomebodyElsesTurnIsNoStrikeBack() {
+        StoryBook book = book("hero", "friend", "foe", "other");
+        List<Combatant> all = List.of(hero("hero", 40, 0, FIRST), hero("friend", 40, 1, SECOND),
+                foe("foe", 100, 0, THIRD), foe("other", 100, 1, LAST));
+        StoryWatch watch = book.open(all, EventSink.NOOP);
+        watch.hurt("foe", "friend", 2, false, false);
+        watch.turnCame("friend", StoryWatch.TurnFate.ACTS);
+        watch.aimed("friend", "other");
+        watch.hurt("hero", "foe", 3, false, false);
+        watch.turnEnded("friend");
+        book.close(watch, all, new Encounter.RunResult(1, null));
+        assertThat(book.story().nodes().get("friend")).extracting(Story.Node::attacked, Story.Node::struckBack)
+                .containsExactly(1, 0);
+    }
+
+    /** One wolf has had its turn when the other one falls, which has not. */
+    @Test
+    void aMonsterThatFallsBeforeItsOwnFirstTurnIsCountedSoAlthoughOneOfItsKindHasActed() {
+        StoryBook book = book("hero", "wolf-1", "wolf-2");
+        play(book, 1, Map.of("hero", strike("wolf-2", 9)),
+                hero("hero", 40, 0, SECOND), foe("wolf-1", 5, 1, FIRST), foe("wolf-2", 5, 0, LAST));
+        assertThat(book.story().nodes().get("wolf"))
+                .extracting(Story.Node::acted, Story.Node::fallen, Story.Node::downBeforeFirstTurnFights)
+                .containsExactly(1, 1, 1);
+    }
+
     /** A grudge is kept until the next turn comes, and a turn that is lost is that turn. */
     @Test
     void aTurnThatIsNotActedEndsTheGrudge() {

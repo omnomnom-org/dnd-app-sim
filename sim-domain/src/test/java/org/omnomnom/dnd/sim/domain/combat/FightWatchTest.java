@@ -254,6 +254,35 @@ class FightWatchTest {
                 "came foe ACTS", "ended foe");
     }
 
+    @Test
+    void aCreatureThatFallsToWhatComesToItAsItsTurnStartsIsDownAndItsTurnNotLost() {
+        Combatant hero = Skirmish.hero("hero", 5, at(1, 1));
+        hero.applyEffect(EffectSpec.of("foe", "Acid", Ending.OPEN)
+                .limiting(Limits.NONE.withOngoing(new Limits.Ongoing(Dice.of(0, 1, 9), DamageType.ACID, null))));
+        Recording watch = new Recording();
+        Encounter.builder(OPEN, List.of(hero, Skirmish.hero("friend", 40, at(2, 1)), Skirmish.foe("foe", at(9, 1))),
+                        new LabeledRandom(1))
+                .sink(watch)
+                .build()
+                .runRound();
+        assertThat(watch.calls).containsSubsequence("hurt foe hero 5 true false", "came hero DOWN", "ended hero");
+    }
+
+    /** A repeated save that costs Hit Points when it fails is made at the end of the turn: the turn is over by then. */
+    @Test
+    void whatComesToACreatureAtTheEndOfItsTurnIsNoDeedOfTheTurn() {
+        Combatant hero = Skirmish.hero("hero", 40, at(1, 1));
+        RepeatSave.Toll toll = new RepeatSave.Toll(Dice.of(0, 1, 4), DamageType.PSYCHIC);
+        hero.applyEffect(EffectSpec.of("foe", "Dread", Ending.OPEN)
+                .repeating(new RepeatSave(Ability.WIS, 30, true, false, null, toll)));
+        Recording watch = new Recording();
+        Encounter.builder(OPEN, List.of(hero, Skirmish.foe("foe", at(9, 1))), new LabeledRandom(1))
+                .sink(watch)
+                .build()
+                .runRound();
+        assertThat(watch.calls).containsSubsequence("came hero ACTS", "ended hero", "hurt foe hero 4 false false");
+    }
+
     /** The first death save of the hero is a natural 20 with this seed; the test says so. */
     @Test
     void aNaturalTwentyOnADeathSaveIsAHealingOfOneselfFromZero() {
