@@ -14,8 +14,11 @@ import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
 import org.omnomnom.dnd.sim.domain.combat.CombatantTestAccess;
+import org.omnomnom.dnd.sim.domain.combat.EffectSpec;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
+import org.omnomnom.dnd.sim.domain.combat.Ending;
 import org.omnomnom.dnd.sim.domain.combat.FeatureFactory;
+import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.OnHitContext;
 import org.omnomnom.dnd.sim.domain.combat.Recharge;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
@@ -367,6 +370,17 @@ class ClassFeaturesTest {
         assertThat(self.resourceCount("focus")).isEqualTo(1);
     }
 
+    /** Its strikes are a Bonus Action: none, and no Focus Point spent, on a turn with "either an action or a Bonus Action". */
+    @Test
+    void aMonkWithOneOfActionAndBonusActionHasNoStrikesBesideItsAction() {
+        MartialArtsFeature m = new MartialArtsFeature(2);
+        Combatant self = monk();
+        self.applyEffect(EffectSpec.of("dretch", "Fetid Cloud", Ending.OPEN, Condition.POISONED).limiting(Limits.NONE.withActionOrBonus()));
+        m.onTurnStart(self);
+        assertThat(m.bonusAttackActions(self)).isZero();
+        assertThat(self.resourceCount("focus")).isEqualTo(5);
+    }
+
     @Test
     void stunningStrikeSpendsFocusForAConSaveVsStunnedOncePerTurn() {
         StunningStrikeFeature s = new StunningStrikeFeature();
@@ -377,7 +391,6 @@ class ClassFeaturesTest {
         assertThat(effect.get().save()).isEqualTo(Ability.CON);
         assertThat(effect.get().condition()).isEqualTo(Condition.STUNNED);
         assertThat(effect.get().dc()).isEqualTo(8 + 2 + 0);
-        assertThat(effect.get().rounds()).isEqualTo(1);
         assertThat(self.resourceCount("focus")).isEqualTo(4);
         assertThat(s.onHitEffect(ctx(self, combatant("t"), FIST))).isEmpty();
         s.onTurnStart(null);

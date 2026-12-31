@@ -46,6 +46,16 @@ final class Skirmish {
         return resolvers;
     }
 
+    /** What damage goes through in a fight, over this one's concentration and effects. */
+    DamageApplier applier() {
+        return new DamageApplier(ctx, resolvers.concentration(), resolvers.effects());
+    }
+
+    /** What effects go through in a fight. */
+    Effects effects() {
+        return resolvers.effects();
+    }
+
     /** The turn of {@code c} with this much movement and a fresh action and bonus action. */
     TurnApi turnOf(Combatant c, int movementFt) {
         return new TurnActions(c, new TurnResources(movementFt, 0), resolvers);

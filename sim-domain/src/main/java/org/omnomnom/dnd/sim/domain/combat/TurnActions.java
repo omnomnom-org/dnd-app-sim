@@ -19,28 +19,34 @@ import org.omnomnom.dnd.sim.domain.grid.Route;
  * "Inactive. You can't take any action, Bonus Action, or Reaction."
  *
  * <p>A walk is not in that list. That text says nothing of movement, so being Incapacitated does not by itself stop
- * a creature walking: a walk is refused, and a walk in progress ends, only when the creature is not conscious or its
- * Speed is 0, and it is the conditions that say "Speed 0" (Grappled, Restrained, Stunned, Paralyzed, Petrified,
- * Unconscious) that bring that about. So a creature that is merely held (Speed 0) may still act, and one that is
- * merely Incapacitated may still walk.
+ * a creature walking: a walk is refused, and a walk in progress ends, only when the creature is not conscious, its
+ * Speed is 0 or it lies Prone, and it is the conditions that say "Speed 0" (Grappled, Restrained, Paralyzed, Petrified,
+ * Unconscious) that bring the second about. So a creature that is merely held (Speed 0) may still act, and one that
+ * is merely Incapacitated, or Stunned, may still walk.
  *
  * @param resolvers the engine parts that carry out movement, attacks, spells and save actions
  */
 record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers) implements TurnApi {
 
+    /** What an attempt to break free is called in the log. */
+    static final String ESCAPE = "Escape";
+
     /** The parts of a fight that carry out what a turn asks for. */
     record Resolvers(
             FightContext ctx, WeaponAttackResolver weapons, MovementResolver movement, SpellResolver spells,
-            SaveActionResolver saveActions, Concentration concentration) {
+            SaveActionResolver saveActions, Effects effects, Concentration concentration) {
 
         /** Wire the parts together over one fight's shared context. */
         static Resolvers create(FightContext ctx) {
             Rolls rolls = new Rolls(ctx);
-            Concentration concentration = new Concentration(ctx, rolls);
-            DamageApplier applier = new DamageApplier(ctx, concentration);
-            WeaponAttackResolver weapons = new WeaponAttackResolver(ctx, rolls, applier);
-            return new Resolvers(ctx, weapons, new MovementResolver(ctx, weapons), new SpellResolver(ctx, rolls, applier),
-                    new SaveActionResolver(ctx, rolls, applier), concentration);
+            Effects effects = new Effects(ctx, rolls);
+            Concentration concentration = new Concentration(ctx, rolls, effects);
+            DamageApplier applier = new DamageApplier(ctx, concentration, effects);
+            Riders riders = new Riders(rolls, effects, concentration);
+            WeaponAttackResolver weapons = new WeaponAttackResolver(ctx, rolls, applier, riders);
+            return new Resolvers(ctx, weapons, new MovementResolver(ctx, weapons, effects),
+                    new SpellResolver(ctx, rolls, applier, riders, effects),
+                    new SaveActionResolver(ctx, rolls, applier, riders), effects, concentration);
         }
     }
 
@@ -91,6 +97,41 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
     }
 
     /**
+     * Stand up from Prone for half the creature's Speed, rounded down. The seed, Prone: "Your only movement options are
+     * to crawl or to spend an amount of movement equal to half your Speed (round down) to right yourself and thereby end
+     * the condition. If your Speed is 0, you can't right yourself." Crawling is not played.
+     */
+    @Override
+    public boolean standUp() {
+        int speedFt = Conditions.effectiveSpeedFt(self);
+        int costFt = speedFt / 2;
+        if (!self.isConscious() || speedFt == 0 || resources.movementFt < costFt || !resolvers.effects().canBeStoodUpFrom(self)) {
+            return false;
+        }
+        resources.spendMovement(costFt);
+        resolvers.effects().standUp(self);
+        return true;
+    }
+
+    /**
+     * Spend the action to break free of whatever holds the creature. It is logged as the use of an ability, whether or
+     * not it comes off; when it does, the creature has its movement back as far as it has not spent it.
+     */
+    @Override
+    public boolean escape() {
+        if (!canAct() || !resources.action || !self.isHeld()) {
+            return false;
+        }
+        resources.spendAction();
+        resolvers.ctx().log(new CombatEvent.AbilityUse(self.id(), ESCAPE, SaveAction.Cost.ACTION.code(), 0, 0));
+        boolean free = resolvers.effects().escapes(self);
+        if (free) {
+            resources.workOutMovementAfresh(Conditions.effectiveSpeedFt(self));
+        }
+        return free;
+    }
+
+    /**
      * The Dash action. The extra movement is the creature's Speed after its conditions, so Exhaustion shortens a Dash
      * as it shortens a move, and a creature held in place gains nothing and keeps its action.
      */
@@ -100,7 +141,7 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
         if (!canAct() || !resources.action || speedFt == 0) {
             return false;
         }
-        resources.action = false;
+        resources.spendAction();
         resources.movementFt += speedFt;
         resolvers.ctx().log(new CombatEvent.Dash(self.id()));
         return true;
@@ -144,7 +185,7 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
     private void pay(Funding funding) {
         switch (funding) {
             case ACTION -> {
-                resources.action = false;
+                resources.spendAction();
                 resources.attacksRemaining = self.extraAttacks();
             }
             case EXTRA_ACTION -> {
@@ -183,9 +224,9 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
         }
         int missing = Math.max(1, target.maxHp() - target.hp());
         int draw = Math.min(pool, missing);
-        int healed = target.heal(draw);
+        int healed = resolvers.effects().heal(target, draw);
         self.spendResource(ResourceIds.LAY_ON_HANDS, draw);
-        resources.bonus = false;
+        resources.spendBonus();
         resolvers.ctx().log(new CombatEvent.Heal(self.id(), target.id(), healed));
         return OptionalInt.of(healed);
     }
@@ -204,7 +245,7 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
         resolvers.concentration().beforeAnother(self);
         self.setMarkedTarget(target.id());
         self.setConcentratingOn(ResourceIds.HUNTERS_MARK);
-        resources.bonus = false;
+        resources.spendBonus();
         resolvers.ctx().log(new CombatEvent.Marked(self.id(), target.id()));
         return true;
     }

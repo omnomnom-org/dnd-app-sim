@@ -48,16 +48,32 @@ public interface TurnApi {
      * Walk a route cell by cell, spending movement; opponents whose reach it leaves may strike on the way.
      *
      * <p>The answer is {@link MoveOutcome#REFUSED}, and nothing is changed, spent or logged, when the creature is not
-     * conscious, when its Speed is 0, or when the route does not start where it stands, enters a cell
+     * conscious, when its Speed is 0, when it lies Prone (it does not crawl), or when the route does not start where it stands, enters a cell
      * {@link #passage()} does not let it enter, ends on a cell it may not stop on or costs more than the movement
      * left. Being Incapacitated is not among the reasons: it takes away actions, not movement.
      *
-     * <p>A walk is {@link MoveOutcome#STOPPED} when a strike on the way drops the creature, kills it or brings its
-     * Speed to 0, and when the next cell of the route has closed (a strike broke the creature's concentration and
-     * freed an opponent it held there). The creature then stands on the cell it was leaving, or on the last free cell
+     * <p>A walk is {@link MoveOutcome#STOPPED} when a strike on the way drops the creature, kills it, brings its Speed
+     * to 0 or knocks it Prone; when the next cell of the route has closed (a strike broke the creature's concentration
+     * and freed an opponent it held there); and before a step that would bring a Frightened creature nearer to what it
+     * fears. The creature then stands on the cell it was leaving, or on the last free cell
      * of its walk if another creature occupies that one, and has spent the movement it walked.
      */
     MoveOutcome move(Route route);
+
+    /**
+     * Stand up from Prone: half the creature's Speed, rounded down, is spent of this turn's movement. False, with
+     * nothing changed or logged, when the creature is not Prone, its Speed is 0, it has less movement left than that,
+     * or an effect keeps it Prone whatever it does.
+     */
+    boolean standUp();
+
+    /**
+     * Use the action to break free of what holds the creature (a monster's bite, "escape DC 17"): a Strength or
+     * Dexterity check, the better of the two, against the highest of the escape DCs. On a success everything that held
+     * it is over and it has the movement its Speed now gives it, less what it has spent. Returns whether it is free.
+     * Nothing is spent when the attempt is not legal: the creature is not held, cannot act or has no action left.
+     */
+    boolean escape();
 
     /**
      * Take the Dash action: for the rest of this turn the creature has extra movement equal to its Speed as it is now.

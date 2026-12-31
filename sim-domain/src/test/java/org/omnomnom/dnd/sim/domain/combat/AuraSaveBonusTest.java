@@ -4,8 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.omnomnom.dnd.sim.domain.content.feature.AuraOfProtectionFeature;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
+import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 
@@ -56,6 +59,18 @@ class AuraSaveBonusTest {
         Combatant pal = who("pal", Side.PARTY, 8, new Cell(0, 0), true); // Cha -1
         Combatant ally = who("ally", Side.PARTY, 10, new Cell(1, 0), false);
         assertThat(Encounter.auraSaveBonus(List.of(pal, ally), ally, 5)).isZero();
+    }
+
+    /** The seed: "The aura is inactive while you have the Incapacitated condition", which four others bring with them. */
+    @ParameterizedTest
+    @EnumSource(value = Condition.class, names = {"INCAPACITATED", "PARALYZED", "PETRIFIED", "STUNNED", "FRIGHTENED"})
+    void aPaladinThatCannotActProjectsNoAura(Condition condition) {
+        Combatant pal = who("pal", Side.PARTY, 20, new Cell(0, 0), true);
+        Combatant ally = who("ally", Side.PARTY, 10, new Cell(1, 0), false);
+        pal.addCondition(condition);
+        int left = condition == Condition.FRIGHTENED ? 5 : 0;
+        assertThat(Encounter.auraSaveBonus(List.of(pal, ally), ally, 5)).isEqualTo(left);
+        assertThat(Encounter.auraSaveBonus(List.of(pal, ally), pal, 5)).isEqualTo(left);
     }
 
     @Test

@@ -169,9 +169,10 @@ public final class SqliteContentSource implements ContentSource, AutoCloseable {
             var saves = query("SELECT abilityID, saveBonus FROM MonsterSave WHERE monsterID = ?",
                     rs -> new MonsterSource.SaveRow(rs.getInt("abilityID"), rs.getInt("saveBonus")), h.id());
             var defenses = query(
-                    "SELECT defenseKind, damageTypeID, conditionID FROM MonsterDefense WHERE monsterID = ?",
+                    "SELECT defenseKind, damageTypeID, conditionID, defenseNote FROM MonsterDefense WHERE monsterID = ?",
                     rs -> new MonsterSource.DefenseRow(
-                            rs.getString("defenseKind"), nullableInt(rs, "damageTypeID"), nullableInt(rs, "conditionID")),
+                            rs.getString("defenseKind"), nullableInt(rs, "damageTypeID"), nullableInt(rs, "conditionID"),
+                            rs.getString("defenseNote")),
                     h.id());
             var speeds = query("SELECT speedMode, speedFt FROM MonsterSpeed WHERE monsterID = ?",
                     rs -> new MonsterSource.SpeedRow(rs.getString("speedMode"), rs.getInt("speedFt")), h.id());

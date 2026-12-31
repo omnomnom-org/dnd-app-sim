@@ -3,21 +3,15 @@ package org.omnomnom.dnd.sim.domain.combat;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Set;
-import java.util.function.ToIntFunction;
 import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.domain.combat.spell.BuffSpec;
-import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
-import org.omnomnom.dnd.sim.domain.rng.Rng;
 
 /** Unit tests for {@link StatusEffects}, the condition / buff state extracted from {@link Combatant}. */
 class StatusEffectsTest {
 
-    private static final Rng UNUSED_RNG = () -> 0.5;
-    private static final ToIntFunction<Ability> NO_BONUS = a -> 0;
-
-    private static TimedConditionSpec timed(Condition condition, int rounds) {
-        return new TimedConditionSpec(condition, "src", rounds, null, null);
+    private static EffectSpec effect(String source, String name, Condition... conditions) {
+        return EffectSpec.of(source, name, Ending.OPEN, conditions);
     }
 
     private static BuffSpec buff(String id, String source, int rounds) {
@@ -25,65 +19,45 @@ class StatusEffectsTest {
     }
 
     @Test
-    void applyTimedConditionSetsTheBaseFlag() {
+    void aCreatureHasTheConditionsItsEffectsGrant() {
         StatusEffects e = new StatusEffects(Set.of());
-        e.applyTimedCondition(timed(Condition.PRONE, 2));
+        assertThat(e.apply(effect("worm", "Bite", Condition.RESTRAINED, Condition.GRAPPLED), 0))
+                .containsExactly(Condition.GRAPPLED, Condition.RESTRAINED);
+        assertThat(e.has(Condition.GRAPPLED)).isTrue();
+        assertThat(e.baseConditions()).containsExactly(Condition.GRAPPLED, Condition.RESTRAINED);
+        assertThat(e.sourcesOf(Condition.GRAPPLED)).containsExactly("worm");
+        assertThat(e.sourcesOf(Condition.PRONE)).isEmpty();
+    }
+
+    @Test
+    void aConditionStaysUntilTheLastEffectThatGrantsItIsGone() {
+        StatusEffects e = new StatusEffects(Set.of());
+        assertThat(e.apply(effect("wolf 1", "Bite", Condition.PRONE), 0)).containsExactly(Condition.PRONE);
+        assertThat(e.apply(effect("wolf 2", "Bite", Condition.PRONE), 0)).isEmpty(); // it has it already
+
+        assertThat(e.end(e.active().get(0))).isEmpty();
         assertThat(e.has(Condition.PRONE)).isTrue();
-        assertThat(e.baseConditions()).containsExactly(Condition.PRONE);
-    }
-
-    @Test
-    void tickDecrementsAndRemovesAtZeroInOrder() {
-        StatusEffects e = new StatusEffects(Set.of());
-        e.applyTimedCondition(timed(Condition.PRONE, 1));
-        e.applyTimedCondition(timed(Condition.FRIGHTENED, 2));
-        e.applyTimedCondition(timed(Condition.POISONED, 1));
-        assertThat(e.tickTimedConditions(UNUSED_RNG, NO_BONUS))
-                .containsExactly(Condition.PRONE, Condition.POISONED);
-        assertThat(e.has(Condition.PRONE)).isFalse();
-        assertThat(e.has(Condition.FRIGHTENED)).isTrue();
-        assertThat(e.tickTimedConditions(UNUSED_RNG, NO_BONUS)).containsExactly(Condition.FRIGHTENED);
-    }
-
-    @Test
-    void successfulRepeatSaveEndsTheConditionEarly() {
-        StatusEffects e = new StatusEffects(Set.of());
-        e.applyTimedCondition(new TimedConditionSpec(
-                Condition.STUNNED, "src", 3, new RepeatSave(Ability.CON, 10, true), null));
-        assertThat(e.tickTimedConditions(ScriptedRng.faces(15), NO_BONUS)).containsExactly(Condition.STUNNED);
-        assertThat(e.has(Condition.STUNNED)).isFalse();
-    }
-
-    @Test
-    void failedRepeatSaveLeavesTheCondition() {
-        StatusEffects e = new StatusEffects(Set.of());
-        e.applyTimedCondition(new TimedConditionSpec(
-                Condition.STUNNED, "src", 3, new RepeatSave(Ability.CON, 10, true), null));
-        assertThat(e.tickTimedConditions(ScriptedRng.faces(5), NO_BONUS)).isEmpty();
-        assertThat(e.has(Condition.STUNNED)).isTrue();
-    }
-
-    @Test
-    void flagStaysWhileAnotherTimedEntryGrantsTheSameCondition() {
-        StatusEffects e = new StatusEffects(Set.of());
-        e.applyTimedCondition(timed(Condition.PRONE, 1));
-        e.applyTimedCondition(timed(Condition.PRONE, 2));
-        assertThat(e.tickTimedConditions(UNUSED_RNG, NO_BONUS)).containsExactly(Condition.PRONE);
-        assertThat(e.has(Condition.PRONE)).isTrue();
-        assertThat(e.tickTimedConditions(UNUSED_RNG, NO_BONUS)).containsExactly(Condition.PRONE);
+        assertThat(e.end(e.active().get(0))).containsExactly(Condition.PRONE);
         assertThat(e.has(Condition.PRONE)).isFalse();
     }
 
     @Test
-    void endConcentrationConditionsRemovesOnlyTheOwnersEntries() {
+    void theSameEffectComeAgainReplacesTheFirst() {
         StatusEffects e = new StatusEffects(Set.of());
-        e.applyTimedCondition(new TimedConditionSpec(Condition.PRONE, "a", 5, null, "caster1"));
-        e.applyTimedCondition(new TimedConditionSpec(Condition.FRIGHTENED, "b", 5, null, "caster2"));
-        e.applyTimedCondition(new TimedConditionSpec(Condition.POISONED, "c", 5, null, "caster1"));
-        e.endConcentrationConditions("caster1");
-        assertThat(e.has(Condition.PRONE)).isFalse();
-        assertThat(e.has(Condition.POISONED)).isFalse();
-        assertThat(e.has(Condition.FRIGHTENED)).isTrue();
+        e.apply(EffectSpec.of("wyvern", "Sting", new Ending.Rounds(1), Condition.POISONED), 3);
+        e.apply(EffectSpec.of("wyvern", "Sting", new Ending.Rounds(2), Condition.POISONED), 5);
+        assertThat(e.active()).hasSize(1);
+        assertThat(e.active().get(0).since()).isEqualTo(5);
+        assertThat(e.active().get(0).runsOut()).isFalse(); // two rounds, not one
+        assertThat(e.active().get(0).runsOut()).isTrue();
+    }
+
+    @Test
+    void whatOneHitDoesInTwoSentencesIsTwoEffects() {
+        StatusEffects e = new StatusEffects(Set.of());
+        e.apply(effect("claws", "Swarm", Condition.PRONE), 0);
+        e.apply(EffectSpec.of("claws", "Swarm", Ending.startOfTurnOf("claws"), Condition.POISONED), 0);
+        assertThat(e.baseConditions()).containsExactly(Condition.POISONED, Condition.PRONE);
     }
 
     @Test

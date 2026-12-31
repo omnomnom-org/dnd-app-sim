@@ -30,7 +30,8 @@ import tools.jackson.databind.node.ObjectNode;
  * <ul>
  *   <li>The same input and the same libraries giving another outcome means the rules changed: the rules version has
  *       to be higher than the one the file was recorded under.
- *   <li>Changed libraries have to be recorded under a higher library version.
+ *   <li>Changed libraries have to be recorded under a higher library version. How completely the engine plays a monster
+ *       of the roster is noted in their file and is no part of them: when only that changed, the rules did.
  *   <li>A content that changed together with its input, or with the library version, is written: whether the rules
  *       changed as well is then for the author to say.
  *   <li>A file on disk without a stamp says nothing of what it was recorded under, so a changed content is refused
@@ -57,6 +58,9 @@ public final class GoldenStamp {
     private static final String LIBRARY = "libraryVersion";
     private static final String INPUT = "input";
     private static final String ABOUT = "about";
+    /** The members of {@code libraries.json} that hold the roster, and in it the fidelity of a monster. */
+    private static final String ROSTER = "roster";
+    private static final String FIDELITY = "fidelity";
 
     private GoldenStamp() {}
 
@@ -241,8 +245,19 @@ public final class GoldenStamp {
         Optional<Stamp> recorded = Stamp.of(onDisk);
         onDisk.remove(ABOUT);
         onDisk.remove(MEMBER);
-        boolean changed = GoldenFile.firstDifference(onDisk, entry.document()).isPresent()
-                || GoldenFile.firstDifference(entry.document(), onDisk).isPresent();
-        return refusal(entry.name(), entry.content(), recorded, changed, now);
+        boolean changed = differ(onDisk, entry.document());
+        boolean onlyGrades = changed && entry.content() == Content.LIBRARIES && !differ(withoutGrades(onDisk), withoutGrades(entry.document()));
+        return refusal(entry.name(), onlyGrades ? Content.OUTCOMES : entry.content(), recorded, changed, now);
+    }
+
+    private static boolean differ(JsonNode one, JsonNode other) {
+        return GoldenFile.firstDifference(one, other).isPresent() || GoldenFile.firstDifference(other, one).isPresent();
+    }
+
+    /** The libraries without the fidelity each monster of the roster is graded with. */
+    private static ObjectNode withoutGrades(ObjectNode libraries) {
+        ObjectNode copy = libraries.deepCopy();
+        copy.path(ROSTER).valueStream().forEach(monster -> ((ObjectNode) monster).remove(FIDELITY));
+        return copy;
     }
 }

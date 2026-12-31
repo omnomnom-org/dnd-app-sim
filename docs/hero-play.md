@@ -18,12 +18,14 @@ On its turn a creature goes through these steps in order; most do nothing for mo
 
 | Step | What it decides | Costs |
 |---|---|---|
+| Stand up | a creature that lies Prone gets up when it can (since rules version 5) | half its Speed |
 | Lay on Hands | whether the paladin heals somebody it can touch, itself included | Bonus Action, the pool |
 | Heal | whether a heal spell is cast, on whom, and whether the caster walks to deliver it | Bonus Action or action, a slot |
 | Targets | whom the creature would rather damage, and whom it would rather hold | nothing |
 | Buff | whether a buff is cast in place of what the action would otherwise do | action, a slot |
 | Mark | whether Hunter's Mark is placed | Bonus Action, a use |
 | Action | a spell, a weapon or routine, or a monster's save action; it closes in for it, falls back on what reaches, or Dashes | action; for a sorcerer's levelled spell the Bonus Action and Sorcery Points, and the action for its cantrip |
+| Break free | a creature that is held and has used its action for nothing tries to escape, and then closes in | action |
 | Quickened cantrip | a sorcerer's second spell of a turn whose action was a cantrip or a weapon | Bonus Action, Sorcery Points |
 | Bonus save action | a monster's save action that costs a Bonus Action | Bonus Action |
 
@@ -283,15 +285,30 @@ maximum DC of 30"; the engine has no cap.
 **In the seed and not built yet: how Haste ends.** "When the spell ends, the target is Incapacitated and has a Speed of
 0 until the end of its next turn, as a wave of lethargy washes over it." Here a hasted creature just stops being
 hasted, whether the rounds ran out, the caster dropped or its concentration broke, so Haste is worth a little more than
-it should be. It is to come with the package after this one, which has conditions with an ending of their own to build
-it on.
+it should be. It is to come with the next package of hero play, which has conditions with an ending of their own to
+build it on (since rules version 5).
 
-**Where this stops short, for the conditions work that follows.** Hypnotic Pattern is modelled as the Incapacitated
-condition for a time, with "ends on damage" and "Speed 0" carried by that one effect; the Charmed condition is
-only asked about for immunity and is not on the creature. A condition with a source and an ending of its own, what
-Charmed itself does, and how Advantage and Disadvantage cancel belong to the conditions package of the monster
-work and are not built here. Concentration ends for an Incapacitated creature wherever the engine applies a
-condition today (a control spell, a rider on a hit); a monster's save action applies none yet.
+**Where this stops short.** Hypnotic Pattern is modelled as the Incapacitated condition for a time, with "ends on
+damage" and "Speed 0" carried by that one effect; the Charmed condition is only asked about for immunity and is not on
+the creature, and what Charmed itself does is not played.
+
+**Since rules version 5** ([monster-fidelity.md](monster-fidelity.md#conditions-what-a-hit-and-a-failed-save-do)) every
+condition has a source and an ending, Advantage and Disadvantage are gathered and netted once, and concentration ends
+for a creature that anything makes Incapacitated, a monster's hit and a failed save against its action among them. For
+heroes that means as well:
+
+- A hero that comes back from 0 Hit Points lies Prone, and stands up for half its Speed before it does anything else.
+- A monk's Stunning Strike lasts "until the start of the monk's next turn", and a stunned creature keeps its Speed (it
+  loses its turn all the same). What a *successful* save still costs the target by the seed's text, half its Speed and
+  Advantage on the next attack roll against it, is not played.
+- A hero that something holds attacks or casts from where it is held if it can, and else spends its action to break free.
+- A hero that cannot regain Hit Points is not healed: the policy passes it over. The hour between two fights of a day is
+  a rest like any other: what the fight did ends before it.
+- A hero that cannot act helps nobody: a Paralyzed or Stunned ally beside the target gives no Sneak Attack, and the
+  aura of a paladin in that state is out.
+- A hero with "either an action or a Bonus Action, not both" keeps its action: it does not mark, heal itself with a
+  word or a touch, or Quicken a spell, and a monk has no strikes beside its action. Only an ally at 0 Hit Points is
+  worth it.
 
 ## What the policy deliberately does not do
 
@@ -346,3 +363,7 @@ scenario and 40 a party scenario:
   next ally falls, and for the rest because the wizard casts what reaches. At level 17 it rises because a pattern
   without a repeat save holds whoever is left alone; with the repeat save it would be 0.41. (What-if runs of the same
   fights.)
+
+**Conditions** (rules version 5) moved every party, mostly by what lying Prone costs a hero that was healed off the
+floor, and of the lone heroes only those of level 17, whom the remorhaz holds:
+[scenarios.md](scenarios.md#what-conditions-changed) has the figures.

@@ -5,30 +5,68 @@ import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
-import java.util.function.ToIntFunction;
+import java.util.function.Predicate;
 import org.omnomnom.dnd.sim.domain.combat.spell.BuffSpec;
-import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
+import org.omnomnom.dnd.sim.domain.dice.Circumstances;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
-import org.omnomnom.dnd.sim.domain.rng.Rng;
 
 /**
- * A combatant's condition flags, timed conditions and buffs, with their end-of-turn ticking and concentration
- * links. Implicit conditions (unconscious at 0 HP, exhaustion) stay with {@link Combatant}.
+ * The effects and buffs on one creature, and the conditions they come to. A creature has a condition exactly while an
+ * effect on it grants it: the conditions are worked out from the effects and never set beside them. Implicit
+ * conditions (unconscious at 0 HP, exhaustion) stay with {@link Combatant}.
+ *
+ * <p>This is the state alone. During a fight only {@link Effects} changes it, which also logs what it comes to; what
+ * waits for an attack roll, which no condition comes of, is used up by the roll ({@link Rolls#attackCircumstances}).
  */
 final class StatusEffects {
 
+    private static final int CELL_FT = 5;
+
+    /** The moment of an effect that was there before the fight's first turn. */
+    static final int BEFORE_THE_FIRST_TURN = -1;
+
+    /** Granted by the effects below; kept so that asking costs nothing. */
     private final Set<Condition> conditions = EnumSet.noneOf(Condition.class);
     private final Set<Condition> immunities;
-    private final List<ActiveCondition> timed = new ArrayList<>();
+    /** In the order they were applied, which is the order their repeat saves are rolled in. */
+    private final List<ActiveEffect> active = new ArrayList<>();
     private final List<ActiveBuff> buffs = new ArrayList<>();
-
-    private static final Set<Condition> DISABLING =
-            EnumSet.of(Condition.PARALYZED, Condition.STUNNED, Condition.INCAPACITATED, Condition.UNCONSCIOUS);
 
     /** @param immunities the conditions this creature can never have */
     StatusEffects(Set<Condition> immunities) {
         this.immunities = immunities;
+    }
+
+    /** One effect in force. */
+    static final class ActiveEffect {
+
+        private final EffectSpec spec;
+        private final int since;
+        private int roundsLeft;
+
+        private ActiveEffect(EffectSpec spec, int since) {
+            this.spec = spec;
+            this.since = since;
+            this.roundsLeft = spec.ending() instanceof Ending.Rounds(int count) ? count : Integer.MAX_VALUE;
+        }
+
+        EffectSpec spec() {
+            return spec;
+        }
+
+        /** The moment of the fight it was applied in ({@link FightContext#moment}). */
+        int since() {
+            return since;
+        }
+
+        /** One of the bearer's turns has ended: whether the effect ends with it. Only {@link Ending.Rounds} counts. */
+        boolean runsOut() {
+            if (spec.ending() instanceof Ending.Rounds) {
+                roundsLeft--;
+            }
+            return roundsLeft <= 0;
+        }
     }
 
     boolean has(Condition c) {
@@ -39,110 +77,180 @@ final class StatusEffects {
         return immunities.contains(c);
     }
 
-    void add(Condition c) {
-        if (!immunities.contains(c)) {
-            conditions.add(c);
-        }
-    }
-
-    void remove(Condition c) {
-        conditions.remove(c);
-    }
-
-    /** The explicit condition flags, without the implicit unconscious / exhaustion the facade adds. */
+    /** The conditions the effects grant, without the implicit unconscious / exhaustion the facade adds. */
     Set<Condition> baseConditions() {
         return Collections.unmodifiableSet(conditions);
     }
 
-    /** Apply a condition for a duration, with optional repeat save and concentration link. */
-    void applyTimedCondition(TimedConditionSpec spec) {
-        if (immunities.contains(spec.condition())) {
-            return;
-        }
-        conditions.add(spec.condition());
-        timed.add(new ActiveCondition(spec));
+    /**
+     * Put an effect on the creature, without the conditions it is immune to; an effect of which nothing is left is not
+     * applied. The same effect come again replaces the one that is there and has its ending afresh.
+     *
+     * @param moment the moment of the fight it is applied in
+     * @return the conditions the creature did not have before
+     */
+    Set<Condition> apply(EffectSpec spec, int moment) {
+        Set<Condition> before = copyOf(conditions);
+        spec.against(immunities).ifPresent(felt -> {
+            active.removeIf(a -> a.spec.isTheSameAs(felt));
+            active.add(new ActiveEffect(felt, moment));
+            workOutConditions();
+        });
+        return without(conditions, before);
     }
 
-    /** Whether a timed condition that damage would end keeps this creature from acting. */
-    boolean heldUntilDamaged() {
-        return timed.stream().anyMatch(t -> t.endsOnDamage && DISABLING.contains(t.condition));
+    /** Whether anything of the effect is left for this creature after its condition immunities. */
+    boolean takes(EffectSpec spec) {
+        return spec.against(immunities).isPresent();
     }
 
-    /** Whether a timed condition holds this creature's Speed at 0. */
-    boolean speedHeldAtZero() {
-        return timed.stream().anyMatch(t -> t.speedZero);
+    /** The effects in force, in the order they were applied; a copy, so that they can be ended while going through it. */
+    List<ActiveEffect> active() {
+        return active.isEmpty() ? List.of() : List.copyOf(active);
     }
 
-    /** The creature took damage: end every timed condition that damage ends. Returns whether any did. */
-    boolean endConditionsThatDamageEnds() {
-        boolean ended = false;
-        for (ActiveCondition t : new ArrayList<>(timed)) {
-            if (t.endsOnDamage) {
-                timed.remove(t);
-                syncConditionFlag(t.condition);
-                ended = true;
-            }
-        }
-        return ended;
-    }
-
-    /** The source ids of any active timed conditions that stop this creature acting (may repeat). */
-    List<String> controlSources() {
-        return timed.stream().filter(t -> DISABLING.contains(t.condition)).map(t -> t.source).toList();
-    }
-
-    /** Remove the base flag for a condition if no remaining timed entry grants it. */
-    private void syncConditionFlag(Condition c) {
-        for (ActiveCondition t : timed) {
-            if (t.condition == c) {
-                return;
-            }
-        }
-        conditions.remove(c);
+    /** End one effect. Returns the conditions the creature no longer has: those that no other effect grants. */
+    Set<Condition> end(ActiveEffect effect) {
+        Set<Condition> before = copyOf(conditions);
+        active.remove(effect);
+        workOutConditions();
+        return without(before, conditions);
     }
 
     /**
-     * End-of-turn processing for timed conditions: roll any repeat saves and decrement durations, removing effects
-     * that end. Returns the conditions that ended this turn.
+     * End what was put on this creature during a fight, and what it sustains by its own concentration ({@code bearerId}
+     * is its id). What else it had before its first fight stays.
      */
-    List<Condition> tickTimedConditions(Rng rng, ToIntFunction<Ability> saveBonus) {
-        List<Condition> ended = new ArrayList<>();
-        for (ActiveCondition t : new ArrayList<>(timed)) {
-            boolean remove = false;
-            if (t.repeatSave != null) {
-                int total = Dice.rollD20(rng) + saveBonus.applyAsInt(t.repeatSave.ability());
-                if (t.repeatSave.endsOnSuccess() && total >= t.repeatSave.dc()) {
-                    remove = true;
-                }
-            }
-            t.roundsLeft -= 1;
-            if (t.roundsLeft <= 0) {
-                remove = true;
-            }
-            if (remove) {
-                timed.remove(t);
-                syncConditionFlag(t.condition);
-                ended.add(t.condition);
-            }
-        }
-        return ended;
+    void endAllOfTheFight(String bearerId) {
+        active.removeIf(effect -> effect.since != BEFORE_THE_FIRST_TURN || bearerId.equals(effect.spec.concentrationOwner()));
+        workOutConditions();
     }
 
-    /** End all timed conditions sustained by {@code casterId}'s concentration. */
-    void endConcentrationConditions(String casterId) {
-        for (ActiveCondition t : new ArrayList<>(timed)) {
-            if (casterId.equals(t.concentrationOwner)) {
-                timed.remove(t);
-                syncConditionFlag(t.condition);
-            }
-        }
+    private void workOutConditions() {
+        conditions.clear();
+        active.forEach(a -> conditions.addAll(a.spec.conditions()));
     }
 
-    /** Whether a timed condition or a buff on this creature is sustained by {@code casterId}'s concentration. */
+    private static Set<Condition> copyOf(Set<Condition> some) {
+        Set<Condition> out = EnumSet.noneOf(Condition.class);
+        out.addAll(some);
+        return out;
+    }
+
+    private static Set<Condition> without(Set<Condition> some, Set<Condition> others) {
+        Set<Condition> out = copyOf(some);
+        out.removeAll(others);
+        return out;
+    }
+
+    // ---- what the effects come to --------------------------------------------------------------
+
+    private boolean any(Predicate<EffectSpec> of) {
+        for (ActiveEffect a : active) {
+            if (of.test(a.spec)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Those of the effects that {@code of} holds for. Mostly there are none, and every step of every walk asks. */
+    private List<EffectSpec> all(Predicate<EffectSpec> of) {
+        return any(of) ? active.stream().map(ActiveEffect::spec).filter(of).toList() : List.of();
+    }
+
+    private static boolean incapacitates(EffectSpec effect) {
+        return !Collections.disjoint(effect.conditions(), Conditions.INCAPACITATING);
+    }
+
+    /** Whether an effect that damage would end keeps this creature from acting. */
+    boolean heldUntilDamaged() {
+        return any(e -> e.limits().endsOnDamage() && incapacitates(e));
+    }
+
+    /** The source ids of the effects that stop this creature acting (may repeat). */
+    List<String> controlSources() {
+        return sourcesOf(StatusEffects::incapacitates);
+    }
+
+    /** The source ids of the effects that grant the condition (may repeat). */
+    List<String> sourcesOf(Condition c) {
+        return sourcesOf(e -> e.grants(c));
+    }
+
+    private List<String> sourcesOf(Predicate<EffectSpec> of) {
+        return all(of).stream().map(EffectSpec::source).toList();
+    }
+
+    /**
+     * What the effects leave of a Speed of {@code speedFt}: nothing when one of them makes it 0, else half of it,
+     * rounded down to a whole cell, when any halves it, less what each slower one takes; never below 0.
+     */
+    int slowed(int speedFt) {
+        int left = any(e -> e.limits().speed().equals(Limits.Speed.HALVED)) ? speedFt / 2 / CELL_FT * CELL_FT : speedFt;
+        for (ActiveEffect a : active) {
+            if (a.spec.limits().speed() instanceof Limits.Speed.Zero) {
+                return 0;
+            }
+            if (a.spec.limits().speed() instanceof Limits.Speed.Slower(int ft)) {
+                left -= ft;
+            }
+        }
+        return Math.max(0, left);
+    }
+
+    /** Whether an effect takes the creature's Reactions. */
+    boolean takesReactions() {
+        return any(e -> e.limits().noReactions());
+    }
+
+    /** Whether an effect keeps the creature from regaining Hit Points. */
+    boolean keepsFromHealing() {
+        return any(e -> e.limits().noHealing());
+    }
+
+    /** Whether an effect leaves the creature one of its action and its Bonus Action on a turn, not both. */
+    boolean leavesActionOrBonus() {
+        return any(e -> e.limits().actionOrBonus());
+    }
+
+    /** The effects that hold the creature. */
+    List<EffectSpec> holds() {
+        return all(e -> e.limits().hold() != null);
+    }
+
+    /** Whether {@code sourceId} holds the creature in a way that keeps it from aiming the attack of that name at it. */
+    boolean sparesFrom(String sourceId, String attackName) {
+        return holds().stream().anyMatch(e -> e.source().equals(sourceId) && attackName.equals(e.limits().hold().sparedFrom()));
+    }
+
+    /** What waits for the next attack roll this creature makes. The roll is being made: it is used up. */
+    Circumstances takeForOwnAttack() {
+        Circumstances own = Circumstances.advantageIf(waits(Limits.NextAttack.OWN_WITH_ADVANTAGE))
+                .and(Circumstances.disadvantageIf(waits(Limits.NextAttack.OWN_WITH_DISADVANTAGE)));
+        active.removeIf(a -> a.spec.limits().nextAttack() == Limits.NextAttack.OWN_WITH_ADVANTAGE
+                || a.spec.limits().nextAttack() == Limits.NextAttack.OWN_WITH_DISADVANTAGE);
+        return own;
+    }
+
+    /** What waits for the next attack roll against this creature. The roll is being made: it is used up. */
+    Circumstances takeForAttackAgainst() {
+        Circumstances against = Circumstances.advantageIf(waits(Limits.NextAttack.AGAINST_IT_WITH_ADVANTAGE));
+        active.removeIf(a -> a.spec.limits().nextAttack() == Limits.NextAttack.AGAINST_IT_WITH_ADVANTAGE);
+        return against;
+    }
+
+    private boolean waits(Limits.NextAttack what) {
+        return any(e -> e.limits().nextAttack() == what);
+    }
+
+    /** Whether an effect or a buff on this creature is sustained by {@code casterId}'s concentration. */
     boolean sustainedBy(String casterId) {
-        return timed.stream().anyMatch(t -> casterId.equals(t.concentrationOwner))
+        return any(e -> casterId.equals(e.concentrationOwner()))
                 || buffs.stream().anyMatch(b -> casterId.equals(b.concentrationOwner));
     }
+
+    // ---- buffs ---------------------------------------------------------------------------------
 
     /** Apply (or refresh) a beneficial buff for a duration. Re-applying the same buff refreshes it (2024 rule). */
     void applyBuff(BuffSpec spec) {
@@ -231,26 +339,6 @@ final class StatusEffects {
     /** End all buffs sustained by {@code casterId}'s concentration. */
     void endConcentrationBuffs(String casterId) {
         buffs.removeIf(b -> casterId.equals(b.concentrationOwner));
-    }
-
-    private static final class ActiveCondition {
-        final Condition condition;
-        final String source;
-        int roundsLeft;
-        final RepeatSave repeatSave;
-        final String concentrationOwner;
-        final boolean endsOnDamage;
-        final boolean speedZero;
-
-        ActiveCondition(TimedConditionSpec spec) {
-            this.condition = spec.condition();
-            this.source = spec.source();
-            this.roundsLeft = spec.rounds();
-            this.repeatSave = spec.repeatSave();
-            this.concentrationOwner = spec.concentrationOwner();
-            this.endsOnDamage = spec.endsOnDamage();
-            this.speedZero = spec.speedZero();
-        }
     }
 
     private static final class ActiveBuff {

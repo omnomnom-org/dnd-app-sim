@@ -1,0 +1,374 @@
+package org.omnomnom.dnd.sim.adapter.out.content;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.BiConsumer;
+import java.util.function.BiPredicate;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.JsonNodeFactory;
+import tools.jackson.databind.node.ObjectNode;
+
+/**
+ * Reads what a 2024 stat block says a hit or a failed save does beyond damage into effects: the conditions, when they
+ * end, the grip and its escape DC, and the few other things the engine plays. The result is what the mechanics file
+ * holds for it, in the format {@link EffectsReader} reads.
+ *
+ * <p>A sentence is read whole or not at all. One that is not a sentence this grammar knows, to its last word, is handed
+ * back as it stands, for the caller to label; so nothing is lost and nothing is half-played. A condition whose text does
+ * not say how it ends is such a sentence, unless the next one does ("At the end of each of its turns, the target repeats
+ * the save"); only Prone needs no ending, since a creature stands up from it. What a heading introduces that is not a
+ * plain "Failure:" (a second failure, a failure by 5 or more) belongs to another outcome and is not read, nor is
+ * anything after it.
+ *
+ * <p>The simulator's heroes are Medium Humanoids in an open, dry arena without loose objects. So a limit such a creature
+ * always meets ("If the target is a Large or smaller creature") is no condition, and three sentences say nothing here:
+ * what being underwater does not do, what happens to objects, and a thrown weapon that comes back by itself. The
+ * ghoul's exception for elves is such a limit as well: the engine does not know a hero's species.
+ */
+final class EffectGrammar {
+
+    private static final JsonNodeFactory JSON = JsonNodeFactory.instance;
+
+    /**
+     * What was read of a text.
+     *
+     * @param effects the effects, in the order of the text
+     * @param unread the sentences that were not read, as they stand
+     */
+    record Reading(ArrayNode effects, List<String> unread) {}
+
+    private static final Pattern SENTENCE_END = Pattern.compile("(?<=[.])\\s+");
+    /** What joins the first sentence to the damage before it, and the full stop at the end. */
+    private static final Pattern JOINT = Pattern.compile("^(?:\\.\\s*|, and |, )");
+    private static final Pattern ALWAYS_MET = Pattern.compile(
+            "^If the target is a (?:(?:Medium|Large|Huge|Gargantuan) or smaller creature|creature|creature that isn't an Undead or elf"
+                    + "|non-Undead creature), ");
+
+    private static final String IT = "(?:[Tt]he target|[Tt]he creature|[Ii]t)";
+    private static final String CONDITION = "(Blinded|Charmed|Deafened|Frightened|Grappled|Incapacitated|Invisible|Paralyzed"
+            + "|Petrified|Poisoned|Prone|Restrained|Stunned|Unconscious)";
+    private static final String CONDITIONS = CONDITION + "(?: and " + CONDITION + ")? conditions?";
+    private static final String LIMBS = "(?:one of (two|three|four|five|six|seven|eight|nine|ten) [a-z ]+|(?:both|all [a-z]+)(?: of the @'s)? [a-z ]+)";
+    private static final String A_NEXT_TURN = "(start|end) of (the @'s|its|the target's) next turn";
+    private static final List<String> NUMBERS = List.of("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten");
+
+    /** The conditions the engine does not play yet when a monster brings them about: they stay unread. */
+    private static final List<String> NOT_PLAYED = List.of("Charmed", "Petrified", "Unconscious", "Invisible");
+
+    /**
+     * One sentence of the grammar.
+     *
+     * @param fits whether it can be about what was read before it: "While Poisoned, ..." needs something that poisons
+     * @param meaning what it does to the effects read so far
+     */
+    private record Rule(Pattern sentence, BiPredicate<Matcher, EffectGrammar> fits, BiConsumer<Matcher, EffectGrammar> meaning) {}
+
+    /** A sentence that begins something of its own. */
+    private static final BiPredicate<Matcher, EffectGrammar> ANYWHERE = (m, g) -> true;
+    private static final BiPredicate<Matcher, EffectGrammar> ABOUT_A_GRIP = (m, g) -> g.lastHas(EffectsReader.ESCAPE_DC);
+    private static final BiPredicate<Matcher, EffectGrammar> ABOUT_POISON = (m, g) -> g.lastGives("poisoned");
+
+    private final List<Rule> rules = new ArrayList<>();
+    private final ArrayNode effects = JSON.arrayNode();
+    private final List<String> unread = new ArrayList<>();
+    /** The save that the sentences being read come after ("Failure: ..."); null outside one. */
+    private ObjectNode save;
+    /** A condition whose text has not said yet how it ends; the sentence it stands in. Null when nothing is open. */
+    private String withoutAnEnding;
+
+    private EffectGrammar(String slug) {
+        String monster = namesOf(slug);
+        rule(monster, IT + " has the Grappled condition \\(escape DC (\\d+)\\)(?: from " + LIMBS + ")?(, and it has the Restrained condition until the grapple ends)?",
+                (m, g) -> g.grip(m));
+        rule(monster, "While Grappled, the target has the Restrained condition(?: and can't be targeted by the @'s ([A-Z][A-Za-z ]*))?",
+                ABOUT_A_GRIP, (m, g) -> g.whileGrappled(m));
+        rule(monster, "Ability checks made to escape this grapple have Disadvantage", ABOUT_A_GRIP,
+                (m, g) -> g.last("escapeDc").put(EffectsReader.ESCAPE_AT_DISADVANTAGE, true));
+        rule(monster, IT + " has the Prone condition", (m, g) -> g.add().putArray(EffectsReader.CONDITIONS).add("prone"));
+        rule(monster, IT + " has the " + CONDITIONS + " until the " + A_NEXT_TURN, (m, g) -> g.conditions(m).put(EffectsReader.UNTIL, until(m, 3)));
+        rule(monster, IT + " has the " + CONDITIONS + " for (1 minute|(?:\\d+|an?) hours?|\\d\\d+ minutes)", (m, g) -> g.lasting(m));
+        rule(monster, IT + " has the " + CONDITIONS, (m, g) -> g.withoutAnEnding(m));
+        rule(monster, IT + " has the " + CONDITIONS + ",?(?: and it| and) repeats the save at the end of each of its turns, ending the effect on itself on a success",
+                (m, g) -> g.conditions(m).put(EffectsReader.REPEAT, true));
+        rules.add(new Rule(
+                Pattern.compile("At the end of each of its turns, the target repeats the save, ending the effect on itself on a success"),
+                (m, g) -> g.withoutAnEnding != null, (m, g) -> g.repeatsTheSave()));
+        rule(monster, "After 1 minute, it succeeds automatically", (m, g) -> g.lastHas(EffectsReader.REPEAT),
+                (m, g) -> g.last(EffectsReader.REPEAT).put(EffectsReader.UNTIL, EffectsReader.MINUTE));
+        rule(monster, "While " + CONDITION + ", the target has the " + CONDITION + " condition",
+                (m, g) -> g.lastGives(m.group(1).toLowerCase(Locale.ROOT)), (m, g) -> g.alsoHas(m));
+        rule(monster, "(?:While Poisoned|Until this poison ends), the target can't regain Hit Points", ABOUT_POISON,
+                (m, g) -> g.whileIn("poisoned").put(EffectsReader.NO_HEALING, true));
+        rule(monster, "While Poisoned, the creature can take either an action or a Bonus Action on its turn, not both, and it can't take Reactions",
+                ABOUT_POISON, (m, g) -> g.whileIn("poisoned").put(EffectsReader.NO_REACTIONS, true).put(EffectsReader.ACTION_OR_BONUS, true));
+        rule(monster, "The target can't take Reactions; its Speed is halved; and it can take either an action or a Bonus Action on its turn, not both\\. "
+                        + "This effect lasts until the " + A_NEXT_TURN,
+                (m, g) -> g.add().put(EffectsReader.UNTIL, until(m, 1)).put(EffectsReader.SPEED, EffectsReader.HALVED)
+                        .put(EffectsReader.NO_REACTIONS, true).put(EffectsReader.ACTION_OR_BONUS, true));
+        rule(monster, IT + " can't take Reactions until the " + A_NEXT_TURN,
+                (m, g) -> g.add().put(EffectsReader.UNTIL, until(m, 1)).put(EffectsReader.NO_REACTIONS, true));
+        rule(monster, "(?:the target's|its) Speed (?:decreases by (\\d+) feet|is (halved|0)) until the " + A_NEXT_TURN, (m, g) -> g.slowed(m));
+        rule(monster, IT + " has Disadvantage on the next attack roll it makes before the end of its next turn",
+                (m, g) -> g.add().put(EffectsReader.UNTIL, "end-of-target-turn").put(EffectsReader.NEXT_ATTACK, "disadvantage"));
+        rule(monster, "the next attack roll made against the target before the start of the @'s next turn has Advantage",
+                (m, g) -> g.add().put(EffectsReader.UNTIL, "start-of-source-turn").put(EffectsReader.NEXT_ATTACK_AGAINST, "advantage"));
+        rule(monster, "the @ has Advantage on the next attack roll it makes before the end of this turn",
+                (m, g) -> g.add().put(EffectsReader.UNTIL, "end-of-this-turn").put(EffectsReader.OWN_NEXT_ATTACK, "advantage"));
+        rule(monster, "Being underwater doesn't grant Resistance to this [A-Z][a-z]+ damage", (m, g) -> { });
+        rule(monster, "If the target is a flammable object that isn't being worn or carried, it starts burning", (m, g) -> { });
+        rule(monster, "Hit or Miss: The [a-z]+ magically returns to the @'s hand(?: or hovers within \\d+ feet of the @)? immediately after a ranged attack",
+                (m, g) -> { });
+    }
+
+    /**
+     * How the text of a monster names it: by words of its slug ("the pit fiend", "the fiend"), as an expression for one
+     * pattern. Another noun in that place is not read as the monster.
+     */
+    static String namesOf(String slug) {
+        String word = Arrays.stream(slug.split("-")).map(Pattern::quote).collect(Collectors.joining("|", "(?:", ")"));
+        return word + "(?: " + word + ")*";
+    }
+
+    private void rule(String monster, String sentence, BiConsumer<Matcher, EffectGrammar> meaning) {
+        rule(monster, sentence, ANYWHERE, meaning);
+    }
+
+    private void rule(String monster, String sentence, BiPredicate<Matcher, EffectGrammar> fits, BiConsumer<Matcher, EffectGrammar> meaning) {
+        // While a condition waits for the sentence that says how it ends, no other sentence fits.
+        rules.add(new Rule(Pattern.compile(sentence.replace("@", monster)), (m, g) -> g.withoutAnEnding == null && fits.test(m, g), meaning));
+    }
+
+    /**
+     * Read what comes after the damage of a hit or of a failed save.
+     *
+     * @param slug the monster's slug, whose words are how its text names it
+     * @param text everything after the damage, with straight apostrophes
+     */
+    static Reading read(String slug, String text) {
+        EffectGrammar g = new EffectGrammar(slug);
+        g.sentences(JOINT.matcher(text.strip()).replaceFirst(""));
+        g.leaveUnreadWhatHasNoEnding();
+        return new Reading(g.effects, g.unread);
+    }
+
+    /** Whether a text is only of sentences that have no bearing on a fight in this arena. */
+    static boolean saysNothingHere(String slug, String text) {
+        Reading reading = read(slug, text);
+        return reading.effects().isEmpty() && reading.unread().isEmpty();
+    }
+
+    // ---- going through the text ----------------------------------------------------------------------
+
+    private static final Pattern SAVED_FROM = Pattern.compile(IT + " is subjected to the following effect\\.");
+    private static final Pattern THE_SAVE = Pattern.compile("(Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma) Saving Throw: DC (\\d+)\\.");
+    private static final String FAILURE = "Failure: ";
+    /** What a heading looks like that starts a clause of its own. */
+    private static final Pattern OTHER_HEADING = Pattern.compile("^(?:First Failure|Second Failure|Failure by \\d+ or More|Success|Failure or Success):");
+
+    private void sentences(String text) {
+        List<String> all = text.isEmpty() ? List.of() : List.of(SENTENCE_END.split(text));
+        int at = 0;
+        while (at < all.size()) {
+            String sentence = ALWAYS_MET.matcher(all.get(at)).replaceFirst("");
+            if (OTHER_HEADING.matcher(sentence).find()) {
+                unread.addAll(all.subList(at, all.size()));
+                return;
+            }
+            if (SAVED_FROM.matcher(sentence).matches() && at + 2 < all.size() && all.get(at + 2).startsWith(FAILURE)
+                    && THE_SAVE.matcher(all.get(at + 1)).matches()) {
+                underASave(all, at);
+                return;
+            }
+            at += readAt(all, at, sentence);
+        }
+    }
+
+    /**
+     * A hit that asks for a saving throw: everything from there on is what a failure does. If its first sentence is not
+     * read, all of it is left as it stands, the words about the save included.
+     */
+    private void underASave(List<String> all, int at) {
+        Matcher m = THE_SAVE.matcher(all.get(at + 1));
+        m.matches();
+        save = JSON.objectNode().put("ability", m.group(1).substring(0, 3).toLowerCase(Locale.ROOT)).put("dc", Integer.parseInt(m.group(2)));
+        int before = effects.size();
+        List<String> failure = new ArrayList<>(all.subList(at + 2, all.size()));
+        failure.set(0, failure.get(0).substring(FAILURE.length()));
+        List<String> left = List.copyOf(unread);
+        sentences(String.join(" ", failure));
+        leaveUnreadWhatHasNoEnding();
+        if (effects.size() == before) {
+            unread.clear();
+            unread.addAll(left);
+            unread.addAll(all.subList(at, all.size()));
+        }
+    }
+
+    /** Read the sentence at that place, alone or with the next one; returns how many sentences were dealt with. */
+    private int readAt(List<String> all, int at, String sentence) {
+        boolean another = at + 1 < all.size();
+        if (another && reads(sentence + " " + all.get(at + 1))) {
+            return 2;
+        }
+        if (!reads(sentence)) {
+            leaveUnreadWhatHasNoEnding();
+            unread.add(all.get(at));
+        }
+        return 1;
+    }
+
+    private boolean reads(String sentence) {
+        if (!sentence.endsWith(".")) {
+            return false;
+        }
+        String words = sentence.substring(0, sentence.length() - 1);
+        for (Rule rule : rules) {
+            Matcher m = rule.sentence().matcher(words);
+            if (m.matches() && rule.fits().test(m, this) && namesOnlyWhatIsPlayed(m)) {
+                rule.meaning().accept(m, this);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean namesOnlyWhatIsPlayed(Matcher m) {
+        for (int group = 1; group <= m.groupCount(); group++) {
+            if (m.group(group) != null && NOT_PLAYED.contains(m.group(group))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    // ---- what the sentences mean ---------------------------------------------------------------------
+
+    private ObjectNode add() {
+        ObjectNode effect = effects.addObject();
+        if (save != null) {
+            effect.set(EffectsReader.SAVE, save.deepCopy());
+        }
+        return effect;
+    }
+
+    private Optional<ObjectNode> last() {
+        return effects.isEmpty() ? Optional.empty() : Optional.of((ObjectNode) effects.get(effects.size() - 1));
+    }
+
+    private boolean lastHas(String property) {
+        return last().filter(e -> e.has(property)).isPresent();
+    }
+
+    private boolean lastGives(String condition) {
+        return last().stream().flatMap(e -> e.path(EffectsReader.CONDITIONS).valueStream()).anyMatch(c -> c.asString().equals(condition));
+    }
+
+    private ObjectNode last(String property) {
+        return last().filter(e -> e.has(property)).orElseThrow();
+    }
+
+    private ObjectNode whileIn(String condition) {
+        return last().filter(e -> lastGives(condition)).orElseThrow();
+    }
+
+    private static String until(Matcher m, int group) {
+        String whose = m.group(group + 1).startsWith("the target") || m.group(group + 1).equals("its") ? "target" : "source";
+        return m.group(group) + "-of-" + whose + "-turn";
+    }
+
+    /** An effect that gives the conditions of groups 1 and 2, in the order of the text. */
+    private ObjectNode conditions(Matcher m) {
+        ObjectNode effect = add();
+        ArrayNode given = effect.putArray(EffectsReader.CONDITIONS).add(m.group(1).toLowerCase(Locale.ROOT));
+        if (m.group(2) != null) {
+            given.add(m.group(2).toLowerCase(Locale.ROOT));
+        }
+        return effect;
+    }
+
+    private void lasting(Matcher m) {
+        ObjectNode effect = conditions(m);
+        if (m.group(3).equals("1 minute")) {
+            effect.put(EffectsReader.UNTIL, EffectsReader.MINUTE);
+        } // ten minutes and more is longer than a fight: no ending of its own
+    }
+
+    private void grip(Matcher m) {
+        ObjectNode effect = add();
+        ArrayNode given = effect.putArray(EffectsReader.CONDITIONS).add("grappled");
+        if (m.group(3) != null) {
+            given.add("restrained");
+        }
+        effect.put(EffectsReader.ESCAPE_DC, Integer.parseInt(m.group(1)));
+        if (m.group(2) != null) {
+            effect.put(EffectsReader.LIMBS, NUMBERS.indexOf(m.group(2)));
+        }
+    }
+
+    private void whileGrappled(Matcher m) {
+        ObjectNode effect = last(EffectsReader.ESCAPE_DC);
+        ((ArrayNode) effect.get(EffectsReader.CONDITIONS)).add("restrained");
+        if (m.group(1) != null) {
+            effect.put(EffectsReader.SPARED_FROM, m.group(1));
+        }
+    }
+
+    private void alsoHas(Matcher m) {
+        ((ArrayNode) whileIn(m.group(1).toLowerCase(Locale.ROOT)).get(EffectsReader.CONDITIONS)).add(m.group(2).toLowerCase(Locale.ROOT));
+    }
+
+    private void slowed(Matcher m) {
+        ObjectNode effect = add().put(EffectsReader.UNTIL, until(m, 3));
+        if (m.group(1) != null) {
+            effect.put(EffectsReader.SPEED, -Integer.parseInt(m.group(1)));
+        } else {
+            effect.put(EffectsReader.SPEED, m.group(2).equals("0") ? EffectsReader.ZERO : EffectsReader.HALVED);
+        }
+    }
+
+    // ---- a condition that does not say how it ends -----------------------------------------------------
+
+    private void withoutAnEnding(Matcher m) {
+        conditions(m);
+        withoutAnEnding = m.group() + ".";
+    }
+
+    private void repeatsTheSave() {
+        ((ObjectNode) effects.get(effects.size() - 1)).put(EffectsReader.REPEAT, true);
+        withoutAnEnding = null;
+    }
+
+    /** The next sentence did not say how the condition ends: the sentence that gave it is not read after all. */
+    private void leaveUnreadWhatHasNoEnding() {
+        if (withoutAnEnding != null) {
+            effects.remove(effects.size() - 1);
+            unread.add(withoutAnEnding);
+            withoutAnEnding = null;
+        }
+    }
+
+    /** The labels of the sentences that were not read, by the words that give them away; one without any is "other". */
+    static List<String> labels(List<String> unread, Map<String, String> words) {
+        List<String> labels = new ArrayList<>();
+        if (unread.isEmpty()) {
+            return labels;
+        }
+        String all = String.join(" ", unread);
+        words.forEach((label, expression) -> {
+            if (Pattern.compile(expression).matcher(all).find()) {
+                labels.add(label);
+            }
+        });
+        if (labels.isEmpty()) {
+            labels.add("other");
+        }
+        return labels;
+    }
+}

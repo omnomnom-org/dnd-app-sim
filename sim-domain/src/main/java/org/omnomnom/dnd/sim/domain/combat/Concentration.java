@@ -2,6 +2,7 @@ package org.omnomnom.dnd.sim.domain.combat;
 
 import org.omnomnom.dnd.sim.domain.combat.AttackResolver.SaveResult;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
+import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent.ConditionChange;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 
 /**
@@ -21,7 +22,7 @@ import org.omnomnom.dnd.sim.domain.core.Ability;
  * </ul>
  *
  * <p><b>What "concentrating" means.</b> {@link Combatant#concentratingOn()} is non-null exactly while the creature
- * sustains something: a timed condition or a buff on a creature that is not dead, or a mark. When the last of those
+ * sustains something: an effect or a buff on a creature that is not dead, or a mark. When the last of those
  * ends by itself (a held creature saves, the rounds run out, the creature dies) the caster is no longer concentrating,
  * and nothing is logged: its concentration was not broken, the spell is over ({@link #settle}).
  */
@@ -29,21 +30,26 @@ final class Concentration {
 
     private final FightContext ctx;
     private final Rolls rolls;
+    private final Effects effects;
 
-    Concentration(FightContext ctx, Rolls rolls) {
+    Concentration(FightContext ctx, Rolls rolls, Effects effects) {
         this.ctx = ctx;
         this.rolls = rolls;
+        this.effects = effects;
     }
 
-    /** End {@code caster}'s concentration: whatever it sustains on anybody is removed, and the end is logged. */
+    /**
+     * End {@code caster}'s concentration, which is logged, and with it whatever it sustains on anybody: the conditions
+     * that creatures lose by it are logged after it.
+     */
     void end(Combatant caster) {
         caster.setConcentratingOn(null);
         caster.setMarkedTarget(null); // Hunter's Mark drops with concentration
+        ctx.log(new CombatEvent.ConcentrationBroken(caster.id()));
         ctx.roster().forEach(c -> {
-            c.endConcentrationConditions(caster.id());
+            effects.end(c, effect -> caster.id().equals(effect.concentrationOwner()), ConditionChange.ENDED);
             c.endConcentrationBuffs(caster.id());
         });
-        ctx.log(new CombatEvent.ConcentrationBroken(caster.id()));
     }
 
     /**
@@ -98,7 +104,7 @@ final class Concentration {
             return true;
         }
         boolean[] sustains = {false};
-        ctx.roster().forEach(c -> sustains[0] |= !c.dead() && c.sustainedBy(caster.id()));
+        ctx.roster().forEach(c -> sustains[0] |= !c.dead() && c.effects().sustainedBy(caster.id()));
         return sustains[0];
     }
 }

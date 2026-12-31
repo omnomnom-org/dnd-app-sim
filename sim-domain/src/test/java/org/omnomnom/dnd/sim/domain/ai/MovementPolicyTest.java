@@ -500,7 +500,7 @@ class MovementPolicyTest {
         // action unspent it makes for the creature it marked again, and does not turn on the prey. (No creature has
         // both a mark and a save action today; this is what "one creature, worked out once" means if one ever does.)
         SaveAction breath = new SaveAction("Breath", SaveAction.Cost.ACTION, new Area.Cone(15), Ability.DEX, 15, flat(40), DamageType.FIRE,
-                List.of(), false, false, new SaveAction.Usage.AtWill());
+                List.of(), false, false, new SaveAction.Usage.AtWill(), List.of());
         Combatant hunter = new Combatant(spec(MOVER, Side.ENEMY, at(8, 5), 100).attacks(List.of(melee(SWORD, 5, 5)))
                 .saveActions(List.of(breath)).resources(List.of(ResourceSpec.longRest(ResourceIds.HUNTERS_MARK, 2))).build());
         Combatant marked = creature("marked", Side.PARTY, at(4, 5), 1000);

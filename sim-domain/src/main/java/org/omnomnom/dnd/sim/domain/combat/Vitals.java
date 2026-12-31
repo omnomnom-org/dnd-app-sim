@@ -161,13 +161,15 @@ final class Vitals {
     /**
      * Roll a death saving throw (made at the start of a turn spent at 0 HP). 10+ succeeds; a natural 20 revives at
      * 1 HP; a natural 1 is two failures; three successes stabilize; three failures kill.
+     *
+     * @param canRegain the creature can regain Hit Points; when it cannot, a natural 20 is a success like another
      */
-    DeathSaveOutcome rollDeathSave(Rng rng) {
+    DeathSaveOutcome rollDeathSave(Rng rng, boolean canRegain) {
         if (!isDying() || stable) {
             return new DeathSaveOutcome(0, false, stable, dead, false);
         }
         int d20 = Dice.rollD20(rng);
-        if (d20 == 20) {
+        if (d20 == 20 && canRegain) {
             heal(1);
             return new DeathSaveOutcome(d20, true, false, false, true);
         }

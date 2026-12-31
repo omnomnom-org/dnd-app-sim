@@ -84,9 +84,7 @@ public final class Campaign {
         int clearedCount = 0;
         for (int i = 0; i < scenarios.size(); i++) {
             if (i > 0) {
-                // Short rest: refresh short-rest resources and heal a slice of HP; long-rest resources stay depleted.
-                hero.shortRest();
-                hero.heal(shortRestHeal(hero.maxHp(), shortRestHealFraction));
+                rest(hero, shortRestHealFraction);
             }
             if (!clears(hero, scenarios.get(i), seedFor(seed, day, i))) {
                 break; // the day ends when the hero falls or fails to clear a fight
@@ -94,6 +92,17 @@ public final class Campaign {
             clearedCount++;
         }
         return clearedCount;
+    }
+
+    /**
+     * The hour between two fights. The fight is over first, with all it did to the hero: what kept it from regaining Hit
+     * Points does not outlast the fight. Then a short rest: its resources, and a slice of its Hit Points; long-rest
+     * resources stay depleted.
+     */
+    static void rest(Combatant hero, double shortRestHealFraction) {
+        hero.leaveTheFight();
+        hero.shortRest();
+        hero.heal(shortRestHeal(hero.maxHp(), shortRestHealFraction));
     }
 
     /** The Hit Points a short rest gives back: the fraction of the hero's maximum, rounded down. */
@@ -106,11 +115,9 @@ public final class Campaign {
         return seed == null ? Seeds.seedFrom("day", day, i) : Seeds.seedFrom("day", seed, day, i);
     }
 
-    /** Whether the hero, who may come from an earlier fight of the day, wins the fight and is still standing. */
-    static boolean clears(Combatant hero, Scenario scenario, long seed) {
-        // Reset the transient between-fight state the hero should not carry over.
-        hero.endConcentrationWithTheFight();
-        hero.clearForm();
+    /** Whether the hero wins the fight and is still standing. */
+    private static boolean clears(Combatant hero, Scenario scenario, long seed) {
+        hero.clearForm(); // one it comes with from the fight before
         hero.setPosition(scenario.heroStart());
         List<Combatant> all = new ArrayList<>();
         all.add(hero);

@@ -257,17 +257,23 @@ public final class Combatant {
             activeForm = null;
         }
         if (outcome.dropped() && !outcome.died()) {
-            effects.remove(Condition.UNCONSCIOUS); // represented by isDying()
+            removeCondition(Condition.UNCONSCIOUS); // represented by isDying()
         }
         return outcome;
     }
 
-    /** Restore HP. Healing from 0 revives: clears dying/stable and resets death saves. Returns HP restored. */
+    /**
+     * Restore HP. Healing from 0 revives: clears dying/stable and resets death saves. Returns HP restored, which is 0
+     * under an effect that keeps the creature from regaining any (the bone devil's sting).
+     */
     public int heal(int amount) {
+        if (effects.keepsFromHealing()) {
+            return 0;
+        }
         int before = vitals.hp();
         int healed = vitals.heal(amount);
         if (before == 0 && vitals.hp() > 0) {
-            effects.remove(Condition.UNCONSCIOUS);
+            removeCondition(Condition.UNCONSCIOUS);
         }
         return healed;
     }
@@ -279,12 +285,13 @@ public final class Combatant {
 
     /**
      * Roll a death saving throw (made at the start of a turn spent at 0 HP). 10+ succeeds; a natural 20 revives at
-     * 1 HP; a natural 1 is two failures; three successes stabilize; three failures kill.
+     * 1 HP; a natural 1 is two failures; three successes stabilize; three failures kill. Under an effect that keeps the
+     * creature from regaining Hit Points a natural 20 is a success like another.
      */
     public DeathSaveOutcome rollDeathSave(Rng rng) {
-        DeathSaveOutcome outcome = vitals.rollDeathSave(rng);
+        DeathSaveOutcome outcome = vitals.rollDeathSave(rng, !effects.keepsFromHealing());
         if (outcome.revived()) {
-            effects.remove(Condition.UNCONSCIOUS);
+            removeCondition(Condition.UNCONSCIOUS);
         }
         return outcome;
     }
@@ -343,23 +350,25 @@ public final class Combatant {
         pools.shortRest();
     }
 
-    /** Restore long-rest (and short-rest) resources and all spell slots; nothing it was concentrating on outlasts it. */
+    /** Restore long-rest (and short-rest) resources and all spell slots; nothing of the fight before outlasts it. */
     public void longRest() {
         pools.longRest();
-        endConcentrationWithTheFight();
+        leaveTheFight();
     }
 
     /**
-     * The fight this creature was in is over, and what its concentration sustained ends with it: it concentrates on
-     * nothing, it has marked nobody, and no effect of its own that needs concentration is left on it. A creature that
-     * goes from one fight into the next (the adventuring day) would otherwise begin it with a Haste nobody sustains,
-     * which no damage could end. What others placed on it is theirs to end.
+     * The fight this creature was in is over, and an hour or more goes by before the next one. What its concentration
+     * sustained ends: it concentrates on nothing, it has marked nobody, and no effect of its own that needs
+     * concentration is left on it. And it shakes off what the fight did to it: it gets up, and nobody holds it. A
+     * creature that goes from one fight into the next (the adventuring day) would otherwise begin it with a Haste
+     * nobody sustains, which no damage could end, and with a grip or a poison that hangs on the turns of somebody else,
+     * since every fight gives its monsters the same ids. A buff that another placed on it is theirs to end.
      */
-    public void endConcentrationWithTheFight() {
+    public void leaveTheFight() {
         concentratingOn = null;
         markedTarget = null;
-        effects.endConcentrationConditions(spec.id());
-        effects.endConcentrationBuffs(spec.id());
+        effects.endAllOfTheFight(id);
+        effects.endConcentrationBuffs(id);
     }
 
     // ---- legendary actions ---------------------------------------------------------------------
@@ -471,13 +480,32 @@ public final class Combatant {
         return effects.isImmuneTo(c);
     }
 
-    /** Add a condition; a condition the creature is immune to is ignored. */
+    /**
+     * Give the creature a condition of its own, which lasts until {@link #removeCondition} takes it away; one the
+     * creature is immune to is ignored. For setting up a creature: what happens in a fight goes through
+     * {@link Effects}, which logs it.
+     */
     public void addCondition(Condition c) {
-        effects.add(c);
+        applyEffect(EffectSpec.own(id, c));
     }
 
+    /** Take away a condition that {@link #addCondition} gave; what other effects grant stays. */
     public void removeCondition(Condition c) {
-        effects.remove(c);
+        for (StatusEffects.ActiveEffect effect : effects.active()) {
+            if (effect.spec().equals(EffectSpec.own(id, c))) {
+                effects.end(effect);
+            }
+        }
+    }
+
+    /** Put an effect on the creature before a fight; see {@link #addCondition}. */
+    public void applyEffect(EffectSpec effect) {
+        effects.apply(effect, StatusEffects.BEFORE_THE_FIRST_TURN);
+    }
+
+    /** The effects and buffs on this creature, for the engine. */
+    StatusEffects effects() {
+        return effects;
     }
 
     /** The conditions currently affecting this creature, including the implicit unconscious and exhaustion. */
@@ -492,53 +520,40 @@ public final class Combatant {
         return list;
     }
 
-    /**
-     * Apply a condition for a duration, with optional repeat save and concentration link. A condition the creature is
-     * immune to is ignored.
-     */
-    public void applyTimedCondition(TimedConditionSpec timed) {
-        effects.applyTimedCondition(timed);
+    /** Whether the creature can regain Hit Points now: no effect on it keeps it from that. */
+    public boolean canRegainHitPoints() {
+        return !effects.keepsFromHealing();
     }
 
-    /** The source ids of any active timed conditions that stop this creature acting (may repeat). */
+    /** Whether an effect leaves the creature one of its action and its Bonus Action on a turn, not both. */
+    public boolean hasOnlyOneOfActionAndBonusAction() {
+        return effects.leavesActionOrBonus();
+    }
+
+    /** Whether something holds this creature that it could try to escape from. */
+    public boolean isHeld() {
+        return !effects.holds().isEmpty();
+    }
+
+    /**
+     * Whether {@code attacker} holds this creature in a way that keeps it from aiming that attack at it ("can't be
+     * targeted by the tyrannosaurus's Tail").
+     */
+    public boolean isSparedFrom(Combatant attacker, AttackProfile attack) {
+        return effects.sparesFrom(attacker.id, attack.name());
+    }
+
+    /** The ids of the other creatures whose effects stop this one acting (may repeat). */
     public List<String> controlSources() {
-        return effects.controlSources();
+        return effects.controlSources().stream().filter(source -> !source.equals(id)).toList();
     }
 
     /**
-     * End-of-turn processing for timed conditions: roll any repeat saves and decrement durations, removing effects
-     * that end. Returns the conditions that ended this turn.
-     */
-    public List<Condition> tickTimedConditions(Rng rng) {
-        return effects.tickTimedConditions(rng, this::saveBonus);
-    }
-
-    /**
-     * Whether the creature is kept from acting by a timed condition that any damage would end (Hypnotic Pattern): to
+     * Whether the creature is kept from acting by an effect that any damage would end (Hypnotic Pattern): to
      * hurt it is to free it.
      */
     public boolean heldUntilDamaged() {
         return effects.heldUntilDamaged();
-    }
-
-    /** Whether a timed condition holds this creature's Speed at 0. */
-    public boolean speedHeldAtZero() {
-        return effects.speedHeldAtZero();
-    }
-
-    /** The creature took damage: end every timed condition on it that damage ends. Returns whether any did. */
-    public boolean endConditionsThatDamageEnds() {
-        return effects.endConditionsThatDamageEnds();
-    }
-
-    /** Whether a timed condition or a buff on this creature is sustained by {@code casterId}'s concentration. */
-    public boolean sustainedBy(String casterId) {
-        return effects.sustainedBy(casterId);
-    }
-
-    /** End all timed conditions sustained by {@code casterId}'s concentration. */
-    public void endConcentrationConditions(String casterId) {
-        effects.endConcentrationConditions(casterId);
     }
 
     // ---- buffs ---------------------------------------------------------------------------------

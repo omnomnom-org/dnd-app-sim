@@ -125,8 +125,19 @@ public record MonsterSource(
 
     public record SaveRow(int abilityID, int saveBonus) {}
 
-    /** {@code defenseKind} is {@code resistance}, {@code vulnerability} or {@code immunity}. */
-    public record DefenseRow(String defenseKind, Integer damageTypeID, Integer conditionID) {}
+    /**
+     * {@code defenseKind} is {@code resistance}, {@code vulnerability} or {@code immunity}.
+     *
+     * @param defenseNote what the row says beyond a type or a condition, or in place of one ("piercing damage from
+     *     weapons wielded by creatures under the effect of a bless spell"); null for a row that says it all
+     */
+    public record DefenseRow(String defenseKind, Integer damageTypeID, Integer conditionID, String defenseNote) {
+
+        /** A row without a note: it holds whatever deals the damage or brings the condition. */
+        public DefenseRow(String defenseKind, Integer damageTypeID, Integer conditionID) {
+            this(defenseKind, damageTypeID, conditionID, null);
+        }
+    }
 
     public record SpeedRow(String speedMode, int speedFt) {}
 }

@@ -1,0 +1,321 @@
+package org.omnomnom.dnd.sim.adapter.out.content;
+
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Pattern;
+import org.omnomnom.dnd.sim.domain.combat.Limits;
+import org.omnomnom.dnd.sim.domain.combat.Rider;
+import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Effect;
+import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Grip;
+import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.OnHit;
+import org.omnomnom.dnd.sim.domain.core.Ability;
+import org.omnomnom.dnd.sim.domain.core.Condition;
+import tools.jackson.databind.JsonNode;
+
+/**
+ * Reads what the mechanics file says a hit or a failed save does beyond damage. The engine plays it, so nothing is
+ * defaulted or passed over: a property the format does not know, a word outside its vocabulary, an effect that does
+ * nothing and parts that do not fit together are errors that name the monster and the row. The generator holds every
+ * entry it writes to the same rules.
+ *
+ * <p>An effect is an object with these properties, each left out when it does not apply:
+ *
+ * <ul>
+ *   <li>{@code conditions}: the codes of the conditions it gives;
+ *   <li>{@code until}: when it ends; left out for one that lasts until something ends it (standing up, an escape, a
+ *       repeated save) or for ten minutes and more;
+ *   <li>{@code save}: the ability and DC of the saving throw a hit asks for first; never on a save action, which is one;
+ *   <li>{@code repeat}: its bearer repeats the save at the end of each of its turns, and a success ends it;
+ *   <li>{@code escapeDc}, and with it {@code limbs} (how many creatures the attack can hold at a time, when that is more
+ *       than one), {@code escapeAtDisadvantage} and {@code sparedFrom} (an attack that cannot be aimed at who is held);
+ *   <li>{@code speed}: {@code zero}, {@code halved} or a negative number of feet; {@code noReactions};
+ *       {@code noHealing}; {@code actionOrBonus};
+ *   <li>{@code nextAttack}, {@code nextAttackAgainst}, {@code ownNextAttack}: what waits for one attack roll, of the
+ *       target, against the target or of the attacker. Such an effect has nothing else but its ending and its save.
+ * </ul>
+ */
+final class EffectsReader {
+
+    static final String CONDITIONS = "conditions";
+    static final String UNTIL = "until";
+    static final String SAVE = "save";
+    static final String REPEAT = "repeat";
+    static final String ESCAPE_DC = "escapeDc";
+    static final String LIMBS = "limbs";
+    static final String ESCAPE_AT_DISADVANTAGE = "escapeAtDisadvantage";
+    static final String SPARED_FROM = "sparedFrom";
+    static final String SPEED = "speed";
+    static final String NO_REACTIONS = "noReactions";
+    static final String NO_HEALING = "noHealing";
+    static final String ACTION_OR_BONUS = "actionOrBonus";
+    static final String NEXT_ATTACK = "nextAttack";
+    static final String NEXT_ATTACK_AGAINST = "nextAttackAgainst";
+    static final String OWN_NEXT_ATTACK = "ownNextAttack";
+
+    static final String ON_HIT = "onHit";
+    static final String UNREAD = "unread";
+
+    static final String MINUTE = "minute";
+    static final String ZERO = "zero";
+    static final String HALVED = "halved";
+    private static final String ABILITY = "ability";
+    private static final String DC = "dc";
+    private static final String ADVANTAGE = "advantage";
+    private static final String DISADVANTAGE = "disadvantage";
+
+    private static final Set<String> PROPERTIES = Set.of(
+            CONDITIONS, UNTIL, SAVE, REPEAT, ESCAPE_DC, LIMBS, ESCAPE_AT_DISADVANTAGE, SPARED_FROM, SPEED, NO_REACTIONS, NO_HEALING,
+            ACTION_OR_BONUS, NEXT_ATTACK, NEXT_ATTACK_AGAINST, OWN_NEXT_ATTACK);
+
+    private static final Map<String, Rider.Until> ENDINGS = Map.of(
+            "start-of-source-turn", Rider.Until.START_OF_SOURCE_TURN,
+            "end-of-source-turn", Rider.Until.END_OF_SOURCE_TURN,
+            "start-of-target-turn", Rider.Until.START_OF_TARGET_TURN,
+            "end-of-target-turn", Rider.Until.END_OF_TARGET_TURN,
+            "end-of-this-turn", Rider.Until.END_OF_THIS_TURN,
+            MINUTE, Rider.Until.MINUTE);
+
+    /**
+     * A label of something unread: lower-case words joined by single hyphens. Every repetition is possessive: no label
+     * needs a word or a hyphen given back, and a possessive repetition is matched in a loop, so a long label cannot
+     * overflow the stack.
+     */
+    private static final Pattern LABEL = Pattern.compile("[a-z]++(?:-[a-z]++)*+");
+
+    private final String where;
+
+    private EffectsReader(String where) {
+        this.where = where;
+    }
+
+    /** What each attack of a monster does on a hit beyond damage: the {@code effects} property, by attack name. */
+    static Map<String, OnHit> onHit(String monster, JsonNode effects) {
+        Map<String, OnHit> out = new LinkedHashMap<>();
+        effects.properties().forEach(e -> {
+            EffectsReader reader = new EffectsReader("attack " + monster + " / " + e.getKey() + " in " + MonsterMechanicsFile.RESOURCE);
+            out.put(e.getKey(), reader.attack(e.getValue()));
+        });
+        return out;
+    }
+
+    /**
+     * What a failed save against an action does beyond damage.
+     *
+     * @param where names the action in an error
+     * @param effects the action's {@code onFail} property; a missing node when it has none
+     */
+    static List<Effect> onFail(String where, JsonNode effects) {
+        EffectsReader reader = new EffectsReader(where);
+        List<Effect> out = reader.effects(effects, "onFail");
+        if (out.stream().anyMatch(e -> e.save() != null || e.onAttacker())) {
+            throw reader.wrong("an effect of a failed save that asks for another save or is not on who failed", effects);
+        }
+        return out;
+    }
+
+    /** What was not read, as labels: absent (none), or an array of different labels. */
+    static List<String> unread(String where, JsonNode labels) {
+        EffectsReader reader = new EffectsReader(where);
+        List<String> out = new ArrayList<>();
+        for (JsonNode label : reader.elements(labels, UNREAD)) {
+            if (!label.isString() || !LABEL.matcher(label.stringValue()).matches() || out.contains(label.stringValue())) {
+                throw reader.wrong(UNREAD + " with the label", label);
+            }
+            out.add(label.stringValue());
+        }
+        return out;
+    }
+
+    private OnHit attack(JsonNode entry) {
+        if (!entry.isObject()) {
+            throw wrong("what is not an object:", entry);
+        }
+        for (String property : entry.propertyNames()) {
+            if (!property.equals(ON_HIT) && !property.equals(UNREAD)) {
+                throw wrong("a property the format does not know:", entry);
+            }
+        }
+        OnHit out = new OnHit(effects(entry.path(ON_HIT), ON_HIT), unread(where, entry.path(UNREAD)));
+        if (out.effects().isEmpty() && out.unread().isEmpty()) {
+            throw wrong("nothing in it:", entry);
+        }
+        if (out.effects().stream().anyMatch(e -> e.repeats() && e.save() == null)) {
+            throw wrong("a save repeated that was never made:", entry);
+        }
+        return out;
+    }
+
+    private List<Effect> effects(JsonNode array, String property) {
+        List<Effect> out = new ArrayList<>();
+        elements(array, property).forEach(e -> out.add(effect(e)));
+        return out;
+    }
+
+    private Effect effect(JsonNode e) {
+        if (!e.isObject() || e.isEmpty()) {
+            throw wrong("an effect with nothing in it:", e);
+        }
+        for (String property : e.propertyNames()) {
+            if (!PROPERTIES.contains(property)) {
+                throw wrong("an effect with a property the format does not know, " + property + ":", e);
+            }
+        }
+        Set<Condition> conditions = conditions(e);
+        Grip grip = grip(e, conditions);
+        Limits limits = limits(e);
+        boolean waits = limits.nextAttack() != Limits.NextAttack.NOTHING;
+        if (conditions.isEmpty() && !limits.doSomething() || waits && !conditions.isEmpty()) {
+            throw wrong("an effect that does nothing, or something beside what waits for an attack roll:", e);
+        }
+        return new Effect(conditions, until(e), save(e), flag(e, REPEAT), grip, limits, e.has(OWN_NEXT_ATTACK));
+    }
+
+    private Set<Condition> conditions(JsonNode e) {
+        Set<Condition> out = EnumSet.noneOf(Condition.class);
+        for (JsonNode code : elements(e.path(CONDITIONS), CONDITIONS)) {
+            Condition condition = condition(code);
+            if (condition == null || !out.add(condition)) {
+                throw wrong(CONDITIONS + " with", code);
+            }
+        }
+        return out;
+    }
+
+    private static Condition condition(JsonNode code) {
+        for (Condition c : Condition.values()) {
+            if (code.isString() && c.code().equals(code.stringValue())) {
+                return c;
+            }
+        }
+        return null;
+    }
+
+    private Rider.Until until(JsonNode e) {
+        JsonNode until = e.path(UNTIL);
+        if (until.isMissingNode()) {
+            return Rider.Until.OPEN;
+        }
+        if (!until.isString() || !ENDINGS.containsKey(until.stringValue())) {
+            throw wrong(UNTIL, until);
+        }
+        return ENDINGS.get(until.stringValue());
+    }
+
+    private Rider.Save save(JsonNode e) {
+        JsonNode save = e.path(SAVE);
+        if (save.isMissingNode()) {
+            return null;
+        }
+        for (Ability ability : Ability.values()) {
+            if (save.size() == 2 && save.path(ABILITY).isString() && ability.code().equals(save.path(ABILITY).stringValue())) {
+                return new Rider.Save(ability, whole(save, DC, 1));
+            }
+        }
+        throw wrong(SAVE, save);
+    }
+
+    /** The grip of an effect with an escape DC, which gives the Grappled condition. Its other parts need the DC. */
+    private Grip grip(JsonNode e, Set<Condition> conditions) {
+        if (!e.has(ESCAPE_DC)) {
+            if (e.has(LIMBS) || e.has(ESCAPE_AT_DISADVANTAGE) || e.has(SPARED_FROM)) {
+                throw wrong("a grip without an escape DC:", e);
+            }
+            return null;
+        }
+        if (!conditions.contains(Condition.GRAPPLED)) {
+            throw wrong("an escape DC without the Grappled condition:", e);
+        }
+        JsonNode spared = e.path(SPARED_FROM);
+        if (!spared.isMissingNode() && (!spared.isString() || spared.stringValue().isBlank())) {
+            throw wrong(SPARED_FROM, spared);
+        }
+        return new Grip(whole(e, ESCAPE_DC, 1), e.has(LIMBS) ? whole(e, LIMBS, 2) : 1, flag(e, ESCAPE_AT_DISADVANTAGE), spared.stringValue(null));
+    }
+
+    private Limits limits(JsonNode e) {
+        Limits limits = Limits.NONE.withSpeed(speed(e));
+        limits = flag(e, NO_REACTIONS) ? limits.withoutReactions() : limits;
+        limits = flag(e, NO_HEALING) ? limits.withoutHealing() : limits;
+        limits = flag(e, ACTION_OR_BONUS) ? limits.withActionOrBonus() : limits;
+        Limits.NextAttack waits = nextAttack(e);
+        if (waits != Limits.NextAttack.NOTHING && limits.doSomething()) {
+            throw wrong("something beside what waits for an attack roll:", e);
+        }
+        return limits.withNextAttack(waits);
+    }
+
+    private Limits.Speed speed(JsonNode e) {
+        JsonNode speed = e.path(SPEED);
+        if (speed.isMissingNode()) {
+            return Limits.Speed.UNCHANGED;
+        }
+        if (speed.isIntegralNumber() && speed.canConvertToInt() && speed.intValue() < 0) {
+            return new Limits.Speed.Slower(-speed.intValue());
+        }
+        if (speed.isString() && speed.stringValue().equals(ZERO)) {
+            return Limits.Speed.ZERO;
+        }
+        if (speed.isString() && speed.stringValue().equals(HALVED)) {
+            return Limits.Speed.HALVED;
+        }
+        throw wrong(SPEED, speed);
+    }
+
+    /** What waits for an attack roll. Each of the three is written with the one word that a stat block has for it. */
+    private Limits.NextAttack nextAttack(JsonNode e) {
+        List<Limits.NextAttack> waits = new ArrayList<>();
+        waits(e, NEXT_ATTACK, DISADVANTAGE, Limits.NextAttack.OWN_WITH_DISADVANTAGE, waits);
+        waits(e, NEXT_ATTACK_AGAINST, ADVANTAGE, Limits.NextAttack.AGAINST_IT_WITH_ADVANTAGE, waits);
+        waits(e, OWN_NEXT_ATTACK, ADVANTAGE, Limits.NextAttack.OWN_WITH_ADVANTAGE, waits);
+        if (waits.size() > 1) {
+            throw wrong("two things that wait for an attack roll:", e);
+        }
+        return waits.isEmpty() ? Limits.NextAttack.NOTHING : waits.get(0);
+    }
+
+    private void waits(JsonNode e, String property, String word, Limits.NextAttack meaning, List<Limits.NextAttack> out) {
+        JsonNode value = e.path(property);
+        if (value.isMissingNode()) {
+            return;
+        }
+        if (!value.isString() || !value.stringValue().equals(word)) {
+            throw wrong(property, value);
+        }
+        out.add(meaning);
+    }
+
+    private int whole(JsonNode e, String property, int atLeast) {
+        JsonNode value = e.path(property);
+        if (!value.isIntegralNumber() || !value.canConvertToInt() || value.intValue() < atLeast) {
+            throw wrong(property, value);
+        }
+        return value.intValue();
+    }
+
+    /** A flag that is there only to be true. */
+    private boolean flag(JsonNode e, String property) {
+        JsonNode value = e.path(property);
+        if (!value.isMissingNode() && !(value.isBoolean() && value.booleanValue())) {
+            throw wrong(property, value);
+        }
+        return !value.isMissingNode();
+    }
+
+    private Iterable<JsonNode> elements(JsonNode array, String property) {
+        if (array.isMissingNode()) {
+            return List.of();
+        }
+        if (!array.isArray()) {
+            throw wrong(property + ", which must be an array,", array);
+        }
+        return array;
+    }
+
+    private IllegalStateException wrong(String what, JsonNode value) {
+        return new IllegalStateException(where + " has " + what + " " + value);
+    }
+}

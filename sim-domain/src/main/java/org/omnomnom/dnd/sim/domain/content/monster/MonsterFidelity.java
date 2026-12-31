@@ -57,12 +57,12 @@ public record MonsterFidelity(Tier tier, List<Gap> gaps) {
     public static final String SECTION_LEGENDARY_ACTION = "legendary-action";
     public static final String SECTION_TRAIT = "trait";
 
-    /** What one of its attacks does on a hit beyond damage. */
+    /** What one of its attacks does on a hit beyond damage and the transcription could not read; what it could is played. */
     public static final String SECTION_ON_HIT = "on-hit";
 
     /**
-     * What the named action that forces a saving throw does beyond its damage (a condition on a failed save, a push).
-     * The action and its damage are played; like {@link #SECTION_ON_HIT} this is secondary. Also the saving throw,
+     * What the named action that forces a saving throw does on a failed save and the transcription could not read (a push,
+     * a curse). The action is played with all that was read; like {@link #SECTION_ON_HIT} this is secondary. Also the saving throw,
      * with whatever it does, of a legendary option that the engine plays as the attack it makes.
      */
     public static final String SECTION_ON_FAIL = "on-fail";

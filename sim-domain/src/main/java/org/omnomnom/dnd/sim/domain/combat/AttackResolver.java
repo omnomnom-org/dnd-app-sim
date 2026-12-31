@@ -39,7 +39,12 @@ public final class AttackResolver {
         }
     }
 
-    public record SaveResult(int d20, int total, boolean success) {}
+    /** @param d20 the roll; 0 for a save that failed without one */
+    public record SaveResult(int d20, int total, boolean success) {
+
+        /** The save of a creature that automatically fails it (Paralyzed, on a Dexterity save): nothing is rolled. */
+        static final SaveResult FAILED_WITHOUT_A_ROLL = new SaveResult(0, 0, false);
+    }
 
     public static AttackResult resolveAttack(Rng rng, AttackParams params) {
         int d20 = Dice.rollD20(rng, params.advantage());

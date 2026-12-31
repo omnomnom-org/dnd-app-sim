@@ -27,7 +27,7 @@ final class SpellResolver {
     private record Outcome(int damage, int healing, int targetsHit) {}
 
     /** The facts of one cast that every kind's handler needs. */
-    private record Cast(Combatant self, Spell spell, Combatant target, int slotLevel, int distanceFt, Rng damageStream) {
+    private record Cast(Combatant self, Spell spell, Combatant target, int slotLevel, Rng damageStream) {
 
         String concentrationOwner() {
             return spell.concentration() ? self.id() : null;
@@ -42,11 +42,15 @@ final class SpellResolver {
     private final FightContext ctx;
     private final Rolls rolls;
     private final DamageApplier applier;
+    private final Riders riders;
+    private final Effects effects;
 
-    SpellResolver(FightContext ctx, Rolls rolls, DamageApplier applier) {
+    SpellResolver(FightContext ctx, Rolls rolls, DamageApplier applier, Riders riders, Effects effects) {
         this.ctx = ctx;
         this.rolls = rolls;
         this.applier = applier;
+        this.riders = riders;
+        this.effects = effects;
     }
 
     /** Total damage dealt, or empty if the cast is illegal (nothing is spent in that case). */
@@ -61,12 +65,11 @@ final class SpellResolver {
         int slotLevel = slot.getAsInt();
 
         // Range check against the primary target's cell.
-        int dist = ctx.distanceFt(self, target);
-        if (dist > spell.rangeFt()) {
+        if (ctx.distanceFt(self, target) > spell.rangeFt()) {
             return OptionalInt.empty();
         }
 
-        Cast cast = new Cast(self, spell, target, slotLevel, dist, ctx.rng().stream(self.id() + ":" + spell.id() + ":dmg"));
+        Cast cast = new Cast(self, spell, target, slotLevel, ctx.rng().stream(self.id() + ":" + spell.id() + ":dmg"));
         if (spell.kind() instanceof SpellKind.Buff buff && recipients(cast, buff).isEmpty()) {
             return OptionalInt.empty(); // nobody to place it on: the cast is not made
         }
@@ -142,13 +145,13 @@ final class SpellResolver {
     /** Pay for the cast: the action, bonus action or Sorcery Points, the slot, and concentration; and note it on the turn. */
     private static void spend(Combatant self, Spell spell, int slotLevel, TurnResources resources, boolean quickened) {
         if (quickened) {
-            resources.bonus = false;
+            resources.spendBonus();
             resources.quickened = true;
             self.spendResource(ResourceIds.SORCERY, ResourceIds.QUICKENED_SPELL_COST);
         } else if (spell.action() == Spell.CastingTime.BONUS) {
-            resources.bonus = false;
+            resources.spendBonus();
         } else {
-            resources.action = false;
+            resources.spendAction();
         }
         if (spell.level() > 0) {
             self.spendSlot(slotLevel);
@@ -165,7 +168,7 @@ final class SpellResolver {
     /** Target is an ally; restore HP (reviving if at 0). */
     private Outcome heal(Cast c, SpellKind.Heal heal) {
         int amount = heal.dice().at(c.slotLevel(), c.self().level()).roll(c.damageStream()) + (heal.addSpellMod() ? c.spellMod() : 0);
-        return new Outcome(0, c.target().heal(amount), 1);
+        return new Outcome(0, effects.heal(c.target(), amount), 1);
     }
 
     private Outcome attackDamage(Cast c, SpellKind.AttackDamage ad) {
@@ -191,7 +194,7 @@ final class SpellResolver {
         var atkStream = ctx.rng().stream(self.id() + ":" + c.spell().id() + ":" + target.id() + ":atk:" + ray);
         AttackResult result = AttackResolver.resolveAttack(atkStream, AttackParams.of(
                         self.spellAttackBonus() + buffToHit, target.effectiveAc())
-                .withAdvantage(Conditions.attackAdvantage(self, target, c.distanceFt() <= 5)));
+                .withAdvantage(rolls.attackCircumstances(self, target).net()));
         if (!result.hit()) {
             return 0;
         }
@@ -219,15 +222,7 @@ final class SpellResolver {
         int affected = 0;
         for (Combatant v : victims) {
             if (!savesAgainst(c, v, ctl.save(), dc).success()) {
-                v.applyTimedCondition(new TimedConditionSpec(
-                        ctl.condition(),
-                        c.self().id(),
-                        ctl.rounds(),
-                        ctl.repeatSaveEndsEffect() ? new RepeatSave(ctl.save(), dc, true) : null,
-                        c.concentrationOwner(),
-                        ctl.endsOnDamage(),
-                        ctl.speedZero()));
-                applier.concentration().afterItCannotAct(v);
+                riders.onFailedSpellSave(v, c.self(), c.spell(), ctl);
                 affected++;
             }
         }
@@ -304,15 +299,13 @@ final class SpellResolver {
     }
 
     /**
-     * An area also catches the opponents that lie in it at 0 Hit Points. Such a creature fails a Strength or Dexterity
-     * save without rolling (the seed's Unconscious: "You automatically fail Strength and Dexterity saving throws") and
-     * rolls any other save; the damage is a failed death save, or death when it equals the creature's Hit Point
-     * maximum. It removes no Hit Points, so it is not part of the cast's damage and the creature is not one of its
-     * targets.
+     * An area also catches the opponents that lie in it at 0 Hit Points. Such a creature is Unconscious and saves like
+     * one ({@link Rolls#save}): it fails a Strength or Dexterity save without rolling. The damage is a failed death
+     * save, or death when it equals the creature's Hit Point maximum. It removes no Hit Points, so it is not part of
+     * the cast's damage and the creature is not one of its targets.
      */
     private void hurtTheFallen(Cast c, SpellKind.SaveDamage sd, Combatant victim, int rolled, int dc) {
-        boolean saved = !Conditions.autoFailsSave(victim, sd.save()) && savesAgainst(c, victim, sd.save(), dc).success();
-        int dealt = damageAfterSave(sd, victim, rolled, saved);
+        int dealt = damageAfterSave(sd, victim, rolled, savesAgainst(c, victim, sd.save(), dc).success());
         if (dealt > 0) {
             victim.noteDamage(sd.damageType(), dealt);
             applier.applySpellDamage(c.self(), victim, dealt);

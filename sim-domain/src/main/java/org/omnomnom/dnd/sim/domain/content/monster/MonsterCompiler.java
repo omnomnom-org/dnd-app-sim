@@ -8,6 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
@@ -41,8 +42,8 @@ import org.omnomnom.dnd.sim.domain.grid.Cell;
  * with multi-type damage) {@link #compile} reads the creature type, the
  * condition immunities and the transcription of the prose ({@link MonsterMechanics}): the Multiattack becomes attack
  * routines, legendary attacks become legendary options, a hit deals the damage the text says it always deals (not
- * the damage it deals only under a condition), the actions that force a saving throw for damage become save actions
- * ({@link MonsterSaveActions}), and every row it cannot play is listed in the template's {@link MonsterFidelity}.
+ * the damage it deals only under a condition) and does what else was read of its text ({@link MonsterRiders}), the
+ * actions that force a saving throw become save actions ({@link MonsterSaveActions}), and every row it cannot play is listed in the template's {@link MonsterFidelity}.
  */
 public final class MonsterCompiler {
 
@@ -88,6 +89,8 @@ public final class MonsterCompiler {
         List<LegendaryOption> legendary = tactics.legendaryOptions(stats.walkFt());
         gaps.addAll(tactics.gaps());
         gaps.addAll(rowGaps(mechanics, atWill.keySet(), saves));
+        src.defenses().stream().map(MonsterSource.DefenseRow::defenseNote).filter(Objects::nonNull)
+                .forEach(note -> gaps.add(new Gap(MonsterFidelity.SECTION_TRAIT, note)));
 
         return new MonsterTemplate(
                 m.monsterSlug(), m.monsterName(), m.crValue(), m.monsterAc(), m.monsterHpAvg(), stats.abilities(),
@@ -95,7 +98,7 @@ public final class MonsterCompiler {
                 legendary.isEmpty() ? 0 : mechanics.legendaryUses(),
                 m.creatureType() == null ? null : m.creatureType().toLowerCase(Locale.ROOT),
                 stats.conditionImmunities(), routines, legendary, traits(mechanics),
-                MonsterFidelity.of(withoutRepeats(gaps), !attacks.isEmpty() || !onItsTurn.isEmpty()), onItsTurn);
+                MonsterFidelity.of(withoutRepeats(gaps), !attacks.isEmpty() || onItsTurn.stream().anyMatch(SaveAction::dealsDamage)), onItsTurn);
     }
 
     /** The traits the engine plays. */
@@ -108,16 +111,17 @@ public final class MonsterCompiler {
     }
 
     /**
-     * The rows the engine does not play: what attacks do on a hit beyond damage, what save actions do beyond damage,
-     * and every other combat row.
+     * The rows the engine does not play: what attacks do on a hit and what save actions do beyond damage, as far as the
+     * transcription could not read it, and every other combat row.
      */
     private static List<Gap> rowGaps(MonsterMechanics mechanics, Set<String> atWillAttacks, MonsterSaveActions saves) {
         List<Gap> gaps = new ArrayList<>();
-        mechanics.riders().keySet().stream()
-                .filter(atWillAttacks::contains)
+        mechanics.onHit().entrySet().stream()
+                .filter(attack -> atWillAttacks.contains(attack.getKey()) && !attack.getValue().unread().isEmpty())
+                .map(Map.Entry::getKey)
                 .sorted()
                 .forEach(attack -> gaps.add(new Gap(MonsterFidelity.SECTION_ON_HIT, attack)));
-        gaps.addAll(saves.riderGaps());
+        gaps.addAll(saves.onFailGaps());
         for (MonsterMechanics.Row row : mechanics.rows()) {
             boolean played = row.kind().equals(MonsterMechanics.REGENERATION) && mechanics.regeneration() != null
                     || saves.plays(row.section(), row.name());
@@ -158,17 +162,19 @@ public final class MonsterCompiler {
             return List.of();
         }
         List<AttackProfile> out = new ArrayList<>();
+        MonsterMechanics.OnHit onHit = mechanics.onHit().get(action.actionName());
+        List<MonsterMechanics.Effect> effects = onHit == null ? List.of() : onHit.effects();
         if (!action.attackKind().equals(RANGED)) {
             out.add(new AttackProfile(
                     action.actionName(), AttackKind.MELEE, reachFt(action), null, null,
-                    action.attackBonus(), hit.dice(), hit.type(), hit.extra(), null, false));
+                    action.attackBonus(), hit.dice(), hit.type(), hit.extra(), null, false, MonsterRiders.of(effects, reachFt(action))));
         }
         boolean atRange = action.attackKind().equals(RANGED)
                 || action.attackKind().equals(MELEE_OR_RANGED) && action.attackRangeFt() != null;
         if (atRange) {
             out.add(new AttackProfile(
                     action.actionName(), AttackKind.RANGED, null, action.attackRangeFt(), action.attackRangeLongFt(),
-                    action.attackBonus(), hit.dice(), hit.type(), hit.extra(), null, false));
+                    action.attackBonus(), hit.dice(), hit.type(), hit.extra(), null, false, MonsterRiders.of(effects, longestRangeFt(action))));
         }
         return out;
     }
@@ -212,6 +218,9 @@ public final class MonsterCompiler {
         Map<DamageType, DamageResponse> responses = new EnumMap<>(DamageType.class);
         Set<Condition> conditionImmunities = EnumSet.noneOf(Condition.class);
         for (MonsterSource.DefenseRow d : src.defenses()) {
+            if (d.defenseNote() != null) {
+                continue; // it holds only sometimes: a gap, not a defence the engine applies to everything
+            }
             DamageResponse response = switch (d.defenseKind()) {
                 case "resistance" -> DamageResponse.RESISTANT;
                 case "vulnerability" -> DamageResponse.VULNERABLE;
@@ -263,6 +272,14 @@ public final class MonsterCompiler {
     /** The reach of a melee attack: the stated one, else the standard 5 ft. */
     private static int reachFt(ActionRow action) {
         return action.attackReachFt() != null ? action.attackReachFt() : AttackProfile.DEFAULT_REACH_FT;
+    }
+
+    /** How far a ranged attack carries: its long range, else its range. */
+    private static int longestRangeFt(ActionRow action) {
+        if (action.attackRangeLongFt() != null) {
+            return action.attackRangeLongFt();
+        }
+        return action.attackRangeFt() != null ? action.attackRangeFt() : AttackProfile.DEFAULT_REACH_FT;
     }
 
     // ---- placement -----------------------------------------------------------------------------

@@ -19,10 +19,12 @@ import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
 import org.omnomnom.dnd.sim.domain.combat.CombatantTestAccess;
+import org.omnomnom.dnd.sim.domain.combat.EffectSpec;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
+import org.omnomnom.dnd.sim.domain.combat.Ending;
+import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 import org.omnomnom.dnd.sim.domain.combat.ResourceSpec;
-import org.omnomnom.dnd.sim.domain.combat.TimedConditionSpec;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
@@ -158,7 +160,7 @@ class SpellTurnPolicyTest {
                 SpellCatalog.HYPNOTIC_PATTERN, SpellCatalog.HOLD_PERSON, SpellCatalog.FIREBALL).build());
         Combatant held = creature("held", Side.ENEMY, at(1, 11), 200);
         if (holdsOne) {
-            held.applyTimedCondition(new TimedConditionSpec(Condition.PARALYZED, CASTER, 10, null, CASTER));
+            held.applyEffect(EffectSpec.of(CASTER, "Hold Person", new Ending.Rounds(10), Condition.PARALYZED).heldBy(CASTER));
             wizard.setConcentratingOn("hold-person");
         }
         Combatant first = creature(FOE, Side.ENEMY, at(13, 5), 200, sword(40));
@@ -202,7 +204,8 @@ class SpellTurnPolicyTest {
     /** A creature under a pattern cast by somebody else: Incapacitated until it is damaged. */
     private static Combatant patterned(String id, Cell at, int hp, AttackProfile... attacks) {
         Combatant c = creature(id, Side.ENEMY, at, hp, attacks);
-        c.applyTimedCondition(new TimedConditionSpec(Condition.INCAPACITATED, "somebody", 10, null, "somebody", true, true));
+        c.applyEffect(EffectSpec.of("somebody", "Hypnotic Pattern", new Ending.Rounds(10), Condition.INCAPACITATED)
+                .limiting(Limits.NONE.withSpeed(Limits.Speed.ZERO).endingOnDamage()).heldBy("somebody"));
         return c;
     }
 
@@ -218,7 +221,7 @@ class SpellTurnPolicyTest {
     void aControlSpellIsAimedAtACreatureThatCanActAndNotAtTheMoreDangerousOneThatCannot() {
         Combatant wizard = wizard(at(1, 5), SpellCatalog.HOLD_PERSON);
         Combatant stunned = creature("stunned", Side.ENEMY, at(9, 3), 200, sword(60));
-        stunned.applyTimedCondition(new TimedConditionSpec(Condition.STUNNED, "somebody", 10, null, null));
+        stunned.applyEffect(EffectSpec.of("somebody", "Stunning Strike", new Ending.Rounds(10), Condition.STUNNED));
         Combatant free = creature(FOE, Side.ENEMY, at(9, 7), 200, sword(20));
 
         EventLog log = turn(wizard, stunned, free);
@@ -233,7 +236,7 @@ class SpellTurnPolicyTest {
     void noControlSpellIsCastWhenTheOnlyEnemyCannotActAsItIs() {
         Combatant wizard = wizard(at(1, 5), SpellCatalog.HOLD_PERSON);
         Combatant stunned = creature(FOE, Side.ENEMY, at(9, 5), 200, sword(60));
-        stunned.applyTimedCondition(new TimedConditionSpec(Condition.STUNNED, "somebody", 10, null, null));
+        stunned.applyEffect(EffectSpec.of("somebody", "Stunning Strike", new Ending.Rounds(10), Condition.STUNNED));
 
         EventLog log = turn(wizard, stunned);
 
@@ -414,7 +417,7 @@ class SpellTurnPolicyTest {
         Combatant near = creature("near", Side.ENEMY, at(20, 5), 200, sword(30));
         Combatant far = creature(FOE, Side.ENEMY, at(29, 5), 200, sword(60));
         if (farOneStunned) {
-            far.applyTimedCondition(new TimedConditionSpec(Condition.STUNNED, "somebody", 10, null, null));
+            far.applyEffect(EffectSpec.of("somebody", "Stunning Strike", new Ending.Rounds(10), Condition.STUNNED));
         }
 
         EventLog log = turn(wizard, near, far);
@@ -428,7 +431,7 @@ class SpellTurnPolicyTest {
         // beside it, and the guard: the guard is held.
         Combatant wizard = wizard(at(1, 5), SpellCatalog.HOLD_PERSON);
         Combatant knight = creature("knight", Side.ENEMY, at(9, 3), 200, sword(40));
-        knight.applyTimedCondition(new TimedConditionSpec(Condition.STUNNED, "somebody", 10, null, null));
+        knight.applyEffect(EffectSpec.of("somebody", "Stunning Strike", new Ending.Rounds(10), Condition.STUNNED));
         Combatant guard = creature("guard", Side.ENEMY, at(9, 7), 200, sword(20));
         Combatant ogre = creature(FOE, Side.ENEMY, at(25, 5), 200, sword(80));
 
@@ -722,13 +725,14 @@ class SpellTurnPolicyTest {
      * fight on the engine before the rule (a sorcerer with Fireball, Scorching Ray and Fire Bolt against four
      * swordsmen, everybody played by the policy, to the end), so that this is held and not assumed. It is so of a fight
      * in which no first spell drops the turn's damage target: where one does, the cantrip that was then thrown at the
-     * fallen goes at somebody else (above). Of the seeds 1 to 40 these are three of the five with no such turn.
+     * fallen goes at somebody else (above). And it is so of a fight in which no swordsman gets up from 0 Hit Points, who
+     * now lies Prone. Of the seeds 1 to 40 these are the three with neither.
      */
     @ParameterizedTest
     @CsvSource({
         "6, 222bb70b755cd0f2",
         "19, 30d7d0eb8f2b48fc",
-        "40, 4b35ae170124be2b"
+        "38, b00aa93b3e3913f2"
     })
     void aSorcerersFightIsTheFightItWasBeforeTheRuleOfQuickenedSpell(long seed, String digestBefore) {
         assertThat(digest(sorcerersFight(seed))).isEqualTo(digestBefore);

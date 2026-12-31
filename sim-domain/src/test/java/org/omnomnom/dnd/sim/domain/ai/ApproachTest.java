@@ -111,6 +111,16 @@ class ApproachTest {
         }
 
         @Override
+        public boolean standUp() {
+            return api.standUp();
+        }
+
+        @Override
+        public boolean escape() {
+            return api.escape();
+        }
+
+        @Override
         public boolean dash() {
             return api.dash();
         }

@@ -43,7 +43,8 @@
     ],
     "bonusActions": [
       {"reason": "a change of shape that leaves the game statistics as they are", "names": ["Shape-Shift"]},
-      {"reason": "light, water or trees the arena does not have", "names": ["Aquatic Charge", "Bubble Dash", "Ignited Illumination", "Tree Stride"]}
+      {"reason": "light, water or trees the arena does not have", "names": ["Aquatic Charge", "Bubble Dash", "Ignited Illumination", "Tree Stride"]},
+      {"reason": "ways of moving the flat grid does not have (a jump paid for with 10 feet of movement)", "names": ["Leap"]}
     ],
     "reactions": [
       {"reason": "an alarm, underwater ink, or guarding an amulet's wearer who is not in the fight", "names": ["Ink Cloud", "Protection", "Shriek"]}
@@ -66,6 +67,14 @@
     "notPlayable": {
       "note": "Rows that read as an action the engine could play, but that it must not play on their own. The reason given becomes the action's 'unsupported'.",
       "sphinx-of-valor": {
+        "First Roar": {
+          "note": "The first step of Roar (3/Day), as the third below: read alone this one is the Frightened condition for a minute on every enemy within 500 feet, at will.",
+          "unsupported": "sequence"
+        },
+        "Second Roar": {
+          "note": "The second step of Roar (3/Day), as the third below: read alone this one is the Paralyzed condition on every enemy within 500 feet, at will.",
+          "unsupported": "sequence"
+        },
         "Third Roar": {
           "note": "The third step of Roar (3/Day): 'Whenever it roars, the roar has a different effect, as detailed below (the sequence resets when it takes a Long Rest)'. The seed holds the three roars as rows of their own with no usage limit, so read alone this one is 44 (8d10) Thunder damage to every enemy within 500 feet, at will.",
           "unsupported": "sequence"
@@ -77,7 +86,7 @@
       "ghost": {
         "Possession": {
           "note": "'Failure: The target is possessed by the ghost ... When the possession ends, the ghost appears in an unoccupied space within 5 feet of the target, and the target is immune to this ghost's Possession for 24 hours. Success: The target is immune to this ghost's Possession for 24 hours.' The generator stops on an immunity told outside a success clause, because it cannot tell it from the one a success gives. Here both are meant: a success makes the target immune at once, a failure once the possession ends. No damage.",
-          "shape": "single", "rangeFt": 5, "onSuccess": "none", "immuneOnSuccess": true, "riders": ["incapacitated"], "unsupported": "no-damage"
+          "shape": "single", "rangeFt": 5, "onSuccess": "none", "immuneOnSuccess": true, "unread": ["incapacitated"], "unsupported": "no-damage"
         }
       },
       "half-dragon": {

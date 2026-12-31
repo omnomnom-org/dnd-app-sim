@@ -16,10 +16,40 @@ public final class TurnResources {
     boolean levelledSpellCast;
     /** A spell was Quickened this turn. */
     boolean quickened;
+    /** What of the movement was spent this turn, in whatever way. */
+    private int spentFt;
+    /** The creature has one of its action and its Bonus Action this turn, not both. */
+    private final boolean actionOrBonus;
 
     TurnResources(int movementFt, int extraAttackActions) {
+        this(movementFt, extraAttackActions, false);
+    }
+
+    /** @param actionOrBonus the first of the action and the Bonus Action to be spent takes the other with it */
+    TurnResources(int movementFt, int extraAttackActions, boolean actionOrBonus) {
         this.movementFt = movementFt;
         this.extraAttackActions = extraAttackActions;
+        this.actionOrBonus = actionOrBonus;
+    }
+
+    void spendAction() {
+        action = false;
+        bonus &= !actionOrBonus;
+    }
+
+    void spendBonus() {
+        bonus = false;
+        action &= !actionOrBonus;
+    }
+
+    void spendMovement(int ft) {
+        movementFt -= ft;
+        spentFt += ft;
+    }
+
+    /** The creature's Speed has changed for the rest of the turn: it has that much movement, less what it has spent. */
+    void workOutMovementAfresh(int speedFt) {
+        movementFt = Math.max(0, speedFt - spentFt);
     }
 
     public boolean action() {
@@ -28,6 +58,11 @@ public final class TurnResources {
 
     public boolean bonus() {
         return bonus;
+    }
+
+    /** Whether the creature has one of its action and its Bonus Action this turn, not both: to spend one is to lose the other. */
+    public boolean actionOrBonus() {
+        return actionOrBonus;
     }
 
     public int movementFt() {
@@ -54,7 +89,7 @@ public final class TurnResources {
         if (!bonus || quickened || expendsSlot && slotSpent) {
             return false;
         }
-        bonus = false;
+        spendBonus();
         levelledSpellCast = true;
         slotSpent |= expendsSlot;
         return true;

@@ -41,7 +41,7 @@ class DeathSaveEventsTest {
     /** A cone of 30 ft for a fixed 20 Fire damage against a Dexterity save nobody here makes, at will, an action. */
     private static SaveAction fireBreath() {
         return new SaveAction(BREATH, SaveAction.Cost.ACTION, new Area.Cone(30), Ability.DEX, 15, Dice.of(0, 1, 20), DamageType.FIRE,
-                List.of(), false, false, new SaveAction.Usage.AtWill());
+                List.of(), false, false, new SaveAction.Usage.AtWill(), List.of());
     }
 
     private static Combatant dragonAt(Cell at) {
@@ -95,7 +95,7 @@ class DeathSaveEventsTest {
         Combatant dragon = dragonAt(at(5, 5));
         Combatant down = dying(at(8, 5), 100);
         Skirmish skirmish = Skirmish.on(OPEN, dragon, down);
-        DamageApplier applier = new DamageApplier(skirmish.ctx(), new Concentration(skirmish.ctx(), new Rolls(skirmish.ctx())));
+        DamageApplier applier = skirmish.applier();
 
         applier.settle(dragon, down, false, new DamageOutcome(0, 0, false, false, failures), 7);
 

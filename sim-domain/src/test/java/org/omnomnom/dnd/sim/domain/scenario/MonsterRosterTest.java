@@ -56,7 +56,17 @@ class MonsterRosterTest {
             assertThat(e.xp()).isEqualTo(xpByCr.get(e.monster().cr())).isPositive();
         });
         assertThat(roster.entries()).extracting(e -> e.monster().cr()).isSorted();
-        assertThat(roster.entries()).filteredOn(e -> e.monster().fidelity().tier() == MonsterFidelity.Tier.FULL).hasSize(21);
+        assertThat(roster.entries()).filteredOn(e -> e.monster().fidelity().tier() == MonsterFidelity.Tier.FULL).hasSize(29);
+    }
+
+    @Test
+    void anAreaMonsterIsOneThatHurtsWithASavingThrow() {
+        assertThat(MonsterRoster.kindOf(monsters.require("winter-wolf"))).isEqualTo(MonsterRoster.Kind.AREA);
+        // The dretch's Fetid Cloud poisons and the dust mephit's Blinding Breath blinds: neither does any damage.
+        assertThat(monsters.require("dretch").saveActions()).isNotEmpty();
+        assertThat(MonsterRoster.kindOf(monsters.require("dretch"))).isEqualTo(MonsterRoster.Kind.MELEE);
+        assertThat(monsters.require("dust-mephit").saveActions()).isNotEmpty();
+        assertThat(MonsterRoster.kindOf(monsters.require("dust-mephit"))).isEqualTo(MonsterRoster.Kind.MELEE);
     }
 
     @Test

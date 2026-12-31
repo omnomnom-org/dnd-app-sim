@@ -1,0 +1,113 @@
+package org.omnomnom.dnd.sim.domain.combat;
+
+import java.util.Collection;
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import org.omnomnom.dnd.sim.domain.core.Condition;
+
+/**
+ * What one use of one ability of one creature puts on another: some conditions, some limits on what it can do, or
+ * both, and when all of it ends. "It has the Grappled condition (escape DC 17), and it has the Restrained condition
+ * until the grapple ends" is one effect with two conditions; a bite that slows is one with none.
+ *
+ * <p>A creature has a condition while some effect on it grants it ({@link StatusEffects}). Effects of different
+ * creatures, or of different abilities, stand side by side. Not in the seed; the 2024 rules as remembered: "If multiple
+ * effects impose the same condition on you, each instance of the condition has its own duration, but the condition's
+ * effects don't get worse."
+ *
+ * @param source the id of the creature that caused it; the creature's own id for what it brought on itself
+ * @param name the attack, action, spell or feature that caused it, by the name its creature knows it by
+ * @param conditions the conditions it grants, in the order of {@link Condition}; may be empty
+ * @param ending when it ends if nothing else ends it before
+ * @param repeatSave a save its bearer repeats at the end of each of its turns; null for none
+ * @param limits what else it does to its bearer
+ * @param concentrationOwner the id of the caster whose concentration holds it; null for none
+ */
+public record EffectSpec(
+        String source,
+        String name,
+        Set<Condition> conditions,
+        Ending ending,
+        RepeatSave repeatSave,
+        Limits limits,
+        String concentrationOwner) {
+
+    public EffectSpec {
+        Objects.requireNonNull(source, "an effect needs the creature that caused it");
+        Objects.requireNonNull(name, "an effect needs the name of what caused it");
+        Objects.requireNonNull(ending, "an effect needs an ending");
+        Objects.requireNonNull(limits, "an effect without limits has Limits.NONE");
+        conditions = inOrder(conditions);
+        if (limits.nextAttack() != Limits.NextAttack.NOTHING && !conditions.isEmpty()) {
+            throw new IllegalArgumentException("what waits for the next attack roll is an effect of its own: the roll uses it up");
+        }
+    }
+
+    /** An effect that only grants conditions and that no save, no concentration and nothing else but its ending ends. */
+    public static EffectSpec of(String source, String name, Ending ending, Condition... conditions) {
+        return new EffectSpec(source, name, inOrder(List.of(conditions)), ending, null, Limits.NONE, null);
+    }
+
+    /** A condition that a creature simply has, by nobody's doing but its own, until it is taken away. */
+    static EffectSpec own(String creature, Condition condition) {
+        return of(creature, condition.code(), Ending.OPEN, condition);
+    }
+
+    /** The same effect with a save that its bearer repeats at the end of each of its turns. */
+    public EffectSpec repeating(RepeatSave save) {
+        return new EffectSpec(source, name, conditions, ending, save, limits, concentrationOwner);
+    }
+
+    /** The same effect with these limits. */
+    public EffectSpec limiting(Limits v) {
+        return new EffectSpec(source, name, conditions, ending, repeatSave, v, concentrationOwner);
+    }
+
+    /** The same effect, held by the concentration of that caster; null for nobody's. */
+    public EffectSpec heldBy(String casterId) {
+        return new EffectSpec(source, name, conditions, ending, repeatSave, limits, casterId);
+    }
+
+    /**
+     * What a creature with these condition immunities takes of the effect: all of it but the conditions it is immune
+     * to, or nothing when no condition and no limit is left. A hold is nothing to a creature that cannot be Grappled:
+     * all it does lasts only as long as the grapple.
+     */
+    Optional<EffectSpec> against(Set<Condition> immunities) {
+        if (limits.hold() != null && immunities.contains(Condition.GRAPPLED)) {
+            return Optional.empty();
+        }
+        if (Collections.disjoint(conditions, immunities)) {
+            return Optional.of(this);
+        }
+        Set<Condition> felt = copy(conditions);
+        felt.removeAll(immunities);
+        return felt.isEmpty() && !limits.doSomething()
+                ? Optional.empty()
+                : Optional.of(new EffectSpec(source, name, felt, ending, repeatSave, limits, concentrationOwner));
+    }
+
+    /** Whether {@code other} is this effect come again: the same creature did the same thing with the same ability. */
+    boolean isTheSameAs(EffectSpec other) {
+        return source.equals(other.source) && name.equals(other.name) && conditions.equals(other.conditions)
+                && limits.equals(other.limits);
+    }
+
+    /** Whether it grants the condition. */
+    boolean grants(Condition c) {
+        return conditions.contains(c);
+    }
+
+    private static Set<Condition> copy(Collection<Condition> conditions) {
+        return conditions.isEmpty() ? EnumSet.noneOf(Condition.class) : EnumSet.copyOf(conditions);
+    }
+
+    /** The conditions in the order of the enum: what is logged about an effect must not depend on a hash. */
+    private static Set<Condition> inOrder(Collection<Condition> conditions) {
+        return Collections.unmodifiableSet(copy(conditions));
+    }
+}

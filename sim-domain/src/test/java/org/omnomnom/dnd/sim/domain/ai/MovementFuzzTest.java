@@ -36,28 +36,31 @@ import org.omnomnom.dnd.sim.domain.scenario.MapLayout;
 import org.omnomnom.dnd.sim.domain.scenario.Maps;
 
 /**
- * Two hundred seeded fights of random creatures on the three maps, played by the default policy, with the rule of one
+ * Four hundred seeded fights of random creatures on the three maps, played by the default policy, with the rule of one
  * creature to a cell checked after every event. The creatures are made to stress movement: reaches of 5, 10 and 15 ft,
- * archers, Speeds from 20 to 50 ft, blows that stun (so walks are cut short), blows that drop a mover, and bosses whose
+ * archers, Speeds from 20 to 50 ft, blows that paralyze or knock down (so walks are cut short), blows that drop a
+ * mover, and bosses whose
  * legendary options walk or teleport. They start anywhere on the map, mixed together.
  */
 class MovementFuzzTest {
 
-    private static final int FIGHTS = 200;
+    private static final int FIGHTS = 400;
     private static final int ROUND_CAP = 30;
 
-    /** Stuns what its owner hits, on a failed Constitution save against 13. */
-    private static final Feature STUNNING_BLOW = new Feature() {
-        @Override
-        public String id() {
-            return "stunning-blow";
-        }
+    /** Leaves what its owner hits with the condition, on a failed Constitution save against 13. */
+    private static Feature blow(Condition condition) {
+        return new Feature() {
+            @Override
+            public String id() {
+                return condition.code() + "-blow";
+            }
 
-        @Override
-        public Optional<HitEffect> onHitEffect(OnHitContext ctx) {
-            return Optional.of(new HitEffect(Ability.CON, 13, Condition.STUNNED, 1));
-        }
-    };
+            @Override
+            public Optional<HitEffect> onHitEffect(OnHitContext ctx) {
+                return Optional.of(new HitEffect(Ability.CON, 13, condition));
+            }
+        };
+    }
 
     /** What was seen over all the fights, so that the test can show it looked at something. */
     private static final class Seen {
@@ -190,7 +193,7 @@ class MovementFuzzTest {
                 .attacks(attacks)
                 .position(at);
         if (random.nextInt(5) == 0) {
-            spec.features(List.of(FeatureFactory.shared(STUNNING_BLOW)));
+            spec.features(List.of(FeatureFactory.shared(blow(random.nextBoolean() ? Condition.PARALYZED : Condition.PRONE))));
         }
         if (side == Side.ENEMY && random.nextInt(6) == 0) {
             boolean walks = random.nextBoolean();

@@ -6,15 +6,22 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.ExtraDamage;
 import org.omnomnom.dnd.sim.domain.combat.LegendaryOption;
+import org.omnomnom.dnd.sim.domain.combat.Limits;
+import org.omnomnom.dnd.sim.domain.combat.RepeatSave;
+import org.omnomnom.dnd.sim.domain.combat.Rider;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction.Cost;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction.Usage;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics;
+import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Effect;
+import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Grip;
+import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.OnHit;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Replacement;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Routine;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Row;
@@ -29,6 +36,7 @@ import org.omnomnom.dnd.sim.domain.content.monster.MonsterCompiler.Placement;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterFidelity.Gap;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterFidelity.Tier;
 import org.omnomnom.dnd.sim.domain.core.Ability;
+import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
@@ -85,7 +93,8 @@ class MonsterSaveActionsTest {
         private List<Integer> conditionalDamage = List.of();
         private boolean oncePerRound;
         private boolean immuneOnSuccess;
-        private List<String> riders = List.of();
+        private List<Effect> onFail = List.of();
+        private List<String> unread = List.of();
         private String unsupported;
 
         Prose row(String section, String name) {
@@ -122,8 +131,13 @@ class MonsterSaveActionsTest {
             return this;
         }
 
-        Prose riders(String... labels) {
-            this.riders = List.of(labels);
+        Prose unread(String... labels) {
+            this.unread = List.of(labels);
+            return this;
+        }
+
+        Prose onFail(Effect... effects) {
+            this.onFail = List.of(effects);
             return this;
         }
 
@@ -134,7 +148,7 @@ class MonsterSaveActionsTest {
 
         MonsterMechanics.SaveAction build() {
             return new MonsterMechanics.SaveAction(section, name, shape, sizeFt, widthFt, rangeFt, halfOnSuccess,
-                    conditionalDamage, oncePerRound, immuneOnSuccess, riders, unsupported);
+                    conditionalDamage, oncePerRound, immuneOnSuccess, onFail, unread, unsupported);
         }
     }
 
@@ -196,7 +210,7 @@ class MonsterSaveActionsTest {
         MonsterTemplate t = compile(BREATH_ROW, prose());
         assertThat(t.saveActions()).containsExactly(new SaveAction(
                 BREATH, Cost.ACTION, new Area.Cone(30), Ability.DEX, 17, Dice.of(16, 6, 0), DamageType.FIRE, List.of(),
-                true, false, new Usage.Recharge(5)));
+                true, false, new Usage.Recharge(5), List.of()));
         // The action is played, so it is no longer missing, and nothing else of this stat block is.
         assertThat(t.fidelity().gaps()).isEmpty();
         assertThat(t.fidelity().tier()).isEqualTo(Tier.FULL);
@@ -298,6 +312,43 @@ class MonsterSaveActionsTest {
     void anActionWithNoDamageLeftIsNotPlayed() {
         assertNotPlayed(MonsterCompiler.compile(drake(BREATH_ROW, THREE_ROWS, prose().conditionalDamage(0, 1, 2))));
         assertNotPlayed(MonsterCompiler.compile(drake(BREATH_ROW, List.of(), prose())));
+    }
+
+    // ---- what a failed save does beyond damage -------------------------------------------------------
+
+    private static Effect effect(Condition condition, Rider.Until until, boolean repeats, Grip grip) {
+        return new Effect(Set.of(condition), until, null, repeats, grip, Limits.NONE, false);
+    }
+
+    @Test
+    void whatWasReadOfAFailedSaveIsPlayedAndIsNoGap() {
+        MonsterTemplate t = compile(BREATH_ROW, prose().onFail(
+                effect(Condition.FRIGHTENED, Rider.Until.MINUTE, true, null), effect(Condition.GRAPPLED, Rider.Until.OPEN, false, new Grip(16, 2, true, BITE))));
+        // The save repeated is the action's own, and the grip reaches as far as the action does.
+        assertThat(t.saveActions()).singleElement().satisfies(a -> assertThat(a.onFail()).containsExactly(
+                new Rider(Set.of(Condition.FRIGHTENED), Rider.Until.MINUTE, new RepeatSave(Ability.DEX, 17, true), Limits.NONE, null, false),
+                new Rider(Set.of(Condition.GRAPPLED), Rider.Until.OPEN, null, Limits.NONE.withHold(new Limits.Hold(16, true, 30, 2, BITE)), null, false)));
+        assertThat(t.fidelity().gaps()).isEmpty();
+        assertThat(t.fidelity().tier()).isEqualTo(Tier.FULL);
+    }
+
+    @Test
+    void whatWasNotReadIsAGapThoughTheRestIsPlayed() {
+        MonsterTemplate t = compile(BREATH_ROW, prose().onFail(effect(Condition.PRONE, Rider.Until.OPEN, false, null)).unread("forced-movement"));
+        assertThat(t.saveActions().get(0).onFail()).hasSize(1);
+        assertThat(t.fidelity().gaps()).containsExactly(new Gap(MonsterFidelity.SECTION_ON_FAIL, BREATH));
+    }
+
+    @Test
+    void anActionWithoutDamageIsPlayedForWhatElseItDoes() {
+        MonsterTemplate t = MonsterCompiler.compile(drake(
+                BREATH_ROW, List.of(), prose().noneOnSuccess().onFail(effect(Condition.FRIGHTENED, Rider.Until.START_OF_SOURCE_TURN, false, null))));
+        SaveAction roar = t.saveActions().get(0);
+        assertThat(roar.dealsDamage()).isFalse();
+        assertThat(roar.damageType()).isNull();
+        assertThat(roar.extraDamage()).isEmpty();
+        assertThat(roar.onFail()).containsExactly(Rider.of(Condition.FRIGHTENED, Rider.Until.START_OF_SOURCE_TURN));
+        assertThat(t.fidelity().tier()).isEqualTo(Tier.FULL);
     }
 
     // ---- what is not played stays the gap it was --------------------------------------------------
@@ -409,7 +460,7 @@ class MonsterSaveActionsTest {
         assertThat(t.saveActions().get(0).cost()).isEqualTo(Cost.ACTION);
         assertThat(t.saveActions().get(1)).isEqualTo(new SaveAction(
                 BURST, Cost.BONUS_ACTION, new Area.Emanation(15), Ability.WIS, 15, Dice.of(8, 6, 0), DamageType.PSYCHIC, List.of(),
-                false, true, new Usage.Recharge(5)));
+                false, true, new Usage.Recharge(5), List.of()));
         assertThat(t.fidelity().gaps()).isEmpty();
         assertThat(t.legendaryOptions()).isEmpty();
         Combatant spawned = MonsterCompiler.spawn(t, new Placement("d", Side.ENEMY, new Cell(0, 0)));
@@ -437,7 +488,7 @@ class MonsterSaveActionsTest {
         MonsterTemplate t = MonsterCompiler.compile(boss(List.of(option("Teleport"), option(BURST)), burst().oncePerRound()));
         SaveAction expected = new SaveAction(
                 BURST, Cost.LEGENDARY, new Area.Emanation(20), Ability.CON, 20, Dice.of(9, 6, 0), DamageType.COLD, List.of(),
-                true, false, new Usage.AtWill());
+                true, false, new Usage.AtWill(), List.of());
         assertThat(t.legendaryOptions()).containsExactly(LegendaryOption.of(expected, true));
         // It is not one of the actions of its own turn, and it is no longer a gap; the option that is not played still is.
         assertThat(t.saveActions()).isEmpty();
@@ -490,7 +541,7 @@ class MonsterSaveActionsTest {
         // An option holds an attack or a save action. One that makes an attack keeps it; its saving throw is not
         // played, so it is listed, whether or not the engine could have played it on its own.
         Gap savingThrow = new Gap(MonsterFidelity.SECTION_ON_FAIL, BURST);
-        for (Prose prose : List.of(burst(), burst().riders("prone"), burst().unsupported("no-damage"))) {
+        for (Prose prose : List.of(burst(), burst().unread("prone"), burst().unsupported("no-damage"))) {
             MonsterTemplate t = MonsterCompiler.compile(boss(List.of(option(BURST, BITE)), prose));
             assertThat(t.legendaryOptions()).hasSize(1);
             assertThat(t.legendaryOptions().get(0).attacks()).extracting(AttackProfile::name).containsExactly(BITE);
@@ -516,7 +567,7 @@ class MonsterSaveActionsTest {
 
     @Test
     void aLegendaryOptionNamingAnAttackTheMonsterLacksIsAGapWhateverItsSavingThrow() {
-        MonsterTemplate t = MonsterCompiler.compile(boss(List.of(option(BURST, "Gore")), burst().riders("prone")));
+        MonsterTemplate t = MonsterCompiler.compile(boss(List.of(option(BURST, "Gore")), burst().unread("prone")));
         assertThat(t.legendaryOptions()).isEmpty();
         assertThat(t.fidelity().gaps()).containsExactly(new Gap(MonsterFidelity.SECTION_LEGENDARY_ACTION, BURST));
     }
@@ -525,8 +576,8 @@ class MonsterSaveActionsTest {
     void theSavingThrowOfAnAttackOptionIsListedWithTheLegendaryOptions() {
         MonsterMechanics m = new MonsterMechanics(List.of(), List.of(), 3,
                 List.of(option("Teleport"), option(BURST, BITE)), Map.of(), Map.of(), Map.of(),
-                Map.of(BITE, List.of("prone")), null, List.of(new Row(MonsterFidelity.SECTION_ACTION, BREATH, "save")),
-                List.of(prose().riders("deafened").build(), burst().build()));
+                Map.of(BITE, new OnHit(List.of(), List.of("prone"))), null, List.of(new Row(MonsterFidelity.SECTION_ACTION, BREATH, "save")),
+                List.of(prose().unread("deafened").build(), burst().build()));
         MonsterTemplate t = MonsterCompiler.compile(monster(
                 List.of(BITE_ROW, BREATH_ROW, saveRow(BURST_ID, LEGENDARY_ACTION, BURST, CON, 20, null, null)),
                 List.of(BITE_DAMAGE, BREATH_DAMAGE, new DamageRow(BURST_ID, 0, 9, 6, 0, 31, COLD)), m));
@@ -575,7 +626,7 @@ class MonsterSaveActionsTest {
 
     @Test
     void aLegendarySaveActionNeedsItsLegendaryOption() {
-        MonsterTemplate t = MonsterCompiler.compile(boss(List.of(option("Teleport")), burst().riders("prone")));
+        MonsterTemplate t = MonsterCompiler.compile(boss(List.of(option("Teleport")), burst().unread("prone")));
         assertThat(t.legendaryOptions()).isEmpty();
         assertThat(t.saveActions()).isEmpty();
         assertThat(t.fidelity().gaps()).containsExactly(new Gap(MonsterFidelity.SECTION_LEGENDARY_ACTION, "Teleport"));
@@ -586,12 +637,12 @@ class MonsterSaveActionsTest {
     @Test
     void whatAPlayedActionDoesBeyondItsDamageIsOneGap() {
         MonsterMechanics m = new MonsterMechanics(List.of(), List.of(), 0, List.of(), Map.of(), Map.of(), Map.of(),
-                Map.of(BITE, List.of("prone")), null,
+                Map.of(BITE, new OnHit(List.of(), List.of("prone"))), null,
                 List.of(new Row(MonsterFidelity.SECTION_TRAIT, "Pack Tactics", "other"), new Row(MonsterFidelity.SECTION_ACTION, BREATH, "save")),
-                List.of(prose().riders("frightened", "deafened").build()));
+                List.of(prose().unread("frightened", "deafened").build()));
         MonsterTemplate t = MonsterCompiler.compile(monster(List.of(BITE_ROW, BREATH_ROW), List.of(BITE_DAMAGE, BREATH_DAMAGE), m));
         assertThat(t.saveActions()).hasSize(1);
-        // Two riders, one gap; after what the attacks do on a hit and before the other rows.
+        // Two things unread, one gap; after what the attacks do on a hit and before the other rows.
         assertThat(t.fidelity().gaps()).containsExactly(
                 new Gap(MonsterFidelity.SECTION_ON_HIT, BITE),
                 new Gap(MonsterFidelity.SECTION_ON_FAIL, BREATH),
@@ -607,9 +658,9 @@ class MonsterSaveActionsTest {
                         saveRow(4, ACTION, BURST, WIS, 16, null, null)),
                 List.of(BITE_DAMAGE, new DamageRow(BREATH_ID, 0, 2, 6, 0, 7, COLD), new DamageRow(BURST_ID, 0, 3, 6, 0, 10, FIRE),
                         new DamageRow(4, 0, 4, 6, 0, 14, PSYCHIC)),
-                mechanics(prose().row(MonsterFidelity.SECTION_BONUS_ACTION, "Mist").riders("blinded"),
-                        prose().row(MonsterFidelity.SECTION_ACTION, "Zap").riders("prone"),
-                        prose().row(MonsterFidelity.SECTION_ACTION, BURST).riders("frightened")));
+                mechanics(prose().row(MonsterFidelity.SECTION_BONUS_ACTION, "Mist").unread("blinded"),
+                        prose().row(MonsterFidelity.SECTION_ACTION, "Zap").unread("prone"),
+                        prose().row(MonsterFidelity.SECTION_ACTION, BURST).unread("frightened")));
         MonsterTemplate t = MonsterCompiler.compile(src);
         assertThat(t.saveActions()).extracting(SaveAction::name).containsExactly("Mist", "Zap", BURST);
         assertThat(t.saveActions()).extracting(SaveAction::cost).containsExactly(Cost.BONUS_ACTION, Cost.ACTION, Cost.ACTION);
@@ -621,7 +672,7 @@ class MonsterSaveActionsTest {
 
     @Test
     void ridersAloneLeaveAMonsterPartialNotMinimal() {
-        MonsterTemplate t = compile(BREATH_ROW, prose().riders("prone"));
+        MonsterTemplate t = compile(BREATH_ROW, prose().unread("prone"));
         assertThat(t.fidelity().gaps()).containsExactly(new Gap(MonsterFidelity.SECTION_ON_FAIL, BREATH));
         assertThat(t.fidelity().tier()).isEqualTo(Tier.PARTIAL);
         assertThat(MonsterFidelity.of(List.of(new Gap(MonsterFidelity.SECTION_ON_FAIL, BREATH)), true).tier()).isEqualTo(Tier.PARTIAL);
@@ -630,13 +681,13 @@ class MonsterSaveActionsTest {
 
     @Test
     void theRidersOfAnActionThatIsNotPlayedAreNotListedOnTheirOwn() {
-        MonsterTemplate t = compile(BREATH_ROW, prose().riders("prone").unsupported("target-condition"));
+        MonsterTemplate t = compile(BREATH_ROW, prose().unread("prone").unsupported("target-condition"));
         assertThat(t.fidelity().gaps()).containsExactly(BREATH_GAP);
     }
 
     @Test
     void theRidersOfALegendarySaveOptionAreListedToo() {
-        MonsterTemplate t = MonsterCompiler.compile(boss(List.of(option(BURST)), burst().riders("deafened")));
+        MonsterTemplate t = MonsterCompiler.compile(boss(List.of(option(BURST)), burst().unread("deafened")));
         assertThat(t.legendaryOptions()).hasSize(1);
         assertThat(t.fidelity().gaps()).containsExactly(new Gap(MonsterFidelity.SECTION_ON_FAIL, BURST));
         assertThat(t.fidelity().tier()).isEqualTo(Tier.PARTIAL);
@@ -665,7 +716,7 @@ class MonsterSaveActionsTest {
         // "It can replace one attack with a use of Fire Breath."
         List<Routine> routines = List.of(new Routine(List.of(new Step(2, List.of(BITE), List.of())), null));
         List<Replacement> swaps = List.of(new Replacement(1, null, List.of(), List.of(BREATH)));
-        MonsterTemplate t = MonsterCompiler.compile(multiattacker(routines, swaps, prose().riders("prone")));
+        MonsterTemplate t = MonsterCompiler.compile(multiattacker(routines, swaps, prose().unread("prone")));
         assertThat(t.saveActions()).hasSize(1);
         assertThat(t.fidelity().gaps()).containsExactly(
                 new Gap(MonsterFidelity.SECTION_MULTIATTACK, BREATH), new Gap(MonsterFidelity.SECTION_ON_FAIL, BREATH));
@@ -700,6 +751,16 @@ class MonsterSaveActionsTest {
                 List.of(saveRow(BREATH_ID, "trait", BREATH, DEX, 17, null, null)), List.of(BREATH_DAMAGE),
                 mechanics(prose().row(MonsterFidelity.SECTION_TRAIT, BREATH))));
         assertThat(helpless.fidelity().tier()).isEqualTo(Tier.MINIMAL);
+    }
+
+    @Test
+    void aMonsterThatOnlyRoarsCannotAttack() {
+        // The roar is played, and nothing is missing, but the monster hurts nobody.
+        MonsterTemplate t = MonsterCompiler.compile(monster(List.of(BREATH_ROW), List.of(),
+                mechanics(prose().noneOnSuccess().onFail(effect(Condition.FRIGHTENED, Rider.Until.START_OF_SOURCE_TURN, false, null)))));
+        assertThat(t.saveActions()).hasSize(1);
+        assertThat(t.fidelity().gaps()).isEmpty();
+        assertThat(t.fidelity().tier()).isEqualTo(Tier.MINIMAL);
     }
 
     @Test

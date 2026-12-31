@@ -25,9 +25,10 @@ import org.omnomnom.dnd.sim.domain.grid.GridMath;
 /**
  * The shared tactical AI: one decision-maker every build under test uses, so comparisons are fair (a bad per-build
  * AI would make a good build look bad). It is a utility-based action chooser: score candidate targets, pick the
- * best, move into range with the build's best weapon or spell, and use every attack the turn allows. Healing,
- * buffing, Lay on Hands, Hunter's Mark and Quickened cantrips are handled by their own steps, and a monster's actions
- * that force saving throws for damage (a breath weapon) by {@link SaveActionTactics}.
+ * best, move into range with the build's best weapon or spell, and use every attack the turn allows. Before all of
+ * that a creature that lies Prone stands up; after it, one that is held and could do nothing tries to break free.
+ * Healing, buffing, Lay on Hands, Hunter's Mark and Quickened cantrips are handled by their own steps, and a monster's
+ * actions that force saving throws (a breath weapon, a roar) by {@link SaveActionTactics}.
  *
  * <p>A policy is a pure function of the {@link TurnApi}, so one instance can safely drive any number of concurrent
  * fights. It began as a port of {@code sim/src/ai/policy.ts}; ties resolve to the first candidate, exactly as
@@ -49,8 +50,11 @@ public final class TacticalPolicy {
      * spell that falls just short of the price of its slot.
      */
     private static final double NO_ATTACK = -1;
-    /** Rounds a control effect is assumed to keep a target locked, for valuation. */
-    private static final double ROUNDS_DENIED = 2;
+    /**
+     * Rounds a control effect is assumed to keep a target locked, for valuation; {@link SaveActionTactics} values what a
+     * failed save does with it too.
+     */
+    static final double ROUNDS_DENIED = 2;
     /** A creature below this fraction of its HP is worth a heal. */
     private static final double BADLY_HURT_FRACTION = 0.4;
     /** Rounds a buff is assumed to go on helping, when it is weighed against what the action would otherwise do. */
@@ -130,6 +134,17 @@ public final class TacticalPolicy {
         return distanceFt <= (weapon.rangeLongFt() != null ? weapon.rangeLongFt() : normal);
     }
 
+    /**
+     * The strongest profile of a slot that the creature can attack {@code target} with from where it stands, if any: one
+     * that is usable at that distance and that the target is not spared by being held.
+     */
+    private static Optional<AttackProfile> bestAgainst(Combatant self, AttackRoutine.Slot slot, Combatant target) {
+        int distanceFt = GridMath.distanceFt(self.position(), target.position());
+        return Picks.firstMax(
+                slot.options().stream().filter(o -> usableAt(o, distanceFt) && !target.isSparedFrom(self, o)).toList(),
+                TacticalPolicy::weaponAverageDamage);
+    }
+
     /** The strongest profile of a slot that can be used at this distance, if any. */
     private static Optional<AttackProfile> bestUsable(AttackRoutine.Slot slot, int distanceFt) {
         return Picks.firstMax(
@@ -158,8 +173,11 @@ public final class TacticalPolicy {
      * in for the strongest routine, then make whichever routine does the most from where the creature ended up, each
      * attack with its strongest usable profile (so a creature that cannot reach its target throws or shoots instead of
      * doing nothing). A creature that can do neither this turn may Dash towards its target, and then attacks nobody.
+     * An attack that the target is spared because the creature holds it (the tyrannosaurus's tail, once its jaws are
+     * shut) goes to the best-scored other opponent it can be made at from there, or is lost.
      */
-    private static void attackWithRoutine(TurnApi api, MovementTactics moves, List<AttackRoutine> routines, Targets targets) {
+    private static void attackWithRoutine(
+            TurnApi api, MovementTactics moves, List<AttackRoutine> routines, Targets targets, TacticsWeights weights) {
         int rangeFt = routineRangeFt(strongest(routines));
         Combatant target = moves.weaponTarget(targets.damage(), rangeFt, targets.toAttack());
         if (moves.closeInOrDash(target, rangeFt, ft -> routines.stream().anyMatch(r -> routineDamageAt(r, ft) > 0), targets.enemies())) {
@@ -167,10 +185,17 @@ public final class TacticalPolicy {
         }
         int distanceFt = GridMath.distanceFt(api.self().position(), target.position());
         AttackRoutine chosen = Picks.firstMax(routines, r -> routineDamageAt(r, distanceFt)).orElseThrow();
+        Combatant self = api.self();
         for (AttackRoutine.Slot slot : chosen.slots()) {
-            Optional<AttackProfile> weapon = bestUsable(slot, distanceFt);
+            Optional<AttackProfile> weapon = bestAgainst(self, slot, target);
             if (weapon.isPresent() && api.attack(target, weapon.get()).isEmpty()) {
                 return; // the target is down or the turn has no attack left
+            }
+            if (weapon.isEmpty() && bestUsable(slot, distanceFt).isPresent()) {
+                List<Combatant> others = targets.toAttack().stream()
+                        .filter(e -> e.isConscious() && bestAgainst(self, slot, e).isPresent()).toList();
+                Picks.firstMax(others, e -> scoreTarget(self, e, weights))
+                        .ifPresent(other -> api.attack(other, bestAgainst(self, slot, other).orElseThrow()));
             }
         }
     }
@@ -371,16 +396,17 @@ public final class TacticalPolicy {
      * Who is in need of a heal, the neediest first: the {@code allies} at 0 Hit Points in the order given; then, of
      * the conscious ones among them and the healer itself that are below {@link #BADLY_HURT_FRACTION} of their Hit
      * Points, the one with the lowest fraction first, an ally before the healer and the allies in the order given
-     * when the fractions are equal. A healer can be its own patient: the seed's Cure Wounds heals "A creature you
+     * when the fractions are equal. A creature that cannot regain Hit Points (the bone devil's sting) is not among
+     * them. A healer can be its own patient: the seed's Cure Wounds heals "A creature you
      * touch", its Healing Word "A creature of your choice that you can see within range", and its Lay On Hands "a
      * creature (which could be yourself)".
      */
     private static List<Combatant> inNeedOfHealing(Combatant self, List<Combatant> allies) {
         List<Combatant> conscious = new ArrayList<>(allies);
         conscious.add(self);
-        List<Combatant> inNeed = new ArrayList<>(allies.stream().filter(Combatant::isDying).toList());
+        List<Combatant> inNeed = new ArrayList<>(allies.stream().filter(a -> a.isDying() && a.canRegainHitPoints()).toList());
         conscious.stream()
-                .filter(a -> a.isConscious() && hpFraction(a) < BADLY_HURT_FRACTION)
+                .filter(a -> a.isConscious() && a.canRegainHitPoints() && hpFraction(a) < BADLY_HURT_FRACTION)
                 .sorted(Comparator.comparingDouble(TacticalPolicy::hpFraction))
                 .forEach(inNeed::add);
         return inNeed;
@@ -707,11 +733,12 @@ public final class TacticalPolicy {
 
     /**
      * The cantrip a sorcerer would cast as its second spell of the turn: its first damage cantrip, if it has its Bonus
-     * Action and the Sorcery Points.
+     * Action beside its action and the Sorcery Points.
      */
     private static Optional<Spell> secondCantrip(TurnApi api) {
         Combatant self = api.self();
-        if (!api.resources().bonus() || self.resourceCount(ResourceIds.SORCERY) < ResourceIds.QUICKENED_SPELL_COST) {
+        boolean both = api.resources().bonus() && !api.resources().actionOrBonus();
+        if (!both || self.resourceCount(ResourceIds.SORCERY) < ResourceIds.QUICKENED_SPELL_COST) {
             return Optional.empty();
         }
         return self.cantrips().stream()
@@ -779,8 +806,13 @@ public final class TacticalPolicy {
 
     // ---- the turn ------------------------------------------------------------------------------
 
-    private static void act(TurnApi api, TacticsWeights weights) {
+    private static void act(TurnApi turn, TacticsWeights weights) {
+        // Every step up to the action goes through this: no Bonus Action may cost a creature its action.
+        TurnApi api = ActionFirst.of(turn);
         MovementTactics moves = new MovementTactics(api, weights);
+        // A creature that lies Prone and can stand up does, before anything else: everything after it is worked out with
+        // the movement that is left.
+        api.standUp();
         // Lay on Hands first: a free bonus-action top-up that keeps the action open. Healing then takes priority when
         // somebody is down or badly hurt.
         tryLayOnHands(api);
@@ -808,13 +840,26 @@ public final class TacticalPolicy {
         // Hunter's Mark on the creature it will attack (bonus action), before attacking.
         tryMark(api, moves, targets);
         castOrAttack(api, moves, targets, weights);
+        breakFree(api, moves, targets);
 
         // Sorcerer Metamagic: a quickened cantrip as a bonus action, after the action.
-        tryQuickenedCantrip(api, targets, weights);
+        tryQuickenedCantrip(turn, targets, weights);
 
         // A monster's bonus-action save action, after everything else, from where it now stands. Like the two
         // bonus-action steps above it is not reached on a turn whose action went to a heal or a buff.
-        SaveActionTactics.useForBonusAction(api);
+        SaveActionTactics.useForBonusAction(turn);
+    }
+
+    /**
+     * A creature that something holds, and whose action is still there after the action step, tries to break free with
+     * it: from where it is held it could do nothing to anybody. If it does, it closes in with the movement it then has.
+     * A creature that can attack or cast from where it is held does that and stays held. Measured, that wins as often
+     * as breaking free first.
+     */
+    private static void breakFree(TurnApi api, MovementTactics moves, Targets targets) {
+        if (api.self().isHeld() && api.resources().action() && api.escape()) {
+            attackRangeFt(api.self()).ifPresent(rangeFt -> moves.afterEscaping(targets.damage(), rangeFt, targets.toAttack()));
+        }
     }
 
     /**
@@ -857,7 +902,7 @@ public final class TacticalPolicy {
         if (options.casts()) {
             cast(api, moves, spell, targets, weights);
         } else if (!routines.isEmpty()) {
-            attackWithRoutine(api, moves, routines, targets);
+            attackWithRoutine(api, moves, routines, targets, weights);
         } else if (weapon != null) {
             attackWithWeapon(api, moves, weapon, targets, weights);
         }

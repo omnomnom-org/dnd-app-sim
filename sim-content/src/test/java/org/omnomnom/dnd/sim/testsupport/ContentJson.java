@@ -9,6 +9,7 @@ import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
 import org.omnomnom.dnd.sim.domain.combat.ExtraDamage;
 import org.omnomnom.dnd.sim.domain.combat.LegendaryOption;
+import org.omnomnom.dnd.sim.domain.combat.Rider;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.content.ClassInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.ArmorInfo;
@@ -102,6 +103,9 @@ public final class ContentJson {
                 en.set(DAMAGE, dice(e.damage()));
                 en.put(TYPE, e.type().code());
             }
+        }
+        if (!a.onHit().isEmpty()) {
+            n.set("onHit", riders(a.onHit()));
         }
         putIfPresent(n, "critRange", a.critRange());
         if (a.finesse()) {
@@ -201,10 +205,15 @@ public final class ContentJson {
         n.set("area", area(a.area()));
         n.put("save", a.save().code());
         n.put("dc", a.dc());
-        n.set(DAMAGE, dice(a.damage()));
-        n.put("damageType", a.damageType().code());
+        if (a.dealsDamage()) {
+            n.set(DAMAGE, dice(a.damage()));
+            n.put("damageType", a.damageType().code());
+        }
         ArrayNode extras = n.putArray("extraDamage");
         a.extraDamage().forEach(e -> extras.addObject().put(TYPE, e.type().code()).set(DAMAGE, dice(e.damage())));
+        if (!a.onFail().isEmpty()) {
+            n.set("onFail", riders(a.onFail()));
+        }
         n.put("halfOnSuccess", a.halfOnSuccess());
         n.put("immuneOnSuccess", a.immuneOnSuccess());
         n.set("usage", switch (a.usage()) {
@@ -213,6 +222,25 @@ public final class ContentJson {
             case SaveAction.Usage.PerDay(int uses) -> obj().put(TYPE, "per-day").put("uses", uses);
         });
         return n;
+    }
+
+    /**
+     * What a hit or a failed save does beyond damage. The limits are written as their record prints itself: they hold
+     * nothing but numbers, flags, names and records of those, in the order they are declared in.
+     */
+    private static ArrayNode riders(List<Rider> riders) {
+        ArrayNode out = TestJson.MAPPER.createArrayNode();
+        for (Rider rider : riders) {
+            ObjectNode n = out.addObject();
+            ArrayNode conditions = n.putArray("conditions");
+            rider.conditions().forEach(c -> conditions.add(c.code()));
+            n.put("until", rider.until().name());
+            n.put("repeatSave", String.valueOf(rider.repeatSave()));
+            n.put("limits", rider.limits().toString());
+            n.put("save", String.valueOf(rider.save()));
+            n.put("onAttacker", rider.onAttacker());
+        }
+        return out;
     }
 
     private static ObjectNode area(Area area) {

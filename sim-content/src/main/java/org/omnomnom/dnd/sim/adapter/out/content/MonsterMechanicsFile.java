@@ -17,8 +17,9 @@ import tools.jackson.databind.json.JsonMapper;
  * Reads {@code mechanics/monster-mechanics.json}: what the prose of each seed stat block says about how the monster
  * fights, transcribed ahead of time by the generator in this module's tests and committed. The seed tables hold each
  * action as one row; this file adds the sentences (Multiattack, legendary actions), says how each attack's damage rows
- * relate to its text, says where each action that forces a saving throw lands and what a success does
- * ({@link SaveActionsReader}), and gives a kind to every other row.
+ * relate to its text and what a hit does beyond damage ({@link EffectsReader}), says where each action that forces a
+ * saving throw lands and what a failure and a success do ({@link SaveActionsReader}), and gives a kind to every other
+ * row.
  */
 final class MonsterMechanicsFile {
 
@@ -69,14 +70,12 @@ final class MonsterMechanicsFile {
         m.path("conditionalDamage").properties().forEach(e -> conditional.put(e.getKey(), list(e.getValue(), JsonNode::asInt)));
         Map<String, String> limited = new LinkedHashMap<>();
         m.path("limitedUse").properties().forEach(e -> limited.put(e.getKey(), e.getValue().asString()));
-        Map<String, List<String>> riders = new LinkedHashMap<>();
-        m.path("riders").properties().forEach(e -> riders.put(e.getKey(), strings(e.getValue())));
         return new MonsterMechanics(
                 list(multiattack.path("routines"), MonsterMechanicsFile::routine),
                 list(multiattack.path("replacements"), MonsterMechanicsFile::replacement),
                 legendary.path("uses").asInt(0),
                 list(legendary.path("options"), MonsterMechanicsFile::legendaryOption),
-                flat, conditional, limited, riders, regeneration(m.path("regeneration")), rows(m),
+                flat, conditional, limited, EffectsReader.onHit(slug, m.path("effects")), regeneration(m.path("regeneration")), rows(m),
                 SaveActionsReader.read(slug, m.path("saves")));
     }
 

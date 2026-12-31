@@ -1,13 +1,14 @@
 package org.omnomnom.dnd.sim.domain.combat.event;
 
 import java.util.List;
+import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 
 /**
- * One logged combat event, for replay and metrics. Of the 21 variants, 18 mirror the TypeScript {@code CombatEvent}
- * union in {@code sim/src/combat/encounter.ts}; {@link AbilityUse}, {@link Recharge} and {@link Dash} are this
- * engine's own. The web adapter adds the {@code kind} discriminator when serializing (see
+ * One logged combat event, for replay and metrics. Of the 22 variants, 18 mirror the TypeScript {@code CombatEvent}
+ * union in {@code sim/src/combat/encounter.ts}; {@link AbilityUse}, {@link Recharge}, {@link Dash} and
+ * {@link ConditionChange} are this engine's own. The web adapter adds the {@code kind} discriminator when serializing (see
  * {@code docs/api/openapi.yaml}).
  */
 public sealed interface CombatEvent {
@@ -97,8 +98,9 @@ public sealed interface CombatEvent {
     record BuffBoost(String source, String buff, String beneficiary, int amount) implements CombatEvent {}
 
     /**
-     * A creature used an action that forces saving throws for damage (a breath weapon). Logged after everything the
-     * damage caused. An area also hurts the opponents that lie in it at 0 Hit Points: they are in neither figure
+     * A creature used an action that forces saving throws (a breath weapon, a roar), or tried to break free of what
+     * holds it ({@code "Escape"}, with no target and no damage). Logged after everything the damage caused and before
+     * the conditions that a failed save brings. An area also hurts the opponents that lie in it at 0 Hit Points: they are in neither figure
      * here, and what it did to them is in their {@link DeathSave} and {@link Death} events.
      *
      * @param ability the action's name
@@ -121,6 +123,45 @@ public sealed interface CombatEvent {
      * {@link Move} events that follow in the same turn show where it went with it.
      */
     record Dash(String id) implements CombatEvent {}
+
+    /**
+     * A creature gained a condition or lost one, by anybody's doing. A condition that is there already is not gained
+     * again when a second effect grants it, and is lost when the last effect that grants it ends: whoever adds and
+     * removes the conditions of these events has the ones the creature has. What is not in them: a creature at 0 Hit
+     * Points is Unconscious without it ({@link Down} says so), and an effect that grants no condition (a slowed Speed)
+     * logs nothing.
+     *
+     * @param source the creature whose effect granted it; the creature itself when it brought the condition on itself
+     * @param cause when it is gained, the name of the attack, action, spell or feature it comes from; when it is lost,
+     *     why: {@link #ENDED}, {@link #SAVED}, {@link #STOOD_UP}, {@link #ESCAPED}, {@link #LET_GO} or {@link #DAMAGE}
+     * @param applied whether it was gained; false when it was lost
+     */
+    record ConditionChange(String target, Condition condition, String source, String cause, boolean applied)
+            implements CombatEvent {
+
+        /** Its time was over, or the concentration that held it ended. */
+        public static final String ENDED = "ended";
+        /** The creature succeeded on a save it repeats at the end of its turns. */
+        public static final String SAVED = "saved";
+        /** The creature stood up. */
+        public static final String STOOD_UP = "stood-up";
+        /** The creature broke free of what held it. */
+        public static final String ESCAPED = "escaped";
+        /** What held it let go: the holder can no longer hold, the two are too far apart, or the creature fell. */
+        public static final String LET_GO = "let-go";
+        /** The creature took damage. */
+        public static final String DAMAGE = "damage";
+
+        /** {@code target} now has a condition it did not have. */
+        public static ConditionChange gained(String target, Condition condition, String source, String name) {
+            return new ConditionChange(target, condition, source, name, true);
+        }
+
+        /** {@code target} no longer has the condition. */
+        public static ConditionChange lost(String target, Condition condition, String source, String cause) {
+            return new ConditionChange(target, condition, source, cause, false);
+        }
+    }
 
     /** The fight ended; {@code winner} is null for a draw or when the round cap was hit. */
     record End(int round, Side winner) implements CombatEvent {}

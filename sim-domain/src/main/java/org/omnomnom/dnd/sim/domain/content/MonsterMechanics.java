@@ -2,6 +2,10 @@ package org.omnomnom.dnd.sim.domain.content;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import org.omnomnom.dnd.sim.domain.combat.Limits;
+import org.omnomnom.dnd.sim.domain.combat.Rider;
+import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 
 /**
@@ -20,7 +24,7 @@ import org.omnomnom.dnd.sim.domain.core.DamageType;
  * @param conditionalDamage attack name to the positions (in damage-index order) of the seed's damage rows that a hit
  *     deals only under a condition ("plus 2 (1d4) Slashing damage if the attack roll had Advantage")
  * @param limitedUse attack name to its usage limit ({@code "Recharge 5-6"}), for attacks that are not at will
- * @param riders attack name to what a hit does beyond damage (knock Prone, grapple, ...), as short labels
+ * @param onHit attack name to what a hit does beyond damage (knock Prone, grapple, ...)
  * @param regeneration the Regeneration trait; null for a monster without one
  * @param rows every other row of the stat block: traits, bonus actions, reactions and actions that are not attacks
  * @param saveActions the rows, of any section, that force a saving throw without an attack roll, in the seed's sort
@@ -34,7 +38,7 @@ public record MonsterMechanics(
         Map<String, FlatDamage> flatDamage,
         Map<String, List<Integer>> conditionalDamage,
         Map<String, String> limitedUse,
-        Map<String, List<String>> riders,
+        Map<String, OnHit> onHit,
         Regeneration regeneration,
         List<Row> rows,
         List<SaveAction> saveActions) {
@@ -58,9 +62,9 @@ public record MonsterMechanics(
             Map<String, FlatDamage> flatDamage,
             Map<String, List<Integer>> conditionalDamage,
             Map<String, String> limitedUse,
-            Map<String, List<String>> riders,
+            Map<String, OnHit> onHit,
             List<Row> rows) {
-        this(routines, replacements, legendaryUses, legendaryOptions, flatDamage, conditionalDamage, limitedUse, riders, null, rows);
+        this(routines, replacements, legendaryUses, legendaryOptions, flatDamage, conditionalDamage, limitedUse, onHit, null, rows);
     }
 
     /** A stat block with no action that forces a saving throw. */
@@ -72,10 +76,10 @@ public record MonsterMechanics(
             Map<String, FlatDamage> flatDamage,
             Map<String, List<Integer>> conditionalDamage,
             Map<String, String> limitedUse,
-            Map<String, List<String>> riders,
+            Map<String, OnHit> onHit,
             Regeneration regeneration,
             List<Row> rows) {
-        this(routines, replacements, legendaryUses, legendaryOptions, flatDamage, conditionalDamage, limitedUse, riders,
+        this(routines, replacements, legendaryUses, legendaryOptions, flatDamage, conditionalDamage, limitedUse, onHit,
                 regeneration, rows, List.of());
     }
 
@@ -86,7 +90,7 @@ public record MonsterMechanics(
         flatDamage = Map.copyOf(flatDamage);
         conditionalDamage = Map.copyOf(conditionalDamage);
         limitedUse = Map.copyOf(limitedUse);
-        riders = Map.copyOf(riders);
+        onHit = Map.copyOf(onHit);
         rows = List.copyOf(rows);
         saveActions = List.copyOf(saveActions);
     }
@@ -154,6 +158,42 @@ public record MonsterMechanics(
         }
     }
 
+    /**
+     * What an attack does on a hit beyond the damage it always deals.
+     *
+     * @param effects what was read of it, in the order of the text; the engine plays it, whatever else is there
+     * @param unread what was not read, as short labels ("forced-movement"); the engine does not play it
+     */
+    public record OnHit(List<Effect> effects, List<String> unread) {
+        public OnHit {
+            effects = List.copyOf(effects);
+            unread = List.copyOf(unread);
+        }
+    }
+
+    /**
+     * One effect of a hit or of a failed save, as the text of the stat block has it.
+     *
+     * @param conditions the conditions it gives
+     * @param until when it ends if nothing else ends it before
+     * @param save the saving throw a hit asks for first; null when the hit alone does it, and for a failed save
+     * @param repeats its bearer repeats the save at the end of each of its turns, and a success ends it
+     * @param grip the hold it is; null for one that holds nobody
+     * @param limits what else it does to its bearer; without the grip
+     * @param onAttacker it comes to the attacker itself ("the pirate has Advantage on the next attack roll it makes")
+     */
+    public record Effect(
+            Set<Condition> conditions, Rider.Until until, Rider.Save save, boolean repeats, Grip grip, Limits limits,
+            boolean onAttacker) {}
+
+    /**
+     * How an effect holds a creature ("escape DC 14, from one of two pincers").
+     *
+     * @param limbs how many creatures the attack or action can hold at a time; 1 when the text names no number
+     * @param sparedFrom an attack that cannot be aimed at the creature held; null for none
+     */
+    public record Grip(int escapeDc, int limbs, boolean escapeAtDisadvantage, String sparedFrom) {}
+
     /** Damage that is a plain number ("Hit: 1 Piercing damage"). */
     public record FlatDamage(int amount, DamageType type) {}
 
@@ -180,16 +220,18 @@ public record MonsterMechanics(
      *     does not deal (a second failure, damage at the start of later turns, damage only against some targets)
      * @param oncePerRound the text says the creature "can't take this action again until the start of its next turn"
      * @param immuneOnSuccess the text says a target that succeeds is immune to this action afterwards (for 24 hours)
-     * @param riders what the action does beyond dealing its damage, on a failure or a success, as short labels; the two
-     *     facts above are components of their own and are never riders
-     * @param unsupported why the engine cannot play this action's damage from the transcription, or null when it can
+     * @param onFail what a failed save does beyond damage, as far as it was read, in the order of the text
+     * @param unread what else the action does beyond dealing its damage, on a failure or a success, as short labels; the
+     *     two facts above are components of their own and are never among them
+     * @param unsupported why the engine cannot play this action from the transcription, or null when it can
      */
     public record SaveAction(String section, String name, Shape shape, int sizeFt, int widthFt, int rangeFt,
             boolean halfOnSuccess, List<Integer> conditionalDamage, boolean oncePerRound, boolean immuneOnSuccess,
-            List<String> riders, String unsupported) {
+            List<Effect> onFail, List<String> unread, String unsupported) {
         public SaveAction {
             conditionalDamage = List.copyOf(conditionalDamage);
-            riders = List.copyOf(riders);
+            onFail = List.copyOf(onFail);
+            unread = List.copyOf(unread);
         }
     }
 

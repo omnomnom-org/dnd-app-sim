@@ -108,7 +108,7 @@ class VitalsTest {
     void naturalTwentyRevivesAtOneHp() {
         Vitals v = vitals();
         v.setHp(0);
-        DeathSaveOutcome out = v.rollDeathSave(ScriptedRng.faces(20));
+        DeathSaveOutcome out = v.rollDeathSave(ScriptedRng.faces(20), true);
         assertThat(out.revived()).isTrue();
         assertThat(v.hp()).isEqualTo(1);
         assertThat(v.isConscious()).isTrue();
@@ -118,7 +118,7 @@ class VitalsTest {
     void naturalOneAddsTwoFailures() {
         Vitals v = vitals();
         v.setHp(0);
-        DeathSaveOutcome out = v.rollDeathSave(ScriptedRng.faces(1));
+        DeathSaveOutcome out = v.rollDeathSave(ScriptedRng.faces(1), true);
         assertThat(out.success()).isFalse();
         assertThat(v.deathFailures()).isEqualTo(2);
     }
@@ -127,9 +127,9 @@ class VitalsTest {
     void tenOrBetterSucceedsNineOrWorseFails() {
         Vitals v = vitals();
         v.setHp(0);
-        assertThat(v.rollDeathSave(ScriptedRng.faces(10)).success()).isTrue();
+        assertThat(v.rollDeathSave(ScriptedRng.faces(10), true).success()).isTrue();
         assertThat(v.deathSuccesses()).isEqualTo(1);
-        assertThat(v.rollDeathSave(ScriptedRng.faces(9)).success()).isFalse();
+        assertThat(v.rollDeathSave(ScriptedRng.faces(9), true).success()).isFalse();
         assertThat(v.deathFailures()).isEqualTo(1);
     }
 
@@ -137,9 +137,9 @@ class VitalsTest {
     void threeSuccessesStabilize() {
         Vitals v = vitals();
         v.setHp(0);
-        v.rollDeathSave(ScriptedRng.faces(10));
-        v.rollDeathSave(ScriptedRng.faces(10));
-        DeathSaveOutcome out = v.rollDeathSave(ScriptedRng.faces(10));
+        v.rollDeathSave(ScriptedRng.faces(10), true);
+        v.rollDeathSave(ScriptedRng.faces(10), true);
+        DeathSaveOutcome out = v.rollDeathSave(ScriptedRng.faces(10), true);
         assertThat(out.stabilized()).isTrue();
         assertThat(v.stable()).isTrue();
         assertThat(v.dead()).isFalse();
@@ -156,5 +156,16 @@ class VitalsTest {
         w.gainExhaustion(-2);
         assertThat(w.exhaustionLevel()).isZero();
         assertThat(w.dead()).isFalse();
+    }
+
+    @Test
+    void aNaturalTwentyIsOnlyASuccessForACreatureThatCannotRegainHitPoints() {
+        Vitals v = new Vitals(20);
+        v.takeDamage(20, false);
+        DeathSaveOutcome out = v.rollDeathSave(ScriptedRng.faces(20), false);
+        assertThat(out.success()).isTrue();
+        assertThat(out.revived()).isFalse();
+        assertThat(v.hp()).isZero();
+        assertThat(v.deathSuccesses()).isEqualTo(1);
     }
 }

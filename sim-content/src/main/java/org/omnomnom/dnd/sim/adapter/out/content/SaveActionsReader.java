@@ -5,7 +5,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
-import java.util.regex.Pattern;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.SaveAction;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Shape;
 import tools.jackson.databind.JsonNode;
@@ -27,7 +26,7 @@ final class SaveActionsReader {
     static final String CONDITIONAL_DAMAGE = "conditionalDamage";
     static final String ONCE_PER_ROUND = "oncePerRound";
     static final String IMMUNE_ON_SUCCESS = "immuneOnSuccess";
-    static final String RIDERS = "riders";
+    static final String ON_FAIL = "onFail";
     static final String UNSUPPORTED = "unsupported";
 
     static final String HALF = "half";
@@ -37,7 +36,7 @@ final class SaveActionsReader {
     static final List<String> SECTIONS = List.of("trait", "action", "bonus-action", "reaction", "legendary-action");
 
     /**
-     * Why the engine cannot play an action's damage: the only values {@code unsupported} may have. One reason is the
+     * Why the engine cannot play an action: the only values {@code unsupported} may have. One reason is the
      * word that also names the {@code shape} property, so it is that constant.
      */
     static final List<String> UNSUPPORTED_REASONS = List.of(
@@ -46,15 +45,9 @@ final class SaveActionsReader {
     /** Every property an entry may have. */
     static final List<String> PROPERTIES = List.of(
             SECTION, SHAPE, SIZE_FT, WIDTH_FT, RANGE_FT, ON_SUCCESS, CONDITIONAL_DAMAGE, ONCE_PER_ROUND, IMMUNE_ON_SUCCESS,
-            RIDERS, UNSUPPORTED);
+            ON_FAIL, EffectsReader.UNREAD, UNSUPPORTED);
 
     private static final Map<String, Shape> SHAPES = shapes();
-    /**
-     * A rider label: lower-case words joined by single hyphens. Every repetition is possessive: no label needs a word
-     * or a hyphen given back, and a possessive repetition is matched in a loop, so a long label cannot overflow the
-     * stack.
-     */
-    private static final Pattern RIDER_LABEL = Pattern.compile("[a-z]++(?:-[a-z]++)*+");
 
     private SaveActionsReader() {}
 
@@ -101,7 +94,7 @@ final class SaveActionsReader {
                 oneOf(where, entry, ON_SUCCESS, List.of(HALF, NONE)::contains, HALF::equals),
                 positions(where, entry.path(CONDITIONAL_DAMAGE)),
                 flag(where, entry, ONCE_PER_ROUND), flag(where, entry, IMMUNE_ON_SUCCESS),
-                labels(where, entry.path(RIDERS)), unsupported);
+                EffectsReader.onFail(where, entry.path(ON_FAIL)), EffectsReader.unread(where, entry.path(EffectsReader.UNREAD)), unsupported);
     }
 
     /** A property whose value must be one of a fixed set of words, as what that word means. */
@@ -153,18 +146,6 @@ final class SaveActionsReader {
                 throw wrong(where, CONDITIONAL_DAMAGE + " with the position", value);
             }
             out.add(value.intValue());
-        }
-        return out;
-    }
-
-    /** Rider labels: absent (none), or an array of different lower-case labels. */
-    private static List<String> labels(String where, JsonNode array) {
-        List<String> out = new ArrayList<>();
-        for (JsonNode value : elements(where, array, RIDERS)) {
-            if (!value.isString() || !RIDER_LABEL.matcher(value.stringValue()).matches() || out.contains(value.stringValue())) {
-                throw wrong(where, RIDERS + " with the label", value);
-            }
-            out.add(value.stringValue());
         }
         return out;
     }

@@ -12,12 +12,13 @@ import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
  * <p>The seed's text: "Bonus Unarmed Strike. You can make an Unarmed Strike as a Bonus Action." (Martial Arts);
  * "Flurry of Blows. You can expend 1 Focus Point to make two Unarmed Strikes as a Bonus Action." (Monk's Focus);
  * "You can expend 1 Focus Point to use Flurry of Blows and make three Unarmed Strikes with it instead of two."
- * (Heightened Focus).
+ * (Heightened Focus). Either way they are the monk's Bonus Action, so there are none on a turn on which it "can take
+ * either an action or a Bonus Action, not both": it keeps its action.
  */
 public final class MartialArtsFeature implements Feature {
 
     private final int flurryStrikes;
-    private boolean flurryThisTurn;
+    private int strikesThisTurn = 1;
 
     /** @param flurryStrikes the Unarmed Strikes a Flurry of Blows makes at the monk's level */
     public MartialArtsFeature(int flurryStrikes) {
@@ -31,12 +32,17 @@ public final class MartialArtsFeature implements Feature {
 
     @Override
     public void onTurnStart(Combatant self) {
+        if (self.hasOnlyOneOfActionAndBonusAction()) {
+            strikesThisTurn = 0;
+            return;
+        }
         // Flurry if we can keep a point in reserve for Stunning Strike.
-        flurryThisTurn = self.resourceCount(ResourceIds.FOCUS) > 1 && self.spendResource(ResourceIds.FOCUS, 1);
+        boolean flurry = self.resourceCount(ResourceIds.FOCUS) > 1 && self.spendResource(ResourceIds.FOCUS, 1);
+        strikesThisTurn = flurry ? flurryStrikes : 1;
     }
 
     @Override
     public int bonusAttackActions(Combatant self) {
-        return flurryThisTurn ? flurryStrikes : 1;
+        return strikesThisTurn;
     }
 }
