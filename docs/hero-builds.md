@@ -414,10 +414,9 @@ builds keep the standard ones, and naming the standard lists gives the standard 
 exceptions. From level 3 the Life domain always prepares Bless, and from level 17 the Oath of Devotion always prepares
 Flame Strike. The standard lists do not hold them, and a cleric or paladin who names their prepared spells has them too.
 
-- **Counts** are the class table's (`cantripsKnown`, `preparedSpells`), with two corrections where the seed differs
-  from the SRD 5.2.1: a wizard prepares 18, 19, 21, 22, 23, 24 and 25 spells at levels 14 to 20, and a druid knows 3
-  cantrips at level 7 and 4 at level 16. A spell must be of a level the class has a slot for (a warlock's 6th level
-  and higher spells are Mystic Arcanum, which is not played). Spells always prepared take no place.
+- **Counts** are the class table's (`cantripsKnown`, `preparedSpells`). A spell must be of a level the class has a
+  slot for (a warlock's 6th level and higher spells are Mystic Arcanum, which is not played). Spells always prepared
+  take no place.
 - **Magical Secrets** (bard 10): spells of the cleric, druid and wizard lists among the prepared ones, at level *n* at
   most prepared(*n*) - prepared(9) + *n* - 9 of them. **Magical Discoveries** (Lore bard 6): two of those lists,
   cantrips or spells with a slot, which take no place; left out, they are Bless and Haste.
