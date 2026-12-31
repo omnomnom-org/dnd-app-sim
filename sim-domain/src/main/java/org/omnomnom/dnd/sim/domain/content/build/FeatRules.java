@@ -286,7 +286,7 @@ public final class FeatRules {
     /** A sheet's scores already hold the feat's own increase, so what the person says it raised is taken off them. */
     private static boolean strongOrQuick(AbilityScores sheet, List<AbilityProgression.Step> steps, FeatChoice choice) {
         AbilityScores before = sheet == null
-                ? steps.stream().filter(step -> choice.equals(step.choice())).findFirst().map(AbilityProgression.Step::before).orElse(null)
+                ? steps.stream().filter(step -> step.choice() == choice).findFirst().map(AbilityProgression.Step::before).orElse(null)
                 : without(sheet, choice.raise());
         return before == null
                 || before.get(Ability.STR) >= PREREQUISITE_SCORE || before.get(Ability.DEX) >= PREREQUISITE_SCORE;

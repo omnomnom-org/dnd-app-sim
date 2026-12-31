@@ -7,6 +7,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
@@ -91,6 +92,17 @@ class ClassKitFeatsTest {
         assertThat(kit("fighter", 6, strong).scores(BASE).get(Ability.STR)).isEqualTo(15);
         assertThat(kit("fighter", 6, strong).armorFor(BASE).name()).isEqualTo(Gear.SPLINT_ARMOR);
         assertThat(kit("fighter", 6, quick).armorFor(BASE).name()).isNotEqualTo(Gear.SPLINT_ARMOR);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"barbarian, STR, CON", "monk, DEX, WIS"})
+    void theCapstoneOfAClassStaysWithAHeroWhoNamedAFeat(String classSlug, Ability first, Ability second) {
+        FeatChoices feats = named(other(Feat.SKILLED));
+        AbilityScores before = kit(classSlug, 19, feats).scores(BASE);
+        AbilityScores after = kit(classSlug, 20, feats).scores(BASE);
+
+        assertThat(List.of(after.get(first), after.get(second)))
+                .containsExactly(before.get(first) + 4, before.get(second) + 4);
     }
 
     @Test

@@ -403,6 +403,18 @@ public final class ClassKit {
                     .build());
         }
         requireLegal(loadout);
+        return CharacterCompiler.compile(martialSpec(id, name, side, position, base, loadout));
+    }
+
+    /**
+     * The Fighting Styles a hero of the kit who fights with its own weapon has with this loadout, those of its named style
+     * feats among them; not for a caster or a monk.
+     */
+    public Set<FightingStyle> stylesInUse(AbilityScores base, Loadout loadout) {
+        return CharacterCompiler.fightingStyles(martialSpec("styles", "styles", Side.PARTY, new Cell(0, 0), base, loadout));
+    }
+
+    private BuildSpec martialSpec(String id, String name, Side side, Cell position, AbilityScores base, Loadout loadout) {
         BuildSpec.Builder spec = BuildSpec.builder(name, classInfo(), level, scores(base), loadout.weapon())
                 .id(id).side(side).subclass(subclass())
                 .secondWeapon(secondWeapons.beside(loadout.weapon(), loadout.shield()))
@@ -424,7 +436,7 @@ public final class ClassKit {
         if (magic.gishSpellcasting() != null) {
             spec.spellcasting(magic.gishSpellcasting());
         }
-        return CharacterCompiler.compile(spec.build());
+        return spec.build();
     }
 
     /**
