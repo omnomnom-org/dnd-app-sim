@@ -12,6 +12,7 @@ import jakarta.validation.constraints.Size;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.omnomnom.dnd.sim.application.content.ContentCatalogs;
 import org.omnomnom.dnd.sim.application.encounter.PartyMemberSpec;
@@ -19,6 +20,7 @@ import org.omnomnom.dnd.sim.application.error.SimException.FieldError;
 import org.omnomnom.dnd.sim.application.evaluation.GenomeInput;
 import org.omnomnom.dnd.sim.domain.content.build.FightingStyle;
 import org.omnomnom.dnd.sim.domain.content.build.Role;
+import org.omnomnom.dnd.sim.domain.content.build.SpellPicks;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.opt.genome.BuildClass;
 
@@ -35,6 +37,8 @@ final class PartyRequests {
     private static final int LOWEST_SCORE = 1;
     private static final int HIGHEST_SCORE = 30;
     private static final String REQUIRED = "required";
+    private static final int MOST_SPELL_ENTRIES = 12;
+    private static final int MOST_SPELLS = 40;
 
     private PartyRequests() {}
 
@@ -96,6 +100,19 @@ final class PartyRequests {
         }
     }
 
+    /** The spells chosen for one class of a hero; a list left out stays the standard one. */
+    record HeroSpellsBody(
+            @JsonProperty("class") BuildClass ofClass,
+            @Size(max = MOST_SPELLS) List<@NotNull String> cantrips,
+            @Size(max = MOST_SPELLS) List<@NotNull String> prepared,
+            @Size(max = 2) List<@NotNull String> magicalDiscoveries,
+            @JsonAnySetter @JsonProperty(UnreadFields.MAP_NAME) Map<String, Object> unread) {
+
+        PartyMemberSpec.SpellsChoice toChoice() {
+            return new PartyMemberSpec.SpellsChoice(ofClass, new SpellPicks(cantrips, prepared, magicalDiscoveries));
+        }
+    }
+
     record PartyMemberBody(
             @NotNull @Pattern(regexp = "build|filler") String type,
             @Size(max = 64) String id,
@@ -105,6 +122,7 @@ final class PartyRequests {
             @Schema(type = WHOLE, minimum = "1", maximum = "20") Object level,
             @Pattern(regexp = NAME_PATTERN, message = NAME_RULE) String name,
             @Valid AbilityScoresBody abilityScores,
+            @Size(max = MOST_SPELL_ENTRIES) List<@NotNull @Valid HeroSpellsBody> spells,
             @JsonAnySetter @JsonProperty(UnreadFields.MAP_NAME) Map<String, Object> unread) {
 
         private boolean isBuild() {
@@ -112,7 +130,7 @@ final class PartyRequests {
         }
 
         /**
-         * The unread fields of the member and of what it holds; a filler holds neither a genome nor scores. A member whose
+         * The unread fields of the member and of what it holds; a filler holds no genome, scores or spells. A member whose
          * type is missing or unknown is neither kind, so nothing of it is refused here: its type is what the answer names.
          */
         Stream<UnreadFields.Unread> unreadUnder(String path) {
@@ -124,7 +142,8 @@ final class PartyRequests {
                 Stream<UnreadFields.Unread> held = genome == null
                         ? scores
                         : Stream.concat(Stream.of(new UnreadFields.Unread(path + ".genome", genome.unread())), scores);
-                return Stream.concat(Stream.of(new UnreadFields.Unread(path, own)), held);
+                return Stream.of(Stream.of(new UnreadFields.Unread(path, own)), held, unreadInSpells(path))
+                        .flatMap(unreadOnes -> unreadOnes);
             }
             if (!"filler".equals(type)) {
                 return Stream.empty();
@@ -135,7 +154,19 @@ final class PartyRequests {
             if (abilityScores != null) {
                 own.put("abilityScores", abilityScores);
             }
+            if (spells != null) {
+                own.put("spells", spells);
+            }
             return Stream.of(new UnreadFields.Unread(path, own));
+        }
+
+        private Stream<UnreadFields.Unread> unreadInSpells(String path) {
+            if (spells == null) {
+                return Stream.empty();
+            }
+            return IntStream.range(0, spells.size())
+                    .filter(j -> spells.get(j) != null)
+                    .mapToObj(j -> new UnreadFields.Unread(path + ".spells[" + j + "]", spells.get(j).unread()));
         }
 
         /** Whether the member asks for what only a member with a level has, and names none. */
@@ -143,7 +174,7 @@ final class PartyRequests {
             if (level != null) {
                 return false;
             }
-            return name != null || isBuild() && (role != null || abilityScores != null);
+            return name != null || isBuild() && (role != null || abilityScores != null || !choices().isEmpty());
         }
 
         PartyMemberSpec toSpec(String path, List<FieldError> errors) {
@@ -161,7 +192,11 @@ final class PartyRequests {
             AbilityScores scores = abilityScores == null ? null : abilityScores.toScores(path + ".abilityScores", errors);
             return level == null
                     ? new PartyMemberSpec.Build(id, genome.toInput())
-                    : new PartyMemberSpec.Hero(id, name, WholeNumber.Check.intOf(level), role, scores, genome.toInput());
+                    : new PartyMemberSpec.Hero(id, name, WholeNumber.Check.intOf(level), role, scores, genome.toInput(), choices());
+        }
+
+        private List<PartyMemberSpec.SpellsChoice> choices() {
+            return spells == null ? List.of() : spells.stream().map(HeroSpellsBody::toChoice).toList();
         }
     }
 }

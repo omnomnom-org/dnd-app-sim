@@ -7,10 +7,15 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Stream;
+import org.omnomnom.dnd.sim.domain.content.build.SpellList;
+import org.omnomnom.dnd.sim.domain.content.build.SpellPicks;
+import org.omnomnom.dnd.sim.domain.content.build.SpellRules;
 import org.omnomnom.dnd.sim.domain.content.equipment.ArmorInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterFidelity;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterTemplate;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellEntry;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellGrade;
 import org.omnomnom.dnd.sim.domain.core.Coded;
 import org.omnomnom.dnd.sim.domain.opt.genome.BuildClass;
 import org.omnomnom.dnd.sim.domain.opt.genome.MartialCatalog;
@@ -62,6 +67,22 @@ public final class ContentService {
     public record WeaponView(String name, String category, String range, String damage, String versatileDamage, String damageType,
             List<String> properties) {}
 
+    /**
+     * What a hero of one class and level may choose among its spells; {@code ofClass} travels as {@code class}.
+     *
+     * @param standard the lists of the hero who chooses nothing
+     * @param spells every spell a request may name, by level and id
+     */
+    public record SpellsView(BuildClass ofClass, int level, int highestSlot, SpellRules.Allowed allowed, SpellPicks standard,
+            List<String> alwaysPrepared, List<SpellView> spells) {}
+
+    /**
+     * @param lists the classes on whose lists the spell is
+     * @param usableIn the lists of a request it may be named in; travels as {@code for}
+     */
+    public record SpellView(String slug, String name, int level, List<String> lists, List<String> usableIn, SpellGrade grade,
+            String text) {}
+
     public record ArmorView(String name, String category, int baseAc, boolean addsDex, Integer dexCap) {}
 
     public record MapView(String id, int width, int height, int partyCapacity, int enemyCapacity) {}
@@ -82,6 +103,19 @@ public final class ContentService {
     public List<ClassView> classes(int level) {
         MartialCatalog cat = catalogs.level(level).martial();
         return BuildClass.ALL_CLASSES.stream().map(c -> new ClassView(c, cat.subclassFor(c), c.isCaster() ? "caster" : "martial")).toList();
+    }
+
+    /** @param level any level a hero can be, not only a checkpoint */
+    public SpellsView spells(BuildClass c, int level) {
+        SpellRules rules = catalogs.heroes(level).martial().kitFor(c).spellRules();
+        List<SpellView> spells = rules.offers().stream().map(ContentService::view).toList();
+        return new SpellsView(c, level, rules.highestSlot(), rules.allowed(), rules.standard(), rules.alwaysPrepared(), spells);
+    }
+
+    private static SpellView view(SpellRules.Offer offer) {
+        SpellEntry spell = offer.spell();
+        return new SpellView(spell.slug(), spell.name(), spell.level(), spell.classes().stream().sorted().toList(),
+                offer.lists().stream().map(SpellList::code).toList(), spell.grade(), spell.text());
     }
 
     public List<RoleView> roles() {

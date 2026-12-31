@@ -68,7 +68,7 @@ final class CasterPackages {
     private static final String DRACONIC_SORCERY = "draconic-sorcery";
     private static final String FIEND_PATRON = "fiend-patron";
     private static final String CIRCLE_OF_THE_LAND = "circle-of-the-land";
-    private static final List<Spell> MAGICAL_DISCOVERIES_TAKEN = List.of(SpellCatalog.BLESS, SpellCatalog.HASTE);
+    static final List<Spell> MAGICAL_DISCOVERIES_TAKEN = List.of(SpellCatalog.BLESS, SpellCatalog.HASTE);
     private static final String SPELL_TABLE_HEADER = "Level | Spells";
 
     private CasterPackages() {}

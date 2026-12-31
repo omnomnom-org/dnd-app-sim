@@ -36,11 +36,37 @@ public record HeroView(
         List<Note> notes,
         Fidelity fidelity) {
 
+    /** The same hero with the spells a person chose written out. */
+    HeroView withSpells(SpellEntry chosen, Source spellsFrom, List<Graded> entries) {
+        From own = new From(from.abilityScores(), from.weaponName(), from.armorName(), from.shield(), from.twoHanded(),
+                from.fightingStyle(), spellsFrom);
+        return new HeroView(classSlug, subclass, classes, abilityScores, weaponName, armorName, shield, twoHanded,
+                fightingStyle, maxHp, ac, speedFt, List.of(chosen), own, notes, new Fidelity(List.copyOf(entries)));
+    }
+
     /** A class of the hero with the hero's level in it; {@code ofClass} travels as {@code class}. */
     public record ClassEntry(BuildClass ofClass, int level, String subclass) {}
 
-    /** The spells a class gives the hero, by their ids; {@code ofClass} travels as {@code class}. */
-    public record SpellEntry(BuildClass ofClass, List<String> cantrips, List<String> prepared, List<String> alwaysPrepared) {}
+    /**
+     * The spells a class gives the hero, by their ids; {@code ofClass} travels as {@code class}. The last three are there
+     * only for a hero whose spells a person chose, and hold everything named, played or not.
+     *
+     * @param magicalDiscoveries null unless the hero has Magical Discoveries
+     */
+    public record SpellEntry(BuildClass ofClass, List<String> cantrips, List<String> prepared, List<String> alwaysPrepared,
+            List<String> magicalDiscoveries, SpellAllowed allowed, SpellFrom from) {
+
+        /** The spells of a hero who chose none. */
+        public SpellEntry(BuildClass ofClass, List<String> cantrips, List<String> prepared, List<String> alwaysPrepared) {
+            this(ofClass, cantrips, prepared, alwaysPrepared, null, null, null);
+        }
+    }
+
+    /** How many cantrips and prepared spells the hero may choose. */
+    public record SpellAllowed(int cantrips, int prepared) {}
+
+    /** Who each list of spells came from; {@code magicalDiscoveries} is null unless the hero has them. */
+    public record SpellFrom(Source cantrips, Source prepared, Source magicalDiscoveries) {}
 
     /** Who a value came from. */
     public enum Source implements Coded {

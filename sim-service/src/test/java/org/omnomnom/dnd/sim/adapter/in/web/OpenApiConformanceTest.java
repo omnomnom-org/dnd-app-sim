@@ -421,6 +421,34 @@ class OpenApiConformanceTest {
         assertThat(page.get("nextCursor").isNull()).isTrue();
     }
 
+    /** A hero whose spells were chosen answers with more fields, and the catalog of spells has its own shape. */
+    @Test
+    void chosenSpellsAndTheSpellCatalogConform() throws Exception {
+        String party = """
+                {"party":[
+                  {"type":"build","level":5,"genome":{"classSlug":"wizard"},
+                   "spells":[{"cantrips":["fire-bolt"],"prepared":["fireball","shield","magic-missile"]}]},
+                  {"type":"build","level":7,"genome":{"classSlug":"bard"},"spells":[{"magicalDiscoveries":["fireball","shield"]}]},
+                  {"type":"build","level":3,"genome":{"classSlug":"cleric"},"spells":[{"prepared":[]}]}],
+                 "enemies":[{"monsterSlug":"troll","count":1}],"runs":2,"seed":7}""";
+
+        JsonNode answer = send("/api/v1/simulate/encounter", party, 200);
+
+        conforms(answer, "EncounterResponse");
+        for (int i = 0; i < 3; i++) {
+            JsonNode hero = answer.get("members").get(i).get("hero");
+            conforms(hero, "HeroView");
+            conformsEach(hero.get("spells"), "HeroSpells");
+        }
+        assertThat(answer.get("members").get(1).get("hero").get("spells").get(0).has("magicalDiscoveries")).isTrue();
+        for (String query : new String[] {"class=bard&level=10", "class=paladin&level=1", "class=fighter&level=20"}) {
+            conforms(call(get("/api/v1/content/spells?" + query), 200), "SpellCatalog");
+        }
+        conforms(call(get("/api/v1/content/spells?class=wizard"), 400), "Problem");
+        conforms(call(get("/api/v1/content/spells?class=artificer&level=3"), 400), "Problem");
+        conforms(call(get("/api/v1/content/spells?class=wizard&level=21"), 400), "Problem");
+    }
+
     @Test
     void problemResponses() throws Exception {
         conforms(send("/api/v1/simulate/encounter", "{\"level\":4}", 400), "Problem");

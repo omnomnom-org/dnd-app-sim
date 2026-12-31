@@ -50,22 +50,40 @@ public final class ClassKit {
             Map.entry("druid", "circle-of-the-land"));
 
     /** What a hero of the class casts: a caster's package or a martial class's short list, and what is always prepared. */
-    private record Magic(CasterPackage casterPackage, SpellcastingSpec gishSpellcasting, Set<String> alwaysPrepared) {}
+    private record Magic(CasterPackage casterPackage, SpellcastingSpec gishSpellcasting, Set<String> alwaysPrepared) {
+
+        /** The same with the spells a person chose; the very same if it chose none. */
+        Magic chosen(SpellRules rules, SpellPicks picks) {
+            if (picks == null || picks.choosesNothing()) {
+                return this;
+            }
+            SpellRules.Played played = rules.played(picks);
+            CasterPackage pkg = casterPackage == null ? null : casterPackage.with(played);
+            SpellcastingSpec gish = gishSpellcasting == null ? null : new SpellcastingSpec(gishSpellcasting.ability(),
+                    gishSpellcasting.slots(), played.cantrips(), played.spells(), gishSpellcasting.shortRestSlots());
+            return new Magic(pkg, gish, alwaysPrepared);
+        }
+    }
+
+    /** What a class casts as a standard hero has it, and the rules of choosing otherwise. */
+    private record Spellcraft(Magic standard, SpellRules rules) {}
 
     private final ClassInfo classInfo;
     private final int level;
     private final BuildProgression progression;
+    private final Spellcraft spellcraft;
     private final Magic magic;
     private final List<ArmorInfo> armors;
     private final SecondWeapons secondWeapons;
     private final HeroChoices choices;
 
-    private ClassKit(ClassInfo classInfo, int level, BuildProgression progression, Magic magic, List<ArmorInfo> armors,
+    private ClassKit(ClassInfo classInfo, int level, BuildProgression progression, Spellcraft spellcraft, List<ArmorInfo> armors,
             SecondWeapons secondWeapons, HeroChoices choices) {
         this.classInfo = classInfo;
         this.level = level;
         this.progression = progression;
-        this.magic = magic;
+        this.spellcraft = spellcraft;
+        this.magic = spellcraft.standard().chosen(spellcraft.rules(), choices.spells());
         this.armors = List.copyOf(armors);
         this.secondWeapons = secondWeapons;
         this.choices = choices;
@@ -84,12 +102,14 @@ public final class ClassKit {
         };
         List<ArmorInfo> armors = ArmorChoice.CATALOG.stream().map(source::armor).toList();
         Magic magic = new Magic(casterPackage, gish, CasterPackages.alwaysPreparedSpells(source, of));
-        return new ClassKit(classInfo, level, progression, magic, armors, SecondWeapons.load(source, classSlug), new HeroChoices(null));
+        Spellcraft spellcraft = new Spellcraft(magic, SpellRules.of(source, of, casterPackage, gish));
+        return new ClassKit(classInfo, level, progression, spellcraft, armors, SecondWeapons.load(source, classSlug),
+                new HeroChoices(null));
     }
 
     /** The same kit for one hero a person put together: everything a hero of the class has, but for what it chose. */
     public ClassKit with(HeroChoices own) {
-        return new ClassKit(classInfo, level, progression, magic, armors, secondWeapons, own);
+        return new ClassKit(classInfo, level, progression, spellcraft, armors, secondWeapons, own);
     }
 
     public ClassInfo classInfo() {
@@ -123,6 +143,11 @@ public final class ClassKit {
     /** The short spell list of a martial class that has one, with its slots (the Paladin) or without (the Ranger); else null. */
     public SpellcastingSpec gishSpellcasting() {
         return magic.gishSpellcasting();
+    }
+
+    /** What a hero of the class may choose among its spells at this level. */
+    public SpellRules spellRules() {
+        return spellcraft.rules();
     }
 
     /**

@@ -4,8 +4,12 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.util.List;
+import org.omnomnom.dnd.sim.adapter.in.web.error.RequestValidationException;
 import org.omnomnom.dnd.sim.adapter.in.web.validation.ValidLevel;
+import org.omnomnom.dnd.sim.application.content.ContentCatalogs;
 import org.omnomnom.dnd.sim.application.content.ContentService;
+import org.omnomnom.dnd.sim.application.error.SimException.FieldError;
+import org.omnomnom.dnd.sim.domain.opt.genome.BuildClass;
 import org.omnomnom.dnd.sim.domain.opt.report.Engine;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -16,6 +20,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/content")
 class ContentController {
+
+    private static final String CLASS_PATTERN =
+            "barbarian|bard|cleric|druid|fighter|monk|paladin|ranger|rogue|sorcerer|warlock|wizard";
 
     private final ContentService content;
 
@@ -31,6 +38,17 @@ class ContentController {
     @GetMapping("/classes")
     List<ContentService.ClassView> classes(@RequestParam @ValidLevel int level) {
         return content.classes(level);
+    }
+
+    /** The class is checked here and not by annotation: the refusal then names {@code class}, not the argument. */
+    @GetMapping("/spells")
+    ContentService.SpellsView spells(
+            @RequestParam("class") String heroClass,
+            @RequestParam @Min(ContentCatalogs.LOWEST_LEVEL) @Max(ContentCatalogs.HIGHEST_LEVEL) int level) {
+        if (!heroClass.matches(CLASS_PATTERN)) {
+            throw new RequestValidationException(List.of(new FieldError("class", "must be one of the twelve classes", "Pattern")));
+        }
+        return content.spells(BuildClass.fromCode(heroClass), level);
     }
 
     @GetMapping("/roles")
