@@ -1,5 +1,6 @@
 package org.omnomnom.dnd.sim.application.encounter;
 
+import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -40,14 +41,14 @@ final class ChallengePicker {
             throw new UnprocessableException("invalid-enemy-spec", "give exactly one of enemies, scenarioId or challenge", "enemies");
         }
         MonsterRoster roster = catalogs.challengeRoster();
-        long plain = plainBudget(spec, levels, roster);
+        int plain = plainBudget(spec, levels, roster);
         List<Shape> shapes = shapes(spec);
         int asked = ChallengeRule.budgetAt(plain, spec.percent());
         ChallengeRule.Fight fight = ChallengeRule.pick(roster, shapes, asked, levels.size(), spec.variant())
                 .orElseThrow(() -> nothingFits(spec.shape(), asked));
         boolean unchanged = ChallengeRule.pick(roster, shapes, ChallengeRule.budgetAt(plain, 0), levels.size(), spec.variant())
                 .equals(Optional.of(fight));
-        return new Picked(cmd.withEnemies(enemiesOf(fight)), view(spec, fight, (int) plain, unchanged, catalogs.xpByChallengeRating()));
+        return new Picked(cmd.withEnemies(enemiesOf(fight)), view(spec, fight, plain, unchanged, catalogs.xpByChallengeRating()));
     }
 
     private static List<Shape> shapes(ChallengeSpec spec) {
@@ -57,7 +58,7 @@ final class ChallengePicker {
         return spec.cr() != null ? List.of(Shape.SINGLE) : ChallengeRule.SHAPES_TRIED;
     }
 
-    private static long plainBudget(ChallengeSpec spec, List<Integer> levels, MonsterRoster roster) {
+    private static int plainBudget(ChallengeSpec spec, List<Integer> levels, MonsterRoster roster) {
         if (spec.cr() != null) {
             return xpOfRating(spec.cr(), roster);
         }
@@ -85,7 +86,7 @@ final class ChallengePicker {
                 .collect(Collectors.joining(", "));
     }
 
-    /** A number far from every rating is not written back: a whole one past the longs would read as another number. */
+    /** A number far from every rating is not written back: it may have hundreds of digits. */
     private static String named(double cr) {
         return Math.abs(cr) < LARGEST_WRITTEN ? "Challenge Rating " + written(cr) : "that Challenge Rating";
     }
@@ -101,7 +102,7 @@ final class ChallengePicker {
         if (cr == 0.5) {
             return "1/2";
         }
-        return cr == Math.rint(cr) ? String.valueOf((long) cr) : String.valueOf(cr);
+        return BigDecimal.valueOf(cr).stripTrailingZeros().toPlainString();
     }
 
     private static UnprocessableException nothingFits(Shape named, int budget) {
