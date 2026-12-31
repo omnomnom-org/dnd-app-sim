@@ -242,4 +242,18 @@ class SpeciesRulesTest {
         assertThat(SpeciesOption.bySlug("elven-lineage-wood-elf")).contains(SpeciesOption.WOOD_ELF);
         assertThat(SpeciesOption.bySlug("wood-elf")).isEmpty();
     }
+
+    @Test
+    void theOptionOfASpeciesWithNothingToChooseCannotBeAskedFor() {
+        SpeciesChoice orc = new SpeciesChoice(Species.ORC, null);
+
+        assertThat(new SpeciesChoice(Species.ELF, SpeciesOption.DROW).picked()).isEqualTo(SpeciesOption.DROW);
+        assertThatThrownBy(orc::picked).isInstanceOf(IllegalStateException.class).hasMessage("nothing to choose for orc");
+    }
+
+    @Test
+    void theTraitsAreNotListedForAnOptionOfAnotherSpeciesOrForNone() {
+        assertThatThrownBy(() -> FIGHTER.listed(Species.ELF, null)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> FIGHTER.listed(Species.ELF, SpeciesOption.INFERNAL)).isInstanceOf(IllegalArgumentException.class);
+    }
 }

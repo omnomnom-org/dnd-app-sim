@@ -44,17 +44,7 @@ public record SpeciesRules(String classSlug, int level, boolean caster) {
 
     /** Every trait that a hero with these picks has or will have, in the order of the SRD. */
     public List<SpeciesTrait> listed(Species species, SpeciesOption option) {
-        return switch (species) {
-            case DRAGONBORN -> dragonborn(option);
-            case DWARF -> dwarf();
-            case ELF -> elf(option);
-            case GNOME -> gnome(option);
-            case GOLIATH -> goliath(option);
-            case HALFLING -> halfling();
-            case HUMAN -> human(Optional.empty());
-            case ORC -> orc();
-            case TIEFLING -> tiefling(option);
-        };
+        return listed(new SpeciesChoice(species, option), Optional.empty());
     }
 
     /**
@@ -63,8 +53,21 @@ public record SpeciesRules(String classSlug, int level, boolean caster) {
      * @param versatileFeat the name of the feat the person named for Versatile; empty if none was named
      */
     public List<SpeciesTrait> of(SpeciesChoice choice, Optional<String> versatileFeat) {
-        List<SpeciesTrait> traits = choice.species() == Species.HUMAN ? human(versatileFeat) : listed(choice.species(), choice.option());
-        return traits.stream().filter(trait -> trait.fromLevel() <= level).toList();
+        return listed(choice, versatileFeat).stream().filter(trait -> trait.fromLevel() <= level).toList();
+    }
+
+    private List<SpeciesTrait> listed(SpeciesChoice choice, Optional<String> versatileFeat) {
+        return switch (choice.species()) {
+            case DRAGONBORN -> dragonborn(choice.picked());
+            case DWARF -> dwarf();
+            case ELF -> elf(choice.picked());
+            case GNOME -> gnome(choice.picked());
+            case GOLIATH -> goliath(choice.picked());
+            case HALFLING -> halfling();
+            case HUMAN -> human(versatileFeat);
+            case ORC -> orc();
+            case TIEFLING -> tiefling(choice.picked());
+        };
     }
 
     private List<SpeciesTrait> dragonborn(SpeciesOption ancestor) {

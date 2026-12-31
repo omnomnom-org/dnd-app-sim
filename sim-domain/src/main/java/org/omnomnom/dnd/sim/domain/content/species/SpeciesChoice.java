@@ -24,6 +24,11 @@ public record SpeciesChoice(Species species, SpeciesOption option) {
         }
     }
 
+    /** The option that was picked, of a species that has some. */
+    public SpeciesOption picked() {
+        return Optional.ofNullable(option).orElseThrow(() -> new IllegalStateException("nothing to choose for " + species.code()));
+    }
+
     /** The damage the hero has Resistance to by its species. */
     public Optional<DamageType> resistance() {
         if (species == Species.DWARF) {
