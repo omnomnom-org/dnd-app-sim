@@ -212,6 +212,7 @@
 "nightmare": {"traits":{"Confer Fire Resistance":"non-combat","Illumination":"non-combat"},"actions":{"Ethereal Stride":"other"}},
 "noble": {"reactions":{"Parry":{"kind":"parry","acBonus":2}}},
 "ochre-jelly": {"traits":{"Amorphous":"non-combat","Spider Climb":"non-combat"},"reactions":{"Split":"other"}},
+"octopus": {"flatDamage":{"Tentacles":{"amount":1,"type":"bludgeoning"}},"traits":{"Compression":"non-combat","Water Breathing":"non-combat"},"reactions":{"Ink Cloud":"non-combat"}},
 "ogre": {},
 "ogre-zombie": {"traits":{"Undead Fortitude":"undead-fortitude"}},
 "oni": {"multiattack":{"routines":[{"steps":[{"count":2,"attacks":["Claw","Nightmare Ray"]}]}],"replacements":[{"count":1,"abilities":[{"use":"Spellcasting"}]}]},"spellcasting":{"dc":13,"spells":{"Charm Person":{"level":1,"perDay":1},"Darkness":{"level":2,"perDay":1},"Gaseous Form":{"level":3,"perDay":1},"Sleep":{"level":1,"perDay":1}}},"effects":{"Nightmare Ray":{"onHit":[{"conditions":["frightened"],"until":"start-of-source-turn"}]}},"regeneration":{"amount":10},"traits":{"Regeneration":"regeneration"},"actions":{"Shape-Shift":"non-combat","Spellcasting":"spell"},"bonusActions":{"Invisibility":"spell"}},

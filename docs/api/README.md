@@ -73,7 +73,7 @@ until the D1 report store lands.
   the encounter endpoint does not duplicate it.
 - Party members are `build` (a genome) or `filler` (a frozen role build). A member may name its own
   `level` and then is [put together by a person](#a-party-that-somebody-put-together). Enemies are monster slugs
-  with counts, or a library `scenarioId`, never both. A library scenario is built for the request's level
+  with counts, a library `scenarioId`, or a [`challenge`](#a-fight-by-its-size): exactly one of the three. A library scenario is built for the request's level
   and, for a party, for the number of party members: `GET /content/scenarios?level=&partySize=` lists the
   ids with their monsters, XP and budget (`partySize` 1 to 6, 4 unless given). The ids are
   `<solo|party>-l<level>-<shape>-<difficulty>`, and which difficulties there are
@@ -88,7 +88,7 @@ until the D1 report store lands.
   party start (`heroStart`) and six enemy cells; `party-field` (22x14) has six party and 30 enemy
   cells. Over-capacity is `422 over-capacity`. Single-hero requests default to `open-field`, larger
   parties to `party-field`.
-- Monsters with no usable attack (4 of 341 SRD monsters: the seahorse, the shrieker fungus and two vampire
+- Monsters with no usable attack (4 of 342 SRD monsters: the seahorse, the shrieker fungus and two vampire
   forms) are rejected with `422 monster-has-no-attacks` rather than
   producing a fight where they idle. **Proposed**; the alternative is to allow them.
 - Not every stat block is played in full. `GET /content/monsters` returns each monster's `creatureType`,
@@ -313,6 +313,49 @@ A build with `level` may carry `spells`, one entry a class (`class` may be left 
 
 What picking changes, and what is left out of it, is in [hero-builds.md](../hero-builds.md#picking-spells).
 
+### A fight by its size
+
+`challenge` names how big the fight is, and the server picks the monsters. It is the third way beside `enemies` and
+`scenarioId`.
+
+```json
+{"party": [
+  {"type": "build", "level": 5, "genome": {"classSlug": "fighter"}},
+  {"type": "build", "level": 5, "genome": {"classSlug": "rogue"}},
+  {"type": "build", "level": 5, "genome": {"classSlug": "cleric"}},
+  {"type": "build", "level": 5, "genome": {"classSlug": "wizard"}}],
+ "challenge": {"difficulty": "moderate", "percent": 25, "shape": "mixed"}, "runs": 200, "seed": 7}
+```
+
+| Field | What it does |
+| --- | --- |
+| `difficulty` | `low`, `moderate` (the default) or `high`: the XP budget per character of the 2024 rules, each member at its own level, summed. A filler counts as a character |
+| `cr` | a Challenge Rating instead: its XP is the budget. One that no monster to pick has (18, 25 to 29, 0) is `400` with the list |
+| `xp` | the budget itself, 11 or more |
+| `percent` | -75 to 200: that much more XP than the budget, or less. Not with `cr` |
+| `shape` | `single`, `pack`, `swarm` or `mixed`. Left out: `single` with `cr`, else `mixed`, or `pack` or `single` where no mixed group fits. A named shape is never exchanged |
+| `variant` | 0 to 99: another choice among monsters of equal XP. Where only one monster fits, it may change nothing |
+
+At most one of `difficulty`, `cr` and `xp`. `percent`, `xp` and `variant` are whole numbers (`25.0` is one) and `cr` is
+a number: a fraction where none belongs, or a text, is `400` with the field. The monsters are picked by the rule that builds the
+[scenario libraries](../scenarios.md), from every monster the simulator plays fairly (210 of 342) and not only from the
+libraries' roster. They never have more XP than the budget with its `percent`, and often less: XP comes in steps, so a
+percentage may change nothing (`sameAsUnchanged`). Where nothing fits at all, or nothing of a named shape, the request is
+`422 no-fitting-monsters` and says the budget. More monsters than a named map holds are `422 over-capacity`.
+
+The answer to such a request has `challenge`: `budget` (before `percent`), `xp` (what the monsters have), `shape` (the
+one played), `percent`, `reachedPercent` (`xp` against `budget`: 20 is 20 % more, -4 is 4 % less), `sameAsUnchanged` and
+`enemies` (`{monsterSlug, name, cr, count}`). Sent again as `enemies` with the same party, map and seed, they give the
+same fight. That is also the way to keep a fight: what a challenge picks may change when the monsters or the rule do,
+and `engine` does not say so.
+
+**Every answer says how big its fight is**, whichever way the enemies were named: `difficulty` has `xp`, the party's
+`budget` (`low`, `moderate`, `high`), a `rating` (`easy`, `low`, `moderate`, `high`, `above-high`: the lowest budget that
+holds the XP; `easy`, at most half of Low, is the simulator's own), `crOfOneMonster` (the highest Challenge Rating whose
+XP is not above the fight's) and `warnings`, for what the rules say to look out for: more than two creatures for each
+member, and a Challenge Rating above the lowest member's level. The budgets measure XP and nothing else; they are no
+statement about how likely the party is to win, which is what `winRate` is for.
+
 ## Genome input
 
 `GenomeInput` requires only `classSlug`. The CLI filled the rest from a seeded random genome and then
@@ -379,10 +422,11 @@ virtual threads would not help). Both limits above and the pool size are configu
 RFC 9457 `application/problem+json`. Stable `code` values include `unknown-monster`,
 `monster-has-no-attacks`, `over-capacity`, `unsupported-context` (party-context optimize), `unknown-role`,
 `invalid-seed`, `unknown-field`, `not-built-yet`, `level-required`, `two-ability-scores`, `gear-does-not-fit`,
-`gear-not-used`, `role-not-offered`, `too-expensive`, `payload-too-large`, and for chosen spells `unknown-spell`,
-`spell-not-on-list`, `wrong-spell-level`, `spell-level-too-high`, `too-many-spells`, `duplicate-spell`,
-`discoveries-not-available`, `class-has-no-spells`, `class-not-of-hero`, `duplicate-class`. `errors[]` carries field-level validation
-detail. `400` is malformed input, `422` well-formed but invalid, `409` cancelling a finished job, `413` a body too
+`gear-not-used`, `role-not-offered`, `no-fitting-monsters`, `too-expensive`, `payload-too-large`, and for chosen spells
+`unknown-spell`, `spell-not-on-list`, `wrong-spell-level`, `spell-level-too-high`, `too-many-spells`, `duplicate-spell`,
+`discoveries-not-available`, `class-has-no-spells`, `class-not-of-hero`, `duplicate-class`. `errors[]` carries field-level
+validation detail; there a `code` may be `invalid-challenge` (more than one of `cr`, `difficulty` and `xp`, or `percent` with
+`cr`) or `unknown-challenge-rating`. `400` is malformed input, `422` well-formed but invalid, `409` cancelling a finished job, `413` a body too
 large, `429` queue full.
 
 ## Security
@@ -451,11 +495,11 @@ attack is worth is worked out once in a choice and passed on.
 
 ## Implementation notes (Phase 10)
 
-- **Status codes**: `400` covers anything the schema forbids (types, bounds, enums, `exactly one of enemies or scenarioId`,
+- **Status codes**: `400` covers anything the schema forbids (types, bounds, enums, `exactly one of enemies, scenarioId or challenge`,
   a build without a genome); `422` covers well-formed requests that cannot be honored. The 422 `code` values in use are
   `unsupported-level`, `unknown-monster`, `monster-has-no-attacks`, `over-capacity`, `unknown-scenario`,
   `retired-scenario` (an id that a library had and has no longer), `unknown-map`,
-  `map-mismatch`, `duplicate-id`, `reserved-id` (a party id starting with `enemy-`), `invalid-log-run`, `unknown-weapon`, `unknown-armor`, `invalid-ability-assignment`
+  `map-mismatch`, `no-fitting-monsters`, `duplicate-id`, `reserved-id` (a party id starting with `enemy-`), `invalid-log-run`, `unknown-weapon`, `unknown-armor`, `invalid-ability-assignment`
   and `unknown-role`; `409 report-outdated` is described under "Comparing two results". The 400 codes are `invalid-request` (with `errors[]`) and `malformed-json`. Spring's own client errors keep
   their status as problems: `404 not-found`, `405 method-not-allowed` (with `Allow`), `415 unsupported-media-type`,
   `406 not-acceptable`; only genuinely unexpected failures are `500 internal-error`, with details kept in the log.

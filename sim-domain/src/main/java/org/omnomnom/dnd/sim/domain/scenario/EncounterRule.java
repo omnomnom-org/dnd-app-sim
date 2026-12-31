@@ -147,6 +147,14 @@ public final class EncounterRule {
                 .map(lesser -> List.of(l, lesser))).orElse(List.of());
     }
 
+    /**
+     * The groups the rule takes for a shape within a budget, a leader first, for a caller that sizes a fight of its own;
+     * empty if the budget affords none. A party of one is met as a lone hero.
+     */
+    public static List<Group> groups(MonsterRoster roster, Shape shape, int budget, int partySize, int rotation) {
+        return picks(roster, shape, budget, partySize == 1, partySize, rotation).stream().map(Pick::group).toList();
+    }
+
     /** The map a lone hero meets a shape on: open ground for one monster or a swarm, the corridor for the others. */
     static String soloMap(Shape shape) {
         return shape == Shape.SINGLE || shape == Shape.SWARM ? Maps.OPEN_FIELD_ID : Maps.CORRIDOR_CHOKEPOINT_ID;

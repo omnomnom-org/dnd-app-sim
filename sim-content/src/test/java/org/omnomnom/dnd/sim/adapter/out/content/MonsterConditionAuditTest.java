@@ -316,7 +316,7 @@ class MonsterConditionAuditTest {
             monsters++;
         }
         assertThat(differences).isEmpty();
-        assertThat(monsters).isEqualTo(337);
+        assertThat(monsters).isEqualTo(338);
         // The attacks that give a condition, and enough of them seen to come off.
         assertThat(attacksWithEffects).isEqualTo(68);
         assertThat(gained).isGreaterThan(500);

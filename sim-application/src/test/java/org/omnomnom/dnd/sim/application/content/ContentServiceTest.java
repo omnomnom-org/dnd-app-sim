@@ -22,7 +22,7 @@ class ContentServiceTest {
     @Test
     void pagingByCursorNeverSkipsOrRepeatsAMonster() {
         List<String> all = content.monsters(null, null, null, 400, null).items().stream().map(ContentService.MonsterView::slug).toList();
-        assertThat(all).hasSize(341).isSorted();
+        assertThat(all).hasSize(342).isSorted();
         // Following the cursor one monster at a time visits every slug exactly once, including neighbors that differ in one
         // character or by a trailing letter.
         List<String> walked = new ArrayList<>();
@@ -61,7 +61,7 @@ class ContentServiceTest {
         List<ContentService.MonsterView> all = content.monsters(null, null, null, 400, null).items();
         assertThat(all).allMatch(m -> m.creatureType() != null && m.fidelity() != null);
         assertThat(all).filteredOn(m -> !m.hasAttack()).allMatch(m -> m.attacksPerTurn() == 0 && m.fidelity().tier().equals("minimal"));
-        assertThat(all).filteredOn(m -> m.fidelity().tier().equals("full")).hasSize(194).allMatch(m -> m.fidelity().gaps().isEmpty());
+        assertThat(all).filteredOn(m -> m.fidelity().tier().equals("full")).hasSize(195).allMatch(m -> m.fidelity().gaps().isEmpty());
     }
 
     @Test

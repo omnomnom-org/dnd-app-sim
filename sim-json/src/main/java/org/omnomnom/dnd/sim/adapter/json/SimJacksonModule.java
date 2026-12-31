@@ -8,6 +8,7 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import java.util.List;
 import java.util.function.Function;
 import org.omnomnom.dnd.sim.application.content.ContentService;
+import org.omnomnom.dnd.sim.application.encounter.ChallengeView;
 import org.omnomnom.dnd.sim.application.encounter.EncounterResult;
 import org.omnomnom.dnd.sim.application.encounter.HeroView;
 import org.omnomnom.dnd.sim.application.evaluation.EvaluationService;
@@ -127,10 +128,16 @@ public final class SimJacksonModule extends SimpleModule {
         abstract FightingStyle fightingStyle();
     }
 
-    /** {@code level} is left out of the answer to a request that named none; {@code log} stays, null or not. */
+    /**
+     * {@code level} is left out of the answer to a request that named none, and {@code challenge} of one without a
+     * challenge; {@code log} stays, null or not.
+     */
     abstract static class EncounterResultMixin {
         @JsonInclude(JsonInclude.Include.NON_NULL)
         abstract Integer level();
+
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        abstract ChallengeView challenge();
     }
 
     abstract static class OfClassMixin {

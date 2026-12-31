@@ -35,7 +35,7 @@ import tools.jackson.databind.JsonNode;
 /**
  * Checks the seed-backed content source against the real data (a port of {@code srd-monsters.spec.ts} and the
  * loader assertions in {@code walking-skeleton.spec.ts}), the compiled monsters against the golden file
- * {@code golden/monsters.json} (all 341 by hash, three in full), and the seed tables as the source reads them against
+ * {@code golden/monsters.json} (all 342 by hash, three in full), and the seed tables as the source reads them against
  * the golden file {@code golden/content.json}: every weapon and armor, the 12 classes, class progression and spell
  * slots at levels 1-19, and experience points by challenge rating.
  */
@@ -72,7 +72,7 @@ class SqliteContentSourceTest {
 
     @Test
     void compilesEveryMonsterWithoutThrowing() {
-        assertThat(templates).hasSize(341);
+        assertThat(templates).hasSize(342);
     }
 
     @Test
@@ -88,7 +88,7 @@ class SqliteContentSourceTest {
     @Test
     void mostMonstersHaveAtLeastOneAttack() {
         long withAttacks = templates.stream().filter(t -> !t.attacks().isEmpty()).count();
-        assertThat(withAttacks).isEqualTo(337).isGreaterThan((long) (templates.size() * 0.7));
+        assertThat(withAttacks).isEqualTo(338).isGreaterThan((long) (templates.size() * 0.7));
         // The rest have no attack roll in their stat block, and no save action either.
         assertThat(templates.stream().filter(t -> t.attacks().isEmpty()).map(MonsterTemplate::slug))
                 .containsExactly("seahorse", "shrieker-fungus", "vampire-bat", "vampire-mist");
@@ -101,6 +101,26 @@ class SqliteContentSourceTest {
         assertThat(goblin.ac()).isEqualTo(12);
         assertThat(goblin.maxHp()).isEqualTo(7);
         assertThat(goblin.attacks().get(0).name()).isEqualTo("Dagger");
+    }
+
+    /**
+     * "AC 12, HP 3 (1d6), Speed 5 ft., Swim 30 ft." and "Tentacles. Melee Attack Roll: +4, reach 5 ft. Hit: 1 Bludgeoning damage."
+     * Only the walking Speed is played, and the hit puts no condition on its target, as the Giant Octopus's does.
+     */
+    @Test
+    void theOctopusCompilesToItsKnownStatBlock() {
+        MonsterTemplate octopus = templates.stream().filter(t -> t.slug().equals("octopus")).findFirst().orElseThrow();
+        assertThat(octopus)
+                .extracting(MonsterTemplate::ac, MonsterTemplate::maxHp, MonsterTemplate::speedFt)
+                .containsExactly(12, 3, 5);
+        assertThat(octopus.fidelity().gaps()).isEmpty();
+        assertThat(octopus.attacks()).singleElement().satisfies(tentacles -> {
+            assertThat(tentacles)
+                    .extracting(a -> a.name(), a -> a.kind(), a -> a.attackBonus(), a -> a.reachFt(), a -> a.damageType())
+                    .containsExactly("Tentacles", AttackKind.MELEE, 4, 5, DamageType.BLUDGEONING);
+            assertThat(tentacles.averageDamage()).isEqualTo(1);
+            assertThat(tentacles.onHit()).isEmpty();
+        });
     }
 
     @Test
@@ -158,11 +178,11 @@ class SqliteContentSourceTest {
     @Test
     void theSaveAndUsageColumnsAreReadForEveryRow() {
         List<MonsterSource.ActionRow> rows = sources.stream().flatMap(s -> s.actions().stream()).toList();
-        assertThat(rows).hasSize(1392);
+        assertThat(rows).hasSize(1396);
         assertThat(rows.stream().filter(a -> a.saveDc() != null)).hasSize(322);
         assertThat(rows.stream().filter(a -> a.saveAbilityID() != null)).hasSize(243);
         assertThat(rows.stream().filter(a -> a.rechargeMin() != null)).hasSize(88);
-        assertThat(rows.stream().filter(a -> a.usesPerDay() != null)).hasSize(61);
+        assertThat(rows.stream().filter(a -> a.usesPerDay() != null)).hasSize(62);
         assertThat(rows).noneMatch(a -> a.rechargeMin() != null && a.usesPerDay() != null);
         assertThat(rows.stream().map(MonsterSource.ActionRow::rechargeMin).filter(java.util.Objects::nonNull)).containsOnly(4, 5, 6);
     }
@@ -697,7 +717,7 @@ class SqliteContentSourceTest {
     @Test
     void everyMonsterTemplateMatchesTheGoldenFileByHash() {
         JsonNode want = golden.get(MonsterGoldens.HASHES);
-        assertThat(want.size()).isEqualTo(341);
+        assertThat(want.size()).isEqualTo(342);
         assertThat(templates.stream().map(MonsterTemplate::slug)).containsExactlyElementsOf(want.propertyNames());
         List<String> mismatches = new ArrayList<>();
         for (MonsterTemplate t : templates) {
