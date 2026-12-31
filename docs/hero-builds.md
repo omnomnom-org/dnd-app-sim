@@ -541,7 +541,8 @@ everybody had what the SRD's table gives a character who starts at a higher leve
 5 and .26 to .51 more at levels 11 and 17 to 20.
 
 **Not in this step:** items that cast spells or have charges, potions, scrolls and ammunition; resistance from an item;
-Sharpness, Flame Tongue and other items that add dice; the +2 and rarity of an item as a party's budget.
+Sharpness, Flame Tongue and other items that add dice; a limit on what a party may have at its level, as any item can
+be named at any level, whatever its rarity or bonus.
 
 ## Known gaps
 

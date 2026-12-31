@@ -49,7 +49,7 @@ final class HeroItemCheck {
 
     private HeroItemCheck() {}
 
-    /** What was named, as the domain holds it; only for a hero whose names {@link #require} has let through. */
+    /** What was named, as the domain holds it; only for a hero whose names {@link HeroFeatCheck#require} has let through. */
     static ItemChoices choicesOf(PartyMemberSpec.Hero hero, ItemShelf shelf) {
         return hero.items().isEmpty()
                 ? ItemChoices.NONE

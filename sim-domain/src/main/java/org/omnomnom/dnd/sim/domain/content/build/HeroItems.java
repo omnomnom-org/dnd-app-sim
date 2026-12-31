@@ -88,12 +88,12 @@ public record HeroItems(
         return out;
     }
 
-    /** Whether the items give proficiency with the bows and damage with them. */
     /** The same without what is added to the attack roll of a spell. */
     HeroItems withoutSpellAttack() {
         return new HeroItems(weapons, protection, new WornBonuses(worn.saves(), worn.checks(), 0), raises, sets);
     }
 
+    /** Whether the items give proficiency with the bows and damage with them. */
     boolean knowsBows() {
         return weapons.bowDamage() > 0;
     }
