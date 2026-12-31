@@ -135,6 +135,6 @@ final class Grounds {
             Dice dice = ground.damagePer5Ft().dice();
             total += dice.count() * (dice.sides() + 1) / 2.0 + dice.bonus();
         }
-        return total * (map.cellFt() / Ground.FEET_A_ROLL);
+        return total * Ground.rollsFor(map.cellFt());
     }
 }

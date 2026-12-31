@@ -31,6 +31,12 @@ class GroundsTest {
         return new Ground(owner, "Plants", Set.of(at(4, 5), WALL), true, null);
     }
 
+    @ParameterizedTest(name = "{0} ft: {1}")
+    @CsvSource({"5, 1", "10, 2", "7, 2", "3, 1", "0, 0"})
+    void itIsRolledForOnceForEveryFiveFeetAndForAPartOfThemToo(int ft, int rolls) {
+        assertThat(Ground.rollsFor(ft)).isEqualTo(rolls);
+    }
+
     @Test
     void withoutAnyGroundTheFightIsOnTheVeryMapItBeganWith() {
         assertThat(fight.ctx().grid()).isSameAs(map);
