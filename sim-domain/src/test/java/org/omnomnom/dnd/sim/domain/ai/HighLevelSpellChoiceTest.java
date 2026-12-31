@@ -72,6 +72,13 @@ class HighLevelSpellChoiceTest {
         return CombatantSpec.builder(id, id, Side.ENEMY, 5, AbilityScores.allTens(), 15, STURDY).position(at);
     }
 
+    /** A friend beside the enemies with this many Hit Points left, whose next turns are worth something. */
+    private static CombatantSpec.Builder fighter(int left) {
+        return CombatantSpec.builder("friend", "friend", Side.PARTY, 5, AbilityScores.allTens(), 15, left)
+                .position(new Cell(15, 10))
+                .attacks(List.of(SureBlow.usual(15, "Axe", AttackKind.MELEE, 80, DamageType.SLASHING).build()));
+    }
+
     /** What the mage did with its one slot of level 5 or 6 on its first turn. */
     private record Cast(String spell, int targets, List<Combatant> foes) {}
 
@@ -135,6 +142,14 @@ class HighLevelSpellChoiceTest {
         assertThat(casts(List.of(single, area), foe("ogre", AHEAD), friend)).isEqualTo(FLAT);
     }
 
+    /** The fire alone would leave a friend with 25 Hit Points standing, both kinds together do not; with 33 they do. */
+    @ParameterizedTest
+    @CsvSource({"25, flat", "33, twist"})
+    void theSecondKindCanDropAFriend(int left, String expected) {
+        Spell area = spell(TWIST, half(20, DamageType.FIRE).alsoDealing(fixed(12), DamageType.RADIANT).over(ALL_ROUND));
+        assertThat(casts(List.of(flat(30), area), foe("one", AHEAD), foe("two", new Cell(16, 9)), fighter(left))).isEqualTo(expected);
+    }
+
     // ---- damage at the end of the next turn -------------------------------------------------------
 
     private static Spell later(int now, int later, DamageType laterType) {
@@ -177,11 +192,7 @@ class HighLevelSpellChoiceTest {
     @CsvSource({"25, flat", "33, twist"})
     void whatComesLaterCanDropAFriend(int left, String expected) {
         Spell area = spell(TWIST, half(20, DamageType.ACID).dealingLater(Dice.of(0, 1, 12), DamageType.ACID).over(ALL_ROUND));
-        CombatantSpec.Builder friend = CombatantSpec.builder("friend", "friend", Side.PARTY, 5, AbilityScores.allTens(), 15, left)
-                .position(new Cell(15, 10))
-                .attacks(List.of(SureBlow.usual(15, "Axe", AttackKind.MELEE, 80, DamageType.SLASHING).build()));
-        assertThat(casts(List.of(spell(FLAT, half(26, DamageType.FORCE)), area),
-                foe("one", AHEAD), foe("two", new Cell(16, 9)), friend)).isEqualTo(expected);
+        assertThat(casts(List.of(flat(26), area), foe("one", AHEAD), foe("two", new Cell(16, 9)), fighter(left))).isEqualTo(expected);
     }
 
     // ---- further targets --------------------------------------------------------------------------

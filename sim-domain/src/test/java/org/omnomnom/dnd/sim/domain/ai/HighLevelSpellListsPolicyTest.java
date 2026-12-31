@@ -34,8 +34,8 @@ import org.omnomnom.dnd.sim.domain.rng.Rng;
 
 /**
  * A caster with any list of spells plays a fight: the policy casts what is on it, in a slot that holds it, and each damage spell of
- * level 4 and up is cast by a caster that has nothing else to spend a slot on. It stands until the policy test over the lists that
- * people pick takes its place, which builds these casters from a class and its list.
+ * level 4 and up is cast by a caster that has nothing else to spend a slot on. The lists that people pick for a class have a test of
+ * their own, which looks for turns without a spell.
  */
 class HighLevelSpellListsPolicyTest {
 

@@ -17,6 +17,7 @@ import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.feature.EvasionFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.IndomitableFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.SculptSpellsFeature;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
@@ -46,6 +47,10 @@ class HighLevelDamageSpellsTest {
             SpellKind.SaveDamage.of(Ability.DEX, fixed(20), DamageType.FIRE, SpellKind.OnSuccess.HALF)
                     .alsoDealing(fixed(12), DamageType.RADIANT));
     private static final Spell LATER = new Spell("acid", "Acid", 4, Spell.CastingTime.ACTION, 150, false,
+            SpellKind.SaveDamage.of(Ability.DEX, fixed(20), DamageType.ACID, SpellKind.OnSuccess.HALF)
+                    .dealingLater(Dice.of(0, 1, 9), DamageType.ACID));
+
+    private static final Spell LATER_AROUND = sphere("cloud", 4,
             SpellKind.SaveDamage.of(Ability.DEX, fixed(20), DamageType.ACID, SpellKind.OnSuccess.HALF)
                     .dealingLater(Dice.of(0, 1, 9), DamageType.ACID));
 
@@ -124,10 +129,12 @@ class HighLevelDamageSpellsTest {
 
     // ---- damage at the end of the next turn -------------------------------------------------------
 
-    private static List<CombatEvent> roundsAfterACast(Spell spell, Combatant mage, Combatant target) {
+    private static List<CombatEvent> roundsAfterACast(Spell spell, Combatant mage, Combatant target, Combatant... others) {
+        List<Combatant> all = new ArrayList<>(List.of(mage, target));
+        all.addAll(List.of(others));
         List<CombatEvent> seen = new ArrayList<>();
         Map<String, TurnPolicy> policies = Map.of("mage", turn -> turn.castSpell(spell, target));
-        Encounter.builder(OPEN, List.of(mage, target), new LabeledRandom(3))
+        Encounter.builder(OPEN, all, new LabeledRandom(3))
                 .policyFor(c -> policies.getOrDefault(c.id(), TurnPolicy.IDLE)).sink(seen::add).build().run(4);
         return seen;
     }
@@ -156,6 +163,46 @@ class HighLevelDamageSpellsTest {
         Combatant rogue = new Combatant(foeSpec("rogue", at(15, 5), NEVER).features(List.of(EvasionFeature::new)).build());
         roundsAfterACast(LATER, mage, rogue);
         assertThat(lost(rogue)).isEqualTo(10 + 4);
+    }
+
+    /**
+     * Whether a failed save is worth rolling again goes by all the damage it lets through: more than a quarter of the Hit Points left. That
+     * is 20 now and 9 later, or 10 and 4 with Evasion.
+     */
+    @ParameterizedTest
+    @CsvSource({"115, false, true", "117, false, false", "55, true, true", "57, true, false"})
+    void theLaterDamageIsAtStakeInTheSave(int left, boolean evasion, boolean again) {
+        Combatant mage = mage(at(2, 5), LATER);
+        FeatureFactory indomitable = () -> new IndomitableFeature(17);
+        Combatant hero = new Combatant(foeSpec("hero", at(15, 5), NEVER)
+                .features(evasion ? List.of(indomitable, EvasionFeature::new) : List.of(indomitable))
+                .resources(List.of(ResourceSpec.longRest(ResourceIds.INDOMITABLE, 1))).build());
+        hero.setHp(left);
+        Skirmish.on(OPEN, mage, hero).turnOf(mage, SPEED).castSpell(LATER, hero);
+        assertThat(hero.resourceCount(ResourceIds.INDOMITABLE)).isEqualTo(again ? 0 : 1);
+    }
+
+    /** For a creature at 0 Hit Points it is a failed death save, whether the cast dropped it (20 left) or it lay there before. */
+    @ParameterizedTest
+    @CsvSource({"20, 1", "0, 2"})
+    void theLaterDamageIsAFailedDeathSaveAtZeroHitPoints(int left, int failures) {
+        Combatant mage = new Combatant(foeSpec("mage", at(2, 5), NEVER).spellcasting(new SpellcastingSpec(Ability.INT,
+                List.of(new SpellcastingSpec.Slot(4, 1)), List.of(), List.of(LATER_AROUND), false)).build());
+        Combatant hero = new Combatant(Skirmish.spec("hero", Side.PARTY, HP, at(15, 5)).saveBonuses(Map.of(Ability.DEX, NEVER)).build());
+        hero.setHp(left);
+        Combatant standing = new Combatant(Skirmish.spec("standing", Side.PARTY, HP, at(17, 5)).build());
+        assertThat(roundsAfterACast(LATER_AROUND, mage, standing, hero)).filteredOn(CombatEvent.DeathSave.failedByDamage("hero")::equals)
+                .hasSize(failures);
+    }
+
+    /** The caster's own side burns on as the others do. */
+    @Test
+    void theLaterDamageComesToAFriendInTheAreaToo() {
+        Combatant mage = mage(at(2, 5), LATER_AROUND);
+        Combatant ogre = foe("ogre", at(15, 5), NEVER);
+        Combatant friend = new Combatant(Skirmish.spec("friend", Side.PARTY, HP, at(16, 5)).saveBonuses(Map.of(Ability.DEX, NEVER)).build());
+        roundsAfterACast(LATER_AROUND, mage, ogre, friend);
+        assertThat(List.of(lost(ogre), lost(friend))).containsExactly(29, 29);
     }
 
     /** It is not dealt at once: it waits for the end of the target's turn. */

@@ -243,10 +243,16 @@ public final class SpellRules {
         return standardPackage != null && standardPackage.mageArmor();
     }
 
-    /** The highest slot the engine gives the hero: none for a ranger, whose slots are not modelled. */
+    /** The highest slot the engine gives the hero: none for a ranger, whose slots are not modelled, or a class without spells. */
     private int engineHighestSlot() {
-        List<SpellcastingSpec.Slot> slots = standardPackage != null ? standardPackage.slots() : standardGish.slots();
-        return slots.stream().mapToInt(SpellcastingSpec.Slot::level).max().orElse(0);
+        return engineSlots().stream().mapToInt(SpellcastingSpec.Slot::level).max().orElse(0);
+    }
+
+    private List<SpellcastingSpec.Slot> engineSlots() {
+        if (standardPackage != null) {
+            return standardPackage.slots();
+        }
+        return standardGish == null ? List.of() : standardGish.slots();
     }
 
     /** The engine's spells for the ids it can play, taken from the standard list where it has them. */
