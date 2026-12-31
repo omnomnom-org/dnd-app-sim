@@ -4,6 +4,7 @@ import java.util.function.IntUnaryOperator;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
+import org.omnomnom.dnd.sim.domain.core.Size;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.grid.Area;
 
@@ -196,4 +197,16 @@ public sealed interface SpellKind {
      * @param acBonus bonus to Armor Class
      */
     record Ward(int acBonus) implements SpellKind {}
+
+    /**
+     * A spell cast for a Bonus Action as a weapon hit of the caster's lands, on the creature hit (Ensnaring Strike): that one saves,
+     * and on a failure has the condition, held by the spell. No policy casts it as it casts other spells: the feature that comes
+     * with it does.
+     *
+     * @param rounds duration in rounds (a minute is 10 rounds)
+     * @param advantageFrom creatures of this size and larger save with Advantage
+     * @param ongoing what the creature held takes at the start of each of its turns
+     */
+    record Strike(Ability save, Condition condition, int rounds, Size advantageFrom, DamageScaling ongoing, DamageType ongoingType)
+            implements SpellKind {}
 }

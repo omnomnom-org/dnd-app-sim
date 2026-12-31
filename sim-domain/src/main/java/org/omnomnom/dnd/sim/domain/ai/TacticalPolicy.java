@@ -285,6 +285,7 @@ public final class TacticalPolicy {
             case SpellKind.Buff buff -> 0;
             case SpellKind.Mark mark -> 0;
             case SpellKind.Ward ward -> 0;
+            case SpellKind.Strike strike -> 0;
         };
     }
 
@@ -659,6 +660,7 @@ public final class TacticalPolicy {
             case SpellKind.Buff buff -> only(target, 0);
             case SpellKind.Mark mark -> only(target, 0);
             case SpellKind.Ward ward -> only(target, 0); // the engine casts it, when a hit comes
+            case SpellKind.Strike strike -> only(target, 0); // a feature casts it, on a hit of its own
         };
     }
 
@@ -871,7 +873,7 @@ public final class TacticalPolicy {
     private static boolean isForTheAction(Spell spell, boolean concentrating) {
         return spell.action() != Spell.CastingTime.REACTION
                 && !(concentrating && spell.concentration())
-                && !spell.targetsAllies() && !(spell.kind() instanceof SpellKind.Mark);
+                && !spell.targetsAllies() && !(spell.kind() instanceof SpellKind.Mark) && !(spell.kind() instanceof SpellKind.Strike);
     }
 
     /** What the best cantrip the creature knows is worth, cast from where it stands; 0 when none carries to its target or hurts it. */

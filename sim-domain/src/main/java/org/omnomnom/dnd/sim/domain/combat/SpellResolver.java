@@ -178,6 +178,7 @@ final class SpellResolver {
             case SpellKind.SaveDamage sd -> saves.saveDamage(c, sd);
             case SpellKind.Mark mark -> mark(c);
             case SpellKind.Ward ward -> throw new IllegalStateException("a ward is no action of a turn: " + c.spell().name());
+            case SpellKind.Strike strike -> throw new IllegalStateException("a strike comes with a hit: " + c.spell().name());
         };
     }
 

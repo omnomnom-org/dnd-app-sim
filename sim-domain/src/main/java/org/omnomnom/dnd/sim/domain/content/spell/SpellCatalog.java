@@ -12,6 +12,7 @@ import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Tiers;
+import org.omnomnom.dnd.sim.domain.core.Size;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.grid.Area;
 
@@ -188,6 +189,16 @@ public final class SpellCatalog {
      */
     public static final Spell SHIELD = new Spell("shield", "Shield", 1, CastingTime.REACTION, 0, false, new SpellKind.Ward(5));
 
+    // ---- The ranger's holds --------------------------------------------------------------------
+
+    /**
+     * Ensnaring Strike by its text (the seed): a Bonus Action "immediately after hitting a creature with a weapon", a Strength save
+     * that "a Large or larger creature has Advantage on", on a failure Restrained and 1d6 Piercing damage at the start of each of
+     * its turns, one d6 more for each slot level above 1. Nobody else's action helps the one held out of it.
+     */
+    public static final Spell ENSNARING_STRIKE = new Spell("ensnaring-strike", "Ensnaring Strike", 1, CastingTime.BONUS, 0, true,
+            new SpellKind.Strike(Ability.STR, Condition.RESTRAINED, 10, Size.LARGE, Spell.upcastDice(1, 1, 6), DamageType.PIERCING));
+
     private static final Map<String, Spell> BY_ID = new LinkedHashMap<>();
 
     static {
@@ -196,6 +207,7 @@ public final class SpellCatalog {
                 HYPNOTIC_PATTERN, BLESS, HASTE, SHIELD)) {
             BY_ID.put(s.id(), s);
         }
+        BY_ID.put(ENSNARING_STRIKE.id(), ENSNARING_STRIKE);
     }
 
     private SpellCatalog() {}

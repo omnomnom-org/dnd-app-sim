@@ -173,7 +173,7 @@ final class Rolls {
     }
 
     /** @param also what this save has beside what the creature's conditions and features bring to it */
-    private SaveResult save(String streamLabel, Combatant saver, SavingThrow save, String buffTag, Circumstances also) {
+    SaveResult save(String streamLabel, Combatant saver, SavingThrow save, String buffTag, Circumstances also) {
         if (save.magical() && saver.isProofAgainstMagic()) {
             return SaveResult.SUCCEEDED_WITHOUT_A_ROLL;
         }
