@@ -19,6 +19,7 @@ import org.omnomnom.dnd.sim.domain.content.ContentSource;
 import org.omnomnom.dnd.sim.domain.content.SpellCounts;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellEntry;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellGrade;
 
 /**
  * What a hero of one class and level may choose among its spells, and what the engine gets of a choice. One is made
@@ -51,13 +52,14 @@ public final class SpellRules {
     /** Magical Secrets: what a bard prepares above what it prepared at the level before the feature, and more. */
     private static final int LEVEL_BEFORE_SECRETS = 9;
 
+    private static final String DIVINE_SMITE = "divine-smite";
     private static final int ARCANUM_FROM = 11;
     private static final int ARCANUM_LOWEST = 6;
 
     /** How many spells of each kind a hero may choose; 0 where there is nothing to choose. */
     public record Allowed(int cantrips, int prepared, int magicalDiscoveries, int fromOtherLists) {}
 
-    /** A spell a request may name, and the lists it may name it in. */
+    /** A spell a request may name, as it is for this hero, and the lists it may name it in. */
     public record Offer(SpellEntry spell, List<SpellList> lists) {}
 
     /** What the engine gets of a choice. */
@@ -291,10 +293,40 @@ public final class SpellRules {
     /** Every spell a request may name, by level and id. */
     public List<Offer> offers() {
         return spells.values().stream()
-                .map(spell -> new Offer(spell, Stream.of(SpellList.values()).filter(list -> offers(spell, list)).toList()))
+                .map(spell -> new Offer(forThisHero(spell), Stream.of(SpellList.values()).filter(list -> offers(spell, list)).toList()))
                 .filter(offer -> !offer.lists().isEmpty())
                 .sorted(Comparator.comparing(offer -> offer.spell().slug(), byLevelAndSlug()))
                 .toList();
+    }
+
+    /**
+     * The spell with the grade and the text it has for a hero of this class and level: its own, unless no such hero casts it,
+     * whatever is chosen. What is always prepared is cast.
+     */
+    public SpellEntry forThisHero(SpellEntry spell) {
+        if (!spell.grade().isPlayed() || spell.level() == 0 || alwaysPrepared.contains(spell.slug())) {
+            return spell;
+        }
+        if (engineSlots().isEmpty()) {
+            return spell.graded(SpellGrade.NOT_PLAYED,
+                    "The simulator does not play the " + classSlug() + "'s spell slots yet, so this spell is not cast.");
+        }
+        return switch (spell.slug()) {
+            // It comes with the feature that always prepares it.
+            case DIVINE_SMITE -> spell.graded(SpellGrade.NOT_PLAYED, "The simulator casts it only from level 2, with Paladin's Smite.");
+            case MageArmor.SPELL_ID -> mageArmorForThisHero(spell);
+            default -> spell;
+        };
+    }
+
+    /** Whoever may wear armor wears some. Mage Armor's 13 beats Draconic Resilience's 10 plus Charisma only below a modifier of 3. */
+    private SpellEntry mageArmorForThisHero(SpellEntry spell) {
+        if (of.classInfo().training().wearsArmor()) {
+            return spell.graded(SpellGrade.NO_EFFECT, "Not cast: it works only on someone without armor, and the hero wears some.");
+        }
+        return standardPackage != null && standardPackage.unarmoredAcAbility() != null
+                ? spell.graded(SpellGrade.NO_EFFECT, "Changes nothing beside Draconic Resilience, unless Charisma is 15 or less.")
+                : spell;
     }
 
     private boolean offers(SpellEntry spell, SpellList list) {

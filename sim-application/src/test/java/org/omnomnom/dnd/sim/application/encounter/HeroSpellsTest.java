@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
 import org.omnomnom.dnd.sim.application.content.ContentCatalogs;
@@ -278,13 +279,8 @@ class HeroSpellsTest {
     // ---- what the catalog offers -----------------------------------------------------------------
 
     private static boolean accepted(int level, BuildClass c, SpellList list, String slug) {
-        SpellPicks alone = switch (list) {
-            case CANTRIPS -> new SpellPicks(List.of(slug), null, null);
-            case PREPARED -> new SpellPicks(null, List.of(slug), null);
-            case DISCOVERIES -> new SpellPicks(null, null, List.of(slug));
-        };
         try {
-            HeroSpellCheck.require(List.of(hero(level, c, alone)), catalogs);
+            HeroSpellCheck.require(List.of(hero(level, c, alone(list, slug))), catalogs);
             return true;
         } catch (UnprocessableException refused) {
             return false;
@@ -312,6 +308,63 @@ class HeroSpellsTest {
                 }
             }
         }
+    }
+
+    private static SpellPicks alone(SpellList list, String slug) {
+        return switch (list) {
+            case CANTRIPS -> new SpellPicks(List.of(slug), null, null);
+            case PREPARED -> new SpellPicks(null, List.of(slug), null);
+            case DISCOVERIES -> new SpellPicks(null, null, List.of(slug));
+        };
+    }
+
+    /** Whoever picks from the list reads there what the answer will say of the spell. */
+    @ParameterizedTest
+    @EnumSource(BuildClass.class)
+    void theCatalogPromisesNoMoreThanTheAnswerSays(BuildClass c) {
+        ContentService content = new ContentService(catalogs);
+        for (int level : new int[] {1, 2, 3, 6, 11, 20}) {
+            for (ContentService.SpellView offered : content.spells(c, level).spells()) {
+                for (SpellList list : SpellList.values()) {
+                    if (offered.usableIn().contains(list.code())) {
+                        HeroView.Graded answered = graded(hero(level, c, alone(list, offered.slug())), offered.slug());
+                        assertThat(answered.grade()).as("%s %d %s", c, level, offered.slug()).isEqualTo(offered.grade().code());
+                    }
+                }
+            }
+        }
+    }
+
+    private static ContentService.SpellView offered(BuildClass c, int level, String slug) {
+        return new ContentService(catalogs)
+                .spells(c, level).spells().stream().filter(spell -> spell.slug().equals(slug)).findFirst().orElseThrow();
+    }
+
+    /** What no hero of the class and level casts, whatever it chooses. A row beside each says from when on it is another matter. */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+            RANGER   | 20 | cure-wounds  | not-played | The simulator does not play the ranger's spell slots yet, so this spell is not cast.
+            RANGER   | 1  | hunters-mark | full       | Played by its rules.
+            PALADIN  | 1  | divine-smite | not-played | The simulator casts it only from level 2, with Paladin's Smite.
+            PALADIN  | 2  | divine-smite | full       | Played by its rules.
+            BARD     | 6  | mage-armor   | no-effect  | Not cast: it works only on someone without armor, and the hero wears some.
+            SORCERER | 2  | mage-armor   | full       | Played by its rules.
+            SORCERER | 3  | mage-armor   | no-effect  | Changes nothing beside Draconic Resilience, unless Charisma is 15 or less.
+            WIZARD   | 20 | mage-armor   | full       | Played by its rules.
+            """)
+    void theCatalogGradesASpellForTheClassAndLevel(BuildClass c, int level, String slug, String grade, String text) {
+        assertThat(offered(c, level, slug)).extracting(spell -> spell.grade().code(), ContentService.SpellView::text)
+                .containsExactly(grade, text);
+    }
+
+    /** The word on the sorcerer's Mage Armor names a Charisma: that is where it turns. */
+    @ParameterizedTest
+    @CsvSource({"15, full", "16, no-effect"})
+    void mageArmorHelpsASorcererOfLittleCharisma(int cha, String grade) {
+        AbilityScores own = new AbilityScores(8, 14, 14, 10, 10, cha);
+        PartyMemberSpec.Hero sorcerer = new PartyMemberSpec.Hero(null, null, 5, null, own, GenomeInput.of(BuildClass.SORCERER),
+                List.of(new PartyMemberSpec.SpellsChoice(null, prepared("mage-armor"))));
+        assertThat(graded(sorcerer, "mage-armor").grade()).isEqualTo(grade);
     }
 
     // ---- refusals --------------------------------------------------------------------------------
