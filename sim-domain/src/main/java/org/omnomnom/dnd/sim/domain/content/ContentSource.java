@@ -6,6 +6,7 @@ import java.util.Set;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.equipment.ArmorInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellEntry;
 
 /**
  * The domain's view of the SRD reference data (a driven port). Implemented by an outbound adapter backed by the seed
@@ -42,6 +43,12 @@ public interface ContentSource {
 
     /** Spell slots by spell level for a class at a character level (levels with no slots are omitted). */
     List<SpellcastingSpec.Slot> spellSlots(String slug, int level);
+
+    /** Every spell of the reference data, sorted by level and slug. */
+    List<SpellEntry> spells();
+
+    /** The numbers of cantrips and prepared spells the class table gives at a level, as the seed has them. */
+    SpellCounts spellCounts(String slug, int level);
 
     /** Experience points by challenge rating value, from the seeds. */
     Map<Double, Integer> xpByChallengeRating();
