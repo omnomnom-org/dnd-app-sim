@@ -74,7 +74,7 @@ public record HeroItems(
         AbilityScores out = scores;
         for (ItemEffect.RaiseScore raise : raises) {
             int now = out.get(raise.ability());
-            out = with(out, raise.ability(), Math.max(now, Math.min(now + raise.value(), raise.most())));
+            out = with(out, raise.ability(), Math.clamp((long) now + raise.value(), now, Math.max(now, raise.most())));
         }
         return out;
     }

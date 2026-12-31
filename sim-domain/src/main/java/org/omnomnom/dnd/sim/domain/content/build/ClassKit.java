@@ -162,7 +162,7 @@ public final class ClassKit {
         AbilityScores own = grown(base);
         AbilityScores raised = choices.sheetScores() == null ? items.raised(own) : own;
         AbilityScores worn = items.set(raised);
-        ArmorInfo bare = held.armor() != null ? held.armor() : ruleArmor(choices.sheetScores() == null ? own : raised);
+        ArmorInfo bare = held.armor() != null ? held.armor() : ruleArmor(own);
         ArmorInfo without = held.armor() != null ? held.armor() : ruleArmor(worn);
         ArmorInfo armor = held.armor() != null ? held.armor() : armorFor(base);
         boolean shield = held.shield() || items.protection().shield();
