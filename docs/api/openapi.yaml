@@ -127,7 +127,7 @@ paths:
                     - type: build
                       level: 5
                       baseScores: { str: 9, dex: 16, con: 14, int: 11, wis: 12, cha: 7 }
-                      genome: { classSlug: fighter }
+                      genome: { classSlug: fighter, weaponName: Rapier }
                   enemies:
                     - { monsterSlug: troll, count: 1 }
                   runs: 200

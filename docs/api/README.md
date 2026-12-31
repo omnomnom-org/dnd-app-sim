@@ -294,13 +294,14 @@ added:
 
 ```json
 {"type": "build", "level": 5, "baseScores": {"str": 9, "dex": 16, "con": 14, "int": 11, "wis": 12, "cha": 7},
- "genome": {"classSlug": "fighter"}}
+ "genome": {"classSlug": "fighter", "weaponName": "Rapier"}}
 ```
 
 - They take the place of the standard array. The background, the increases and feats of the levels and the features of
   level 20 are added as for the array ([how](../hero-builds.md#ability-scores)), and `hero.abilityScores` in the answer
   shows what they became. `hero.from.abilityScores` is `user`.
-- The role and the standard build still give the gear that is not named.
+- The role and the standard build still give the gear that is not named, whatever the scores are. Name a weapon that suits
+  them: a fighter with a high Dexterity and a low Strength would otherwise fight with the standard Greatsword.
 - All six are needed, whole numbers from 3 to 18, which is what three dice can give. A missing one (`required`) or one
   out of range (`out-of-range`) is `400 invalid-request`, with its path, such as `party[0].baseScores.str`. `null` counts
   as left out.
