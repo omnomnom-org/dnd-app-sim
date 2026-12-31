@@ -214,6 +214,30 @@ class HeroPartyApiTest {
                 "not-built-yet", "genome.subclass");
     }
 
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+        "encounter|{\"party\":[{\"type\":\"build\",\"level\":99,\"name\":\"<b>\",\"feats\":[1]}],\"runs\":0}|party[0].feats",
+        "encounter|{\"party\":[null,{\"type\":\"build\",\"classes\":[1],\"genome\":{}}]}|party[1].classes",
+        "eval|{\"level\":4,\"feats\":[1]}|feats",
+        "campaign|{\"genome\":{\"subclass\":\"x\"},\"days\":0}|genome.subclass",
+        "optimize|{\"preset\":\"slow\",\"items\":[1]}|items",
+    })
+    void aReservedFieldIsNotHiddenByWhatElseIsWrong(String endpoint, String body, String field) throws Exception {
+        assertRefusal(send("/api/v1/simulate/" + endpoint, body, 422), "not-built-yet", field);
+    }
+
+    @Test
+    void anUnknownFieldIsNotHiddenByWhatElseIsWrong() throws Exception {
+        assertRefusal(encounter(hero(",\"feets\":1,\"name\":\"<b>\""), 422), "unknown-field", "party[0].feets");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"null", "{}", "{\"party\":null}", "{\"party\":[null]}"})
+    void aBodyWithNothingToReadIsStillOnlyInvalid(String body) throws Exception {
+        send(ENCOUNTER, body, 400);
+        send("/api/v1/simulate/eval", body, 400);
+    }
+
     @Test
     void aFieldNobodyReadsIsRefusedWhereverAMemberHoldsIt() throws Exception {
         assertRefusal(encounter(hero(",\"feets\":1"), 422), "unknown-field", "party[0].feets");

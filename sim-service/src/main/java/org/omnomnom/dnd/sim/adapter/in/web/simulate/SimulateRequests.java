@@ -55,9 +55,15 @@ final class SimulateRequests {
         }
     }
 
+    /** A body whose unread fields are refused as it is read, when nothing in it is validated yet. */
+    interface RefusesUnread {
+        void refuseUnread();
+    }
+
     /** Refuse what a body with one genome asks for that no hero has yet; its other unread fields are ignored as ever. */
     private static void refuseReserved(Map<String, Object> body, GenomeInputBody genome) {
-        UnreadFields.refuseReserved(List.of(new UnreadFields.Unread("", body), new UnreadFields.Unread("genome", genome.unread())));
+        UnreadFields.Unread own = new UnreadFields.Unread("", body);
+        UnreadFields.refuseReserved(genome == null ? List.of(own) : List.of(own, new UnreadFields.Unread("genome", genome.unread())));
     }
 
     record EnemyGroupBody(@NotBlank @Size(max = 100) String monsterSlug, @Min(1) @Max(30) int count) {}
@@ -76,14 +82,25 @@ final class SimulateRequests {
             @Min(0) @Max(MAX_SEED) Long seed,
             @Min(1) @Max(100) Integer roundCap,
             Boolean includeLog,
-            @Min(0) Integer logRun) {
+            @Min(0) Integer logRun) implements RefusesUnread {
 
-        /**
-         * The command, or a refusal. Reserved fields are refused before unknown ones, and both before what is missing
-         * or does not go together.
-         */
+        /** Reserved fields are refused before unknown ones; what a member holds is refused, and the body's own ignored. */
+        @Override
+        public void refuseUnread() {
+            if (party == null) {
+                return;
+            }
+            List<UnreadFields.Unread> unread = IntStream.range(0, party.size())
+                    .filter(i -> party.get(i) != null)
+                    .boxed()
+                    .flatMap(i -> party.get(i).unreadUnder(memberPath(i)))
+                    .toList();
+            UnreadFields.refuseReserved(unread);
+            UnreadFields.refuseUnknown(unread);
+        }
+
+        /** The command, or a refusal of what is missing or does not go together. */
         EncounterCommand toCommand() {
-            refuseUnread();
             List<FieldError> errors = new ArrayList<>();
             boolean hasEnemies = enemies != null && !enemies.isEmpty();
             if (hasEnemies == (scenarioId != null)) {
@@ -116,14 +133,6 @@ final class SimulateRequests {
 
         private static String memberPath(int index) {
             return "party[" + index + "]";
-        }
-
-        private void refuseUnread() {
-            List<UnreadFields.Unread> unread = IntStream.range(0, party.size()).boxed()
-                    .flatMap(i -> party.get(i).unreadUnder(memberPath(i)))
-                    .toList();
-            UnreadFields.refuseReserved(unread);
-            UnreadFields.refuseUnknown(unread);
         }
 
         private void checkLevel(List<FieldError> errors) {
@@ -161,10 +170,14 @@ final class SimulateRequests {
             @Size(max = 32) String role,
             @Min(1) @Max(200) Integer runs,
             @Min(0) @Max(MAX_SEED) Long seed,
-            @JsonAnySetter @JsonProperty(UnreadFields.MAP_NAME) Map<String, Object> unread) {
+            @JsonAnySetter @JsonProperty(UnreadFields.MAP_NAME) Map<String, Object> unread) implements RefusesUnread {
+
+        @Override
+        public void refuseUnread() {
+            refuseReserved(unread, genome);
+        }
 
         EvaluationService.EvalCommand toCommand() {
-            refuseReserved(unread, genome);
             return new EvaluationService.EvalCommand(level, genome.toInput(),
                     context != null ? context : EvaluationService.Context.SOLO, role, runs, seed);
         }
@@ -180,10 +193,14 @@ final class SimulateRequests {
             @Min(1) @Max(100) Integer days,
             @DecimalMin("0") @DecimalMax("1") Double shortRestHealFrac,
             @Min(0) @Max(MAX_SEED) Long seed,
-            @JsonAnySetter @JsonProperty(UnreadFields.MAP_NAME) Map<String, Object> unread) {
+            @JsonAnySetter @JsonProperty(UnreadFields.MAP_NAME) Map<String, Object> unread) implements RefusesUnread {
+
+        @Override
+        public void refuseUnread() {
+            refuseReserved(unread, genome);
+        }
 
         EvaluationService.CampaignCommand toCommand() {
-            refuseReserved(unread, genome);
             return new EvaluationService.CampaignCommand(level, genome.toInput(), days == null ? 16 : days, seed);
         }
     }
@@ -203,11 +220,15 @@ final class SimulateRequests {
             @Valid GaBody ga,
             Boolean campaign,
             @Min(0) @Max(MAX_SEED) Long seed,
-            @JsonAnySetter @JsonProperty(UnreadFields.MAP_NAME) Map<String, Object> unread) {
+            @JsonAnySetter @JsonProperty(UnreadFields.MAP_NAME) Map<String, Object> unread) implements RefusesUnread {
 
         /** {@code classes} is a field of this body, so it is read and not among the reserved names refused here. */
-        OptimizeCommand toCommand() {
+        @Override
+        public void refuseUnread() {
             UnreadFields.refuseReserved(List.of(new UnreadFields.Unread("", unread)));
+        }
+
+        OptimizeCommand toCommand() {
             return new OptimizeCommand(level, role, classes, preset,
                     ga == null ? null : new OptimizeCommand.GaParams(ga.populationSize(), ga.generations(), ga.evalRuns(), ga.mutationRate()),
                     "party".equals(context), campaign != null && campaign, seed);
