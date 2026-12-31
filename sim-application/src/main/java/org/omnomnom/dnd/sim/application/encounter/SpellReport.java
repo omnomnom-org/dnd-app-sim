@@ -113,14 +113,9 @@ final class SpellReport {
 
     /** Why a spell the engine can play is not among the hero's. */
     private String whyNotCast(SpellEntry spell, HeroView.Source from) {
-        SpellcastingSpec gish = kit.gishSpellcasting();
-        if (gish != null && gish.slots().isEmpty() && spell.level() > 0) {
-            return "The simulator does not play the " + rules.classSlug()
-                    + "'s spell slots yet, so this spell is not cast.";
-        }
-        return from == HeroView.Source.USER
+        return rules.whyNeverCast(spell).orElse(from == HeroView.Source.USER
                 ? "The simulator does not cast this spell for this hero yet."
-                : "The standard list does not hold it; name the prepared spells to have it.";
+                : "The standard list does not hold it; name the prepared spells to have it.");
     }
 
     private static HeroView.Graded entry(String id, HeroView.Source from, SpellGrade grade, String text) {

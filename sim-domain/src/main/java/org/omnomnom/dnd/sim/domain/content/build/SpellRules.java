@@ -51,6 +51,7 @@ public final class SpellRules {
     /** Magical Secrets: what a bard prepares above what it prepared at the level before the feature, and more. */
     private static final int LEVEL_BEFORE_SECRETS = 9;
 
+    private static final String DIVINE_SMITE = "divine-smite";
     private static final int ARCANUM_FROM = 11;
     private static final int ARCANUM_LOWEST = 6;
 
@@ -295,6 +296,22 @@ public final class SpellRules {
                 .filter(offer -> !offer.lists().isEmpty())
                 .sorted(Comparator.comparing(offer -> offer.spell().slug(), byLevelAndSlug()))
                 .toList();
+    }
+
+    /**
+     * Why no hero of this class and level casts the spell although the engine can play it, whatever is chosen. What is always
+     * prepared is cast. The ranger's slots are not modelled, and Divine Smite comes with the feature that always prepares it.
+     */
+    public Optional<String> whyNeverCast(SpellEntry spell) {
+        if (!spell.grade().isPlayed() || spell.level() == 0 || alwaysPrepared.contains(spell.slug())) {
+            return Optional.empty();
+        }
+        if (engineSlots().isEmpty()) {
+            return Optional.of("The simulator does not play the " + classSlug() + "'s spell slots yet, so this spell is not cast.");
+        }
+        return DIVINE_SMITE.equals(spell.slug())
+                ? Optional.of("The simulator casts it only from level 2, with Paladin's Smite.")
+                : Optional.empty();
     }
 
     private boolean offers(SpellEntry spell, SpellList list) {

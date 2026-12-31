@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
 import org.omnomnom.dnd.sim.application.content.ContentCatalogs;
@@ -312,6 +313,31 @@ class HeroSpellsTest {
                 }
             }
         }
+    }
+
+    /** Whoever picks from the list reads there what the answer will say of the spell. Mage Armor's word hangs on the hero's own armor. */
+    @ParameterizedTest
+    @EnumSource(BuildClass.class)
+    void theCatalogPromisesNoMoreThanTheAnswerSays(BuildClass c) {
+        ContentService content = new ContentService(catalogs);
+        for (int level : new int[] {1, 5, 11, 20}) {
+            for (ContentService.SpellView offered : content.spells(c, level).spells()) {
+                if (offered.usableIn().contains(SpellList.PREPARED.code()) && !offered.slug().equals("mage-armor")) {
+                    assertThat(graded(hero(level, c, prepared(offered.slug())), offered.slug()))
+                            .as("%s %d %s", c, level, offered.slug())
+                            .extracting(HeroView.Graded::grade, HeroView.Graded::text)
+                            .containsExactly(offered.grade().code(), offered.text());
+                }
+            }
+        }
+    }
+
+    @Test
+    void theRangersListSaysThatOnlyHuntersMarkIsCast() {
+        assertThat(new ContentService(catalogs).spells(BuildClass.RANGER, 9).spells())
+                .filteredOn(spell -> spell.grade().isPlayed())
+                .extracting(ContentService.SpellView::slug)
+                .containsExactly("hunters-mark");
     }
 
     // ---- refusals --------------------------------------------------------------------------------
