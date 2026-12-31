@@ -40,6 +40,8 @@ import org.omnomnom.dnd.sim.domain.grid.Cell;
  * @param specialMoves the ways to move that it has beside its walk (a charge, a teleport), each under a name of its own that no
  *     save action of the creature has
  * @param selfSpells the spells that it can cast on itself with its action, as often as it likes
+ * @param inPlaceOfAnAttack the save actions that it can use in the place of one attack of its Attack action (a
+ *     dragonborn's Breath Weapon), each costing an action; they are no part of {@code saveActions}, which take the whole action
  * @param wornBonuses what the magic it wears adds to its rolls; {@link WornBonuses#NONE} for a creature that wears none
  */
 public record CombatantSpec(
@@ -71,6 +73,7 @@ public record CombatantSpec(
         boolean diesAtZero,
         List<SpecialMove> specialMoves,
         List<SelfSpell> selfSpells,
+        List<SaveAction> inPlaceOfAnAttack,
         WornBonuses wornBonuses) {
 
     public CombatantSpec {
@@ -88,6 +91,10 @@ public record CombatantSpec(
         saveActions = List.copyOf(saveActions);
         specialMoves = List.copyOf(specialMoves);
         selfSpells = List.copyOf(selfSpells);
+        inPlaceOfAnAttack = List.copyOf(inPlaceOfAnAttack);
+        if (inPlaceOfAnAttack.stream().anyMatch(a -> a.cost() != SaveAction.Cost.ACTION)) {
+            throw new IllegalArgumentException("what takes the place of an attack is paid as one, with the action");
+        }
         if (legendaryActions > 0 && legendaryOptions.isEmpty()) {
             throw new IllegalArgumentException("a creature with legendary actions needs something to spend them on: a legendary option");
         }
@@ -171,6 +178,7 @@ public record CombatantSpec(
         b.diesAtZero = diesAtZero;
         b.specialMoves = specialMoves;
         b.selfSpells = selfSpells;
+        b.inPlaceOfAnAttack = inPlaceOfAnAttack;
         b.wornBonuses = wornBonuses();
         return b;
     }
@@ -204,6 +212,7 @@ public record CombatantSpec(
         private boolean diesAtZero;
         private List<SpecialMove> specialMoves = List.of();
         private List<SelfSpell> selfSpells = List.of();
+        private List<SaveAction> inPlaceOfAnAttack = List.of();
         private WornBonuses wornBonuses = WornBonuses.NONE;
 
         private Builder(String id, String name, Side side, int level, AbilityScores abilities, int ac, int maxHp) {
@@ -351,6 +360,11 @@ public record CombatantSpec(
             return this;
         }
 
+        public Builder inPlaceOfAnAttack(List<SaveAction> v) {
+            this.inPlaceOfAnAttack = v;
+            return this;
+        }
+
         public Builder wornBonuses(WornBonuses v) {
             this.wornBonuses = v;
             return this;
@@ -361,7 +375,7 @@ public record CombatantSpec(
                     id, name, side, level, size, abilities, ac, maxHp, speedFt, saveProficiencies, saveBonuses,
                     damageResponses, position, attacks, features, extraAttacks, resources, spellcasting,
                     legendaryActions, creatureType, demon, conditionImmunities, routines, legendaryOptions, saveActions, diesAtZero,
-                    specialMoves, selfSpells, wornBonuses);
+                    specialMoves, selfSpells, inPlaceOfAnAttack, wornBonuses);
         }
     }
 }

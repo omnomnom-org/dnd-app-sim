@@ -5,8 +5,9 @@ a `role` chooses none, and the heroes of the tuned scenarios, the optimizer and 
 without a species walks 30 ft and has no trait. How a species is named in a request is in
 [api/README.md](api/README.md#chosen-species).
 
-**Played are the traits that are always on**, and that ask for no decision in a fight or before it. The answer and the
-list of species say of every trait what it does, also of one that does nothing.
+**Played are the traits that are always on**, and, of those that ask for a decision in a fight, the ones whose row below
+gives the rule by which it is taken. The answer and the list of species say of every trait what it does, also of one that
+does nothing.
 
 ## The traits
 
@@ -19,7 +20,7 @@ row for each case. The sentences of an answer are built in `SpeciesRules`, the o
 | all | Speed | 30 ft; a goliath and a wood elf 35 ft | in `speedFt` | |
 | dwarf, dragonborn, elf, gnome, orc, tiefling | Darkvision | nothing | `no-effect` | every fight is in bright light |
 | dragonborn | Draconic Ancestry | the damage type of the Resistance | `no-effect` | it only decides the type of other traits |
-| dragonborn | Breath Weapon | nothing | `not-played` | an action in place of an attack, which the turn policy would have to choose |
+| dragonborn | Breath Weapon | in place of one attack of the Attack action, once on a turn, a 15 ft Cone or a 30 ft Line of 1d10 damage of the ancestry (2d10 from level 5, 3d10 from 11, 4d10 from 17), Dexterity save against 8 plus the Constitution modifier plus the Proficiency Bonus, half on a success; as many times as the Proficiency Bonus between Long Rests; [when](hero-play.md#breath-weapon) | `full` | a hero does not walk to a better place for it while it can attack from where it stands |
 | dragonborn | Damage Resistance | Resistance to the damage of the ancestor | `full` | |
 | dragonborn | Draconic Flight (level 5) | nothing | `not-played` | heroes do not fly |
 | dwarf | Dwarven Resilience | Resistance to Poison damage; Advantage on saving throws to avoid or end Poisoned | `full` | a druid of the land is immune to Poisoned from level 10 as it is |

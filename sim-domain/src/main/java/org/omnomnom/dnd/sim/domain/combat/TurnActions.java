@@ -335,6 +335,26 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
     }
 
     @Override
+    public List<SaveAction> breaths() {
+        return resources.breathed ? List.of() : resolvers.saveActions().availableInPlaceOfAnAttack(self);
+    }
+
+    @Override
+    public OptionalInt breathe(SaveAction action, List<Cell> aims) {
+        Funding funding = attackAction();
+        if (!canAct() || funding == Funding.NONE || !breaths().contains(action)) {
+            return OptionalInt.empty();
+        }
+        OptionalInt dealt = resolvers.saveActions().use(self, action, aims);
+        if (dealt.isPresent()) {
+            resources.breathed = true;
+            pay(funding);
+            mayWalkAgain();
+        }
+        return dealt;
+    }
+
+    @Override
     public List<SpecialMove> availableMoves() {
         return resolvers.specialMoves().available(self);
     }

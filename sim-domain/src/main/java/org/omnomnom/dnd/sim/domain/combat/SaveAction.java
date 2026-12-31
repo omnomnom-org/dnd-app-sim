@@ -133,7 +133,7 @@ public record SaveAction(
     }
 
     /** How often a save action can be used. Every limited action starts a fight ready. */
-    public sealed interface Usage permits Usage.AtWill, Usage.Recharge, Usage.PerDay {
+    public sealed interface Usage permits Usage.AtWill, Usage.Recharge, Usage.PerDay, Usage.Pool {
 
         /** Whenever its cost can be paid. */
         record AtWill() implements Usage {}
@@ -160,6 +160,19 @@ public record SaveAction(
 
             public PerDay {
                 require(uses >= 1, "an action usable so many times a day needs at least one use, got " + uses);
+            }
+        }
+
+        /**
+         * A use from a limited-use pool of the creature ({@link ResourceSpec}), which other actions of it may draw from too.
+         * The pool says how many there are and which rest brings them back.
+         *
+         * @param resourceId the pool's id; not blank
+         */
+        record Pool(String resourceId) implements Usage {
+
+            public Pool {
+                require(resourceId != null && !resourceId.isBlank(), "a use from a pool needs the pool's id");
             }
         }
     }

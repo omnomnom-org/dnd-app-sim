@@ -20,6 +20,8 @@ public final class TurnResources {
      * the Bonus Action: the first takes it, and there are none once it has gone to something else.
      */
     int bonusStrikes;
+    /** One attack of this turn's Attack action has gone to something else ({@link TurnApi#breathe}). */
+    boolean breathed;
     /** A spell slot was expended this turn. */
     boolean slotSpent;
     /** A spell of level 1 or higher was cast this turn, with or without a slot. */

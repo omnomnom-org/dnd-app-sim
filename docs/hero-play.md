@@ -32,7 +32,7 @@ On its turn a creature goes through these steps in order; most do nothing for mo
 | Steady Aim | whether a rogue stays where it is and aims (since rules version 6) | Bonus Action, its movement |
 | Mark | whether Hunter's Mark or Hex is cast, or moved to another creature | Bonus Action; to cast it a free use or a slot |
 | Wild Shape | whether a druid that has no slot left takes the form of a Beast for its attacks, or leaves it (since rules version 10) | Bonus Action; to take a form a use |
-| Action | a spell, a weapon or routine, or a monster's save action; it closes in for it (a monster also with a charge or a teleport, or takes hold with a Bonus Action first, since rules version 9), falls back on what reaches, or Dashes | action; for a sorcerer's levelled spell the Bonus Action and Sorcery Points, and the action for its cantrip |
+| Action | a spell, a weapon or routine, a monster's save action, or in place of one attack or of a cantrip a dragonborn's [Breath Weapon](#breath-weapon); it closes in for it (a monster also with a charge or a teleport, or takes hold with a Bonus Action first, since rules version 9), falls back on what reaches, or Dashes | action; for a sorcerer's levelled spell the Bonus Action and Sorcery Points, and the action for its cantrip |
 | Break free | a creature that is held and has used its action for nothing tries to escape, and then closes in | action |
 | Rampage | a monster that has hurt a Bloodied creature walks on and attacks once more (since rules version 9) | Bonus Action, a use |
 | Quickened cantrip | a sorcerer's second spell of a turn whose action was a cantrip or a weapon | Bonus Action, Sorcery Points |
@@ -378,6 +378,22 @@ will be a Flurry is settled at the start of the turn as before: when the monk ha
 **Not counted:** arrows, how many javelins, handaxes or daggers are left (the seed's lines give 4 to 8), picking them up, and drawing.
 A thrown weapon needs none of the last ("you can draw that weapon as part of the attack"); that a hero changes from a sword to a bow or
 back within its turn is free here, and by the book it would now and then cost an attack or leave a weapon on the ground.
+
+### Breath Weapon
+
+A dragonborn's breath takes the place of one attack of its Attack action ([species.md](species.md#the-traits)). The policy
+weighs it against that attack before each attack the action pays for, never before the attack of Haste or a strike of a
+Bonus Action:
+
+- **It breathes when the breath is expected to do more** than the attack it replaces, from where the dragonborn stands. The
+  breath counts every creature it catches, its friends against it. The attack counts what a turn's features add to it, a
+  Sneak Attack or a Colossus Slayer too.
+- **A cantrip gives way to it in the same way.** A spell of level 1 or higher never does: it is cast.
+- **When nobody can be attacked, even after a walk**, it walks to where a breath catches somebody and breathes, before it
+  would Dash.
+- **One breath a turn.** The other attacks of the action are made as ever, and so are the strikes and the second weapon
+  that follow an Attack action.
+- **A rogue does not take Steady Aim** on a turn on which the breath is worth more than the aimed attack.
 
 ### The rest of the attacks
 

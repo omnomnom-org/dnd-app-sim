@@ -164,6 +164,16 @@ class SpeciesRulesTest {
         assertThat(trait.text()).isEqualTo(text);
     }
 
+    @ParameterizedTest
+    @CsvSource({"1, 2 times a day, 'plus 2, 1d10'", "5, 3 times a day, 'plus 3, 2d10'", "11, 4 times a day, 'plus 4, 3d10'",
+        "17, 6 times a day, 'plus 6, 4d10'"})
+    void aBreathWeaponIsPlayedWithTheDiceAndTheUsesOfItsLevel(int level, String uses, String dice) {
+        SpeciesTrait breath = trait(new SpeciesRules("wizard", level, true), SpeciesOption.GOLD_DRAGON, "Breath Weapon");
+
+        assertThat(breath.grade()).isEqualTo(SpellGrade.FULL);
+        assertThat(breath.text()).contains(uses, dice + " Fire damage", "never give up a spell of level 1 or higher");
+    }
+
     @Test
     void aTraitOfAHigherLevelIsListedAndNotYetHeld() {
         SpeciesRules four = new SpeciesRules("fighter", 4, false);

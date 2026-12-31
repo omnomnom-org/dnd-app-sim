@@ -339,8 +339,8 @@ A build with `level` may carry `species`:
   that asks for one.
 - A human may name one Origin feat, with `from: "species"`: the one Versatile gives. Without it the human is played
   without it.
-- The traits that need no decision are played. Which these are, and why the others are not, is in
-  [species.md](../species.md).
+- The traits that are always on are played, and some of those that ask for a decision in a fight. Which these are, by
+  what rule they are used, and why the others are not played, is in [species.md](../species.md).
 - `GET /api/v1/content/species?class=fighter&level=5` lists the nine species with their options and, for a hero of this
   class and level, the grade and text of every trait, a trait of a higher level with its `fromLevel`.
 - The answer's `hero.species` holds what was named, `maxHp` and `speedFt` count it, and `hero.fidelity` has one entry

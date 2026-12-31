@@ -50,6 +50,9 @@ public final class ResourceIds {
     /** The goliath's uses a day of the gift of the giants it descends from. */
     public static final String GIANT_ANCESTRY = "giant-ancestry";
 
+    /** A dragonborn's breaths of a day, the Cone's and the Line's alike. */
+    public static final String BREATH_WEAPON = "breath-weapon";
+
     /** The Heroic Inspiration a human gains when it finishes a Long Rest. */
     public static final String HEROIC_INSPIRATION = "heroic-inspiration";
 

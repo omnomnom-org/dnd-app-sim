@@ -12,6 +12,7 @@ import org.omnomnom.dnd.sim.domain.combat.Feature;
 import org.omnomnom.dnd.sim.domain.combat.FeatureFactory;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 import org.omnomnom.dnd.sim.domain.combat.ResourceSpec;
+import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.content.feature.GiftOfAHit;
 import org.omnomnom.dnd.sim.domain.content.feature.HellishRebukeFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.HeroicInspirationFeature;
@@ -25,11 +26,14 @@ import org.omnomnom.dnd.sim.domain.content.feature.StormsThunderFeature;
 import org.omnomnom.dnd.sim.domain.content.species.Species;
 import org.omnomnom.dnd.sim.domain.content.species.SpeciesChoice;
 import org.omnomnom.dnd.sim.domain.content.species.SpeciesOption;
+import org.omnomnom.dnd.sim.domain.content.species.SpeciesRules;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.CoreRules;
 import org.omnomnom.dnd.sim.domain.core.DamageResponse;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
+import org.omnomnom.dnd.sim.domain.dice.Dice;
+import org.omnomnom.dnd.sim.domain.grid.Area;
 
 /**
  * What a species lays over a finished hero: Hit Points, Speed, Resistance, traits and their uses. The class is built first, as
@@ -40,6 +44,9 @@ import org.omnomnom.dnd.sim.domain.core.DamageType;
 final class SpeciesLayer {
 
     private static final int HELLISH_REBUKE_LEVEL = 3;
+    private static final int BREATH_CONE_FT = 15;
+    private static final int BREATH_LINE_FT = 30;
+    private static final int BREATH_LINE_WIDTH_FT = 5;
 
     private SpeciesLayer() {}
 
@@ -55,6 +62,7 @@ final class SpeciesLayer {
                 .damageResponses(responses(hero, choice))
                 .features(all)
                 .resources(pools)
+                .inPlaceOfAnAttack(breaths(hero, choice))
                 .build();
     }
 
@@ -97,10 +105,28 @@ final class SpeciesLayer {
                     pools.add(ResourceSpec.longRest(HellishRebukeFeature.ID, 1));
                 }
             }
-            case DRAGONBORN -> {
-                // Its one played trait is the Resistance, which stands among the damage responses.
-            }
+            case DRAGONBORN -> pools.add(ResourceSpec.longRest(ResourceIds.BREATH_WEAPON, CoreRules.proficiencyBonus(hero.level())));
         }
+    }
+
+    /**
+     * A dragonborn's Breath Weapon, as a Cone and as a Line, which draw on one pool; nothing for anybody else. The seed: "When
+     * you take the Attack action on your turn, you can replace one of your attacks with an exhalation of magical energy".
+     */
+    private static List<SaveAction> breaths(CombatantSpec hero, SpeciesChoice choice) {
+        if (choice.species() != Species.DRAGONBORN) {
+            return List.of();
+        }
+        DamageType type = choice.picked().damage().orElseThrow();
+        return List.of(
+                breath("Breath Weapon, cone", new Area.Cone(BREATH_CONE_FT), hero, type),
+                breath("Breath Weapon, line", new Area.Line(BREATH_LINE_FT, BREATH_LINE_WIDTH_FT), hero, type));
+    }
+
+    private static SaveAction breath(String name, Area area, CombatantSpec hero, DamageType type) {
+        int dc = 8 + hero.abilities().modifier(Ability.CON) + CoreRules.proficiencyBonus(hero.level());
+        return new SaveAction(name, SaveAction.Cost.ACTION, area, Ability.DEX, dc, Dice.of(SpeciesRules.breathDice(hero.level()), 10),
+                type, List.of(), true, false, new SaveAction.Usage.Pool(ResourceIds.BREATH_WEAPON), List.of(), null, null);
     }
 
     /** The goliath's gift of Giant Ancestry, where it is played. */

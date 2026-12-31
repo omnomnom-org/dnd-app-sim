@@ -284,6 +284,16 @@ class ApproachTest {
         public OptionalInt useInRoutine(SaveAction action, List<Cell> aims) {
             return api.useInRoutine(action, aims);
         }
+
+        @Override
+        public List<SaveAction> breaths() {
+            return api.breaths();
+        }
+
+        @Override
+        public OptionalInt breathe(SaveAction action, List<Cell> aims) {
+            return api.breathe(action, aims);
+        }
     }
 
     /**

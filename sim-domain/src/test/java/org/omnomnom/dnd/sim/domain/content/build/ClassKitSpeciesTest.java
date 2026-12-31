@@ -1,6 +1,7 @@
 package org.omnomnom.dnd.sim.domain.content.build;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -15,6 +16,7 @@ import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Feature;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
+import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.content.feature.HellishRebukeFeature;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCatalog;
 import org.omnomnom.dnd.sim.domain.content.species.Species;
@@ -25,6 +27,8 @@ import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.DamageResponse;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
+import org.omnomnom.dnd.sim.domain.dice.Dice;
+import org.omnomnom.dnd.sim.domain.grid.Area;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.opt.genome.BuildClass;
 import org.omnomnom.dnd.sim.domain.opt.genome.Genomes;
@@ -122,6 +126,34 @@ class ClassKitSpeciesTest {
     @EnumSource(names = {"STONES_ENDURANCE", "STORMS_THUNDER"})
     void theGiftsOfAReactionAreBuilt(SpeciesOption gift) {
         assertThat(features(standard("fighter", 5, chosen(gift)))).contains(ResourceIds.GIANT_ANCESTRY);
+    }
+
+    /** DC 8 plus Constitution plus the Proficiency Bonus, and dice that grow at levels 5, 11 and 17. */
+    @ParameterizedTest
+    @CsvSource({"1, 1, 2", "4, 1, 2", "5, 2, 3", "10, 2, 4", "11, 3, 4", "17, 4, 6", "20, 4, 6"})
+    void aDragonbornBreathesAConeOrALineFromItsOwnPool(int level, int dice, int proficiency) {
+        AbilityScores sheet = AbilityScores.of(16, 12, 18, 10, 10, 8);
+        Combatant dragonborn = standard(MartialCatalog.load(source, monsters, level), BuildClass.fromCode("fighter"), sheet,
+                chosen(SpeciesOption.BLUE_DRAGON));
+
+        assertThat(dragonborn.spec().inPlaceOfAnAttack())
+                .extracting(SaveAction::name, SaveAction::area, SaveAction::save, SaveAction::dc, SaveAction::damage,
+                        SaveAction::damageType, SaveAction::halfOnSuccess, SaveAction::usage)
+                .containsExactly(
+                        tuple("Breath Weapon, cone", new Area.Cone(15), Ability.DEX, 8 + 4 + proficiency, Dice.of(dice, 10),
+                                DamageType.LIGHTNING, true, new SaveAction.Usage.Pool(ResourceIds.BREATH_WEAPON)),
+                        tuple("Breath Weapon, line", new Area.Line(30, 5), Ability.DEX, 8 + 4 + proficiency, Dice.of(dice, 10),
+                                DamageType.LIGHTNING, true, new SaveAction.Usage.Pool(ResourceIds.BREATH_WEAPON)));
+        assertThat(dragonborn.resourceCount(ResourceIds.BREATH_WEAPON)).isEqualTo(proficiency);
+        assertThat(dragonborn.spec().saveActions()).isEmpty();
+    }
+
+    @Test
+    void nobodyElseHasABreath() {
+        Combatant orc = standard("fighter", 5, chosen(Species.ORC));
+
+        assertThat(orc.spec().inPlaceOfAnAttack()).isEmpty();
+        assertThat(orc.resourceCount(ResourceIds.BREATH_WEAPON)).isZero();
     }
 
     @Test

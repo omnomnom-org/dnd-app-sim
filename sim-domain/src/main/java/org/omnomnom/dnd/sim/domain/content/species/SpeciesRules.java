@@ -78,10 +78,24 @@ public record SpeciesRules(String classSlug, int level, boolean caster) {
         String damage = damageOf(ancestor);
         return List.of(
                 noEffect("Draconic Ancestry: " + ancestor.title(), "Their ancestry only decides the type of their other traits."),
-                notPlayed("Breath Weapon", "They do not breathe on their enemies here."),
+                breathWeapon(damage),
                 full("Damage Resistance", RESISTANCE_TO.formatted(damage)),
                 darkvision(),
                 new SpeciesTrait("Draconic Flight", LARGE_AND_FLIGHT_LEVEL, SpellGrade.NOT_PLAYED, "Heroes do not fly here."));
+    }
+
+    private SpeciesTrait breathWeapon(String damage) {
+        return full("Breath Weapon", ("In place of one attack of their Attack action, once on a turn and %s, they breathe a"
+                + " 15-foot Cone or a 30-foot Line: Dexterity save, DC 8 plus their Constitution modifier plus %d, %dd10 %s damage,"
+                + " half on a success. They do so when it is worth more from where they stand than the attack or the cantrip, and"
+                + " when they can reach nobody with either, with the friends it would catch counted against it. They never give up"
+                + " a spell of level 1 or higher for it.")
+                .formatted(timesADay(), CoreRules.proficiencyBonus(level), breathDice(level), damage));
+    }
+
+    /** How many d10 a dragonborn's Breath Weapon rolls at this level. */
+    public static int breathDice(int level) {
+        return 1 + (level >= 5 ? 1 : 0) + (level >= 11 ? 1 : 0) + (level >= 17 ? 1 : 0);
     }
 
     private List<SpeciesTrait> dwarf() {
