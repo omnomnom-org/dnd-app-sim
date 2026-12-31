@@ -1,5 +1,7 @@
 package org.omnomnom.dnd.sim.application.encounter;
 
+import java.time.Instant;
+import java.time.InstantSource;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -59,15 +61,22 @@ public final class EncounterService {
     private final ContentCatalogs catalogs;
     private final SimulationExecutor executor;
     private final SimLimits limits;
+    private final InstantSource clock;
 
     public EncounterService(ContentCatalogs catalogs, SimulationExecutor executor) {
         this(catalogs, executor, SimLimits.defaults());
     }
 
     public EncounterService(ContentCatalogs catalogs, SimulationExecutor executor, SimLimits limits) {
+        this(catalogs, executor, limits, InstantSource.system());
+    }
+
+    /** @param clock what the time one request has played is measured by */
+    public EncounterService(ContentCatalogs catalogs, SimulationExecutor executor, SimLimits limits, InstantSource clock) {
         this.catalogs = catalogs;
         this.executor = executor;
         this.limits = limits;
+        this.clock = clock;
     }
 
     /** Where a fight happens and who the enemies are. */
@@ -359,7 +368,10 @@ public final class EncounterService {
         Map<String, Acc> accs = accumulators(party, arena);
         Totals totals = new Totals();
         EncounterResult.CombatLog log = null;
+        // Counted from here, on the worker: the time a request waits in the queue is not its own.
+        Instant deadline = clock.instant().plusSeconds(limits.encounterSeconds());
         for (int i = 0; i < cmd.runs(); i++) {
+            requireTimeLeft(deadline, cmd.runs(), i);
             Fight fight = fight(cmd, seed, party, arena, i);
             totals.add(fight.result(), cmd.roundCap());
             for (Combatant c : fight.combatants()) {
@@ -376,6 +388,14 @@ public final class EncounterService {
         List<EncounterResult.MemberStats> members = accs.values().stream().map(a -> a.averagedOver(runs)).toList();
         return new EncounterResult(seed, cmd.level(), arena.mapId(), runs, cmd.roundCap(), Stats.wilsonInterval(totals.wins, runs),
                 totals.rounds / runs, totals.roundsEffective / runs, members, log, Engine.current());
+    }
+
+    /** An answer counts every run it was asked for, so a request that has played too long gets none. */
+    private void requireTimeLeft(Instant deadline, int runs, int played) {
+        if (clock.instant().isAfter(deadline)) {
+            throw new UnprocessableException("too-expensive", limits.encounterSeconds() + " seconds were not enough for " + runs
+                    + " runs (" + played + " played); ask for fewer", "runs");
+        }
     }
 
     /** One accumulator per party member, then per enemy slot, in that order. */

@@ -14,6 +14,7 @@ import org.omnomnom.dnd.sim.application.error.UnprocessableException;
  * @param optimizeEvalRuns runs per scenario per evaluation inside an optimization
  * @param optimizeMaxFights an upper bound on the fights one optimization may simulate: population x (generations + 1) x
  *     evaluation runs x scenarios, ignoring the cache that makes repeated genomes free
+ * @param encounterSeconds how long one encounter request may play before it is refused with {@code 422 too-expensive}
  */
 public record SimLimits(
         int encounterRuns,
@@ -22,10 +23,11 @@ public record SimLimits(
         int optimizePopulation,
         int optimizeGenerations,
         int optimizeEvalRuns,
-        long optimizeMaxFights) {
+        long optimizeMaxFights,
+        int encounterSeconds) {
 
     public static SimLimits defaults() {
-        return new SimLimits(2000, 200, 100, 128, 100, 64, 2_000_000L);
+        return new SimLimits(2000, 200, 100, 128, 100, 64, 2_000_000L, 120);
     }
 
     public static void require(long value, long max, String field, String what) {

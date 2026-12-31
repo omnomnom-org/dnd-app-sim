@@ -68,12 +68,12 @@ class SimConfig {
     SimLimits simLimits(SimProperties props) {
         SimProperties.Limits l = props.limits();
         return new SimLimits(l.encounterRuns(), l.evalRunsPerScenario(), l.campaignDays(), l.optimizePopulation(), l.optimizeGenerations(),
-                l.optimizeEvalRuns(), l.optimizeMaxFights());
+                l.optimizeEvalRuns(), l.optimizeMaxFights(), l.encounterSeconds());
     }
 
     @Bean
-    EncounterService encounterService(ContentCatalogs catalogs, SimulationExecutor executor, SimLimits limits) {
-        return new EncounterService(catalogs, executor, limits);
+    EncounterService encounterService(ContentCatalogs catalogs, SimulationExecutor executor, SimLimits limits, Clock clock) {
+        return new EncounterService(catalogs, executor, limits, clock);
     }
 
     @Bean
