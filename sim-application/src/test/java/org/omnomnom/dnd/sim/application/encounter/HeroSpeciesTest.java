@@ -308,6 +308,17 @@ class HeroSpeciesTest {
         }
     }
 
+    /** A monk of level 1 has no gap of its own, so that what a trait misses is all there is to say. */
+    @Test
+    void aTraitThatIsNotPlayedMakesAWholeHeroPartial() {
+        HeroView bare = view(hero(1, BuildClass.MONK, null, null));
+        HeroView orc = view(hero(1, BuildClass.MONK, "orc", null));
+        HeroView dwarf = view(hero(1, BuildClass.MONK, "dwarf", null));
+
+        assertThat(List.of(bare, orc, dwarf)).extracting(hero -> hero.fidelity().tier())
+                .containsExactly("full", "partial", "full");
+    }
+
     private static List<SpeciesOption> optionsOf(Species species) {
         List<SpeciesOption> options = new ArrayList<>(species.options());
         if (options.isEmpty()) {
@@ -417,6 +428,7 @@ class HeroSpeciesTest {
         PartyMemberSpec.Hero elf = hero(5, BuildClass.FIGHTER, null, pick("elf", "elven-lineage-drow"), List.of(),
                 List.of(THROWER));
 
+        assertThat(fights(1, dwarf).log().events()).isNotEmpty();
         assertThat(view(dwarf).items()).extracting(HeroView.ItemEntry::item, HeroView.ItemEntry::attuned)
                 .containsExactly(tuple(THROWER, true));
         assertThat(refusal(elf))
