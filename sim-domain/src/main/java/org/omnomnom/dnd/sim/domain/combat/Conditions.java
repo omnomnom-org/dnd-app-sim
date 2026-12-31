@@ -42,8 +42,17 @@ public final class Conditions {
         return out;
     }
 
+    /**
+     * Whether the creature is Incapacitated: it has the condition itself or one that implies it. This asks for each
+     * of those conditions in turn and builds nothing, because movement asks it of every creature on the map; the
+     * answer is always that of {@link #effectiveConditions}.
+     */
     public static boolean isIncapacitated(Combatant c) {
-        return effectiveConditions(c).contains(Condition.INCAPACITATED);
+        return c.hasCondition(Condition.INCAPACITATED)
+                || c.hasCondition(Condition.UNCONSCIOUS)
+                || c.hasCondition(Condition.STUNNED)
+                || c.hasCondition(Condition.PARALYZED)
+                || c.hasCondition(Condition.PETRIFIED);
     }
 
     /**

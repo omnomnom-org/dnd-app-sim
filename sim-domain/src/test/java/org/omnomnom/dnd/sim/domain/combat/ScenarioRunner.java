@@ -33,6 +33,7 @@ import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.grid.GridMath;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
 import org.omnomnom.dnd.sim.testsupport.RecipeFactory;
+import org.omnomnom.dnd.sim.testsupport.Walks;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
@@ -396,20 +397,7 @@ final class ScenarioRunner {
             case "approach" -> {
                 Combatant t = pick("nearest", api);
                 if (t == null) return;
-                int rangeFt = Integer.parseInt(p[1]);
-                int d = dist(self, t);
-                if (d <= rangeFt) return;
-                int need = (int) Math.ceil((d - rangeFt) / 5.0);
-                int can = api.resources().movementFt() / 5;
-                int steps = Math.min(need, can);
-                if (steps <= 0) return;
-                int x = self.position().x();
-                int y = self.position().y();
-                for (int i = 0; i < steps; i++) {
-                    x += Integer.signum(t.position().x() - x);
-                    y += Integer.signum(t.position().y() - y);
-                }
-                api.moveTo(new Cell(x, y));
+                Walks.toward(api, t.position(), Integer.parseInt(p[1]));
             }
             case "retreat" -> {
                 Combatant t = pick("nearest", api);
@@ -417,7 +405,7 @@ final class ScenarioRunner {
                 int n = Integer.parseInt(p[1]);
                 int dx = Integer.signum(self.position().x() - t.position().x());
                 int dy = Integer.signum(self.position().y() - t.position().y());
-                api.moveTo(new Cell(self.position().x() + dx * n, self.position().y() + dy * n));
+                Walks.to(api, new Cell(self.position().x() + dx * n, self.position().y() + dy * n));
             }
             case "attack" -> {
                 AttackProfile weapon = self.attacks().get(Integer.parseInt(p[1]));

@@ -34,6 +34,7 @@ import org.omnomnom.dnd.sim.domain.grid.Area;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
+import org.omnomnom.dnd.sim.testsupport.Walks;
 
 /**
  * How the policy plays a creature with actions that force saving throws for damage (a breath weapon): when it prefers
@@ -181,16 +182,31 @@ class SaveActionPolicyTest {
 
     /** So many rounds in which the creature called "dragon" is played by {@code policy} and the rest stand still. */
     private static EventLog fight(int rounds, TurnPolicy policy, Combatant... all) {
+        return fight(rounds, policy, () -> { /* nothing is set up by hand */ }, all);
+    }
+
+    /**
+     * {@link #fight(int, TurnPolicy, Combatant...)} with the creatures rearranged by hand once the fight is built. No
+     * fight starts with two creatures on one cell and the engine never puts two there, so a test of how the policy
+     * values creatures on one cell starts them apart and moves them together here.
+     */
+    private static EventLog fight(int rounds, TurnPolicy policy, Runnable byHand, Combatant... all) {
         EventLog log = new EventLog();
         Encounter e = Encounter.builder(Grid.open(40, 40), List.of(all), new LabeledRandom(SEED))
                 .policyFor(c -> c.id().equals(DRAGON) ? policy : TurnPolicy.IDLE)
                 .sink(log)
                 .build();
+        byHand.run();
         e.rollInitiative();
         for (int i = 0; i < rounds; i++) {
             e.runRound();
         }
         return log;
+    }
+
+    /** One round with two heroes on the cell to the east, the second put there by hand once the fight is built. */
+    private static EventLog roundWithBothToTheEast(Combatant dragon, Combatant first, Combatant second) {
+        return fight(1, POLICY, () -> second.setPosition(EAST), dragon, first, second);
     }
 
     /** One round with the policy that assumes a hit chance of one half. */
@@ -258,22 +274,25 @@ class SaveActionPolicyTest {
 
     @Test
     void aSingleTargetActionIsWorthOneCreatureHoweverManyShareTheCell() {
+        // Two heroes on one cell. Only a fight set up by hand can look like this: the second starts elsewhere and is
+        // put on the cell once the fight is built.
+        Cell apart = new Cell(0, 0);
         // 6 expected of the one creature a single-target action affects, against 10 from the claw: two heroes on one
         // cell do not make it worth 12.
         SaveAction sting = over(breath(12), new Area.Single(30));
-        EventLog clawed = round(dragon(20, sting), hero("h0", EAST), hero("h1", EAST));
+        EventLog clawed = roundWithBothToTheEast(dragon(20, sting), hero("h0", EAST), hero("h1", apart));
         assertThat(deeds(clawed)).containsExactly(CLAW);
         assertThat(uses(clawed)).isEmpty();
 
         // The same damage in a cone catches both of them, and is worth 12.
-        EventLog breathed = round(dragon(20, breath(12)), hero("h0", EAST), hero("h1", EAST));
+        EventLog breathed = roundWithBothToTheEast(dragon(20, breath(12)), hero("h0", EAST), hero("h1", apart));
         assertThat(deeds(breathed)).containsExactly(BREATH);
         assertThat(uses(breathed)).containsExactly(breathed(2, 24));
 
         // A single-target action that is worth more than the claw on one creature is used, on one creature.
         Combatant first = hero("h0", EAST);
-        Combatant second = hero("h1", EAST);
-        EventLog stung = round(dragon(20, over(breath(22), new Area.Single(30))), first, second);
+        Combatant second = hero("h1", apart);
+        EventLog stung = roundWithBothToTheEast(dragon(20, over(breath(22), new Area.Single(30))), first, second);
         assertThat(uses(stung)).containsExactly(breathed(1, 22));
         assertThat(first.hp()).isEqualTo(STURDY - 22);
         assertThat(second.hp()).isEqualTo(STURDY);
@@ -312,7 +331,7 @@ class SaveActionPolicyTest {
         Combatant unarmed = new Combatant(dragonSpec(breath(2)).build());
         Combatant hero = hero("h0", FAR);
         EventLog log = fight(2, POLICY, unarmed, hero);
-        assertThat(moves(log)).containsExactly(new CombatEvent.Move(DRAGON, LAIR, new Cell(13, 10), 15));
+        assertThat(moves(log)).containsExactly(Walks.straight(DRAGON, LAIR, new Cell(13, 10), 15));
         assertThat(deeds(log)).containsExactly(BREATH, BREATH);
         assertThat(hero.hp()).isEqualTo(STURDY - 4);
     }
@@ -421,7 +440,7 @@ class SaveActionPolicyTest {
             Combatant hero = hero("h0", FAR);
             EventLog log = round(dragon(2, over(breath(12), area)), hero);
             // From 45 ft away it comes 15 ft closer, though it could move 30 ft and its claw reaches only 10 ft.
-            assertThat(moves(log)).as("%s", area).containsExactly(new CombatEvent.Move(DRAGON, LAIR, new Cell(13, 10), 15));
+            assertThat(moves(log)).as("%s", area).containsExactly(Walks.straight(DRAGON, LAIR, new Cell(13, 10), 15));
             assertThat(uses(log)).as("%s", area).containsExactly(breathed(1, 12));
             assertThat(hero.hp()).as("%s", area).isEqualTo(STURDY - 12);
         }
@@ -432,7 +451,7 @@ class SaveActionPolicyTest {
         // Two heroes side by side, 45 ft away. Once close the breath would catch both (12 expected), but from where
         // the dragon stands it counts only its target (6 expected), less than the claw's 10: it goes in to claw.
         EventLog log = round(dragon(20, breath(12)), hero("h0", FAR), hero("h1", new Cell(19, 11)));
-        assertThat(moves(log)).containsExactly(new CombatEvent.Move(DRAGON, LAIR, new Cell(16, 10), 30));
+        assertThat(moves(log)).containsExactly(Walks.straight(DRAGON, LAIR, new Cell(16, 10), 30));
         assertThat(deeds(log)).isEmpty();
     }
 
@@ -441,7 +460,7 @@ class SaveActionPolicyTest {
         // The breath is expected to deal 15, against the claw's 10, but a target with 5 Hit Points is worth only 5.
         assertThat(uses(round(dragon(20, breath(30)), hero("h0", FAR)))).containsExactly(breathed(1, 30));
         EventLog log = round(dragon(20, breath(30)), hero("h0", FAR, 5, FAILS));
-        assertThat(moves(log)).containsExactly(new CombatEvent.Move(DRAGON, LAIR, new Cell(16, 10), 30));
+        assertThat(moves(log)).containsExactly(Walks.straight(DRAGON, LAIR, new Cell(16, 10), 30));
         assertThat(deeds(log)).isEmpty();
     }
 
@@ -467,7 +486,7 @@ class SaveActionPolicyTest {
             target.takeDamage(900);
             Combatant bystander = hero("bystander", new Cell(18, 10), bystanderHp, FAILS);
             EventLog log = fight(1, NO_FINISH_BONUS, clawOrRockDragon(20, RARE_BREATH), target, bystander);
-            assertThat(moves(log)).containsExactly(new CombatEvent.Move(DRAGON, LAIR, new Cell(16, 10), 30));
+            assertThat(moves(log)).containsExactly(Walks.straight(DRAGON, LAIR, new Cell(16, 10), 30));
             assertThat(deeds(log)).as("bystander with %d", bystanderHp).containsExactly(ROCK);
             assertThat(log.of(CombatEvent.Attack.class)).extracting(CombatEvent.Attack::target).containsExactly("target");
             assertThat(bystander.hp()).isEqualTo(bystanderHp);
@@ -481,7 +500,7 @@ class SaveActionPolicyTest {
         target.takeDamage(900);
         Combatant bystander = hero("bystander", new Cell(18, 10));
         EventLog log = fight(1, NO_FINISH_BONUS, clawOrRockDragon(20, RARE_BREATH), target, bystander);
-        assertThat(moves(log)).containsExactly(new CombatEvent.Move(DRAGON, LAIR, new Cell(16, 10), 30));
+        assertThat(moves(log)).containsExactly(Walks.straight(DRAGON, LAIR, new Cell(16, 10), 30));
         assertThat(uses(log)).containsExactly(breathed(1, 30));
         assertThat(bystander.hp()).isEqualTo(STURDY - 30);
         assertThat(target.hp()).isEqualTo(STURDY - 900);
@@ -498,7 +517,7 @@ class SaveActionPolicyTest {
             target.takeDamage(900);
             Combatant bystander = hero("bystander", new Cell(18, 10), bystanderHp, FAILS);
             EventLog log = fight(1, NO_FINISH_BONUS, boltCaster(breath), target, bystander);
-            assertThat(moves(log)).containsExactly(new CombatEvent.Move(DRAGON, LAIR, new Cell(16, 10), 30));
+            assertThat(moves(log)).containsExactly(Walks.straight(DRAGON, LAIR, new Cell(16, 10), 30));
             // It is the Bolt the breath has to beat, not the claw: 12 would be enough for that, and 18 is no better
             // than the Bolt. Only 19 is.
             assertThat(deeds(log)).as("bystander with %d", bystanderHp).containsExactly(bystanderHp > 18 ? BREATH : BOLT);
@@ -512,7 +531,7 @@ class SaveActionPolicyTest {
         // deal 15, against the claw's 10.
         Combatant hero = hero("h0", new Cell(17, 10));
         EventLog log = round(dragon(20, breath(30)), hero);
-        assertThat(moves(log)).containsExactly(new CombatEvent.Move(DRAGON, LAIR, new Cell(11, 10), 5));
+        assertThat(moves(log)).containsExactly(Walks.straight(DRAGON, LAIR, new Cell(11, 10), 5));
         assertThat(uses(log)).containsExactly(breathed(1, 30));
     }
 
@@ -539,7 +558,7 @@ class SaveActionPolicyTest {
         SaveAction burst = named(over(breath(30), new Area.Emanation(10)), "Burst");
         for (Combatant dragon : List.of(dragon(20, ray, burst), dragon(20, burst, ray))) {
             EventLog log = round(dragon, hero("h0", new Cell(15, 10)));
-            assertThat(moves(log)).containsExactly(new CombatEvent.Move(DRAGON, LAIR, new Cell(13, 10), 15));
+            assertThat(moves(log)).containsExactly(Walks.straight(DRAGON, LAIR, new Cell(13, 10), 15));
             assertThat(deeds(log)).containsExactly("Burst");
         }
     }
@@ -573,7 +592,7 @@ class SaveActionPolicyTest {
         Combatant y = hero("y", new Cell(18, 14));
         EventLog log = round(dragon(2, burst), target, x, y);
 
-        assertThat(moves(log)).containsExactly(new CombatEvent.Move(DRAGON, LAIR, new Cell(13, 10), 15));
+        assertThat(moves(log)).containsExactly(Walks.straight(DRAGON, LAIR, new Cell(13, 10), 15));
         assertThat(uses(log)).containsExactly(breathed(2, 24));
         assertThat(target.hp()).isEqualTo(STURDY / 2);
         assertThat(List.of(x, y)).allSatisfy(h -> assertThat(h.hp()).isEqualTo(STURDY - 12));

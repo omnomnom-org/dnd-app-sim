@@ -23,7 +23,20 @@ public sealed interface CombatEvent {
 
     record Turn(String id, int round) implements CombatEvent {}
 
-    record Move(String id, Cell from, Cell to, int costFt) implements CombatEvent {}
+    /**
+     * A creature moved without a reaction interrupting it. A walk that is struck on the way is logged as one of these
+     * for each stretch, with the strike between them, so the log reads in the order things happened. A mover put back
+     * off an occupied cell is one more, of no cost.
+     *
+     * @param costFt the movement the stretch spent; 0 for a mover put back, the distance for a teleport
+     * @param path the cells of the stretch in the order they were walked, from {@code from} to {@code to} inclusive;
+     *     the two cells alone for a teleport
+     */
+    record Move(String id, Cell from, Cell to, int costFt, List<Cell> path) implements CombatEvent {
+        public Move {
+            path = List.copyOf(path);
+        }
+    }
 
     record Attack(String attacker, String target, String weapon, int d20, boolean hit, boolean crit, int damage)
             implements CombatEvent {}

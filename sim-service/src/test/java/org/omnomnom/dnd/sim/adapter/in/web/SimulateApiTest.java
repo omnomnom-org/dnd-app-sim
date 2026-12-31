@@ -80,6 +80,8 @@ class SimulateApiTest {
             }
             if (e.get("kind").asString().equals("move")) {
                 assertThat(e.get("from").has("x")).isTrue();
+                assertThat(e.get("path").size()).isGreaterThanOrEqualTo(2);
+                assertThat(e.get("path").get(0)).isEqualTo(e.get("from"));
             }
         }
         assertThat(sawAttack).isTrue();

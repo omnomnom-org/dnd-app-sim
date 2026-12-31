@@ -3,6 +3,7 @@ package org.omnomnom.dnd.sim.domain.combat;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.omnomnom.dnd.sim.domain.combat.TestCombatants.plain;
 
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.domain.core.Ability;
@@ -37,6 +38,39 @@ class ConditionsTest {
         assertThat(Conditions.isIncapacitated(c)).isTrue();
         assertThat(Conditions.canAct(c)).isFalse();
         assertThat(Conditions.canReact(c)).isFalse();
+    }
+
+    /**
+     * {@link Conditions#isIncapacitated} asks for each condition that implies Incapacitated in turn, to build no set.
+     * Its answer is that of the set of effective conditions, for every condition a creature can have and for the
+     * Unconscious condition a creature at 0 Hit Points has without being given it.
+     */
+    @Test
+    void incapacitatedIsWhatTheEffectiveConditionsSayForEveryCondition() {
+        List<Combatant> creatures = new ArrayList<>();
+        creatures.add(plain());
+        for (Condition condition : Condition.values()) {
+            creatures.add(with(condition));
+        }
+        Combatant dying = plain();
+        dying.takeDamage(30);
+        creatures.add(dying);
+        Combatant stable = plain();
+        stable.takeDamage(30);
+        stable.stabilize();
+        creatures.add(stable);
+        Combatant exhausted = plain();
+        exhausted.gainExhaustion(2);
+        creatures.add(exhausted);
+
+        assertThat(creatures).hasSize(Condition.values().length + 4).allSatisfy(c -> assertThat(Conditions.isIncapacitated(c))
+                .as("%s", c.conditionList())
+                .isEqualTo(Conditions.effectiveConditions(c).contains(Condition.INCAPACITATED)));
+        assertThat(creatures).filteredOn(Conditions::isIncapacitated)
+                .extracting(c -> c.conditionList().get(0))
+                .containsExactly(
+                        Condition.INCAPACITATED, Condition.PARALYZED, Condition.PETRIFIED, Condition.STUNNED, Condition.UNCONSCIOUS,
+                        Condition.UNCONSCIOUS, Condition.UNCONSCIOUS);
     }
 
     @Test

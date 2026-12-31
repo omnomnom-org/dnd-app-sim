@@ -5,10 +5,24 @@ import java.util.OptionalInt;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
+import org.omnomnom.dnd.sim.domain.grid.Grid;
+import org.omnomnom.dnd.sim.domain.grid.Passage;
+import org.omnomnom.dnd.sim.domain.grid.Route;
 
 /**
  * What a {@link TurnPolicy} may do on its turn: the {@link TurnApi} for one combatant, enforcing the action economy
  * against that turn's {@link TurnResources}. Anything illegal returns empty (or false) and changes nothing.
+ *
+ * <p>A turn can end before its policy is done: an opportunity attack on the creature's own walk can drop it or leave
+ * it Incapacitated (Stunned, say). From then on every action and bonus action it asks for is illegal: an attack, a
+ * spell, Lay on Hands, Hunter's Mark, a save action. The seed's text of the condition (SRD 5.2.1) is the rule:
+ * "Inactive. You can't take any action, Bonus Action, or Reaction."
+ *
+ * <p>A walk is not in that list. That text says nothing of movement, so being Incapacitated does not by itself stop
+ * a creature walking: a walk is refused, and a walk in progress ends, only when the creature is not conscious or its
+ * Speed is 0, and it is the conditions that say "Speed 0" (Grappled, Restrained, Stunned, Paralyzed, Petrified,
+ * Unconscious) that bring that about. So a creature that is merely held (Speed 0) may still act, and one that is
+ * merely Incapacitated may still walk.
  *
  * @param resolvers the engine parts that carry out movement, attacks, spells and save actions
  */
@@ -56,8 +70,23 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
     }
 
     @Override
-    public boolean moveTo(Cell dest) {
-        return resolvers.movement().moveTo(self, dest, resources);
+    public Grid grid() {
+        return resolvers.ctx().grid();
+    }
+
+    @Override
+    public Passage passage() {
+        return MovementRules.passageFor(resolvers.ctx(), self);
+    }
+
+    @Override
+    public List<Threat> threats() {
+        return MovementRules.threatsTo(resolvers.ctx(), self);
+    }
+
+    @Override
+    public MoveOutcome move(Route route) {
+        return resolvers.movement().move(self, route, resources);
     }
 
     /**
@@ -67,7 +96,7 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
     @Override
     public OptionalInt attack(Combatant target, AttackProfile profile) {
         Funding funding = funding();
-        if (!target.isConscious() || funding == Funding.NONE) {
+        if (!canAct() || !target.isConscious() || funding == Funding.NONE) {
             return OptionalInt.empty();
         }
         OptionalInt dealt = resolvers.weapons().resolve(self, target, profile, WeaponAttackResolver.Source.ACTION);
@@ -75,6 +104,14 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
             pay(funding);
         }
         return dealt;
+    }
+
+    /**
+     * Whether the creature can still take an action or a bonus action this turn: it could when the turn began, and
+     * may have been struck down or left Incapacitated since. It is not asked of a walk: see the class comment.
+     */
+    private boolean canAct() {
+        return Conditions.canAct(self);
     }
 
     private Funding funding() {
@@ -107,13 +144,16 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
 
     @Override
     public OptionalInt castSpell(Spell spell, Combatant target, Integer slotLevel, boolean quickened) {
+        if (!canAct()) {
+            return OptionalInt.empty();
+        }
         return resolvers.spells().cast(self, spell, target, slotLevel, resources, quickened);
     }
 
     /** Lay on Hands: a Bonus Action that heals {@code target} from the 'lay-on-hands' pool. */
     @Override
     public OptionalInt layOnHands(Combatant target) {
-        if (!resources.bonus) {
+        if (!canAct() || !resources.bonus) {
             return OptionalInt.empty();
         }
         int pool = self.resourceCount(ResourceIds.LAY_ON_HANDS);
@@ -135,7 +175,7 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
      */
     @Override
     public boolean markTarget(Combatant target) {
-        if (!resources.bonus || target.side() == self.side() || self.resourceCount(ResourceIds.HUNTERS_MARK) <= 0) {
+        if (!canAct() || !resources.bonus || target.side() == self.side() || self.resourceCount(ResourceIds.HUNTERS_MARK) <= 0) {
             return false;
         }
         self.spendResource(ResourceIds.HUNTERS_MARK, 1);
@@ -158,6 +198,9 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
 
     @Override
     public OptionalInt useSaveAction(SaveAction action, Cell aim) {
+        if (!canAct()) {
+            return OptionalInt.empty();
+        }
         return resolvers.saveActions().useOnTurn(self, action, aim, resources);
     }
 }
