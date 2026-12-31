@@ -20,7 +20,7 @@ barbarian		barbarian-improved-brutal-strike-1	Improved Brutal Strike	13	13	not-p
 barbarian	path-of-the-berserker	berserker-intimidating-presence	Intimidating Presence	14	14	not-played		side	weak				Intimidating Presence is not played: they frighten nobody.		
 barbarian		barbarian-persistent-rage	Persistent Rage	15	15	partial	side	side	weak		RageFeature (persistent)	duel@15:mummy-lord	Persistent Rage gives them no spent Rage back when a fight starts.		
 barbarian		barbarian-improved-brutal-strike-2	Improved Brutal Strike	17	17	not-played		side	weak	barbarian-brutal-strike			Improved Brutal Strike (17) is not played.		
-barbarian		barbarian-indomitable-might	Indomitable Might	18	18	not-played		side	weak				Indomitable Might is not played: their Strength is not the least they can roll to break free.		
+barbarian		barbarian-indomitable-might	Indomitable Might	18	18	not-played		side	weak				Indomitable Might is not played: their Strength checks and saving throws can total less than their Strength.		
 barbarian		barbarian-epic-boon	Epic Boon	19	19	partial	side	side	weak		AbilityProgression.at	built	Of the Epic Boon only the ability score increase counts; the power of a boon is not played.		
 barbarian		barbarian-primal-champion	Primal Champion	20	20	full	main				AbilityProgression.withClassFeatures	fight@20			
 bard		bard-bardic-inspiration	Bardic Inspiration	1	1	not-played		main	weak				Bardic Inspiration is not played: their allies get no extra die, and nothing that hangs on it works.		
@@ -34,7 +34,7 @@ bard	college-of-lore	lore-bonus-proficiencies	Bonus Proficiencies	3	3	no-effect	
 bard	college-of-lore	lore-cutting-words	Cutting Words	3	3	not-played		main	weak				Cutting Words is not played: they take nothing off the attack or damage of an enemy.		
 bard		bard-ability-score-improvement	Ability Score Improvement	4	4	full	side				AbilityProgression.at	fight@5		5:+0.05/-0.04 11:+0.14/+0.00 17:+0.10/+0.03	
 bard		bard-font-of-inspiration	Font of Inspiration	5	5	not-played		side	weak	bard-bardic-inspiration			Font of Inspiration is not played.		
-bard	college-of-lore	lore-magical-discoveries	Magical Discoveries	6	6	partial	side	side	weak		CasterPackages (Bless and Haste)	fight@11	Their Magical Discoveries are always Bless and Haste, which do nothing for them when they fight alone.	11:+0.00/+0.04 17:+0.00/+0.00	
+bard	college-of-lore	lore-magical-discoveries	Magical Discoveries	6	6	partial	side	side	weak		CasterPackages (Bless and Haste)	fight@11	Of their standard Magical Discoveries, Bless and Haste, only Haste is ever cast, and only on an ally.	11:+0.00/+0.04 17:+0.00/+0.00	
 bard		bard-countercharm	Countercharm	7	7	full	side				CountercharmFeature	fight@17		11:+0.00/+0.00 17:+0.00/+0.00	
 bard		bard-magical-secrets	Magical Secrets	10	10	not-played		side	weak				Magical Secrets is not played: their standard list takes no spell from another class.		
 bard	college-of-lore	lore-peerless-skill	Peerless Skill	14	14	not-played		side	weak	bard-bardic-inspiration			Peerless Skill is not played.		
@@ -64,10 +64,10 @@ druid		druid-primal-order	Primal Order	1	1	not-played		side	weak				Primal Order
 druid		druid-spellcasting	Spellcasting	1	1	partial	main	side	weak		CasterPackages, AreaSpellTactics, TacticalPolicy	fight@1	They cast only a short standard list of spells.		
 druid		druid-spellcasting	Spells above level 3	1	7	partial	main	main	weak		CasterPackages; the standard lists hold no spell above level 3	fight@11	Their standard list holds no spell above level 3; their higher slots go to lower spells.		
 druid		druid-spellcasting	Spells above level 3	1	11	partial	side	main	weak		CasterPackages; the standard lists hold no spell above level 3	fight@11	Their standard list holds no spell above level 3; their higher slots go to lower spells.		
-druid		druid-wild-shape	Wild Shape	2	2	partial	side	side	weak		WildShapeFeature, BeastForms, WildShapeTactics	duel@5:griffon	They know one Wild Shape form for each level, and take it only when that is worth more than their spells.	5:+0.03/+0.00 11:+0.00/+0.00 17:+0.00/+0.00	
+druid		druid-wild-shape	Wild Shape	2	2	partial	side	side	weak		WildShapeFeature, BeastForms, WildShapeTactics	duel@5:griffon	They have a single Beast form, taken only once no spell slot is left, and only when it beats their cantrip.	5:+0.03/+0.00 11:+0.00/+0.00 17:+0.00/+0.00	
 druid		druid-wild-companion	Wild Companion	2	2	not-played		side	weak				Wild Companion is not played: no familiar.		
 druid		druid-subclass	Druid Subclass	3	3	no-effect					only names the subclass; its own features have rows				
-druid	circle-of-the-land	land-circle-of-the-land-spells	Circle of the Land Spells	3	3	not-played		main	weak				The spells of their Circle are not added for free, and the standard list holds none of them.		
+druid	circle-of-the-land	land-circle-of-the-land-spells	Circle of the Land Spells	3	3	not-played		main	weak				The spells of their Circle are not added for free, and some of them cannot be chosen.		
 druid	circle-of-the-land	land-lands-aid	Land's Aid	3	3	not-played		main	weak				Land's Aid is not played: no burst that hurts enemies and heals an ally.		
 druid		druid-ability-score-improvement	Ability Score Improvement	4	4	full	side				AbilityProgression.at	fight@5		5:+0.04/+0.01 11:+0.06/+0.04 17:+0.14/+0.04	
 druid		druid-wild-resurgence	Wild Resurgence	5	5	not-played		side	weak				Wild Resurgence is not played: slots and uses of Wild Shape are not exchanged.		
@@ -79,7 +79,7 @@ druid		druid-improved-elemental-fury	Improved Elemental Fury	15	15	not-played		s
 druid		druid-beast-spells	Beast Spells	18	18	not-played		side	weak				Beast Spells is not played: in Beast form they cast nothing.		
 druid		druid-epic-boon	Epic Boon	19	19	partial	side	side	weak		AbilityProgression.at	built	Of the Epic Boon only the ability score increase counts; the power of a boon is not played.		
 druid		druid-archdruid	Archdruid	20	20	not-played		side	weak				Archdruid is not played: no use of Wild Shape comes back when a fight starts.		
-fighter		fighter-fighting-style	Fighting Style	1	1	full	side				CharacterCompiler, GreatWeaponFightingFeature	fight@1		5:+0.03/-0.01 11:+0.03/+0.01 17:+0.04/+0.03	
+fighter		fighter-fighting-style	Fighting Style	1	1	full	side				CharacterCompiler, GreatWeaponFightingFeature; Two-Weapon Fighting does nothing	fight@1		5:+0.03/-0.01 11:+0.03/+0.01 17:+0.04/+0.03	
 fighter		fighter-second-wind	Second Wind	1	1	not-played		main	weak				Second Wind is not played: they never heal themselves with it.		
 fighter		fighter-weapon-mastery	Weapon Mastery	1	1	not-played		main	weak				The mastery of their weapon (such as Topple, Vex or Graze) is not played.		
 fighter		fighter-action-surge	Action Surge	2	2	not-played		main	weak				Action Surge is not played: they never take a second action in a turn.		
@@ -90,7 +90,7 @@ fighter	champion	champion-remarkable-athlete	Remarkable Athlete	3	3	partial	side
 fighter		fighter-ability-score-improvement	Ability Score Improvement	4	4	full	side				AbilityProgression.at	fight@5		5:+0.06/+0.00 11:+0.30/+0.10 17:+0.21/+0.07	
 fighter		fighter-extra-attack	Extra Attack	5	5	full	main				CombatantSpec.extraAttacks from BuildProgression	fight@5		5:+0.25/+0.00 11:+0.52/+0.21 17:+0.47/+0.10	
 fighter		fighter-tactical-shift	Tactical Shift	5	5	not-played		side	weak	fighter-second-wind			Tactical Shift is not played.		
-fighter	champion	champion-additional-fighting-style	Additional Fighting Style	7	7	full	side				CharacterCompiler.nextStyle	fight@11		11:+0.02/+0.01 17:+0.04/+0.03	
+fighter	champion	champion-additional-fighting-style	Additional Fighting Style	7	7	full	side				CharacterCompiler.nextStyle; Two-Weapon Fighting does nothing	fight@11		11:+0.02/+0.01 17:+0.04/+0.03	
 fighter		fighter-indomitable	Indomitable	9	9	full	side				IndomitableFeature	fight@17		11:+0.00/+0.02 17:+0.00/+0.06	
 fighter		fighter-tactical-master	Tactical Master	9	9	not-played		side	weak	fighter-weapon-mastery			Tactical Master is not played.		
 fighter	champion	champion-heroic-warrior	Heroic Warrior	10	10	not-played		main	weak				Heroic Warrior is not played: no roll made again each turn.		
@@ -128,9 +128,9 @@ monk		monk-epic-boon	Epic Boon	19	19	partial	side	side	weak		AbilityProgression.
 monk		monk-body-and-mind	Body and Mind	20	20	full	main				AbilityProgression.withClassFeatures	fight@20			
 paladin		paladin-lay-on-hands	Lay On Hands	1	1	partial	main	side	weak		resource lay-on-hands, BonusActions, TacticalPolicy.tryLayOnHands	sign@3	With Lay on Hands they do not walk to a fallen ally, and cure no poison.		
 paladin		paladin-spellcasting	Spellcasting	1	1	partial	main	side	weak		CasterPackages.paladinSpellcasting	fight@1	Of their spells only Bless and Cure Wounds are cast, and Divine Smite from level 2.		
-paladin		paladin-spellcasting	Spellcasting	1	13	partial	main	side	weak		CasterPackages.paladinSpellcasting	fight@17	Of their spells only Bless, Cure Wounds and Divine Smite are cast; none above level 3.		
+paladin		paladin-spellcasting	Spellcasting	1	13	partial	main	side	weak		CasterPackages.paladinSpellcasting	fight@17	Of their spells only Bless, Cure Wounds and Divine Smite are cast, each a level 1 spell.		
 paladin		paladin-weapon-mastery	Weapon Mastery	1	1	not-played		main	weak				The mastery of their weapon (such as Topple, Vex or Graze) is not played.		
-paladin		paladin-fighting-style	Fighting Style	2	2	full	side				CharacterCompiler, GreatWeaponFightingFeature	fight@3		5:+0.04/+0.01 11:+0.04/+0.02 17:+0.05/+0.03	
+paladin		paladin-fighting-style	Fighting Style	2	2	full	side				CharacterCompiler, GreatWeaponFightingFeature; Two-Weapon Fighting does nothing and Blessed Warrior is not offered	fight@3		5:+0.04/+0.01 11:+0.04/+0.02 17:+0.05/+0.03	
 paladin		paladin-paladins-smite	Paladin's Smite	2	2	full	main				DivineSmiteFeature	fight@3		5:+0.15/+0.08 11:+0.12/+0.06 17:+0.09/+0.03	
 paladin		paladin-channel-divinity	Channel Divinity	3	3	no-effect					Divine Sense finds what the simulator does not hide				
 paladin		paladin-subclass	Paladin Subclass	3	3	no-effect					only names the subclass; its own features have rows				
@@ -153,9 +153,9 @@ ranger		ranger-favored-enemy	Favored Enemy	1	1	full	main				SpellCatalog.HUNTERS
 ranger		ranger-spellcasting	Spellcasting	1	1	not-played		main	weak				Their spell slots are not played yet, so of their spells only Hunter's Mark is cast.		
 ranger		ranger-weapon-mastery	Weapon Mastery	1	1	not-played		main	weak				The mastery of their weapon (such as Topple, Vex or Slow) is not played.		
 ranger		ranger-deft-explorer	Deft Explorer	2	2	no-effect					skills and languages are not modelled				? skills are not modelled; with Rolls.escapes adding proficiency it would help to break free of a grip
-ranger		ranger-fighting-style	Fighting Style	2	2	full	side				CharacterCompiler, GreatWeaponFightingFeature	fight@3		5:-0.01/+0.04 11:+0.04/+0.03 17:+0.01/+0.00	
+ranger		ranger-fighting-style	Fighting Style	2	2	full	side				CharacterCompiler, GreatWeaponFightingFeature; Two-Weapon Fighting does nothing and Druidic Warrior is not offered	fight@3		5:-0.01/+0.04 11:+0.04/+0.03 17:+0.01/+0.00	
 ranger		ranger-subclass	Ranger Subclass	3	3	no-effect					only names the subclass; its own features have rows				
-ranger	hunter	hunter-hunters-lore	Hunter's Lore	3	3	no-effect					every hero knows what a monster resists				
+ranger	hunter	hunter-hunters-lore	Hunter's Lore	3	3	no-effect					heroes' choices already read what a monster is immune to; what it resists is not read				
 ranger	hunter	hunter-hunters-prey	Hunter's Prey	3	3	partial	main	side	unclear		ColossusSlayerFeature	fight@3	Hunter's Prey is always Colossus Slayer; Horde Breaker cannot be chosen.	5:+0.05/+0.00 11:+0.09/+0.05 17:+0.10/+0.03	
 ranger		ranger-ability-score-improvement	Ability Score Improvement	4	4	full	side				AbilityProgression.at	fight@5		5:+0.05/+0.04 11:+0.19/+0.08 17:+0.23/+0.01	
 ranger		ranger-extra-attack	Extra Attack	5	5	full	main				CombatantSpec.extraAttacks from BuildProgression	fight@5		5:+0.20/+0.12 11:+0.28/+0.13 17:+0.31/+0.06	
@@ -190,7 +190,7 @@ rogue	thief	thief-supreme-sneak	Supreme Sneak	9	9	not-played		side	weak	rogue-cu
 rogue		rogue-improved-cunning-strike	Improved Cunning Strike	11	11	not-played		side	weak	rogue-cunning-strike			Improved Cunning Strike is not played.		
 rogue	thief	thief-use-magic-device	Use Magic Device	13	13	no-effect					things to use in a fight do not exist				
 rogue		rogue-devious-strikes	Devious Strikes	14	14	not-played		side	weak	rogue-cunning-strike			Devious Strikes is not played.		
-rogue		rogue-slippery-mind	Slippery Mind	15	15	full	side				CharacterCompiler (save proficiencies)	fight@17		17:+0.00/+0.00	
+rogue		rogue-slippery-mind	Slippery Mind	15	15	full	side				CharacterCompiler (save proficiencies)	duel@17:adult-red-dragon		17:+0.00/+0.00	
 rogue	thief	thief-thiefs-reflexes	Thief's Reflexes	17	17	not-played		main	weak				Thief's Reflexes is not played: they take one turn in the first round, not two.		
 rogue		rogue-elusive	Elusive	18	18	not-played		main	weak				Elusive is not played: enemies can still have Advantage against them.		
 rogue		rogue-epic-boon	Epic Boon	19	19	partial	side	side	weak		AbilityProgression.at	built	Of the Epic Boon only the ability score increase counts; the power of a boon is not played.		
@@ -213,13 +213,13 @@ sorcerer	draconic-sorcery	draconic-sorcery-dragon-companion	Dragon Companion	18	
 sorcerer		sorcerer-epic-boon	Epic Boon	19	19	partial	side	side	weak		AbilityProgression.at	built	Of the Epic Boon only the ability score increase counts; the power of a boon is not played.		
 sorcerer		sorcerer-arcane-apotheosis	Arcane Apotheosis	20	20	not-played		side	weak	sorcerer-innate-sorcery			Arcane Apotheosis is not played.		
 warlock		warlock-eldritch-invocations	Eldritch Invocations	1	1	not-played		side	weak				They get no Eldritch Invocation: none is played at level 1.		
-warlock		warlock-eldritch-invocations	Eldritch Invocations	1	2	partial	main	side	weak		CasterPackages (Agonizing Blast from level 2)	built	Of the Eldritch Invocations only Agonizing Blast is played.		
+warlock		warlock-eldritch-invocations	Eldritch Invocations	1	2	partial	main	side	weak		CasterPackages (Agonizing Blast from level 2)	built	Of the Eldritch Invocations only Agonizing Blast is played, and it does nothing without Eldritch Blast.		
 warlock		warlock-pact-magic	Pact Magic	1	1	partial	main	side	weak		CasterPackages, AreaSpellTactics, TacticalPolicy	fight@1	They cast only a short standard list of spells.		
 warlock		warlock-pact-magic	Spells above level 3	1	7	partial	main	main	weak		CasterPackages; the standard lists hold no spell above level 3	fight@11	Their standard list holds no spell above level 3; their higher slots go to lower spells.		
 warlock		warlock-magical-cunning	Magical Cunning	2	2	no-effect					every fight starts after a Short Rest, so no slot is missing				
 warlock		warlock-subclass	Warlock Subclass	3	3	no-effect					only names the subclass; its own features have rows				
 warlock	fiend-patron	fiend-patron-dark-ones-blessing	Dark One's Blessing	3	3	partial	main	side	weak		DarkOnesBlessingFeature	fight@3	Dark One's Blessing works for enemies they bring down, not for those an ally brings down beside them.	5:+0.03/-0.01 11:+0.03/+0.01 17:+0.07/+0.00	
-warlock	fiend-patron	fiend-patron-fiend-spells	Fiend Spells	3	3	partial	main	side	weak		CasterPackages.alwaysPrepared	sign@5	Of the Fiend's spells only Burning Hands, Scorching Ray and Fireball are played.		
+warlock	fiend-patron	fiend-patron-fiend-spells	Fiend Spells	3	3	partial	main	side	weak		CasterPackages.alwaysPrepared	sign@5	Of the Fiend's spells only Burning Hands, Scorching Ray and, from level 5, Fireball are played.		
 warlock		warlock-ability-score-improvement	Ability Score Improvement	4	4	full	side				AbilityProgression.at	fight@5		5:+0.05/+0.01 11:+0.10/+0.03 17:+0.37/+0.12	
 warlock	fiend-patron	fiend-patron-dark-ones-own-luck	Dark One's Own Luck	6	6	not-played		side	weak				Dark One's Own Luck is not played: nothing is added to a failing save.		
 warlock		warlock-contact-patron	Contact Patron	9	9	no-effect					a question to the patron				

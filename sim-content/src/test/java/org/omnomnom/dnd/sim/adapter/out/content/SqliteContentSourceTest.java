@@ -216,7 +216,7 @@ class SqliteContentSourceTest {
         }
     }
 
-    /** The seed's proficiency rows, class by class. "All armor" is light, medium and heavy; shields are a row of their own. */
+    /** The seed's proficiency rows, class by class: one row for each category of armor, and one for shields. */
     @Test
     void armorTrainingComesFromTheSeedsProficiencyRows() {
         var light = ArmorInfo.Category.LIGHT;
@@ -242,7 +242,8 @@ class SqliteContentSourceTest {
 
     /**
      * Every class is proficient with simple weapons; four with martial weapons as well. The rogue's and the monk's
-     * single weapons are rows of kind "tool" in the seed ("Rapiers", "Hand crossbows") and are read as weapons.
+     * single weapons ("Rapiers", "Hand crossbows") are the martial weapons with the property their class asks for:
+     * Finesse or Light for the rogue, Light for the monk. A longsword has neither.
      */
     @Test
     void weaponProficienciesComeFromTheSeedsProficiencyRows() {
@@ -252,7 +253,7 @@ class SqliteContentSourceTest {
             assertThat(training.weaponCategories()).as(slug).isEqualTo(
                     martial ? Set.of(WeaponInfo.Category.SIMPLE, WeaponInfo.Category.MARTIAL) : Set.of(WeaponInfo.Category.SIMPLE));
             Set<String> named = switch (slug) {
-                case "rogue" -> Set.of("Longsword", "Rapier", "Scimitar", "Shortsword", "Whip", "Hand Crossbow");
+                case "rogue" -> Set.of("Rapier", "Scimitar", "Shortsword", "Whip", "Hand Crossbow");
                 case "monk" -> Set.of("Scimitar", "Shortsword", "Hand Crossbow");
                 default -> Set.of();
             };
@@ -262,6 +263,7 @@ class SqliteContentSourceTest {
         assertThat(rogue.isProficientWith(source.weapon("Rapier"))).isTrue();
         assertThat(rogue.isProficientWith(source.weapon("Shortbow"))).isTrue(); // a simple weapon
         assertThat(rogue.isProficientWith(source.weapon("Longbow"))).isFalse();
+        assertThat(rogue.isProficientWith(source.weapon("Longsword"))).isFalse();
         assertThat(rogue.isProficientWith(source.weapon("Greataxe"))).isFalse();
         assertThat(source.classInfo("bard").training().isProficientWith(source.weapon("Rapier"))).isFalse();
         assertThat(rogue.canUseShield()).isFalse();

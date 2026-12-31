@@ -88,8 +88,9 @@ class SpellRulesTest {
         return list == SpellList.CANTRIPS ? new SpellPicks(ids, null, null) : new SpellPicks(null, ids, null);
     }
 
+    /** SRD 5.2.1 p.77 and p.41. The seed had other numbers here until dnd-app corrected them. */
     @Test
-    void theCountsAreTheSrdsWhereTheSeedDiffers() {
+    void theCountsOfWizardAndDruidAreTheSrds() {
         assertThat(IntStream.rangeClosed(13, 20).mapToObj(level -> rules("wizard", level).allowed().prepared()))
                 .containsExactly(17, 18, 19, 21, 22, 23, 24, 25);
         assertThat(IntStream.rangeClosed(1, 20).mapToObj(level -> rules("druid", level).allowed().cantrips()))

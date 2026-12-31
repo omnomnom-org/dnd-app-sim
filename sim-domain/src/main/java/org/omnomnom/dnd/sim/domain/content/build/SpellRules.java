@@ -24,13 +24,11 @@ import org.omnomnom.dnd.sim.domain.content.spell.SpellGrade;
 /**
  * What a hero of one class and level may choose among its spells, and what the engine gets of a choice. One is made
  * with the kit of its class and level and serves both the request that chooses and the catalog that lists the choices,
- * so the two cannot differ. Counts come from the seed's class tables, corrected where those differ from SRD 5.2.1, and
- * the highest slot from the seed's slot table (the ranger's slots are not in the engine, but they are in the table).
+ * so the two cannot differ. Counts come from the seed's class tables and the highest slot from its slot table (the
+ * ranger's slots are not in the engine, but they are in the table).
  */
 public final class SpellRules {
 
-    private static final String WIZARD = "wizard";
-    private static final String DRUID = "druid";
     private static final String WARLOCK = "warlock";
     private static final String BARD = "bard";
     private static final String COLLEGE_OF_LORE = "college-of-lore";
@@ -38,14 +36,7 @@ public final class SpellRules {
     private static final String MAGICAL_SECRETS = "bard-magical-secrets";
 
     /** The lists Magical Discoveries and Magical Secrets reach beside the bard's own. */
-    private static final List<String> OTHER_LISTS = List.of("cleric", DRUID, WIZARD);
-
-    /** SRD 5.2.1 p.77; the seed stops growing where these grow on. From level 14, one a level. */
-    private static final List<Integer> WIZARD_PREPARED_FROM_14 = List.of(18, 19, 21, 22, 23, 24, 25);
-    private static final int WIZARD_CORRECTED_FROM = 14;
-
-    /** SRD 5.2.1 p.41: the seed gives a druid one cantrip too many at these two levels. */
-    private static final Map<Integer, Integer> DRUID_CANTRIPS = Map.of(7, 3, 16, 4);
+    private static final List<String> OTHER_LISTS = List.of("cleric", "druid", "wizard");
 
     private static final int DISCOVERIES = 2;
 
@@ -98,24 +89,13 @@ public final class SpellRules {
     }
 
     private static Allowed allowed(ContentSource source, ClassLevel of) {
-        SpellCounts counts = corrected(of.classInfo().slug(), of.level(), source);
+        SpellCounts counts = source.spellCounts(of.classInfo().slug(), of.level());
         int discoveries = of.has(COLLEGE_OF_LORE, MAGICAL_DISCOVERIES) ? DISCOVERIES : 0;
         // Every prepared spell gained since the level before the feature, and one replaced at each level, may be a secret.
         int fromOtherLists = of.has(MAGICAL_SECRETS)
                 ? counts.prepared() - source.spellCounts(BARD, LEVEL_BEFORE_SECRETS).prepared() + of.level() - LEVEL_BEFORE_SECRETS
                 : 0;
         return new Allowed(counts.cantrips(), counts.prepared(), discoveries, fromOtherLists);
-    }
-
-    private static SpellCounts corrected(String slug, int level, ContentSource source) {
-        SpellCounts seed = source.spellCounts(slug, level);
-        if (WIZARD.equals(slug) && level >= WIZARD_CORRECTED_FROM) {
-            return new SpellCounts(seed.cantrips(), WIZARD_PREPARED_FROM_14.get(level - WIZARD_CORRECTED_FROM));
-        }
-        if (DRUID.equals(slug)) {
-            return new SpellCounts(DRUID_CANTRIPS.getOrDefault(level, seed.cantrips()), seed.prepared());
-        }
-        return seed;
     }
 
     /** Whether the class casts spells at all. */

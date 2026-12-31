@@ -586,7 +586,7 @@
    "featLevels": [4,8,10,12,16,19],
    "armorTraining": ["light"],
    "weaponCategories": ["simple"],
-   "weapons": ["Hand Crossbow","Longsword","Rapier","Scimitar","Shortsword","Whip"],
+   "weapons": ["Hand Crossbow","Rapier","Scimitar","Shortsword","Whip"],
    "featureLevels": {
     "rogue-ability-score-improvement": 4,
     "rogue-cunning-action": 2,

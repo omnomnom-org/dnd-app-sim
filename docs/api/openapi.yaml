@@ -1206,25 +1206,27 @@ components:
     HeroFidelity:
       type: object
       description: |
-        What of the hero the simulator does not play, or not wholly, in plain words. `tier` and the class features come
-        from a table of features and need no fight; [hero-fidelity.md](../hero-fidelity.md) says how a feature is graded.
-        Only features with something missing have an entry, the big gaps first and then by level; a small gap that a
-        listed one already says is left out. For a hero whose spells were chosen there follow one entry for the spells as
-        a whole (`name: spells`) and one for each spell named or always prepared, whose `name` is its slug and whose
-        `from` is `user` or `standard`; the Spellcasting or Pact Magic entry (but the Ranger's) and the entries of a
-        subclass's spells are then left out, and the tier is the same.
+        What of the hero the simulator does not play, or not wholly, in plain words. The class features come from a table
+        and need no fight; [hero-fidelity.md](../hero-fidelity.md) says how a feature is graded. Only features with
+        something missing have an entry, the big gaps first and then by level; a small gap that a listed one already says
+        is left out. For a hero whose spells were chosen there follow one entry for the spells as a whole (`name: spells`)
+        and one for each spell named or always prepared, whose `name` is its slug and whose `from` is `user` or
+        `standard`. The entries about a list that the member named are then left out, and `text` and `tier` say what
+        the chosen spells lack in their place.
       required: [tier, text, entries]
       properties:
         tier:
           type: string
           enum: [full, partial, minimal]
           description: >-
-            From the class features alone. `full`: nothing that counts in a fight is missing. `minimal`: more of the big
-            features are missing than are played. `partial`: the rest.
+            From the same gaps as `text`, of the class features and of the chosen spells. `full`: nothing that counts in
+            a fight is missing. `minimal`: more big things are missing than are played. `partial`: the rest.
         text:
           type: string
           description: One line about the hero for a person to read.
-          examples: ['Weaker than at the table. Missing most: Second Wind, Weapon Mastery, Action Surge.']
+          examples:
+            - 'Weaker than at the table. Missing most: Second Wind, Weapon Mastery, Action Surge.'
+            - 'Weaker than at the table. Missing most: all 6 chosen spells.'
         entries:
           type: array
           items: { $ref: '#/components/schemas/HeroGraded' }

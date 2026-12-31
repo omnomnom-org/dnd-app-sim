@@ -230,7 +230,7 @@ rate over the scenarios it played.
 
 ## What the libraries measure today
 
-Rules version 24, library version 3; 400 runs a solo scenario and 200 a party scenario, with the evaluators' own seeds. These tables are the
+Rules version 25, library version 3; 400 runs a solo scenario and 200 a party scenario, with the evaluators' own seeds. These tables are the
 output of `./gradlew :sim-domain:scenarioCensus`, unedited; the same engine prints them again to the digit. A *dead cell* is a scenario (for a party: a scenario of one
 template) that every hero of the spread wins at least 0.95 of, or every hero at most 0.05 of: it tells no two heroes
 apart.
@@ -238,7 +238,8 @@ apart.
 **Every library is inside its [bands](#the-bands), at the runs of the test and at those of these tables.** One stands at an edge: the solo library
 of level 5 has the one dead cell it is allowed.
 
-The sections after the tables say what each change of the rules and of the libraries did. Rules version 24 changed [some fights with
+The sections after the tables say what each change of the rules and of the libraries did. Rules version 25 changed no number
+of these tables: it took the longsword from the rogue's proficiencies, and every rogue here has a rapier. Version 24 changed [some fights with
 a boss](#what-aiming-between-turns-at-the-share-changed), which gets harder by it. Version 23 changed [the fights with
 an area or a Hypnotic Pattern in them](#what-aiming-every-area-at-its-best-changed): the parties of levels 5 and 11 and the lone
 casters of level 3 win more, and some single fights get much harder. Version 22 changed [the fights in

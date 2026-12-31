@@ -5,8 +5,10 @@ import static org.omnomnom.dnd.sim.domain.content.FeatureFidelity.Weight.MAIN;
 import static org.omnomnom.dnd.sim.domain.content.FeatureFidelity.Weight.SIDE;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
@@ -100,6 +102,62 @@ class HeroFidelityTest {
                 .isEqualTo("Weaker than at the table. Missing most: One, Two, Three and 2 more.");
         assertThat(of(rows.subList(0, 3), 1).text())
                 .isEqualTo("Weaker than at the table. Missing most: One, Two, Three.");
+    }
+
+    @Test
+    void whatStandsInForRowsIsNamedFirstAndCountsLikeThem() {
+        FeatureFidelity spells = row("spells", "Spellcasting", null, 1, 1, MAIN, MAIN);
+        FeatureFidelity other = missing("Other", 2, MAIN);
+        HeroFidelity hero = of(List.of(spells, other, played("one", MAIN)), 2);
+
+        HeroFidelity without = hero.instead(spells::equals, new HeroFidelity.Instead("The chosen", false, 0));
+
+        assertThat(without.gaps()).containsExactly(other);
+        assertThat(without.text()).isEqualTo("Weaker than at the table. Missing most: The chosen, Other.");
+        assertThat(without.tier()).isEqualTo(Tier.MINIMAL);
+    }
+
+    /** A row taken away takes with it what it played, unless what stands in says that it is played. */
+    @Test
+    void aRowTakenAwayIsPlayedOnlyIfWhatStandsInSaysSo() {
+        FeatureFidelity spells = row("spells", "Spellcasting", null, 1, 1, MAIN, SIDE);
+        HeroFidelity hero = of(List.of(spells, missing("Big", 1, MAIN)), 1);
+
+        assertThat(hero.instead(spells::equals, new HeroFidelity.Instead(null, false, 1)).tier()).isEqualTo(Tier.PARTIAL);
+        assertThat(hero.instead(spells::equals, new HeroFidelity.Instead(null, false, 0)).tier()).isEqualTo(Tier.MINIMAL);
+    }
+
+    @Test
+    void aSmallThingThatStandsInIsAGapAndNothingIsNone() {
+        FeatureFidelity spells = missing("Spellcasting", 1, SIDE);
+        HeroFidelity hero = of(List.of(spells), 1);
+
+        HeroFidelity small = hero.instead(spells::equals, new HeroFidelity.Instead(null, true, 0));
+        HeroFidelity nothing = hero.instead(spells::equals, new HeroFidelity.Instead(null, false, 0));
+
+        assertThat(small.tier()).isEqualTo(Tier.PARTIAL);
+        assertThat(small.text()).isEqualTo("A little weaker than at the table: only smaller things are missing.");
+        assertThat(nothing.tier()).isEqualTo(Tier.FULL);
+        assertThat(nothing.text()).isEqualTo("Every class feature that counts in a fight is played.");
+    }
+
+    /**
+     * An answer about chosen spells has an entry for each spell always prepared, so a subclass's table of them is left
+     * out of it. A new feature of this kind has to be named here: as such a table, or as one that says more than its
+     * spells (the Steed is a mount) or is a class feature (Words of Creation).
+     */
+    @Test
+    void everyMissingFeatureThatGivesSpellsIsKnownAsATableOrNot() {
+        Set<String> missing = table().stream()
+                .filter(row -> row.gap() != null)
+                .map(FeatureFidelity::slug)
+                .collect(Collectors.toSet());
+        Set<String> known = new HashSet<>(HeroFidelity.SUBCLASS_SPELLS);
+        known.add("paladin-faithful-steed");
+        known.add("bard-words-of-creation");
+
+        assertThat(AlwaysPrepared.ROWS.stream().map(AlwaysPrepared.Row::feature).filter(missing::contains).distinct())
+                .containsExactlyInAnyOrderElementsOf(known);
     }
 
     // ---- the table as it stands ----------------------------------------------------------------

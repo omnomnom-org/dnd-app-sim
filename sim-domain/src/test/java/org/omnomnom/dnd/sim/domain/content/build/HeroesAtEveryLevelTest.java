@@ -193,9 +193,7 @@ class HeroesAtEveryLevelTest {
     /**
      * No hero holds more prepared spells or cantrips than its class table gives. What is always prepared does not count,
      * Divine Smite from Paladin's Smite among it; a Mage Armor that was cast before the fight does. The table is the
-     * seed's, which is wrong against SRD 5.2.1 in two columns, neither with an effect on a package: a wizard of level 14
-     * to 20 may prepare more than the seed says (18, 19, 21, 22, 23, 24 and 25), and a druid of level 7 and of level 16
-     * knows one cantrip fewer than it says (3 and 4).
+     * seed's.
      */
     @ParameterizedTest
     @MethodSource("heroes")

@@ -11,23 +11,25 @@ import org.omnomnom.dnd.sim.domain.content.spell.SpellGrade;
 
 /**
  * What the answer says of the class features of a hero: the gaps of the table, in its words. No gap is said twice: a row
- * whose {@code with} names another row the hero has a gap in is left out, and so is, for a hero whose spells a person
- * chose, a row the entries of the spells say, or make untrue.
+ * whose {@code with} names another row the hero has a gap in is left out.
+ *
+ * <p>For a hero whose spells a person chose, the rows about a list the person named step aside, from the entries, the
+ * line and the tier alike, and what the chosen spells lack is said in their place. With the prepared spells named these
+ * are the rows about spellcasting and Magical Secrets; with the Magical Discoveries named, theirs. A table of a
+ * subclass's spells always steps aside, as each of its spells has an entry of its own. The Ranger's row about spell
+ * slots always stays, as no choice of spells changes it.
  */
 final class FidelityReport {
 
     private static final String FEATURE = "feature";
     private static final String SPELLCASTING = "-spellcasting";
     private static final String PACT_MAGIC = "warlock-pact-magic";
-    /** Its row is about the Ranger's slots, which no choice of spells changes. */
     private static final String RANGER_SPELLCASTING = "ranger-spellcasting";
-    /** The name of the row a full caster has from level 7; untrue of a hero that holds such a spell. */
-    private static final String ABOVE_LEVEL_THREE = "Spells above level 3";
     private static final String MAGICAL_SECRETS = "bard-magical-secrets";
     private static final String MAGICAL_DISCOVERIES = "lore-magical-discoveries";
-    /** The tables of spells a subclass always has prepared; each of their spells has an entry of its own. */
-    private static final Set<String> SUBCLASS_SPELLS = Set.of("life-domain-spells", "devotion-oath-of-devotion-spells",
-            "fiend-patron-fiend-spells", "draconic-sorcery-draconic-spells");
+
+    /** A big gap is one of at least this part of the chosen spells: a third. */
+    private static final int BIG_PART = 3;
 
     private FidelityReport() {}
 
@@ -36,44 +38,71 @@ final class FidelityReport {
      *
      * @param prepared whether the person named the prepared spells
      * @param discoveries whether the person named the Magical Discoveries
-     * @param aboveLevelThree whether the hero holds a spell above level 3
+     * @param counted how many spells the lists that the person named hold
+     * @param unplayed how many of those are not played
      * @param entries the entry for the spells as a whole and one for each spell
      */
-    record Chosen(boolean prepared, boolean discoveries, boolean aboveLevelThree, List<HeroView.Graded> entries) {}
+    record Chosen(boolean prepared, boolean discoveries, int counted, int unplayed, List<HeroView.Graded> entries) {}
 
     /** The fidelity of a hero who chose no spells. */
     static HeroView.Fidelity of(HeroFidelity features) {
-        return new HeroView.Fidelity(features.tier().code(), features.text(), entries(features, row -> true));
+        return new HeroView.Fidelity(features.tier().code(), features.text(), entries(features));
     }
 
-    /** The fidelity of a hero whose spells a person chose; the tier stays that of the class features. */
+    /** The fidelity of a hero whose spells a person chose. */
     static HeroView.Fidelity of(HeroFidelity features, Chosen chosen) {
-        List<HeroView.Graded> entries = new ArrayList<>(entries(features, row -> !saidBySpells(row, chosen)));
+        Predicate<FeatureFidelity> aside = row -> saidBySpells(row, chosen);
+        HeroFidelity judged = features.instead(aside, instead(features, aside, chosen));
+        List<HeroView.Graded> entries = new ArrayList<>(entries(judged));
         entries.addAll(chosen.entries());
-        List<String> mostMissed = features.gaps().stream()
-                .filter(row -> row.gap() == FeatureFidelity.Weight.MAIN)
-                .map(FeatureFidelity::name)
-                .filter(name -> !(chosen.aboveLevelThree() && ABOVE_LEVEL_THREE.equals(name)))
-                .toList();
-        boolean anyGap = entries.stream().anyMatch(entry -> !SpellGrade.FULL.code().equals(entry.grade())
-                && !SpellGrade.NO_EFFECT.code().equals(entry.grade()));
-        return new HeroView.Fidelity(features.tier().code(), HeroFidelity.textOf(mostMissed, anyGap), List.copyOf(entries));
+        return new HeroView.Fidelity(judged.tier().code(), judged.text(), List.copyOf(entries));
+    }
+
+    /**
+     * What the chosen spells add to the line and the tier. They add no big gap to a Ranger, whose row about the slots
+     * says it. The row about the prepared spells, once aside, still counts as played if a chosen spell is played.
+     */
+    private static HeroFidelity.Instead instead(HeroFidelity features, Predicate<FeatureFidelity> aside, Chosen chosen) {
+        boolean slotsMissing = features.held().stream().anyMatch(row -> RANGER_SPELLCASTING.equals(row.slug()));
+        boolean most = !slotsMissing && chosen.unplayed() > 0 && BIG_PART * chosen.unplayed() >= chosen.counted();
+        String missedMost = most ? missedMost(chosen) : null;
+        boolean missedLess = chosen.entries().stream().anyMatch(FidelityReport::misses);
+        boolean preparedAside = features.held().stream().anyMatch(row -> aboutPrepared(row) && aside.test(row));
+        int played = preparedAside && chosen.counted() > chosen.unplayed() ? 1 : 0;
+        return new HeroFidelity.Instead(missedMost, missedLess, played);
+    }
+
+    private static String missedMost(Chosen chosen) {
+        if (chosen.unplayed() < chosen.counted()) {
+            return chosen.unplayed() + " of the " + chosen.counted() + " chosen spells";
+        }
+        return switch (chosen.counted()) {
+            case 1 -> "the only chosen spell";
+            case 2 -> "both chosen spells";
+            default -> "all " + chosen.counted() + " chosen spells";
+        };
+    }
+
+    private static boolean misses(HeroView.Graded entry) {
+        return !SpellGrade.FULL.code().equals(entry.grade()) && !SpellGrade.NO_EFFECT.code().equals(entry.grade());
     }
 
     private static boolean saidBySpells(FeatureFidelity row, Chosen chosen) {
         String slug = row.slug();
-        boolean whole = slug.equals(PACT_MAGIC) || slug.endsWith(SPELLCASTING) && !slug.equals(RANGER_SPELLCASTING);
-        return whole
-                || SUBCLASS_SPELLS.contains(slug)
-                || chosen.prepared() && slug.equals(MAGICAL_SECRETS)
-                || chosen.discoveries() && slug.equals(MAGICAL_DISCOVERIES);
+        return HeroFidelity.SUBCLASS_SPELLS.contains(slug)
+                || chosen.prepared() && (aboutPrepared(row) || MAGICAL_SECRETS.equals(slug))
+                || chosen.discoveries() && MAGICAL_DISCOVERIES.equals(slug);
     }
 
-    private static List<HeroView.Graded> entries(HeroFidelity features, Predicate<FeatureFidelity> shown) {
+    private static boolean aboutPrepared(FeatureFidelity row) {
+        String slug = row.slug();
+        return PACT_MAGIC.equals(slug) || slug.endsWith(SPELLCASTING) && !RANGER_SPELLCASTING.equals(slug);
+    }
+
+    private static List<HeroView.Graded> entries(HeroFidelity features) {
         Set<String> slugs = features.gaps().stream().map(FeatureFidelity::slug).collect(Collectors.toSet());
         return features.gaps().stream()
                 .filter(row -> row.with() == null || !slugs.contains(row.with()))
-                .filter(shown)
                 .map(row -> new HeroView.Graded(
                         FEATURE, row.name(), HeroView.Source.STANDARD.code(), row.grade().code(), row.text()))
                 .toList();

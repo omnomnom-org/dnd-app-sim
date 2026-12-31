@@ -1,6 +1,6 @@
 {
  "about": "Recorded from this engine by ./gradlew recordGoldenFiles. Do not edit. Record it again only when the engine is meant to behave differently: that is a behaviour change that must be explained in the pull request.",
- "stamp": {"rulesVersion":24,"libraryVersion":3},
+ "stamp": {"rulesVersion":25,"libraryVersion":3},
  "fighter": {
   "1": [
    "HP 12, AC 16, speed 30, proficiency +2, extra attacks 0",
