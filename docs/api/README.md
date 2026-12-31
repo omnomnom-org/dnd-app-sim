@@ -499,8 +499,9 @@ statement about how likely the party is to win, which is what `winRate` is for.
 
 ### The story of the fight
 
-`"story": true` adds `story` to the answer: how the fights ended, how many rounds they took and what became of every
-turn, counted over all runs. It changes nothing else of the answer and nothing of the fights.
+`"story": true` adds `story` to the answer: how the fights ended, how many rounds they took, what became of every
+turn, who did what to whom and with what, and how the Hit Points went, counted over all runs. It changes nothing else of
+the answer and nothing of the fights.
 
 ```json
 {"party": [{"type": "build", "level": 3, "genome": {"classSlug": "fighter"}},
@@ -531,6 +532,36 @@ answers, among the rest, `"winRate": {"point": 0.22, ...}`, `"avgRounds": 7.8` a
              "down": 0, "dead": 154, "struckBack": 105, "wentDownFights": 29, "firstDownRoundSum": 132,
              "downBeforeFirstTurnFights": 0, "broughtDown": 133, "fallen": 40, "hpLost": 4117,
              "firstTurn": [4, 7, 0, 0, 39, 0]}
+  },
+  "links": [
+    {"from": "hero", "to": "hero", "damage": 0, "toZero": 0, "kills": 0, "healing": 1, "raised": 1, "turnsTaken": 0},
+    {"from": "hero", "to": "ogre", "damage": 2284, "toZero": 23, "kills": 23, "healing": 0, "raised": 0, "turnsTaken": 0},
+    {"from": "hero-2", "to": "hero", "damage": 0, "toZero": 0, "kills": 0, "healing": 485, "raised": 39, "turnsTaken": 0},
+    {"from": "hero-2", "to": "hero-2", "damage": 0, "toZero": 0, "kills": 0, "healing": 110, "raised": 8, "turnsTaken": 0},
+    {"from": "hero-2", "to": "ogre", "damage": 1833, "toZero": 17, "kills": 17, "healing": 0, "raised": 0, "turnsTaken": 0},
+    {"from": "ogre", "to": "hero", "damage": 1839, "toZero": 85, "kills": 0, "healing": 0, "raised": 0, "turnsTaken": 0},
+    {"from": "ogre", "to": "hero-2", "damage": 1167, "toZero": 48, "kills": 0, "healing": 0, "raised": 0, "turnsTaken": 0}
+  ],
+  "deeds": [
+    {"by": "hero", "name": "Greatsword", "uses": 265, "damage": 2203, "big": false},
+    {"by": "hero", "name": "Javelin", "uses": 18, "damage": 81, "big": false},
+    {"by": "hero-2", "name": "Cure Wounds", "uses": 6, "damage": 0, "big": true},
+    {"by": "hero-2", "name": "Guiding Bolt", "uses": 123, "damage": 1438, "big": true},
+    {"by": "hero-2", "name": "Healing Word", "uses": 65, "damage": 0, "big": true},
+    {"by": "hero-2", "name": "Mace", "uses": 130, "damage": 348, "big": false},
+    {"by": "hero-2", "name": "Sacred Flame", "uses": 21, "damage": 47, "big": false},
+    {"by": "ogre", "name": "Greatclub", "uses": 497, "damage": 2657, "big": false},
+    {"by": "ogre", "name": "Javelin", "uses": 100, "damage": 349, "big": false}
+  ],
+  "hp": {
+    "hpMax": {"party": 52, "monsters": 136},
+    "won": {"fights": 11,
+            "party": [572, 572, 433, 381, 387, 362, 336, 307, 288, 249, 224, 215, 203],
+            "monsters": [1496, 1330, 1037, 829, 687, 523, 400, 268, 161, 88, 36, 32, 23]},
+    "lost": {"fights": 39,
+             "party": [2028, 1685, 1352, 812, 541, 424, 372, 282, 130, 83, 68, 38, 20],
+             "monsters": [5304, 4816, 4008, 3597, 3343, 3200, 3041, 2927, 2848, 2805, 2748, 2730, 2695]},
+    "undecided": {"fights": 0, "party": [], "monsters": []}
   }
 }
 ```
@@ -542,9 +573,11 @@ So with `story` a member's `id` may not be the slug of a monster in the fight (`
 at 0 and nobody dead; won with somebody dead; not over when the round cap was reached; lost with at least one hero alive,
 at 0 Hit Points; lost with every hero dead. A fight in which both sides are beaten at once is a lost one.
 
-**Adding up.** Every number is a sum over the fights, except `rounds.min` and `rounds.max`. The stories of several
-requests for one matchup therefore add up field by field, taking the smaller `min` and the larger `max`; a share is a
-number divided by what it is a share of, for example `attacked / came`.
+**Adding up.** Every number is a sum over the fights, except `rounds.min`, `rounds.max` and `hp.hpMax`. The stories of
+several requests for one matchup therefore add up field by field, taking the smaller `min`, the larger `max` and
+`hpMax` as it is; `links` add up by `from` and `to`, `deeds` by `by` and `name` (`big` if it is in either), and each
+course of `hp` entry by entry, the shorter array continued with its last value (an empty one with 0). A share is a number
+divided by what it is a share of, for example `attacked / came`.
 
 **Turns.** `came` counts every time the order reached the creature while the fight went on, and each such turn is one of
 six kinds, which sum to it:
@@ -580,6 +613,39 @@ The first three are the turns `acted`. `helped` counts the turns acted that help
   kind) was brought to 0 Hit Points or killed, the rounds in which that first happened, summed, and the fights in which
   it happened before the creature had acted once.
 - `firstTurn`: `ladder` again, counting only the fights in which the creature, or one of its kind, had a turn to act in.
+
+**Links** say what one node did to another: one entry for each pair with a number above 0. `from` and `to` are the same
+for what a creature does to itself (regeneration, standing up on a death saving throw), and a link between two of one
+side is friendly fire or help.
+
+- `damage`: Hit Points really taken, counted as `hpLost` is, at once or later. The links into a node add up to its
+  `hpLost`.
+- `toZero`, `kills`: how often the damage brought one of `to` from above 0 to 0 Hit Points or killed it outright, and how
+  often it killed one. A creature killed from above 0 counts in both. A death by a failed death saving throw is on no
+  link.
+- `healing`, `raised`: Hit Points regained, and how often that brought one of `to` up from 0.
+- `turnsTaken`: turns `to` lost to a condition or a command of `from`. A turn that several hold down is one lost turn and
+  goes to the one whose hold is the oldest. A hold of the creature's own side is on no link, and the turn lost after Haste
+  is nobody's, so the links into a node add up to at most its `lost`.
+
+**Deeds** say what a node used, under the name of the spell, the weapon or the action. The `damage` of a node's deeds
+adds up to that of its links.
+
+- `uses`: one per casting, per attack roll with a weapon and per use of an action, on the creature's turn or outside it
+  (Reactions, Opportunity Attacks, Legendary Actions). Healing is a use with damage 0. An aura is used by nobody: it has
+  0 uses and the damage it does.
+- `damage` comes to the deed when it comes later too: a spell that burns on, ground that hurts. Extra dice of a hit, a
+  mark's among them, go with the weapon. Divine Smite has its own name and the share of what the target lost that its
+  dice are of the hit's, after the target's defenses, rounded down.
+- `big`: a spell cast with a slot, or a free casting of a leveled spell; or an ability that is no plain attack with a
+  weapon (a breath, Lay on Hands, Rage, Wild Shape). Cantrips, weapon attacks, a Dash and the like are not.
+- Damage that no deed has a name for would stand under `Other damage`.
+
+**Hit Points.** `hp` gives, for the fights won, lost and undecided, the Hit Points each side had left, summed over those
+fights: first at the start, then at the end of round 1, 2 and so on, round 12 at most. A fight that is over keeps what it
+ended with, and the arrays end with the longest of the fights. A creature at 0 has 0, and Temporary Hit Points are not
+counted. `hpMax` is each side's maximum in one fight, the same in every fight of a request, so the share of the maximum
+left after round `n` is `party[n] / (fights * hpMax.party)`.
 
 ## Genome input
 
