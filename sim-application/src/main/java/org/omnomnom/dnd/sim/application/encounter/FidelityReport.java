@@ -38,8 +38,7 @@ final class FidelityReport {
      *
      * @param prepared whether the person named the prepared spells
      * @param discoveries whether the person named the Magical Discoveries
-     * @param counted how many spells the person chose: with the prepared spells named, all that the entry for the whole
-     *     counts, else those of the lists named
+     * @param counted how many spells the lists that the person named hold
      * @param unplayed how many of those are not played
      * @param entries the entry for the spells as a whole and one for each spell
      */
@@ -66,11 +65,22 @@ final class FidelityReport {
     private static HeroFidelity.Instead instead(HeroFidelity features, Predicate<FeatureFidelity> aside, Chosen chosen) {
         boolean slotsMissing = features.held().stream().anyMatch(row -> RANGER_SPELLCASTING.equals(row.slug()));
         boolean most = !slotsMissing && chosen.unplayed() > 0 && BIG_PART * chosen.unplayed() >= chosen.counted();
-        String missedMost = most ? chosen.unplayed() + " of the " + chosen.counted() + " chosen spells" : null;
+        String missedMost = most ? missedMost(chosen) : null;
         boolean missedLess = chosen.entries().stream().anyMatch(FidelityReport::misses);
         boolean preparedAside = features.held().stream().anyMatch(row -> aboutPrepared(row) && aside.test(row));
         int played = preparedAside && chosen.counted() > chosen.unplayed() ? 1 : 0;
         return new HeroFidelity.Instead(missedMost, missedLess, played);
+    }
+
+    private static String missedMost(Chosen chosen) {
+        if (chosen.unplayed() < chosen.counted()) {
+            return chosen.unplayed() + " of the " + chosen.counted() + " chosen spells";
+        }
+        return switch (chosen.counted()) {
+            case 1 -> "the only chosen spell";
+            case 2 -> "both chosen spells";
+            default -> "all " + chosen.counted() + " chosen spells";
+        };
     }
 
     private static boolean misses(HeroView.Graded entry) {

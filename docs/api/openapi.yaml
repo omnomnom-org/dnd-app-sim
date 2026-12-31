@@ -1226,7 +1226,7 @@ components:
           description: One line about the hero for a person to read.
           examples:
             - 'Weaker than at the table. Missing most: Second Wind, Weapon Mastery, Action Surge.'
-            - 'Weaker than at the table. Missing most: 6 of the 6 chosen spells.'
+            - 'Weaker than at the table. Missing most: all 6 chosen spells.'
         entries:
           type: array
           items: { $ref: '#/components/schemas/HeroGraded' }

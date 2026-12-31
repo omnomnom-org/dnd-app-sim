@@ -64,15 +64,20 @@ final class SpellReport {
                 new HeroView.SpellFrom(source(picks.cantrips()), source(picks.prepared()),
                         discoveries ? source(picks.magicalDiscoveries()) : null));
 
+        List<HeroView.Graded> each = perSpell(lists);
+        Set<String> notPlayed = each.stream()
+                .filter(spell -> SpellGrade.NOT_PLAYED.code().equals(spell.grade()))
+                .map(HeroView.Graded::name)
+                .collect(Collectors.toSet());
+        List<String> chosen = listed(
+                lists, picks.cantrips() != null, picks.prepared() != null, picks.magicalDiscoveries() != null);
+        int unplayed = (int) chosen.stream().filter(notPlayed::contains).count();
+
         List<HeroView.Graded> spells = new ArrayList<>();
         spells.add(whole(lists, from));
-        spells.addAll(perSpell(lists));
-        boolean prepared = picks.prepared() != null;
-        List<String> chosen = listed(lists, prepared || picks.cantrips() != null, prepared,
-                prepared || picks.magicalDiscoveries() != null);
-        int unplayed = (int) chosen.stream().filter(id -> !held.contains(id)).count();
+        spells.addAll(each);
         return view.withSpells(entry, from, FidelityReport.of(features, new FidelityReport.Chosen(
-                prepared, picks.magicalDiscoveries() != null, chosen.size(), unplayed, spells)));
+                picks.prepared() != null, picks.magicalDiscoveries() != null, chosen.size(), unplayed, spells)));
     }
 
     private static HeroView.Source source(List<String> named) {
@@ -125,7 +130,7 @@ final class SpellReport {
 
     // ---- the whole -----------------------------------------------------------------------------
 
-    /** The spells of the lists asked for, without those always prepared: what the sentence about the whole counts. */
+    /** The spells of the lists asked for, without those always prepared. */
     private List<String> listed(SpellPicks lists, boolean cantrips, boolean prepared, boolean discoveries) {
         List<String> listed = new ArrayList<>();
         if (cantrips) {

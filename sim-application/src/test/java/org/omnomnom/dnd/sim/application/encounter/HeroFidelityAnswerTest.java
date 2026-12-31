@@ -109,11 +109,11 @@ class HeroFidelityAnswerTest {
     /** The picks of the review of this answer, which it first answered with "only smaller things are missing". */
     @ParameterizedTest
     @CsvSource(nullValues = "-", value = {
-        "WIZARD, 5, mage-hand light, magic-missile misty-step web counterspell, minimal, 6 of the 6",
+        "WIZARD, 5, mage-hand light, magic-missile misty-step web counterspell, minimal, all 6",
         "WIZARD, 11, -, cone-of-cold wall-of-force disintegrate globe-of-invulnerability counterspell misty-step"
-                + " polymorph banishment web slow magic-missile telekinesis, partial, 10 of the 14",
-        "WARLOCK, 5, mage-hand prestidigitation, counterspell misty-step, partial, 4 of the 4",
-        "CLERIC, 1, '', detect-magic sanctuary purify-food-and-drink, minimal, 3 of the 3",
+                + " polymorph banishment web slow magic-missile telekinesis, partial, 10 of the 12",
+        "WARLOCK, 5, mage-hand prestidigitation, counterspell misty-step, partial, all 4",
+        "CLERIC, 1, '', detect-magic sanctuary purify-food-and-drink, minimal, all 3",
         "DRUID, 1, produce-flame druidcraft, detect-magic, partial, 2 of the 3",
     })
     void chosenSpellsThatAreNotPlayedAreTheFirstThingMissing(
@@ -122,6 +122,27 @@ class HeroFidelityAnswerTest {
 
         assertThat(fidelity).extracting(HeroView.Fidelity::tier, HeroView.Fidelity::text)
                 .containsExactly(tier, "Weaker than at the table. Missing most: " + count + " chosen spells.");
+    }
+
+    /** The standard cantrips are not the person's choice, so the line leaves them out. */
+    @Test
+    void onlyTheSpellsOfTheNamedListsAreCounted() {
+        HeroView.Fidelity several = chosen(BuildClass.WIZARD, 5, null, List.of("misty-step", "web"));
+        HeroView.Fidelity single = chosen(BuildClass.WIZARD, 5, null, List.of("web"));
+
+        assertThat(several).extracting(HeroView.Fidelity::tier, HeroView.Fidelity::text)
+                .containsExactly("minimal", "Weaker than at the table. Missing most: both chosen spells.");
+        assertThat(single.text()).isEqualTo("Weaker than at the table. Missing most: the only chosen spell.");
+    }
+
+    /** A sorcerer with Draconic Resilience has the better Armor Class already: nothing is missing. */
+    @Test
+    void aChosenSpellThatChangesNothingIsNotMissing() {
+        HeroView.Fidelity fidelity = chosen(BuildClass.SORCERER, 5, null, List.of("mage-armor", "fireball"));
+
+        assertThat(fidelity.entries()).filteredOn(entry -> "mage-armor".equals(entry.name()))
+                .extracting(HeroView.Graded::grade).containsExactly("no-effect");
+        assertThat(fidelity.text()).doesNotContain("chosen spell");
     }
 
     @Test

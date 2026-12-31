@@ -70,10 +70,11 @@ and the tier:
 With only cantrips or discoveries named, the rows about the prepared list stay, since the standard list is what is
 played.
 
-The chosen spells stand in their place. "These" are the spells that the entry for the whole counts when the prepared
-spells were named, and else those of the lists named:
+The chosen spells stand in their place. Only the lists that the person named are counted, not the standard cantrips beside
+prepared spells that were named:
 
-- A third or more of these not played: one more big gap, first in the line, "N of the M chosen spells".
+- A third or more of these `not-played`: one more big gap, first in the line, "N of the M chosen spells". That is said of
+  a spell without use in a fight too, such as Detect Magic: the simulator does not tell the two apart yet.
 - Fewer, or one played only in part: a small gap.
 - All played: no gap. An empty list is no gap either: at the table the hero would have no spells.
 
