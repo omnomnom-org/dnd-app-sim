@@ -17,6 +17,7 @@ import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.feature.EvasionFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.SculptSpellsFeature;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.DamageResponse;
@@ -231,5 +232,14 @@ class HighLevelDamageSpellsTest {
         Combatant again = mage(at(2, 5), SpellCatalog.BLIGHT);
         Skirmish.on(OPEN, again, other).turnOf(again, SPEED).castSpell(SpellCatalog.BLIGHT, other);
         assertThat(rolled).isEqualTo(saves ? lost(other) / 2 : lost(other));
+    }
+
+    /** An evoker's sheet names the Evocations up to level 3; the higher ones are sculpted by the same feature. */
+    @ParameterizedTest
+    @CsvSource({"fireball, 4", "vitriolic-sphere, 5", "ice-storm, 5", "cone-of-cold, 6", "flame-strike, 6", "fire-storm, 8",
+        "meteor-swarm, 10", "circle-of-death, 0"})
+    void anEvokerSparesFriendsFromTheHigherEvocationsToo(String slug, int spared) {
+        SculptSpellsFeature asAWizardHasIt = new SculptSpellsFeature(SpellCatalog.EVOCATIONS_WITH_AN_AREA);
+        assertThat(asAWizardHasIt.spares(mage(at(2, 5)), SpellCatalog.byId(slug))).isEqualTo(spared);
     }
 }

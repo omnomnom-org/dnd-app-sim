@@ -242,9 +242,15 @@ public final class SpellCatalog {
                     .alsoDealing((slot, level) -> Dice.of(20, 6), DamageType.BLUDGEONING)
                     .over(new Area.Sphere(40, 5280)));
 
-    /** Those of the spells with an area that are Evocations by the seed's school. */
-    public static final Set<String> EVOCATIONS_WITH_AN_AREA = Set.of(BURNING_HANDS.id(), MOONBEAM.id(), FIREBALL.id(),
-            VITRIOLIC_SPHERE.id(), ICE_STORM.id(), CONE_OF_COLD.id(), FLAME_STRIKE.id(), FIRE_STORM.id(), METEOR_SWARM.id());
+    /** Those of the spells with an area, up to level 3, that are Evocations by the seed's school: the ones a hero's sheet names. */
+    public static final Set<String> EVOCATIONS_WITH_AN_AREA = Set.of(BURNING_HANDS.id(), MOONBEAM.id(), FIREBALL.id());
+
+    /**
+     * The Evocations with an area of level 4 and up. An evoker sculpts them as the others, but no sheet names them: the sheets of
+     * today's heroes, none of whom has one of these spells, stay as they are.
+     */
+    public static final Set<String> HIGHER_EVOCATIONS_WITH_AN_AREA = Set.of(VITRIOLIC_SPHERE.id(), ICE_STORM.id(), CONE_OF_COLD.id(),
+            FLAME_STRIKE.id(), FIRE_STORM.id(), METEOR_SWARM.id());
 
     // ---- Healing -------------------------------------------------------------------------------
 
