@@ -1,0 +1,122 @@
+# Hero fidelity
+
+Monsters are not all played in full, and neither are heroes. This page says how the class features of a hero are graded,
+what the answer makes of the grades, and how to change them. The monsters have their own page,
+[monster-fidelity.md](monster-fidelity.md).
+
+## The table
+
+`sim-content/src/main/resources/mechanics/feature-fidelity.tsv` has a row for every class feature of the seed (twelve
+classes, one subclass each), and a further row for a feature whose grade or weight changes at a higher level. The columns
+are named in its first line; a test holds the slugs, names and levels to the seed.
+
+A hero has the rows of its class, and those of its subclass if it has that subclass. Of each feature the row with the
+highest `from` that is not above the hero's level counts.
+
+**A row speaks of a hero who chose no spells.** Chosen spells are graded one by one in `spell-fidelity.tsv`
+([hero-builds.md](hero-builds.md#picking-spells)). A feature that acts only through chosen spells, such as Magical Secrets
+or Mystic Arcanum, changes nothing for the standard lists, and its text says what is true for them.
+
+| Grade | Meaning |
+| --- | --- |
+| `full` | played as the seed has it |
+| `partial` | played, and the text says what is missing |
+| `not-played` | would count in a fight and does nothing |
+| `no-effect` | nothing to play in this simulator: languages, skills, pointers such as "Cleric Subclass", and points given back before a fight that starts full. Never in the answer |
+
+**Weight.** `plays` and `gap` are `main` or `side`: what the played part is worth, and what the missing part is. `main` is
+about .05 of the win rate or more; small, rare or situational is `side`. For most played features the weight was measured
+by taking the feature away (column `worth`). **For what is not played it is a judgment** by comparison with those. A
+weight is corrected with a measurement when the feature gets built.
+
+**Direction** (`bias`). `weak` says that the gap makes the hero weaker than at the table. `unclear` says that it cuts both
+ways, and the text shows both sides.
+
+**Text.** One sentence of at most 130 characters, about the hero ("they"), in plain words. It says nothing about the
+party's numbers, since monsters have gaps too.
+
+## The tier
+
+Drawn from the same gaps as the line, so that the two never say different things: from the class features and, for a
+hero whose spells were chosen, from those spells ([below](#chosen-spells)). The three words are those of the monsters.
+
+- `full`: nothing is missed.
+- `minimal`: more big things are missing (`gap` = `main`) than big things are played (`plays` = `main`).
+- `partial`: the rest.
+
+Small gaps never decide between `partial` and `minimal`, so ten small played features cannot hide a missing big one.
+From level 11 the Spellcasting of a full caster no longer counts as a big thing played: half of its spell levels or more
+are missing.
+
+The tier is coarse: for many classes and levels one other weight would change it. A reader should be shown the text first.
+
+## The answer
+
+A hero (a member that named a level) has `hero.fidelity`, with the `tier`, one line of `text` and the `entries`: the
+features that miss something, the big gaps first and then by level, and after them the chosen spells. The line names the
+first three big gaps. No gap is said twice: a row whose `with` names another row that the same hero has a gap in is left
+out of the entries, though it still counts for the tier. The fields are in [api/openapi.yaml](api/openapi.yaml).
+
+### Chosen spells
+
+A row speaks of the standard list. Where a person named a list, the rows about it step aside, from the entries, the line
+and the tier:
+
+- With the prepared spells named: Spellcasting or Pact Magic, the line's "Spells above level 3" among them, and Magical
+  Secrets. The ranger's row stays, as it is about its slots.
+- With the Magical Discoveries named: their row.
+- Always: the tables of a subclass's spells, as each of their spells has an entry of its own.
+
+With only cantrips or discoveries named, the rows about the prepared list stay, since the standard list is what is
+played.
+
+The chosen spells stand in their place. Only the lists that the person named are counted, not the standard cantrips beside
+prepared spells that were named:
+
+- A third or more of these `not-played`: one more big gap, first in the line, "N of the M chosen spells". That is said of
+  a spell without use in a fight too, such as Detect Magic: the simulator does not tell the two apart yet.
+- Fewer, or one played only in part: a small gap.
+- All played: no gap. An empty list is no gap either: at the table the hero would have no spells.
+
+The ranger gets no big gap for its spells: the row about its slots says it. A row about the prepared spells that stepped
+aside still counts as a big thing played if at least one of these spells is played.
+
+## What favours every hero
+
+These are in no hero's entries, and each gives a hero more than it has at the table:
+
+- A hero changes from a sword to a bow and back at no cost, and no arrows, javelins or daggers are counted
+  ([hero-play.md](hero-play.md#which-weapon)).
+- A hero knows from the first round on what a creature is immune to, what it absorbs and what magic cannot do to it
+  ([monster-fidelity.md](monster-fidelity.md#assumptions)). Resistances are not known.
+- The choice of a turn reads the exact Hit Points of every creature: a hero counts no more damage on an enemy than it
+  has left, and goes for one that it can take down. The monsters choose by the same rule.
+
+One gap is in no entry either, as its rows are graded `full`: of the Fighting Styles only Defense, Great Weapon Fighting
+and Archery do something. Two-Weapon Fighting does nothing, and Blessed Warrior and Druidic Warrior are not offered.
+
+## Changing a row
+
+**A package that plays a feature, or more of one, changes its row in the same change**: the grade, `gap`, `bias`, the
+text and `shown`, and the weight if it was measured. Three tests hold the table to the code.
+
+- `FeatureFidelityTruthTest` fights every row. A `full` or `partial` row says in `shown` how it shows: `fight@L` (the
+  solo and party scenarios of level L with and without the feature, at least one log differs), `duel@L:monster`, `day@L`
+  (adventuring days), `sign@L` (an event that only this makes) or `built` (the built hero differs). A hero without a
+  `not-played` or `no-effect` feature has to fight as before at levels 5 and 20.
+- `HeroFidelityTest` writes out the count of each grade and the tier of each class at levels 1, 5, 11, 17 and 20. Change
+  it on purpose.
+- `FeatureFidelityFileTest` holds the table to the seed and each row to its form.
+
+The tests cannot see everything. A `partial` row that became complete stays green, and so does a feature built without
+asking the class for it. A played row can be graded `not-played` or `no-effect` and stay green, where the fights of
+levels 5 and 20 do not show the feature:
+
+- losing it takes nothing from the hero that the test can see: both Unarmored Defenses, Lay on Hands, Eldritch
+  Invocations, Fiend Spells, Metamagic;
+- it works between the fights of a day only: Arcane Recovery, Sorcerous Restoration, Natural Recovery;
+- the two fights of each scenario do not show it: Persistent Rage, Empowered Strikes, Aura of Courage, Sculpt Spells,
+  Nature's Ward, Roving, the Ranger's Epic Boon.
+
+All of these are for the author and the reviewer. A few proofs show in few fights only; the test fights those more often
+(`SELDOM`), so that they do not hang on the seed.

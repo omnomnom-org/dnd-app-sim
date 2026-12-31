@@ -49,6 +49,7 @@ Thanks for contributing. This document describes how changes get into the reposi
 - Never edit a scenario, the roster (`MonsterRoster`), a count or a map to move a win rate, and never widen a band of `ScenarioBandsTest` in the change that moved the numbers. When that test fails, follow [docs/scenarios.md](docs/scenarios.md#when-a-band-fails).
 - The inputs of the golden tests that hold characters and optimizer runs are chosen by `./gradlew :sim-domain:chooseGoldenInputs`, never edited by hand: `GoldenInputsTest` generates them again and compares. Run the task when that test, or a golden test, names it.
 - When you model more of the monster stat blocks, follow [docs/monster-fidelity.md](docs/monster-fidelity.md): a row is played, set aside with a reason, or listed as a gap. New behaviour moves the golden files of the fights it touches: record them again with the change and say in the pull request which moved and why (the rule above).
+- A change that plays a class feature of the heroes, or more of one, changes its row in `feature-fidelity.tsv` with it: see [docs/hero-fidelity.md](docs/hero-fidelity.md#changing-a-row).
 
 ### Static analysis
 

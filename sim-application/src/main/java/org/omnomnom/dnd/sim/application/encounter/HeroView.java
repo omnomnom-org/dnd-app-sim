@@ -37,11 +37,11 @@ public record HeroView(
         Fidelity fidelity) {
 
     /** The same hero with the spells a person chose written out. */
-    HeroView withSpells(SpellEntry chosen, Source spellsFrom, List<Graded> entries) {
+    HeroView withSpells(SpellEntry chosen, Source spellsFrom, Fidelity withSpells) {
         From own = new From(from.abilityScores(), from.weaponName(), from.armorName(), from.shield(), from.twoHanded(),
                 from.fightingStyle(), spellsFrom);
         return new HeroView(classSlug, subclass, classes, abilityScores, weaponName, armorName, shield, twoHanded,
-                fightingStyle, maxHp, ac, speedFt, List.of(chosen), own, notes, new Fidelity(List.copyOf(entries)));
+                fightingStyle, maxHp, ac, speedFt, List.of(chosen), own, notes, withSpells);
     }
 
     /** A class of the hero with the hero's level in it; {@code ofClass} travels as {@code class}. */
@@ -99,14 +99,21 @@ public record HeroView(
     /** Something to know about the hero; {@code field} names the field of the hero it is about. */
     public record Note(String field, String code, String text) {}
 
-    /** How much of the hero the simulator plays; only what it does not play, or not wholly, is listed. */
-    public record Fidelity(List<Graded> entries) {}
+    /**
+     * How much of the hero the simulator plays; only what it does not play, or not wholly, is listed, but for the spells
+     * a person chose, each of which has an entry.
+     *
+     * @param tier full, partial or minimal, from the same gaps as the line
+     * @param text one line about the hero for a person to read: the class features and, with them, what the spells a
+     *     person chose lack
+     */
+    public record Fidelity(String tier, String text, List<Graded> entries) {}
 
     /**
      * One thing of the hero and how much of it is played.
      *
      * @param of what kind of thing: feature, feat, item, trait, spell or row
-     * @param from the class, species or item it comes from
+     * @param from standard for what the hero was built with, user for what the person chose
      * @param grade full, partial, not-played or no-effect
      */
     public record Graded(String of, String name, String from, String grade, String text) {}

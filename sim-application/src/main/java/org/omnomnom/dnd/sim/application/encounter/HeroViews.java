@@ -5,10 +5,10 @@ import java.util.List;
 import org.omnomnom.dnd.sim.application.evaluation.GenomeInput;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
-import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.build.CasterPackage;
 import org.omnomnom.dnd.sim.domain.content.build.ClassKit;
 import org.omnomnom.dnd.sim.domain.content.build.FightingStyle;
+import org.omnomnom.dnd.sim.domain.content.build.HeroFidelity;
 import org.omnomnom.dnd.sim.domain.content.build.Role;
 import org.omnomnom.dnd.sim.domain.content.equipment.ArmorInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
@@ -44,11 +44,21 @@ final class HeroViews {
         AbilityScores scores = Genomes.abilitiesAt(played, own);
         Held held = held(played, kit);
         List<HeroView.SpellEntry> spells = spells(c, kit, hero);
-        String subclass = spec.level() >= SUBCLASS_LEVEL ? kit.subclass() : null;
+        String subclass = subclass(spec, kit);
         return new HeroView(c, subclass, List.of(new HeroView.ClassEntry(c, spec.level(), subclass)), scores,
                 held.weaponName(), held.armorName(), held.shield(), held.twoHanded(), style(played),
                 hero.maxHp(), hero.ac(), hero.speedFt(), spells, from(spec, played, !spells.isEmpty()),
-                notes(spec, played, own, held.armorName(), scores, kit.castMageArmor(hero)), fidelity(c, kit));
+                notes(spec, played, own, held.armorName(), scores, kit.castMageArmor(hero)),
+                FidelityReport.of(features(spec, c, own)));
+    }
+
+    /** How much of the class features the hero has at its level is played. */
+    static HeroFidelity features(PartyMemberSpec.Hero spec, BuildClass c, MartialCatalog own) {
+        return HeroFidelity.of(own.featureFidelity(), c.code(), subclass(spec, own.kitFor(c)), spec.level());
+    }
+
+    private static String subclass(PartyMemberSpec.Hero spec, ClassKit kit) {
+        return spec.level() >= SUBCLASS_LEVEL ? kit.subclass() : null;
     }
 
     /** A caster holds the gear of its package and a monk its Unarmed Strike, whatever the genome says of them. */
@@ -158,15 +168,5 @@ final class HeroViews {
             notes.add(new HeroView.Note("role", "role-same-hero",
                     "the " + c.code() + " plays " + HeroResolver.named(alike) + " with the same scores and gear"));
         }
-    }
-
-    /** What the simulator leaves out of a hero; today the Ranger's spell slots. */
-    private static HeroView.Fidelity fidelity(BuildClass c, ClassKit kit) {
-        SpellcastingSpec gish = kit.gishSpellcasting();
-        if (gish == null || !gish.slots().isEmpty()) {
-            return new HeroView.Fidelity(List.of());
-        }
-        return new HeroView.Fidelity(List.of(new HeroView.Graded("feature", "spellcasting", c.code(), "not-played",
-                "the simulator does not play the " + c.code() + "'s spell slots yet")));
     }
 }

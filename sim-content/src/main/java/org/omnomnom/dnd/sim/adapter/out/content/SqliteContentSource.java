@@ -20,6 +20,7 @@ import org.omnomnom.dnd.sim.domain.content.ClassInfo;
 import org.omnomnom.dnd.sim.domain.content.ClassTraining;
 import org.omnomnom.dnd.sim.domain.content.ContentIds;
 import org.omnomnom.dnd.sim.domain.content.ContentSource;
+import org.omnomnom.dnd.sim.domain.content.FeatureFidelity;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics;
 import org.omnomnom.dnd.sim.domain.content.MonsterSource;
 import org.omnomnom.dnd.sim.domain.content.SpellCounts;
@@ -65,6 +66,7 @@ public final class SqliteContentSource implements ContentSource, AutoCloseable {
     private static final String ASI_AGAIN = "You gain this feature again at";
 
     private final Connection conn;
+    private List<FeatureFidelity> featureFidelity;
 
     private SqliteContentSource(Connection conn) {
         this.conn = conn;
@@ -498,6 +500,14 @@ public final class SqliteContentSource implements ContentSource, AutoCloseable {
             throw new IllegalStateException(SpellFidelityFile.RESOURCE + " grades spells the seed does not have: " + unknown);
         }
         return List.copyOf(out);
+    }
+
+    @Override
+    public synchronized List<FeatureFidelity> featureFidelity() {
+        if (featureFidelity == null) {
+            featureFidelity = FeatureFidelityFile.load();
+        }
+        return featureFidelity;
     }
 
     @Override

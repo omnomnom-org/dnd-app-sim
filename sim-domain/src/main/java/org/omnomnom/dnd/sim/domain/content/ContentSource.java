@@ -50,6 +50,9 @@ public interface ContentSource {
     /** The numbers of cantrips and prepared spells the class table gives at a level, as the seed has them. */
     SpellCounts spellCounts(String slug, int level);
 
+    /** How much of each class and subclass feature the simulator plays, in the order of class and level. */
+    List<FeatureFidelity> featureFidelity();
+
     /** Experience points by challenge rating value, from the seeds. */
     Map<Double, Integer> xpByChallengeRating();
 }
