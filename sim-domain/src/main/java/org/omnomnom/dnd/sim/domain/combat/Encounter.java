@@ -177,6 +177,7 @@ public final class Encounter {
 
     private void takeTurn(Combatant c) {
         if (c.dead()) {
+            ctx.turnOfTheDead(c.id());
             turnStarts(c);
             turnEnds(c);
             return;
@@ -193,17 +194,23 @@ public final class Encounter {
         c.features().forEach(f -> f.onTurnStart(c));
         if (startsAtZero) {
             // Start of turn: a dying creature rolls a death save and does nothing else.
+            ctx.turnOfTheDown(c.id());
             rollDeathSave(c);
         } else if (c.isConscious()) { // what came to it at the start of its turn may have dropped it: then it does nothing at all
             regenerate(c);
             // Spent Recharge actions roll to come back, like Regeneration even on a turn the creature loses.
             resolvers.saveActions().rechargeAtTurnStart(c);
             if (Conditions.canAct(c) && !resolvers.compulsions().grovels(c)) {
+                ctx.turnOf(c.id(), true);
                 act(c);
             } else {
+                ctx.turnOf(c.id(), false);
                 denyTurn(c);
             }
+        } else {
+            ctx.turnOfTheDown(c.id());
         }
+        ctx.turnEnded(c.id());
         endOfTurn(c);
         resolvers.later().comesTo(c);
         turnEnds(c);
@@ -233,7 +240,7 @@ public final class Encounter {
         for (Feature f : c.features()) {
             amount += f.startOfTurnHealing(c);
         }
-        int healed = amount > 0 ? resolvers.effects().heal(c, amount) : 0;
+        int healed = amount > 0 ? resolvers.effects().heal(c, c, amount) : 0;
         if (healed > 0) {
             ctx.log(new CombatEvent.Heal(c.id(), c.id(), healed));
         }
@@ -246,6 +253,7 @@ public final class Encounter {
         DeathSaveOutcome out = resolvers.deathSave(c);
         ctx.log(CombatEvent.DeathSave.rolled(c.id(), out.d20(), out.bonus(), out.success()));
         if (out.revived()) {
+            ctx.healed(c.id(), c.id(), c.hp(), true);
             resolvers.effects().liesProne(c);
         }
         if (out.died()) {

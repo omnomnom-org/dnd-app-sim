@@ -2,6 +2,7 @@ package org.omnomnom.dnd.sim.adapter.in.web.simulate;
 
 import com.fasterxml.jackson.annotation.JsonAnySetter;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
@@ -85,7 +86,8 @@ final class SimulateRequests {
             @Min(1) @Max(100) Integer roundCap,
             Boolean includeLog,
             @Min(0) Integer logRun,
-            @Valid ChallengeRequests.ChallengeBody challenge) implements RefusesUnread {
+            @Valid ChallengeRequests.ChallengeBody challenge,
+            @TrueOrFalse @Schema(type = "boolean") Object story) implements RefusesUnread {
 
         /** Reserved fields are refused before unknown ones; what a member holds is refused, and the body's own ignored. */
         @Override
@@ -133,7 +135,8 @@ final class SimulateRequests {
                     roundCap != null ? roundCap : EncounterCommand.DEFAULT_ROUND_CAP,
                     includeLog != null && includeLog,
                     logRun != null ? logRun : 0,
-                    size);
+                    size,
+                    Boolean.TRUE.equals(story));
         }
 
         private static String memberPath(int index) {

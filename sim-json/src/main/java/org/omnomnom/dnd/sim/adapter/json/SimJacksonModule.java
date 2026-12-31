@@ -10,6 +10,7 @@ import java.util.function.Function;
 import org.omnomnom.dnd.sim.application.content.ContentService;
 import org.omnomnom.dnd.sim.application.encounter.ChallengeView;
 import org.omnomnom.dnd.sim.application.encounter.EncounterResult;
+import org.omnomnom.dnd.sim.application.encounter.Story;
 import org.omnomnom.dnd.sim.application.encounter.HeroView;
 import org.omnomnom.dnd.sim.application.evaluation.EvaluationService;
 import org.omnomnom.dnd.sim.application.job.JobView;
@@ -159,6 +160,9 @@ public final class SimJacksonModule extends SimpleModule {
 
         @JsonInclude(JsonInclude.Include.NON_NULL)
         abstract ChallengeView challenge();
+
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        abstract Story story();
     }
 
     abstract static class OfClassMixin {

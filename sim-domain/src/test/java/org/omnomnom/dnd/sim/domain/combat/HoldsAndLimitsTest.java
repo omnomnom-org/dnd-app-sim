@@ -404,10 +404,10 @@ class HoldsAndLimitsTest {
         hero.takeDamage(20);
         hero.applyEffect(limited(WORM, Limits.NONE.withoutHealing()));
         assertThat(hero.canRegainHitPoints()).isFalse();
-        assertThat(skirmish.effects().heal(hero, 10)).isZero();
+        assertThat(skirmish.effects().heal(hero, hero, 10)).isZero();
         assertThat(hero.hp()).isEqualTo(20);
         hero.takeDamage(20);
-        assertThat(skirmish.effects().heal(hero, 10)).isZero();
+        assertThat(skirmish.effects().heal(hero, hero, 10)).isZero();
         assertThat(hero.isDying()).isTrue();
         assertThat(hero.deathSave(20, 0).revived()).isFalse();
     }

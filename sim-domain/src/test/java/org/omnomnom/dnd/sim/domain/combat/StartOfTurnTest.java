@@ -174,7 +174,7 @@ class StartOfTurnTest {
         assertThat(skirmish.ctx().rng().next(save)).isEqualTo(new LabeledRandom(Skirmish.SEED).next(save));
         assertThat(hero.effects().active()).singleElement().matches(wound -> wound.spec().source().equals(DEVIL));
 
-        skirmish.effects().healByMagic(hero, 5);
+        skirmish.effects().healByMagic(hero, hero, 5);
         assertThat(hero.effects().active()).isEmpty();
         assertThat(turn.attack(hero, glaive)).hasValue(1);
         assertThat(hero.effects().active()).singleElement().matches(wound -> wound.spec().source().equals("warden"));

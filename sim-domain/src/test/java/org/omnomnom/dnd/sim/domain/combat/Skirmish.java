@@ -3,6 +3,7 @@ package org.omnomnom.dnd.sim.domain.combat;
 import java.util.List;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
+import org.omnomnom.dnd.sim.domain.combat.event.EventSink;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
@@ -34,8 +35,18 @@ final class Skirmish {
         this.resolvers = Resolvers.create(ctx);
     }
 
+    private Skirmish(EventSink sink, Grid grid, Combatant... all) {
+        this.ctx = new FightContext(grid, List.of(all), new LabeledRandom(SEED), sink);
+        this.resolvers = Resolvers.create(ctx);
+    }
+
     static Skirmish on(Grid grid, Combatant... all) {
         return new Skirmish(grid, SEED, all);
+    }
+
+    /** The same with a sink of the test's own, which then has the events in the place of {@link #events}. */
+    static Skirmish heardBy(EventSink sink, Grid grid, Combatant... all) {
+        return new Skirmish(sink, grid, all);
     }
 
     /** The same with dice of another seed, for a test that needs a face. */
