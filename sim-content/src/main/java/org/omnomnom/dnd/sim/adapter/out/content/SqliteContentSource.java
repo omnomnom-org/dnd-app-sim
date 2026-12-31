@@ -67,6 +67,7 @@ public final class SqliteContentSource implements ContentSource, AutoCloseable {
 
     private final Connection conn;
     private List<FeatureFidelity> featureFidelity;
+    private List<SpellEntry> spells;
 
     private SqliteContentSource(Connection conn) {
         this.conn = conn;
@@ -465,8 +466,16 @@ public final class SqliteContentSource implements ContentSource, AutoCloseable {
                 rs -> rs.getString("g"), slug));
     }
 
+    /** Read once: the rules of every class at every level keep these entries, so a fresh read for each would be kept too. */
     @Override
     public synchronized List<SpellEntry> spells() {
+        if (spells == null) {
+            spells = readSpells();
+        }
+        return spells;
+    }
+
+    private List<SpellEntry> readSpells() {
         record Row(String slug, String name, int level, String classSlug) {}
         List<Row> rows = query(
                 """
