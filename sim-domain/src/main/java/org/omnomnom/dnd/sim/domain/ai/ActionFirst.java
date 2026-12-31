@@ -1,6 +1,7 @@
 package org.omnomnom.dnd.sim.domain.ai;
 
 import java.util.List;
+import java.util.Map;
 import java.util.OptionalInt;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.Caught;
@@ -174,6 +175,11 @@ record ActionFirst(TurnApi turn) implements TurnApi {
     @Override
     public Passage passage() {
         return turn.passage();
+    }
+
+    @Override
+    public Map<Cell, Double> hurtfulGround() {
+        return turn.hurtfulGround();
     }
 
     @Override

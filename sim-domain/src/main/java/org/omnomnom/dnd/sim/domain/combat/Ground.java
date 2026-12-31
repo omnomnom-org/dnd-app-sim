@@ -19,6 +19,9 @@ import org.omnomnom.dnd.sim.domain.grid.Cell;
  */
 record Ground(String owner, String name, Set<Cell> cells, boolean difficult, Harm damagePer5Ft) {
 
+    /** The distance one roll of {@link #damagePer5Ft} is for. */
+    static final int FEET_A_ROLL = 5;
+
     Ground {
         cells = Collections.unmodifiableSet(new LinkedHashSet<>(cells));
     }

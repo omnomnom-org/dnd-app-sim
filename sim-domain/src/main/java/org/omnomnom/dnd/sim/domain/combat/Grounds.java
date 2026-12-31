@@ -2,9 +2,12 @@ package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventSink;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
@@ -21,7 +24,7 @@ final class Grounds {
     /** In the order they were laid. */
     private final List<Ground> laid = new ArrayList<>();
     private Grid grid;
-    private Set<Cell> hurtful = Set.of();
+    private Map<Cell, Double> harm = Map.of();
 
     Grounds(Grid map, EventSink sink) {
         this.map = map;
@@ -33,9 +36,12 @@ final class Grounds {
         return grid;
     }
 
-    /** The cells that hurt whoever travels into them or within them. */
-    Set<Cell> hurtful() {
-        return hurtful;
+    /**
+     * The cells that hurt whoever travels into them or within them, each with the damage that coming onto it does on
+     * average.
+     */
+    Map<Cell, Double> harm() {
+        return harm;
     }
 
     void lay(Ground ground) {
@@ -61,9 +67,10 @@ final class Grounds {
 
     /** The grounds that hurt whoever travels into {@code cell}: of each name the one that was laid first. */
     List<Ground> hurting(Cell cell) {
-        if (!hurtful.contains(cell)) {
-            return List.of();
-        }
+        return harm.containsKey(cell) ? firstOfEachName(cell) : List.of();
+    }
+
+    private List<Ground> firstOfEachName(Cell cell) {
         List<Ground> out = new ArrayList<>();
         Set<String> names = new LinkedHashSet<>();
         for (Ground ground : laid) {
@@ -76,16 +83,26 @@ final class Grounds {
 
     private void redraw() {
         Set<Cell> slow = new LinkedHashSet<>();
-        Set<Cell> harming = new LinkedHashSet<>();
+        Map<Cell, Double> dealt = new LinkedHashMap<>();
         for (Ground ground : laid) {
             if (ground.difficult()) {
                 slow.addAll(ground.cells());
             }
             if (ground.damagePer5Ft() != null) {
-                ground.cells().stream().filter(map::isPassable).forEach(harming::add);
+                ground.cells().stream().filter(map::isPassable).forEach(cell -> dealt.computeIfAbsent(cell, this::averageOn));
             }
         }
         grid = map.withDifficult(slow);
-        hurtful = Collections.unmodifiableSet(harming);
+        harm = Collections.unmodifiableMap(dealt);
+    }
+
+    /** What coming onto the cell does on average: a roll of each name for every 5 feet of it. */
+    private double averageOn(Cell cell) {
+        double total = 0;
+        for (Ground ground : firstOfEachName(cell)) {
+            Dice dice = ground.damagePer5Ft().dice();
+            total += dice.count() * (dice.sides() + 1) / 2.0 + dice.bonus();
+        }
+        return total * (map.cellFt() / Ground.FEET_A_ROLL);
     }
 }

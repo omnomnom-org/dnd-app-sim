@@ -10,8 +10,6 @@ import org.omnomnom.dnd.sim.domain.rng.Rng;
  */
 final class GroundDamage {
 
-    private static final int FEET_A_ROLL = 5;
-
     private final FightContext ctx;
     private final DamageApplier applier;
 
@@ -22,7 +20,7 @@ final class GroundDamage {
 
     /** Whether going onto {@code cell} costs anything. */
     boolean waitsOn(Cell cell) {
-        return ctx.grounds().hurtful().contains(cell);
+        return ctx.grounds().harm().containsKey(cell);
     }
 
     /** {@code mover} has just come onto the cell it now stands on. */
@@ -38,7 +36,7 @@ final class GroundDamage {
         boolean up = mover.isConscious();
         Rng dice = ctx.rng().stream(owner.id() + ":" + ground.name() + ":ground");
         int amount = 0;
-        for (int ft = 0; ft < ctx.grid().cellFt(); ft += FEET_A_ROLL) {
+        for (int ft = 0; ft < ctx.grid().cellFt(); ft += Ground.FEET_A_ROLL) {
             amount += harm.dice().roll(dice);
         }
         ctx.logTurnCost(owner, mover, ground.name(), up, applier.deal(owner, mover, Damage.of(harm.type(), amount)));

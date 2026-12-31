@@ -1870,12 +1870,42 @@ public final class TacticalPolicy {
         }
         Combatant attacked = moves.wouldAttack(targets.damage(), rangeFt.getAsInt(), targets.toAttack());
         int distanceFt = moves.distanceOnceClosedIn(attacked, rangeFt.getAsInt());
-        Footing there = Footing.of(api).against(attacked);
+        return attackActionAt(api, attacked, distanceFt, savesOnceClose(api, attacked));
+    }
+
+    /**
+     * What the Attack action is worth against {@code target} from this many feet off, counting what carries that far.
+     *
+     * @param insteadOfAnAttack what a save action in the place of an attack of a routine is worth
+     */
+    private static double attackActionAt(
+            TurnApi api, Combatant target, int distanceFt, ToDoubleFunction<AttackRoutine.Slot> insteadOfAnAttack) {
+        Combatant self = api.self();
+        Footing there = Footing.of(api).against(target);
         List<AttackRoutine> routines = routinesOf(self);
         return routines.isEmpty()
                 ? strongest(self, self.activeAttacks().stream().filter(weapon -> usableAt(weapon, distanceFt)).toList(), there)
                         .map(weapon -> attackActionWith(self, weapon, there)).orElse(0.0)
-                : routines.stream().mapToDouble(r -> routineDamageAt(self, r, distanceFt, there, savesOnceClose(api, attacked))).max().orElse(0);
+                : routines.stream().mapToDouble(r -> routineDamageAt(self, r, distanceFt, there, insteadOfAnAttack)).max().orElse(0);
+    }
+
+    /**
+     * What the creature's action is worth against {@code target} from this many feet off: the most of its Attack action with
+     * what carries that far and of each spell that does; 0 when nothing does. It is what a creature weighs that may have to
+     * walk through ground that hurts to come nearer ({@link MovementTactics}).
+     */
+    static double worthFrom(TurnApi api, Combatant target, int distanceFt) {
+        List<Combatant> enemies = standing(api.enemies());
+        Footing there = Footing.of(api).against(target);
+        double spells = castable(api, enemies, api.resources().slotSpent()).stream()
+                .filter(cast -> cast.spell().rangeFt() >= distanceFt)
+                .mapToDouble(cast -> aimedAt(api, cast, target, enemies, there).ev())
+                .max()
+                .orElse(0);
+        double attacks = attackActionAt(api, target, distanceFt, slot -> SaveActionTactics.works(api, slot.saveActions(), distanceFt, target)
+                ? SaveActionTactics.worthOnceCloseTo(api, slot.saveActions(), target)
+                : 0);
+        return Math.max(0, Math.max(attacks, spells));
     }
 
     /**

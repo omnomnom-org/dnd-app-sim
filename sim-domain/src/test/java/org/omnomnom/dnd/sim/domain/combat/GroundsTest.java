@@ -5,8 +5,11 @@ import static org.assertj.core.api.Assertions.tuple;
 import static org.omnomnom.dnd.sim.domain.combat.Skirmish.at;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
@@ -111,5 +114,18 @@ class GroundsTest {
         assertThat(grounds.hurting(at(4, 5))).extracting(Ground::owner, Ground::name)
                 .containsExactly(tuple("druid", "Thorns"),
                         tuple("foe", "Coals"));
+    }
+
+    /** What a creature weighs that asks what a cell would cost it: a roll of each name for every 5 feet of the cell. */
+    @ParameterizedTest
+    @CsvSource({"5, 10", "10, 20"})
+    void eachCellThatHurtsSaysWhatItDoesOnAverage(int cellFt, double both) {
+        Skirmish wide = Skirmish.on(Grid.builder(12, 8, cellFt).build(), Skirmish.hero("druid", 40, at(0, 0)));
+        Grounds grounds = wide.ctx().grounds();
+        grounds.lay(new Ground("druid", "Thorns", Set.of(at(4, 5), at(5, 5)), false, THORNS));
+        grounds.lay(new Ground("druid", "Thorns", Set.of(at(4, 5)), false, THORNS));
+        grounds.lay(new Ground("druid", "Coals", Set.of(at(4, 5)), false, THORNS));
+
+        assertThat(grounds.harm()).containsOnly(Map.entry(at(4, 5), both), Map.entry(at(5, 5), both / 2));
     }
 }
