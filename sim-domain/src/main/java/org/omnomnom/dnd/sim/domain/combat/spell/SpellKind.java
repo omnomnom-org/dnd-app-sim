@@ -120,6 +120,14 @@ public sealed interface SpellKind {
         public Lingering hurtingOnAFailedRepeat(Dice dice) {
             return new Lingering(condition, rounds, repeatSave, dice, barsSpells);
         }
+
+        /**
+         * Whether the creature is kept from what it would do: it casts no spells, or it has a condition other than Blinded, with
+         * which it fights on.
+         */
+        public boolean holdsBack() {
+            return barsSpells || (condition != null && condition != Condition.BLINDED);
+        }
     }
 
     /**
@@ -379,13 +387,28 @@ public sealed interface SpellKind {
         public Word on(int hp) {
             return hp <= limitHp ? atOrBelow : above;
         }
+
+        /** Whether it holds a creature back at any number of Hit Points. */
+        public boolean holdsBack() {
+            return atOrBelow.holdsBack() || above.holdsBack();
+        }
     }
 
     /** What a word does to the creature it is spoken at. */
     sealed interface Word {
 
+        /** Whether it leaves the creature up and holds it back; a word that only kills or wounds does not. */
+        default boolean holdsBack() {
+            return true;
+        }
+
         /** The creature dies. It is no damage: nothing that keeps a creature up against damage is asked. */
-        record Kills() implements Word {}
+        record Kills() implements Word {
+            @Override
+            public boolean holdsBack() {
+                return false;
+            }
+        }
 
         /**
          * The creature is Stunned until it saves, at the end of one of its turns.
@@ -398,7 +421,12 @@ public sealed interface SpellKind {
         record Halts() implements Word {}
 
         /** The creature takes damage. */
-        record Wounds(Dice damage, DamageType type) implements Word {}
+        record Wounds(Dice damage, DamageType type) implements Word {
+            @Override
+            public boolean holdsBack() {
+                return false;
+            }
+        }
     }
 
     /**

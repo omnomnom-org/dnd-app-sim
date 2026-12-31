@@ -37,12 +37,19 @@ public record Spell(
     }
 
     /**
-     * Whether the spell is there to take enemies out of the fight and not to damage them, as a {@link SpellKind.Control}
-     * spell is. It is asked by what a kind is not, so that a new kind of this sort counts without being named here.
+     * Whether the spell is there to take enemies out of the fight and not only to damage them, as a {@link SpellKind.Control}
+     * spell is. It is asked by what a kind is not, so that a new kind of this sort counts without being named here. A spell
+     * with a save counts if what it leaves holds the creature back ({@link SpellKind.Lingering#holdsBack}), and a word of
+     * power if one of its two words does ({@link SpellKind.Word#holdsBack}).
      */
     public boolean stopsEnemies() {
-        return !(targetsAllies() || kind instanceof SpellKind.AttackDamage || kind instanceof SpellKind.SaveDamage
-                || kind instanceof SpellKind.Mark || kind instanceof SpellKind.Ward || kind instanceof SpellKind.Strike);
+        if (kind instanceof SpellKind.SaveDamage damage) {
+            return damage.onFail() != null && damage.onFail().holdsBack();
+        }
+        if (kind instanceof SpellKind.PowerWord word) {
+            return word.holdsBack();
+        }
+        return !(targetsAllies() || kind instanceof SpellKind.AttackDamage || kind instanceof SpellKind.Mark || kind instanceof SpellKind.Ward || kind instanceof SpellKind.Strike);
     }
 
     /** Cantrip dice that gain a die at levels 5, 11 and 17 (Fire Bolt, Sacred Flame, ...). */
