@@ -906,6 +906,7 @@ components:
           items: { $ref: '#/components/schemas/SpellChoiceInfo' }
     SpellChoiceInfo:
       type: object
+      description: A spell with the grade and text it has for a hero of the class and level asked for.
       required: [slug, name, level, lists, for, grade, text]
       additionalProperties: false
       properties:

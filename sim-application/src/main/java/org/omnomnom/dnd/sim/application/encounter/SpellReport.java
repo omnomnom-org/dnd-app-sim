@@ -100,20 +100,14 @@ final class SpellReport {
         if (held.contains(id)) {
             return entry(id, from, spell.grade(), spell.text());
         }
-        if (MAGE_ARMOR.equals(id)) {
-            return entry(id, from, SpellGrade.NO_EFFECT, view.armorName() != null
-                    ? "Not cast: it works only on someone without armor, and the hero wears some."
-                    : "Changes nothing: the hero's Armor Class without it is at least as high.");
+        if (MAGE_ARMOR.equals(id) && view.armorName() == null) {
+            return entry(id, from, SpellGrade.NO_EFFECT, "Changes nothing: the hero's Armor Class without it is at least as high.");
         }
-        if (!spell.grade().isPlayed()) {
-            return entry(id, from, spell.grade(), spell.text());
+        SpellEntry forThisHero = rules.forThisHero(spell);
+        if (!forThisHero.grade().isPlayed()) {
+            return entry(id, from, forThisHero.grade(), forThisHero.text());
         }
-        return entry(id, from, SpellGrade.NOT_PLAYED, whyNotCast(spell, from));
-    }
-
-    /** Why a spell the engine can play is not among the hero's. */
-    private String whyNotCast(SpellEntry spell, HeroView.Source from) {
-        return rules.whyNeverCast(spell).orElse(from == HeroView.Source.USER
+        return entry(id, from, SpellGrade.NOT_PLAYED, from == HeroView.Source.USER
                 ? "The simulator does not cast this spell for this hero yet."
                 : "The standard list does not hold it; name the prepared spells to have it.");
     }

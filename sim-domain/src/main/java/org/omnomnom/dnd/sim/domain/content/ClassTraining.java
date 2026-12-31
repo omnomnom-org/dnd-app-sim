@@ -24,6 +24,11 @@ public record ClassTraining(Set<ArmorInfo.Category> armor, Set<WeaponInfo.Catego
         weapons = Set.copyOf(weapons);
     }
 
+    /** Whether the class may wear any armor; a shield is none. */
+    public boolean wearsArmor() {
+        return armor.stream().anyMatch(category -> category != ArmorInfo.Category.SHIELD);
+    }
+
     /** Whether the class may wear this armor. */
     public boolean canWear(ArmorInfo candidate) {
         return armor.contains(candidate.category());

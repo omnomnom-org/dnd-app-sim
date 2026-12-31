@@ -6,7 +6,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
 import java.util.stream.Stream;
 import org.omnomnom.dnd.sim.domain.content.build.SpellList;
 import org.omnomnom.dnd.sim.domain.content.build.SpellPicks;
@@ -109,16 +108,14 @@ public final class ContentService {
     /** @param level any level a hero can be, not only a checkpoint */
     public SpellsView spells(BuildClass c, int level) {
         SpellRules rules = catalogs.heroes(level).martial().kitFor(c).spellRules();
-        List<SpellView> spells = rules.offers().stream().map(offer -> view(rules, offer)).toList();
+        List<SpellView> spells = rules.offers().stream().map(ContentService::view).toList();
         return new SpellsView(c, level, rules.highestSlot(), rules.allowed(), rules.standard(), rules.alwaysPrepared(), spells);
     }
 
-    private static SpellView view(SpellRules rules, SpellRules.Offer offer) {
+    private static SpellView view(SpellRules.Offer offer) {
         SpellEntry spell = offer.spell();
-        Optional<String> neverCast = rules.whyNeverCast(spell);
         return new SpellView(spell.slug(), spell.name(), spell.level(), spell.classes().stream().sorted().toList(),
-                offer.lists().stream().map(SpellList::code).toList(), neverCast.isPresent() ? SpellGrade.NOT_PLAYED : spell.grade(),
-                neverCast.orElse(spell.text()));
+                offer.lists().stream().map(SpellList::code).toList(), spell.grade(), spell.text());
     }
 
     public List<RoleView> roles() {
