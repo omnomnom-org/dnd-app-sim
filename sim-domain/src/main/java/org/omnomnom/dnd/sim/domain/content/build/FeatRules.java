@@ -53,22 +53,48 @@ public final class FeatRules {
      * @param at the level at which the feat is taken
      */
     public Optional<String> missing(Feat feat, int at) {
-        if (at < feat.minLevel()) {
-            return Optional.of(feat.title() + " needs level " + feat.minLevel());
+        Optional<String> lacked = lacks(feat, at);
+        if (lacked.isEmpty() || at < feat.minLevel()) {
+            return lacked.map(what -> feat.title() + " needs " + what);
         }
-        if (feat.need() == Feat.Need.FIGHTING_STYLE) {
-            return lacking(feat, "-fighting-style", "Fighting Style");
-        }
-        return feat.need() == Feat.Need.SPELLCASTING ? lacking(feat, "-spellcasting", "Spellcasting") : Optional.empty();
+        String who = classInfo.featureLevels().containsKey(featureSlug(feat)) ? hero() : article(classInfo.slug());
+        return lacked.map(what -> feat.title() + " needs " + what + ", which " + who + " does not have");
     }
 
-    private Optional<String> lacking(Feat feat, String suffix, String feature) {
-        String slug = classInfo.slug() + suffix;
-        if (classInfo.hasFeature(slug, level)) {
+    /**
+     * What the list says a feat needs of the hero: what the hero is missing for it, else the score it asks for, which the
+     * list does not know. Empty for a feat that asks for neither.
+     */
+    public Optional<String> needs(Feat feat) {
+        return lacks(feat, level).or(() -> feat.need() == Feat.Need.STR_OR_DEX_13
+                ? Optional.of("Strength or Dexterity " + PREREQUISITE_SCORE)
+                : Optional.empty());
+    }
+
+    /** Whether the hero has the level and the class features the feat asks for. */
+    public boolean fits(Feat feat) {
+        return lacks(feat, level).isEmpty();
+    }
+
+    /** "level 19" or "the Fighting Style feature"; empty if the hero is missing nothing. */
+    private Optional<String> lacks(Feat feat, int at) {
+        if (at < feat.minLevel()) {
+            return Optional.of("level " + feat.minLevel());
+        }
+        String slug = featureSlug(feat);
+        if (slug == null || classInfo.hasFeature(slug, level)) {
             return Optional.empty();
         }
-        String who = classInfo.featureLevels().containsKey(slug) ? hero() : article(classInfo.slug());
-        return Optional.of(feat.title() + " needs the " + feature + " feature, which " + who + " does not have");
+        return Optional.of("the " + (feat.need() == Feat.Need.FIGHTING_STYLE ? "Fighting Style" : "Spellcasting") + " feature");
+    }
+
+    /** The slug of the class feature a feat asks for; null for a feat that asks for none. */
+    private String featureSlug(Feat feat) {
+        return switch (feat.need()) {
+            case FIGHTING_STYLE -> classInfo.slug() + "-fighting-style";
+            case SPELLCASTING -> classInfo.slug() + "-spellcasting";
+            default -> null;
+        };
     }
 
     /**

@@ -287,11 +287,11 @@ of `genome`: subclass (from level 3), scores, gear, Fighting Style, Hit Points, 
   a hero whose spells were chosen an entry for them as a whole and one for each spell.
 
 **Refused, never dropped.** A member of this endpoint, its `genome` and its `abilityScores` hold no field the service
-does not read: `422 unknown-field`, also on a member without `level`. The names `species`, `background`, `feats`,
-`items`, `classes`, `subclass`, `effects`, `equipment` and `notPlayed` are kept for what is not built yet and
-are `422 not-built-yet` with the field's path (`null` and `[]` count as left out). `eval`, `campaign` and `optimize`
-refuse the same names in the same way (`optimize` has a `classes` field of its own) and go on ignoring every other
-unknown field, as this endpoint does outside its members. They refuse `spells` too.
+does not read: `422 unknown-field`, also on a member without `level`. The names `species`, `items`, `classes`,
+`subclass`, `effects`, `equipment` and `notPlayed` are kept for what is not built yet and are `422 not-built-yet` with
+the field's path (`null` and `[]` count as left out). `eval`, `campaign` and `optimize` refuse the same names in the
+same way (`optimize` has a `classes` field of its own) and go on ignoring every other unknown field, as this endpoint
+does outside its members. They refuse `spells`, `background` and `feats` too, and so does a `genome`.
 
 ### Chosen spells
 
@@ -316,6 +316,41 @@ A build with `level` may carry `spells`, one entry a class (`class` may be left 
   its path. A value of the wrong type is `400 malformed-json`, a list too long `400 invalid-request`.
 
 What picking changes, and what is left out of it, is in [hero-builds.md](../hero-builds.md#picking-spells).
+
+### Chosen feats and background
+
+A build with `level` may carry `background` and `feats`:
+
+```json
+{"type": "build", "level": 5, "genome": {"classSlug": "fighter"},
+ "background": {"slug": "soldier", "raise": ["str", "str", "con"]},
+ "feats": [
+  {"feat": "alert", "from": "other"},
+  {"feat": "ability-score-improvement", "from": "class", "level": 4, "choices": {"raise": ["str", "con"]}}]}
+```
+
+- `background.slug` is one of `acolyte`, `criminal`, `sage` and `soldier`, and its feat comes with it. `raise` names
+  three of its abilities, one of them twice and another once, or each once. It takes the place of the +2 and +1 that the
+  rules pick.
+- A feat says where the hero has it: `class` (with the `level` of the class that gives it), `background` (only to say
+  what is chosen of the background's feat) or `other`. A feat of the class that is not named is the one the rules pick.
+  A feat from `other` fills no place, and the answer notes that it is unexplained.
+- `choices` holds what a feat leaves open: `raise` (the scores it raises), `swap` (`auto` or `never`, Alert only) and
+  `list` (`cleric`, `druid` or `wizard`, Magic Initiate only).
+- With `abilityScores` the scores are final, so `raise` is only read, for the background and for a feat alike.
+- `GET /api/v1/content/feats?class=fighter&level=5` lists every feat and background: whether a feat fits a hero of this
+  class and level, what it needs, what it raises, what may be chosen of it, and its grade and text. The list cannot know
+  a hero's gear or scores; where they decide, the text or `needs` says so.
+- The answer's `hero.feats` holds the feats the hero has, `hero.background` the background, and `hero.fidelity` says of
+  each feat from the background, from `other` or named for the class how much is played. A feat the simulator does not
+  play may be named; the hero has its raise and nothing else.
+- What cannot be played as it stands is refused with `422`, every fault of the party at once (at most 10), each with
+  its path. A value of the wrong type is `400 malformed-json`, a list too long or a text over 40 characters
+  `400 invalid-request`. The codes are in [api/openapi.yaml](openapi.yaml).
+
+Naming a feat or a background changes the scores a hero has, and with them other things a fight reads. How the rules
+spend what was not named is in [hero-builds.md](../hero-builds.md#picking-feats). A request without `background` and
+`feats` is answered as it was.
 
 ### A fight by its size
 

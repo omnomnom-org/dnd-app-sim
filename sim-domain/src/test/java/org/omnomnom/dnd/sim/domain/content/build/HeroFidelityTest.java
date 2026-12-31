@@ -117,6 +117,20 @@ class HeroFidelityTest {
         assertThat(without.tier()).isEqualTo(Tier.MINIMAL);
     }
 
+    @Test
+    void severalKindsOfThingStandInTogetherAndEachCounts() {
+        HeroFidelity hero = of(List.of(missing("Big", 1, MAIN), played("one", MAIN)), 1);
+
+        HeroFidelity both = hero.instead(row -> false,
+                new HeroFidelity.Instead("The first", false, 1), new HeroFidelity.Instead("The second", false, 1));
+        HeroFidelity small = of(List.of(), 1).instead(row -> false,
+                new HeroFidelity.Instead(null, false, 0), new HeroFidelity.Instead(null, true, 0));
+
+        assertThat(both.text()).isEqualTo("Weaker than at the table. Missing most: The first, The second, Big.");
+        assertThat(both.tier()).isEqualTo(Tier.PARTIAL);
+        assertThat(small.tier()).isEqualTo(Tier.PARTIAL);
+    }
+
     /** A row taken away takes with it what it played, unless what stands in says that it is played. */
     @Test
     void aRowTakenAwayIsPlayedOnlyIfWhatStandsInSaysSo() {

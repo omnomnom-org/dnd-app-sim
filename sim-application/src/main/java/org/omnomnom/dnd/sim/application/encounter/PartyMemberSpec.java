@@ -24,17 +24,59 @@ public sealed interface PartyMemberSpec {
      * @param role the role whose build fills the fields left out, or null
      * @param abilityScores the six scores of a sheet, played as they are, or null for the scores of the rules
      * @param spells the spells chosen, class by class; empty for the standard ones
+     * @param background the background named, or null
+     * @param feats the feats named; empty for none
      */
     record Hero(String id, String name, int level, Role role, AbilityScores abilityScores, GenomeInput genome,
-            List<SpellsChoice> spells) implements PartyMemberSpec {
+            List<SpellsChoice> spells, BackgroundPick background, List<FeatPick> feats) implements PartyMemberSpec {
 
         public Hero {
             spells = spells == null ? List.of() : List.copyOf(spells);
+            feats = feats == null ? List.of() : List.copyOf(feats);
         }
 
-        /** A hero who casts the standard spells. */
+        /** A hero who names no background and no feats. */
+        public Hero(String id, String name, int level, Role role, AbilityScores abilityScores, GenomeInput genome,
+                List<SpellsChoice> spells) {
+            this(id, name, level, role, abilityScores, genome, spells, null, List.of());
+        }
+
+        /** A hero who casts the standard spells and names no background and no feats. */
         public Hero(String id, String name, int level, Role role, AbilityScores abilityScores, GenomeInput genome) {
             this(id, name, level, role, abilityScores, genome, List.of());
+        }
+
+        /** Whether a background or a feat was named. */
+        boolean namesFeats() {
+            return background != null || !feats.isEmpty();
+        }
+    }
+
+    /**
+     * The background named for a hero, as it was sent: nothing of it is checked yet.
+     *
+     * @param raise the abilities it raises by 1 each, an ability named twice for +2; empty if none were named
+     */
+    record BackgroundPick(String slug, List<String> raise) {
+
+        public BackgroundPick {
+            raise = raise == null ? List.of() : List.copyOf(raise);
+        }
+    }
+
+    /**
+     * One feat named for a hero, as it was sent: nothing of it is checked yet, and every value but {@code feat} may be
+     * null.
+     *
+     * @param from where the hero has it from: class, background or other
+     * @param level the level of the class that gives it
+     * @param ofClass the class that gives it
+     * @param raise the abilities it raises by 1 each; empty if none were named
+     */
+    record FeatPick(String feat, String from, Integer level, String ofClass, List<String> raise, String swap, String list) {
+
+        public FeatPick {
+            raise = raise == null ? List.of() : List.copyOf(raise);
         }
     }
 

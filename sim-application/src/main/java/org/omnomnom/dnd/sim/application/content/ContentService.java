@@ -1,12 +1,17 @@
 package org.omnomnom.dnd.sim.application.content;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Stream;
+import org.omnomnom.dnd.sim.domain.content.build.Background;
+import org.omnomnom.dnd.sim.domain.content.build.Feat;
+import org.omnomnom.dnd.sim.domain.content.build.FeatPlay;
+import org.omnomnom.dnd.sim.domain.content.build.FeatRules;
 import org.omnomnom.dnd.sim.domain.content.build.SpellList;
 import org.omnomnom.dnd.sim.domain.content.build.SpellPicks;
 import org.omnomnom.dnd.sim.domain.content.build.SpellRules;
@@ -16,6 +21,7 @@ import org.omnomnom.dnd.sim.domain.content.monster.MonsterFidelity;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterTemplate;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellEntry;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellGrade;
+import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Coded;
 import org.omnomnom.dnd.sim.domain.opt.genome.BuildClass;
 import org.omnomnom.dnd.sim.domain.opt.genome.MartialCatalog;
@@ -83,6 +89,32 @@ public final class ContentService {
     public record SpellView(String slug, String name, int level, List<String> lists, List<String> usableIn, SpellGrade grade,
             String text) {}
 
+    /**
+     * What a hero of one class and level may choose among feats and backgrounds; {@code ofClass} travels as
+     * {@code class}.
+     *
+     * @param slots the levels at which the class has given a hero of this level a feat
+     * @param feats every feat, whether the hero may have it or not
+     */
+    public record FeatsView(BuildClass ofClass, int level, List<Integer> slots, List<FeatView> feats,
+            List<BackgroundView> backgrounds) {}
+
+    /**
+     * @param needs what the feat asks for that the hero lacks, or a score the list does not know; null if neither
+     * @param fits whether the hero has the level and the class features it asks for
+     * @param raise the scores it raises; null if it raises none
+     * @param choices what a request may choose of it besides its raise
+     * @param grade how much of it is played, as the answer about a hero grades it
+     */
+    public record FeatView(String slug, String name, Feat.Category category, int minLevel, boolean repeatable, String needs,
+            boolean fits, RaiseView raise, List<String> choices, SpellGrade grade, String text) {}
+
+    /** @param of the abilities it may raise, up to {@code most} */
+    public record RaiseView(int points, List<Ability> of, int most) {}
+
+    /** @param feat the feat the background brings */
+    public record BackgroundView(String slug, String name, List<Ability> abilities, String feat) {}
+
     public record ArmorView(String name, String category, int baseAc, boolean addsDex, Integer dexCap) {}
 
     public record MapView(String id, int width, int height, int partyCapacity, int enemyCapacity) {}
@@ -110,6 +142,33 @@ public final class ContentService {
         SpellRules rules = catalogs.heroes(level).martial().kitFor(c).spellRules();
         List<SpellView> spells = rules.offers().stream().map(ContentService::view).toList();
         return new SpellsView(c, level, rules.highestSlot(), rules.allowed(), rules.standard(), rules.alwaysPrepared(), spells);
+    }
+
+    /** @param level any level a hero can be, not only a checkpoint */
+    public FeatsView feats(BuildClass c, int level) {
+        FeatRules rules = catalogs.heroes(level).martial().kitFor(c).featRules();
+        List<FeatView> feats = Arrays.stream(Feat.values()).map(feat -> view(feat, rules)).toList();
+        List<BackgroundView> backgrounds = Arrays.stream(Background.values())
+                .map(b -> new BackgroundView(b.code(), b.title(), b.abilities(), b.feat().code()))
+                .toList();
+        return new FeatsView(c, level, rules.slots(), feats, backgrounds);
+    }
+
+    private static FeatView view(Feat feat, FeatRules rules) {
+        FeatPlay play = FeatPlay.listed(feat);
+        Feat.Raise raise = feat.raise();
+        return new FeatView(feat.code(), feat.title(), feat.category(), feat.minLevel(), feat.repeatable(),
+                rules.needs(feat).orElse(null), rules.fits(feat),
+                raise.points() == 0 ? null : new RaiseView(raise.points(), raise.of(), raise.maximum()),
+                choices(feat), play.grade(), play.text());
+    }
+
+    private static List<String> choices(Feat feat) {
+        return switch (feat) {
+            case ALERT -> List.of("swap");
+            case MAGIC_INITIATE -> List.of("list");
+            default -> List.of();
+        };
     }
 
     private static SpellView view(SpellRules.Offer offer) {

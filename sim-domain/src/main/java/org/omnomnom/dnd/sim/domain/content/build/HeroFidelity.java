@@ -1,10 +1,12 @@
 package org.omnomnom.dnd.sim.domain.content.build;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Predicate;
 import org.omnomnom.dnd.sim.domain.content.FeatureFidelity;
@@ -65,28 +67,27 @@ public record HeroFidelity(
     }
 
     /**
-     * The same hero with some rows out of the way and something else said in their place, judged by the same rule. The
-     * line and the tier are both drawn from what is left and what stands in.
+     * The same hero with some rows out of the way and other things said beside what is left, judged by the same rule.
+     * The line and the tier are both drawn from what is left and what stands in.
      *
      * @param aside the rows that no longer hold
+     * @param stands what is said of each kind of chosen thing, in the order in which the line names them
      */
-    public HeroFidelity instead(Predicate<FeatureFidelity> aside, Instead instead) {
-        return judged(held.stream().filter(aside.negate()).toList(), instead);
+    public HeroFidelity instead(Predicate<FeatureFidelity> aside, Instead... stands) {
+        return judged(held.stream().filter(aside.negate()).toList(), stands);
     }
 
-    private static HeroFidelity judged(List<FeatureFidelity> held, Instead instead) {
+    private static HeroFidelity judged(List<FeatureFidelity> held, Instead... stands) {
         List<FeatureFidelity> gaps = new ArrayList<>(held.stream().filter(row -> row.gap() != null).toList());
         gaps.sort(Comparator.comparing((FeatureFidelity row) -> row.gap() != FeatureFidelity.Weight.MAIN)
                 .thenComparingInt(FeatureFidelity::from));
-        List<String> mostMissed = new ArrayList<>();
-        if (instead.missedMost() != null) {
-            mostMissed.add(instead.missedMost());
-        }
+        List<String> mostMissed = new ArrayList<>(
+                Arrays.stream(stands).map(Instead::missedMost).filter(Objects::nonNull).toList());
+        boolean anyGap = !gaps.isEmpty() || !mostMissed.isEmpty() || Arrays.stream(stands).anyMatch(Instead::missedLess);
         gaps.stream()
                 .filter(row -> row.gap() == FeatureFidelity.Weight.MAIN)
                 .forEach(row -> mostMissed.add(row.name()));
-        boolean anyGap = !gaps.isEmpty() || instead.missedLess() || instead.missedMost() != null;
-        long played = instead.played()
+        long played = Arrays.stream(stands).mapToLong(Instead::played).sum()
                 + held.stream().filter(row -> row.plays() == FeatureFidelity.Weight.MAIN).count();
         return new HeroFidelity(tier(played, mostMissed.size(), anyGap), textOf(mostMissed, anyGap), held, gaps);
     }

@@ -77,6 +77,12 @@ public final class SimJacksonModule extends SimpleModule {
         setMixInAnnotation(HeroView.SpellFrom.class, OmitNulls.class);
         setMixInAnnotation(ContentService.SpellsView.class, OfClassMixin.class);
         setMixInAnnotation(ContentService.SpellView.class, SpellViewMixin.class);
+        // A hero who named no background and no feats is told of neither; its other nulls are printed.
+        setMixInAnnotation(HeroView.class, HeroViewMixin.class);
+        setMixInAnnotation(HeroView.BackgroundEntry.class, OmitNulls.class);
+        setMixInAnnotation(HeroView.FeatEntry.class, FeatEntryMixin.class);
+        setMixInAnnotation(ContentService.FeatsView.class, OfClassMixin.class);
+        setMixInAnnotation(ContentService.FeatView.class, OmitNulls.class);
         // A hero that casts nothing has no source for its spells.
         setMixInAnnotation(HeroView.From.class, OmitNulls.class);
         setMixInAnnotation(AbilityScores.class, AbilityScoresMixin.class);
@@ -148,6 +154,20 @@ public final class SimJacksonModule extends SimpleModule {
     /** A hero who chose no spells has only its lists. */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     abstract static class SpellEntryMixin {
+        @JsonProperty("class")
+        abstract BuildClass ofClass();
+    }
+
+    abstract static class HeroViewMixin {
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        abstract HeroView.BackgroundEntry background();
+
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        abstract List<HeroView.FeatEntry> feats();
+    }
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    abstract static class FeatEntryMixin {
         @JsonProperty("class")
         abstract BuildClass ofClass();
     }

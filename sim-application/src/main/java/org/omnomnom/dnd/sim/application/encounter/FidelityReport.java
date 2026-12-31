@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.omnomnom.dnd.sim.domain.content.FeatureFidelity;
 import org.omnomnom.dnd.sim.domain.content.build.HeroFidelity;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellGrade;
@@ -18,17 +19,21 @@ import org.omnomnom.dnd.sim.domain.content.spell.SpellGrade;
  * are the rows about spellcasting and Magical Secrets; with the Magical Discoveries named, theirs. A table of a
  * subclass's spells always steps aside, as each of its spells has an entry of its own. The Ranger's row about spell
  * slots always stays, as no choice of spells changes it.
+ *
+ * <p>The feats a person named are judged by the same rule, and each has an entry. With the feat of level 19 named, the
+ * row of the Epic Boon steps aside.
  */
 final class FidelityReport {
 
     private static final String FEATURE = "feature";
+    private static final String EPIC_BOON = "-epic-boon";
     private static final String SPELLCASTING = "-spellcasting";
     private static final String PACT_MAGIC = "warlock-pact-magic";
     private static final String RANGER_SPELLCASTING = "ranger-spellcasting";
     private static final String MAGICAL_SECRETS = "bard-magical-secrets";
     private static final String MAGICAL_DISCOVERIES = "lore-magical-discoveries";
 
-    /** A big gap is one of at least this part of the chosen spells: a third. */
+    /** Chosen spells or feats are a big gap if at least this part of them is not played: a third. */
     private static final int BIG_PART = 3;
 
     private FidelityReport() {}
@@ -44,18 +49,45 @@ final class FidelityReport {
      */
     record Chosen(boolean prepared, boolean discoveries, int counted, int unplayed, List<HeroView.Graded> entries) {}
 
+    /**
+     * The background and feats a person named, as far as they change what is said of the hero.
+     *
+     * @param epicBoonNamed whether the person named the feat of level 19, so that nothing is missing there
+     * @param entries one entry for each feat named
+     */
+    record Feats(boolean epicBoonNamed, List<HeroView.Graded> entries) {
+
+        static final Feats NONE = new Feats(false, List.of());
+    }
+
     /** The fidelity of a hero who chose no spells. */
-    static HeroView.Fidelity of(HeroFidelity features) {
-        return new HeroView.Fidelity(features.tier().code(), features.text(), entries(features));
+    static HeroView.Fidelity of(HeroFidelity features, Feats feats) {
+        HeroFidelity judged = features.instead(row -> saidByFeats(row, feats), instead(feats));
+        return fidelity(judged, feats.entries());
     }
 
     /** The fidelity of a hero whose spells a person chose. */
-    static HeroView.Fidelity of(HeroFidelity features, Chosen chosen) {
-        Predicate<FeatureFidelity> aside = row -> saidBySpells(row, chosen);
-        HeroFidelity judged = features.instead(aside, instead(features, aside, chosen));
+    static HeroView.Fidelity of(HeroFidelity features, Feats feats, Chosen chosen) {
+        Predicate<FeatureFidelity> aside = row -> saidByFeats(row, feats) || saidBySpells(row, chosen);
+        HeroFidelity judged = features.instead(aside, instead(feats), instead(features, aside, chosen));
+        return fidelity(judged, Stream.concat(feats.entries().stream(), chosen.entries().stream()).toList());
+    }
+
+    /** The features that are left and then what was chosen, under the line and tier drawn from both. */
+    private static HeroView.Fidelity fidelity(HeroFidelity judged, List<HeroView.Graded> chosen) {
         List<HeroView.Graded> entries = new ArrayList<>(entries(judged));
-        entries.addAll(chosen.entries());
+        entries.addAll(chosen);
         return new HeroView.Fidelity(judged.tier().code(), judged.text(), List.copyOf(entries));
+    }
+
+    /** What the named feats add to the line and the tier. */
+    private static HeroFidelity.Instead instead(Feats feats) {
+        int counted = feats.entries().size();
+        int unplayed = (int) feats.entries().stream()
+                .filter(entry -> SpellGrade.NOT_PLAYED.code().equals(entry.grade()))
+                .count();
+        return new HeroFidelity.Instead(missedMost(unplayed, counted, "feat"),
+                feats.entries().stream().anyMatch(FidelityReport::misses), 0);
     }
 
     /**
@@ -64,27 +96,34 @@ final class FidelityReport {
      */
     private static HeroFidelity.Instead instead(HeroFidelity features, Predicate<FeatureFidelity> aside, Chosen chosen) {
         boolean slotsMissing = features.held().stream().anyMatch(row -> RANGER_SPELLCASTING.equals(row.slug()));
-        boolean most = !slotsMissing && chosen.unplayed() > 0 && BIG_PART * chosen.unplayed() >= chosen.counted();
-        String missedMost = most ? missedMost(chosen) : null;
+        String missedMost = slotsMissing ? null : missedMost(chosen.unplayed(), chosen.counted(), "spell");
         boolean missedLess = chosen.entries().stream().anyMatch(FidelityReport::misses);
         boolean preparedAside = features.held().stream().anyMatch(row -> aboutPrepared(row) && aside.test(row));
         int played = preparedAside && chosen.counted() > chosen.unplayed() ? 1 : 0;
         return new HeroFidelity.Instead(missedMost, missedLess, played);
     }
 
-    private static String missedMost(Chosen chosen) {
-        if (chosen.unplayed() < chosen.counted()) {
-            return chosen.unplayed() + " of the " + chosen.counted() + " chosen spells";
+    /** The name of the big gap that chosen things make, or null if too few of them are missing for one. */
+    private static String missedMost(int unplayed, int counted, String thing) {
+        if (unplayed == 0 || BIG_PART * unplayed < counted) {
+            return null;
         }
-        return switch (chosen.counted()) {
-            case 1 -> "the only chosen spell";
-            case 2 -> "both chosen spells";
-            default -> "all " + chosen.counted() + " chosen spells";
+        if (unplayed < counted) {
+            return unplayed + " of the " + counted + " chosen " + thing + "s";
+        }
+        return switch (counted) {
+            case 1 -> "the only chosen " + thing;
+            case 2 -> "both chosen " + thing + "s";
+            default -> "all " + counted + " chosen " + thing + "s";
         };
     }
 
     private static boolean misses(HeroView.Graded entry) {
         return !SpellGrade.FULL.code().equals(entry.grade()) && !SpellGrade.NO_EFFECT.code().equals(entry.grade());
+    }
+
+    private static boolean saidByFeats(FeatureFidelity row, Feats feats) {
+        return feats.epicBoonNamed() && row.slug().endsWith(EPIC_BOON);
     }
 
     private static boolean saidBySpells(FeatureFidelity row, Chosen chosen) {

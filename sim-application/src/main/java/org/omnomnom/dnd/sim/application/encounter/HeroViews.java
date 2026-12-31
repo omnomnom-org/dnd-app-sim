@@ -49,7 +49,7 @@ final class HeroViews {
                 held.weaponName(), held.armorName(), held.shield(), held.twoHanded(), style(played),
                 hero.maxHp(), hero.ac(), hero.speedFt(), spells, from(spec, played, !spells.isEmpty()),
                 notes(spec, played, own, held.armorName(), scores, kit.castMageArmor(hero)),
-                FidelityReport.of(features(spec, c, own)));
+                FidelityReport.of(features(spec, c, own), FidelityReport.Feats.NONE), null, null);
     }
 
     /** How much of the class features the hero has at its level is played. */
@@ -144,7 +144,7 @@ final class HeroViews {
                     "Mage Armor is cast before the fight: Armor Class 13 plus Dexterity, for one level 1 slot."));
         }
         if (spec.role() != null) {
-            addRoleNotes(notes, played.classSlug(), spec.role());
+            addRoleNotes(notes, played.classSlug(), spec.role(), !spec.feats().isEmpty());
         }
         return List.copyOf(notes);
     }
@@ -158,8 +158,9 @@ final class HeroViews {
         }
     }
 
-    private static void addRoleNotes(List<HeroView.Note> notes, BuildClass c, Role role) {
-        notes.add(new HeroView.Note("role", "role-incomplete", "feats, items and species of the role are not chosen yet"));
+    private static void addRoleNotes(List<HeroView.Note> notes, BuildClass c, Role role, boolean namesFeats) {
+        notes.add(new HeroView.Note("role", "role-incomplete",
+                (namesFeats ? "" : "feats, ") + "items and species of the role are not chosen yet"));
         Genome row = HeroKits.forRole(c, role).orElseThrow();
         List<Role> alike = HeroKits.roles(c).stream()
                 .filter(other -> HeroKits.forRole(c, other).orElseThrow().equals(row))
