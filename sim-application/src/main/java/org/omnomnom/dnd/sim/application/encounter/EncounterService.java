@@ -8,6 +8,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
@@ -35,6 +36,7 @@ import org.omnomnom.dnd.sim.domain.opt.genome.MartialCatalog;
 import org.omnomnom.dnd.sim.domain.opt.report.Engine;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
 import org.omnomnom.dnd.sim.domain.rng.Seeds;
+import org.omnomnom.dnd.sim.domain.scenario.EncounterDifficulty;
 import org.omnomnom.dnd.sim.domain.scenario.MapLayout;
 import org.omnomnom.dnd.sim.domain.scenario.Maps;
 import org.omnomnom.dnd.sim.domain.scenario.PartyScenarios;
@@ -176,7 +178,9 @@ public final class EncounterService {
         SimLimits.require(cmd.runs(), limits.encounterRuns(), "runs", "runs per encounter");
         long seed = cmd.seed() != null ? cmd.seed() : Seeds.randomSeed();
         List<Member> party = resolveParty(cmd, seed);
-        Arena arena = resolveArena(cmd, party.size());
+        List<Integer> levels = party.stream().map(m -> Objects.requireNonNullElse(m.level(), cmd.level())).toList();
+        ChallengePicker.Picked picked = ChallengePicker.pick(cmd, levels, catalogs);
+        Arena arena = resolveArena(picked.command(), party.size());
         if (party.size() > arena.partyCells().size()) {
             throw new UnprocessableException("over-capacity",
                     "map " + arena.mapId() + " holds " + arena.partyCells().size() + " party members, got " + party.size(), "party");
@@ -184,7 +188,8 @@ public final class EncounterService {
         if (cmd.includeLog() && cmd.logRun() >= cmd.runs()) {
             throw new UnprocessableException("invalid-log-run", "logRun must be below runs", "logRun");
         }
-        return executor.call(() -> run(cmd, seed, party, arena));
+        EncounterResult played = executor.call(() -> run(picked.command(), seed, party, arena));
+        return played.sized(EncounterDifficulty.of(levels, arena.plan(), catalogs.xpByChallengeRating()), picked.view());
     }
 
     // ---- request resolution --------------------------------------------------------------------
