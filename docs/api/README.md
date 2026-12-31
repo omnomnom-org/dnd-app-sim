@@ -307,7 +307,8 @@ A build with `level` may carry `spells`, one entry a class (`class` may be left 
   standard one. A request without `spells` is answered as it was.
 - `GET /api/v1/content/spells?class=wizard&level=5` lists what a request may name (slug, level, class lists, which of
   the three lists it may stand in, grade and text), how many, and the standard lists. The grade is that of a hero of this
-  class and level: a ranger's Cure Wounds is `not-played`, because the ranger's spell slots are not.
+  class and level: a ranger's Cure Wounds is `not-played`, because the ranger's spell slots are not, and a bard's Mage
+  Armor is `no-effect`, because a bard wears armor.
 - The answer's `hero.spells` holds the lists as they stand, `alwaysPrepared`, `allowed` and `from`, and
   `hero.fidelity` says of the whole and of each spell how much is played (`full`, `partial`, `not-played`,
   `no-effect`). A spell the simulator does not play may be named; it takes its place and is not cast.

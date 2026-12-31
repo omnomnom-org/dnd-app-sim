@@ -18,4 +18,9 @@ public record SpellEntry(String slug, String name, int level, Set<String> classe
     public SpellEntry {
         classes = Set.copyOf(classes);
     }
+
+    /** The same spell with another grade and text. */
+    public SpellEntry graded(SpellGrade otherGrade, String otherText) {
+        return new SpellEntry(slug, name, level, classes, otherGrade, otherText);
+    }
 }
