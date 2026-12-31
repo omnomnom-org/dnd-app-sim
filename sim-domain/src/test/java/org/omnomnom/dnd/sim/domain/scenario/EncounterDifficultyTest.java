@@ -101,7 +101,7 @@ class EncounterDifficultyTest {
     @Test
     void theWarningsAreSentencesForAPerson() {
         List<Warning> warnings = EncounterDifficulty.of(party(1, 4), some(9, "troll"), xpByCr).warnings();
-        assertThat(warnings).hasSize(2).allSatisfy(warning -> assertThat(warning.text())
+        assertThat(warnings).isNotEmpty().hasSize(2).allSatisfy(warning -> assertThat(warning.text())
                 .isNotEmpty()
                 .matches("[A-Z].*\\.")
                 .doesNotContain(warning.code())
