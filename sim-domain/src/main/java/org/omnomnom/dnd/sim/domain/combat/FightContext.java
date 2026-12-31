@@ -14,7 +14,7 @@ import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
  */
 final class FightContext {
 
-    private final Grid grid;
+    private final Grounds grounds;
     private final Roster roster;
     private final LabeledRandom rng;
     private final EventSink sink;
@@ -30,15 +30,21 @@ final class FightContext {
     private TurnResources turn;
 
     FightContext(Grid grid, List<Combatant> combatants, LabeledRandom rng, EventSink sink) {
-        this.grid = grid;
+        this.grounds = new Grounds(grid, sink);
         this.roster = new Roster(combatants, grid.cellFt());
         this.rng = rng;
         this.sink = sink;
         combatants.forEach(c -> c.entersTheFight(condition -> roster.wards(c, condition)));
     }
 
+    /** The map with whatever ground has been laid on it. */
     Grid grid() {
-        return grid;
+        return grounds.grid();
+    }
+
+    /** What has been laid on the map. */
+    Grounds grounds() {
+        return grounds;
     }
 
     Roster roster() {
@@ -94,7 +100,7 @@ final class FightContext {
     }
 
     int distanceFt(Combatant a, Combatant b) {
-        return GridMath.distanceFt(a.position(), b.position(), grid.cellFt());
+        return GridMath.distanceFt(a.position(), b.position(), grid().cellFt());
     }
 
     /** The next concentration-save sequence number; the first call returns 0. */

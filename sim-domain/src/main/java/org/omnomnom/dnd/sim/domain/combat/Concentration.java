@@ -24,7 +24,8 @@ import org.omnomnom.dnd.sim.domain.core.Condition;
  * </ul>
  *
  * <p><b>What "concentrating" means.</b> {@link Combatant#concentratingOn()} is non-null exactly while the creature
- * sustains something: an effect or a buff on a creature that is not dead, or a mark. When the last of those
+ * sustains something: an effect or a buff on a creature that is not dead, a mark, or {@link Ground} it has laid. Ground is
+ * lifted when its concentration ends. When the last of those
  * ends by itself (a held creature saves, the rounds run out, the creature dies) the caster is no longer concentrating,
  * and nothing is logged: its concentration was not broken, the spell is over ({@link #settle}).
  */
@@ -51,6 +52,7 @@ final class Concentration {
         caster.setConcentratingOn(null);
         caster.setMarkedTarget(null); // a mark goes with the concentration that holds it
         ctx.log(new CombatEvent.ConcentrationBroken(caster.id()));
+        ctx.grounds().liftAllOf(caster.id());
         ctx.roster().forEach(c -> {
             effects.end(c, effect -> caster.id().equals(effect.concentrationOwner()), ConditionChange.ENDED);
             afterBuffs(c, c.endConcentrationBuffs(caster.id()));
@@ -144,7 +146,7 @@ final class Concentration {
     }
 
     private boolean sustainsSomething(Combatant caster) {
-        if (caster.markedTarget() != null) {
+        if (caster.markedTarget() != null || ctx.grounds().anyOf(caster.id())) {
             return true;
         }
         boolean[] sustains = {false};

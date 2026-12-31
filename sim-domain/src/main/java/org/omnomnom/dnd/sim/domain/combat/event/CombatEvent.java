@@ -6,9 +6,9 @@ import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 
 /**
- * One logged combat event, for replay and metrics. Of the 23 variants, 18 mirror the TypeScript {@code CombatEvent}
- * union in {@code sim/src/combat/encounter.ts}; {@link AbilityUse}, {@link CaughtFriends}, {@link Recharge}, {@link Dash} and
- * {@link ConditionChange} are this engine's own. The web adapter adds the {@code kind} discriminator when serializing (see
+ * One logged combat event, for replay and metrics. Of the 25 variants, 18 mirror the TypeScript {@code CombatEvent}
+ * union in {@code sim/src/combat/encounter.ts}; {@link AbilityUse}, {@link CaughtFriends}, {@link Recharge}, {@link Dash},
+ * {@link ConditionChange}, {@link GroundLaid} and {@link GroundLifted} are this engine's own. The web adapter adds the {@code kind} discriminator when serializing (see
  * {@code docs/api/openapi.yaml}).
  */
 public sealed interface CombatEvent {
@@ -108,6 +108,22 @@ public sealed interface CombatEvent {
     record ControlDenied(String victim, String source) implements CombatEvent {}
 
     record ConcentrationBroken(String id) implements CombatEvent {}
+
+    /**
+     * A creature changed the ground, logged when the ground changes and so before the {@link SpellCast} that did it. It stays
+     * until the {@link GroundLifted} of the same source and name.
+     *
+     * @param name what it came with, as the spell that did it is logged
+     * @param cells the cells of the area
+     */
+    record GroundLaid(String source, String name, List<Cell> cells) implements CombatEvent {
+        public GroundLaid {
+            cells = List.copyOf(cells);
+        }
+    }
+
+    /** Ground that was laid is as it was before, because the concentration that held it ended. */
+    record GroundLifted(String source, String name) implements CombatEvent {}
 
     /**
      * Hit Points by something other than a spell: Lay on Hands, a monster that regenerates or absorbs damage, and the rise of a barbarian

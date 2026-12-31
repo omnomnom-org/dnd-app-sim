@@ -1,5 +1,7 @@
 package org.omnomnom.dnd.sim.domain.grid;
 
+import java.util.Collection;
+
 /**
  * A rectangular terrain grid. Immutable once built, so one instance can be shared safely across concurrent runs
  * (the TypeScript grid was mutable and only treated as read-only by convention). Out-of-bounds cells read as
@@ -18,10 +20,14 @@ public final class Grid {
     private final byte[] ground;
 
     private Grid(Builder b) {
-        this.width = b.width;
-        this.height = b.height;
-        this.cellFt = b.cellFt;
-        this.terrain = b.terrain.clone();
+        this(b.width, b.height, b.cellFt, b.terrain.clone());
+    }
+
+    private Grid(int width, int height, int cellFt, TerrainCell[] terrain) {
+        this.width = width;
+        this.height = height;
+        this.cellFt = cellFt;
+        this.terrain = terrain;
         this.ground = new byte[terrain.length];
         for (int i = 0; i < terrain.length; i++) {
             ground[i] = Patch.ground(terrain[i]);
@@ -39,6 +45,21 @@ public final class Grid {
 
     public static Builder builder(int width, int height, int cellFt) {
         return new Builder(width, height, cellFt);
+    }
+
+    /**
+     * This map with Difficult Terrain on those cells as well. Walls and cells off the map stay as they are, and when
+     * that leaves nothing to change the answer is this map itself.
+     */
+    public Grid withDifficult(Collection<Cell> cells) {
+        TerrainCell[] changed = null;
+        for (Cell c : cells) {
+            if (isPassable(c) && !isDifficult(c)) {
+                changed = changed == null ? terrain.clone() : changed;
+                changed[c.y() * width + c.x()] = new TerrainCell(false, true);
+            }
+        }
+        return changed == null ? this : new Grid(width, height, cellFt, changed);
     }
 
     public int width() {
