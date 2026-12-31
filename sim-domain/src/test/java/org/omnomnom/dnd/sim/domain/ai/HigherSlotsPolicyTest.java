@@ -8,7 +8,6 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
@@ -79,19 +78,27 @@ class HigherSlotsPolicyTest {
 
     /**
      * Healing Word of a hero without a modifier restores 5 a slot level on average. The lowest slot that gives all that is
-     * missing; where none does, the one that gives the most for each level, which is the lowest.
+     * missing; where none does, the highest there is.
      */
     @ParameterizedTest
-    @CsvSource({"16, 10, 2", "18, 11, 3", "30, 20, 4", "60, 40, 1"})
+    @CsvSource({"16, 10, 2", "18, 11, 3", "30, 20, 4", "60, 40, 4"})
     void theSlotIsTheOneThePatientNeeds(int maxHp, int missing, int slot) {
         assertThat(healsFrom(BY_NEED, maxHp, missing)).containsExactly(slot);
     }
 
-    /** Whatever they are missing: of 16, which a slot of level 4 would give back in full, as of 60. */
+    /** A friend at 0 misses all they have: of 9 a slot of level 2 gives that back, and of 60 none does. */
     @ParameterizedTest
-    @ValueSource(ints = {16, 60})
-    void aFriendWhoIsDownGetsTheLowestSlot(int maxHp) {
-        assertThat(healsFrom(BY_NEED, maxHp, maxHp)).containsExactly(1);
+    @CsvSource({"9, 2", "16, 4", "60, 4"})
+    void aFriendWhoIsDownGetsTheSlotByTheSameRule(int maxHp, int slot) {
+        assertThat(healsFrom(BY_NEED, maxHp, maxHp)).containsExactly(slot);
+    }
+
+    /** Today's Healing Word restores as much from every slot, so none above the lowest is spent on it. */
+    @Test
+    void aHealThatGetsNothingFromAHigherSlotIsCastFromTheLowest() {
+        Combatant cleric = caster(List.of(1, 2, 3, 4), BY_NEED, SpellCatalog.HEALING_WORD);
+        List<Combatant> others = List.of(friend(60, 40), new Combatant(foe("far", new Cell(38, 10)).build()));
+        assertThat(firstTurn(cleric, others)).extracting(CombatEvent.SpellCast::slotLevel).containsExactly(1);
     }
 
     @Test

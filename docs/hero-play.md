@@ -650,8 +650,9 @@ would do under `RULES_26`, which rules version 26 is to turn on.
 
 - **Higher slots.** Healing Word rolls 2d4 more for each level of the slot above 1, Bless covers one creature more and Hold
   Person holds one more for each level above its own. A healer takes the lowest slot that gives back all the patient is missing,
-  else the slot that restores most for each of its levels; a friend at 0 Hit Points gets the lowest. Bless is still cast from
-  the lowest slot there is. Shield takes the lowest slot there is, not one of level 1 alone.
+  else the highest there is, for a friend at 0 Hit Points as for one who is up; a heal that gets nothing from a higher slot
+  stays at the lowest. Bless is still cast from the lowest slot there is. Shield takes the lowest slot there is, not one of
+  level 1 alone.
 - **A ranger's slots.** A ranger has the slots of their level (the paladin's table) and marks from one once their free uses are
   gone, where the mark is worth more than the slot's other use, their weapon counted as well as their attack cantrip.
 - **Free hands.** A weapon beside a Shield fills both hands. A spell with a Somatic component then costs the weapon its

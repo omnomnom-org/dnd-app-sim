@@ -16,8 +16,9 @@ import org.omnomnom.dnd.sim.domain.core.Picks;
  * really heals the most, a heal of several counting everybody it heals; of equals the one from the lowest slot.
  *
  * <p>Each spell is weighed at one slot, the lowest that carries it. A caster that picks its slots by need
- * ({@link CastingWays#slotsByNeed}) does so only for a creature that is down. For one that is up it takes the lowest slot whose
- * average gives the patient all they miss, and where none does, the one that restores the most for each level of the slot.
+ * ({@link CastingWays#slotsByNeed}) weighs it at the lowest slot whose average gives the patient all they miss, and where none
+ * does, at the highest there is, whether the patient is up or down. A heal that gets nothing from a higher slot stays at the
+ * lowest.
  */
 final class HealChoice {
 
@@ -55,17 +56,17 @@ final class HealChoice {
         if (slots.isEmpty()) {
             return Optional.empty();
         }
-        int slot = self.picksSlotsByNeed() && !patient.isDying() ? slotNeeded(api, spell, slots, patient) : slots.get(0);
+        int slot = self.picksSlotsByNeed() ? slotNeeded(api, spell, slots, patient) : slots.get(0);
         return Optional.of(new Offer(spell, slot, restores(api, spell, slot, patient)));
     }
 
-    /** Of these slots, lowest first, the one for a patient who is up. */
+    /** Of these slots, lowest first, the one the patient needs. */
     private static int slotNeeded(TurnApi api, Spell spell, List<Integer> slots, Combatant patient) {
         int missing = Healing.missing(patient);
         return slots.stream()
                 .filter(slot -> average(api.self(), spell, slot) >= missing)
                 .findFirst()
-                .orElseGet(() -> Picks.firstMax(slots, slot -> restores(api, spell, slot, patient) / slot).orElseThrow());
+                .orElseGet(() -> Picks.firstMax(slots, slot -> restores(api, spell, slot, patient)).orElseThrow());
     }
 
     private static double restores(TurnApi api, Spell spell, int slot, Combatant patient) {
