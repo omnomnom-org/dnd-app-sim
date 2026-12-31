@@ -148,14 +148,14 @@ class ContentApiTest {
         assertThat(dragons.get("items")).isNotEmpty();
         dragons.get("items").forEach(m -> assertThat(m.get("cr").asDouble()).isBetween(10.0, 17.0));
         JsonNode all = fetch("/api/v1/content/monsters?limit=400");
-        assertThat(all.get("items")).hasSize(341);
+        assertThat(all.get("items")).hasSize(342);
         long withAttack = 0;
         for (JsonNode m : all.get("items")) {
             if (m.get("hasAttack").asBoolean()) {
                 withAttack++;
             }
         }
-        assertThat(withAttack).isEqualTo(337); // 341 compiled, 337 with a usable attack
+        assertThat(withAttack).isEqualTo(338); // 342 compiled, 338 with a usable attack
     }
 
     @Test
