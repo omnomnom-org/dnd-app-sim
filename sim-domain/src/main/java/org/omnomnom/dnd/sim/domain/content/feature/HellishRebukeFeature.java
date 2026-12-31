@@ -17,12 +17,19 @@ import org.omnomnom.dnd.sim.domain.dice.Dice;
  * Beast, while raging or while something bars the tiefling from casting.
  *
  * @param dc the difficulty of the save
+ * @param noHandBesideWeapon whether both hands are full while the weapon is out, so that a Reaction, which frees none, cannot
+ *     make the gestures; only for a hero whose habits mind its hands
  */
-public record HellishRebukeFeature(int dc) implements Feature {
+public record HellishRebukeFeature(int dc, boolean noHandBesideWeapon) implements Feature {
 
     public static final String ID = "hellish-rebuke";
 
     private static final int RANGE_FT = 60;
+
+    /** A tiefling whose hands are never in the way. */
+    public HellishRebukeFeature(int dc) {
+        this(dc, false);
+    }
 
     @Override
     public String id() {
@@ -31,7 +38,8 @@ public record HellishRebukeFeature(int dc) implements Feature {
 
     @Override
     public Optional<StrikeBack> strikesBack(Combatant self, Combatant source, int distanceFt) {
-        boolean casts = self.canCastSpells() && !isRaging(self) && distanceFt <= RANGE_FT && Conditions.sees(self, source)
+        boolean handFree = !noHandBesideWeapon || !self.hasItsWeaponOut();
+        boolean casts = handFree && self.canCastSpells() && !isRaging(self) && distanceFt <= RANGE_FT && Conditions.sees(self, source)
                 && !source.isUnhurtBy(DamageType.FIRE) && self.spendResource(ID, 1);
         return casts
                 ? Optional.of(new StrikeBack("Hellish Rebuke", Ability.DEX, dc, Dice.of(2, 10), DamageType.FIRE, true))

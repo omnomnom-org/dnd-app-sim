@@ -10,6 +10,7 @@ import java.util.Set;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
 import org.omnomnom.dnd.sim.domain.combat.Feature;
 import org.omnomnom.dnd.sim.domain.combat.FeatureFactory;
+import org.omnomnom.dnd.sim.domain.combat.HeroHabits;
 import org.omnomnom.dnd.sim.domain.combat.Recharge;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 import org.omnomnom.dnd.sim.domain.combat.ResourceSpec;
@@ -59,7 +60,7 @@ final class SpeciesLayer {
      * The cantrip of the abyssal tiefling. It stands here and not in the catalog of spells, which is what a wizard or a druid may
      * name and what the optimizer picks from: whether they get it is not for this class to say.
      */
-    private static final Spell POISON_SPRAY = new Spell("poison-spray", "Poison Spray", 0, CastingTime.ACTION, 30, false,
+    private static final Spell POISON_SPRAY = new Spell(SpellCatalog.POISON_SPRAY_ID, "Poison Spray", 0, CastingTime.ACTION, 30, false,
             SpellKind.AttackDamage.of(Spell.cantripDice(1, 12), DamageType.POISON));
     private static final int MISTY_STEP_LEVEL = 5;
     private static final int MISTY_STEP_SPELL_LEVEL = 2;
@@ -71,14 +72,21 @@ final class SpeciesLayer {
 
     private SpeciesLayer() {}
 
-    static CombatantSpec lay(CombatantSpec hero, SpeciesChoice choice) {
+    /**
+     * @param habits the hero's habits, which what its species adds follows like the rest of what it casts
+     * @param carried what it has its hands on
+     */
+    static CombatantSpec lay(CombatantSpec hero, SpeciesChoice choice, HeroHabits habits, HabitCasting.Carried carried) {
         List<FeatureFactory> features = new ArrayList<>();
         List<ResourceSpec> pools = new ArrayList<>(hero.resources());
         List<SpecialMove> moves = new ArrayList<>(hero.specialMoves());
-        traits(choice, hero, features, pools);
+        traits(choice, hero, habits.freeHands() && carried.bothHandsFull(), features, pools);
         steps(choice, hero, moves, pools);
         falseLife(choice, hero, features, pools);
         SpellcastingSpec casting = casting(choice, hero, pools);
+        if (casting != null) {
+            casting = HabitCasting.of(casting, habits, carried);
+        }
         List<FeatureFactory> all = new ArrayList<>(hero.features());
         all.addAll(features);
         return hero.toBuilder()
@@ -101,7 +109,8 @@ final class SpeciesLayer {
         return responses;
     }
 
-    private static void traits(SpeciesChoice choice, CombatantSpec hero, List<FeatureFactory> features, List<ResourceSpec> pools) {
+    private static void traits(
+            SpeciesChoice choice, CombatantSpec hero, boolean handsFull, List<FeatureFactory> features, List<ResourceSpec> pools) {
         switch (choice.species()) {
             case DWARF -> features.add(shared(against("dwarven-resilience", Condition.POISONED)));
             case ELF -> features.add(shared(against("fey-ancestry", Condition.CHARMED)));
@@ -131,7 +140,7 @@ final class SpeciesLayer {
             }
             case TIEFLING -> {
                 if (choice.picked() == SpeciesOption.INFERNAL && hero.level() >= HELLISH_REBUKE_LEVEL) {
-                    features.add(shared(new HellishRebukeFeature(spellSaveDc(hero))));
+                    features.add(shared(new HellishRebukeFeature(spellSaveDc(hero), handsFull)));
                     pools.add(ResourceSpec.longRest(HellishRebukeFeature.ID, 1));
                 }
             }

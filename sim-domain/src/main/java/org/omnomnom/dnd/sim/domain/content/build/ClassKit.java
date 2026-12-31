@@ -462,10 +462,11 @@ public final class ClassKit {
                     .position(position)
                     .featGrants(featGrants())
                     .items(carried())
-                    .build()));
+                    .build()), monkUnarmedStrike(), false);
         }
         requireLegal(loadout);
-        return ofItsSpecies(CharacterCompiler.compile(martialSpec(id, name, side, position, base, loadout)));
+        return ofItsSpecies(
+                CharacterCompiler.compile(martialSpec(id, name, side, position, base, loadout)), loadout.weapon(), loadout.shield());
     }
 
     /**
@@ -525,12 +526,17 @@ public final class ClassKit {
                 .mageArmor(pkg.mageArmor())
                 .habits(table.habits())
                 .position(position)
-                .build()));
+                .build()), pkg.weapon(), pkg.shield());
     }
 
     /** The compiled hero with the traits of the species that was named for it, if one was. */
-    private Combatant ofItsSpecies(Combatant hero) {
-        return choices.species() == null ? hero : new Combatant(SpeciesLayer.lay(hero.spec(), choices.species()));
+    private Combatant ofItsSpecies(Combatant hero, WeaponInfo weapon, boolean ownShield) {
+        if (choices.species() == null) {
+            return hero;
+        }
+        HabitCasting.Carried carried =
+                new HabitCasting.Carried(classInfo.slug(), weapon, ownShield || carried().protection().shield());
+        return new Combatant(SpeciesLayer.lay(hero.spec(), choices.species(), table.habits(), carried));
     }
 
     /** The armor as the hero wears it: without its Strength requirement where an item takes that away. */

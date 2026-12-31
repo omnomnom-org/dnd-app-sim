@@ -9,6 +9,7 @@ import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.build.SpeciesSheets;
+import org.omnomnom.dnd.sim.domain.content.feature.HellishRebukeFeature;
 import org.omnomnom.dnd.sim.domain.content.species.SpeciesOption;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
@@ -48,6 +49,20 @@ class LineageSpellsFightTest {
         assertThat(holds(skirmish, caster, foe)).isTrue();
         assertThat(caster.slotCount(2)).isZero();
         assertThat(holds(skirmish, caster, foe)).isFalse();
+    }
+
+    /** A caster that put its weapon away for a spell on its own turn has the hand until it attacks with it again. */
+    @Test
+    void theRebukeOfATieflingWhoPutTheWeaponAwayHasItsHand() {
+        Combatant tiefling = new Combatant(base().features(List.of(FeatureFactory.shared(new HellishRebukeFeature(15, true))))
+                .resources(List.of(ResourceSpec.longRest(HellishRebukeFeature.ID, 1)))
+                .build());
+        Combatant foe = Skirmish.foe("foe", at(8, 5));
+        Feature rebuke = tiefling.features().getFirst();
+
+        assertThat(rebuke.strikesBack(tiefling, foe, 10)).isEmpty();
+        tiefling.stowWeapon();
+        assertThat(rebuke.strikesBack(tiefling, foe, 10)).isPresent();
     }
 
     private static Combatant chthonic() {

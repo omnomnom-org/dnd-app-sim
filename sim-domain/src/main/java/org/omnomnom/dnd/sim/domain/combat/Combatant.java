@@ -563,6 +563,11 @@ public final class Combatant {
         return casting != null && casting.marksByWeapons();
     }
 
+    /** Whether it has not put its weapon away to have a hand free. */
+    public boolean hasItsWeaponOut() {
+        return !weaponStowed;
+    }
+
     /** Whether both its hands are full and the spell needs one of them ({@code CastingWays.FullHands}). */
     boolean handsAreFullFor(Spell spell) {
         SpellcastingSpec casting = spec.spellcasting();
