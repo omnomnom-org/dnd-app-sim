@@ -134,7 +134,7 @@ SIM_API_KEY=<key> scripts/smoke-test.sh https://dnd-app-sim.<subdomain>.workers.
 
 ### The Party Builder page's entrance
 
-The Party Builder page of [`dnd-app`](https://github.com/Zr0AM/dnd-app) lets its visitors play fights without an API key.
+The Party Builder page of [`dnd-app`](https://github.com/omnomnom-org/dnd-app) lets its visitors play fights without an API key.
 It reaches the simulator through `PartyPage` (`worker/src/party-page.ts`), a named entrypoint of this Worker: it has no
 address of its own, only a Worker or Pages project of the same Cloudflare account that binds it (`service =
 "dnd-app-sim"`, `entrypoint = "PartyPage"`) can call it.
