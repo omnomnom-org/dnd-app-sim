@@ -2,6 +2,7 @@ package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.EnumSet;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
@@ -49,8 +50,7 @@ final class HitReactions {
 
     /**
      * The spell that would turn an attack that hits with this total into a miss, if the target knows one, can cast it now and has a
-     * slot of the spell's own level: a higher one it keeps for a spell that does more with it. Like a parry, not to be asked about a
-     * d20 in the critical range.
+     * slot for it ({@link #slotFor}). Like a parry, not to be asked about a d20 in the critical range.
      */
     Optional<Spell> wardAgainst(Combatant target, int total) {
         if (!target.canCastSpells() || !canReact(target)) {
@@ -58,20 +58,33 @@ final class HitReactions {
         }
         return target.spells().stream()
                 .filter(spell -> spell.kind() instanceof SpellKind.Ward(int acBonus) && total < target.effectiveAc() + acBonus)
-                .filter(spell -> target.slotCount(spell.level()) > 0)
+                .filter(spell -> slotFor(target, spell).isPresent())
                 .filter(spell -> ctx.ownTurnOf(target).map(TurnResources::sparesASlot).orElse(true))
                 .findFirst();
     }
 
+    /**
+     * The slot the target puts the ward up from; empty if it has none. A caster that picks its slots by need takes the lowest
+     * one there is, as a ward may be cast from any. Another takes one of the spell's own level and keeps a higher one for a spell
+     * that does more with it.
+     */
+    private static OptionalInt slotFor(Combatant target, Spell ward) {
+        if (target.castingWays().slotsByNeed()) {
+            return target.availableSlotLevels().stream().mapToInt(Integer::intValue).filter(slot -> slot >= ward.level()).findFirst();
+        }
+        return target.slotCount(ward.level()) > 0 ? OptionalInt.of(ward.level()) : OptionalInt.empty();
+    }
+
     /** The target casts it. The cast is logged before the attack is. */
     void putUp(Combatant target, Spell ward) {
+        int slot = slotFor(target, ward).orElseThrow();
         ctx.reactions().spend(target);
-        target.spendSlot(ward.level());
+        target.spendSlot(slot);
         ctx.ownTurnOf(target).ifPresent(TurnResources::castLevelledSpellAsReaction);
         if (ward.kind() instanceof SpellKind.Ward(int acBonus)) {
             effects.apply(target, EffectSpec.of(target.id(), ward.name(), Ending.startOfTurnOf(target.id())).withAcBonus(acBonus));
         }
-        ctx.log(new CombatEvent.SpellCast(target.id(), ward.name(), ward.level(), 1, 0, 0, 0));
+        ctx.log(new CombatEvent.SpellCast(target.id(), ward.name(), slot, 1, 0, 0, 0));
     }
 
     /** Whether an attack that is no Critical Hit hits with this total: it reaches the Armor Class, and nothing turns it aside. */
