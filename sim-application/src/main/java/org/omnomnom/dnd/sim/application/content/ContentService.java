@@ -31,6 +31,7 @@ import org.omnomnom.dnd.sim.domain.content.spell.SpellGrade;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Coded;
 import org.omnomnom.dnd.sim.domain.opt.genome.BuildClass;
+import org.omnomnom.dnd.sim.domain.opt.genome.HeroKits;
 import org.omnomnom.dnd.sim.domain.opt.genome.MartialCatalog;
 import org.omnomnom.dnd.sim.domain.opt.report.Engine;
 import org.omnomnom.dnd.sim.domain.opt.report.Reports;
@@ -221,20 +222,21 @@ public final class ContentService {
         MartialCatalog martial = catalogs.heroes(level).martial();
         ClassKit kit = martial.kitFor(c);
         ItemRules rules = kit.itemRules();
+        boolean bothHands = HeroKits.standard(c).twoHanded();
         String needle = q == null ? null : q.toLowerCase(Locale.ROOT);
         List<ItemView> items = martial.items().items().stream()
                 .filter(item -> needle == null || item.slug().contains(needle)
                         || item.name().toLowerCase(Locale.ROOT).contains(needle))
-                .map(item -> view(item, rules, kit.keepsSecondWeapon()))
+                .map(item -> view(item, rules, bothHands, kit.keepsSecondWeapon()))
                 .sorted(Comparator.comparingInt(ContentService::rank).thenComparing(ItemView::name))
                 .toList();
         return new ItemsView(c, level, rules.attunement(), items);
     }
 
-    private static ItemView view(MagicItem item, ItemRules rules, boolean secondWeapon) {
-        ItemListing listing = rules.listing(item, null);
+    private static ItemView view(MagicItem item, ItemRules rules, boolean bothHands, boolean secondWeapon) {
+        ItemListing listing = rules.listing(item, null, bothHands);
         List<ItemKindView> kinds = item.play().kinds().stream()
-                .map(kind -> new ItemKindView(kind.slug(), kind.label(), kind.rarity(), rules.listing(item, kind).text()))
+                .map(kind -> new ItemKindView(kind.slug(), kind.label(), kind.rarity(), rules.listing(item, kind, bothHands).text()))
                 .toList();
         ItemPlace place = item.limits().place();
         return new ItemView(item.slug(), item.name(), item.printed().type(), item.printed().rarity(), item.limits().attunement(),

@@ -37,6 +37,7 @@ public final class ItemRules {
     private static final String THEY_WEAR_ARMOR = "they wear armor.";
     private static final String UNTIL_HIT = " A creature does not reckon with the bonus until the weapon has hit it.";
     private static final String BEAST = " In the form of a Beast it does nothing.";
+    private static final String FREE_HAND = ", with a weapon that leaves a hand free";
 
     private final ClassLevel of;
     private final boolean caster;
@@ -68,13 +69,14 @@ public final class ItemRules {
      * What the list says of an item, or of one of its kinds.
      *
      * @param kind null for the item as a whole
+     * @param bothHands whether the weapon of the class takes both hands, so that a shield needs another one to be named
      */
-    public ItemListing listing(MagicItem item, ItemKind kind) {
+    public ItemListing listing(MagicItem item, ItemKind kind, boolean bothHands) {
         ItemChoice choice = new ItemChoice(item, kind, null, null);
         Optional<String> needs = refusals.classFault(choice, List.of());
         Optional<String> nothing = needs.isPresent() ? Optional.empty() : nothingForTheClass(choice);
         SpellGrade grade = nothing.isPresent() ? SpellGrade.NO_EFFECT : item.play().grade();
-        String text = nothing.map(why -> choice.name() + CHANGES_NOTHING + why).orElseGet(() -> listed(item, kind));
+        String text = nothing.map(why -> choice.name() + CHANGES_NOTHING + why).orElseGet(() -> listed(item, kind, bothHands ? FREE_HAND : ""));
         return new ItemListing(needs.isEmpty(), needs.orElse(null), grade, text);
     }
 
@@ -82,7 +84,7 @@ public final class ItemRules {
     public ItemPlay play(ItemChoice choice, Wearing wearing) {
         MagicItem item = choice.item();
         if (item.play().grade() != SpellGrade.FULL) {
-            return new ItemPlay(item.play().grade(), listed(item, choice.kind()));
+            return new ItemPlay(item.play().grade(), listed(item, choice.kind(), ""));
         }
         ItemPlay play = played(choice, wearing);
         return play.grade() != SpellGrade.NO_EFFECT && lostInBeastForm(choice)
@@ -122,7 +124,10 @@ public final class ItemRules {
 
     // ---- what the list says ---------------------------------------------------------------------
 
-    private static String listed(MagicItem item, ItemKind kind) {
+    /**
+     * @param hands what a shield asks of the weapon beside it, or nothing to say
+     */
+    private static String listed(MagicItem item, ItemKind kind, String hands) {
         if (item.play().grade() == SpellGrade.NOT_PLAYED) {
             return item.nameOf(kind) + NOT_PLAYED + item.play().why().sentence();
         }
@@ -130,18 +135,18 @@ public final class ItemRules {
             return item.nameOf(kind) + NOTHING;
         }
         if (kind != null) {
-            return phrase(kind.effects(), item.limits().place());
+            return phrase(kind.effects(), item.limits().place(), hands);
         }
         return item.shortName() + ": " + (item.play().kinds().isEmpty()
                 ? sentence(item)
-                : family(item.effectsOfFamily()));
+                : family(item.effectsOfFamily(), hands));
     }
 
     /** What a kind of an item does, in a few words. */
-    private static String phrase(List<ItemEffect> effects, ItemPlace place) {
+    private static String phrase(List<ItemEffect> effects, ItemPlace place, String hands) {
         return switch (effects.getFirst()) {
             case ItemEffect.Weapon(int bonus) -> "+" + bonus + " to hit and to damage with one weapon";
-            case ItemEffect.Shield(int bonus) -> "a shield that gives +" + (SHIELD_ARMOR_CLASS + bonus) + TO_ARMOR_CLASS;
+            case ItemEffect.Shield(int bonus) -> "a shield that gives +" + (SHIELD_ARMOR_CLASS + bonus) + TO_ARMOR_CLASS + hands;
             case ItemEffect.SpellAttack(int bonus) -> "+" + bonus + " to hit with spells";
             case ItemEffect.SetScore(Ability ability, int value) -> title(ability) + " " + value;
             case ItemEffect.ArmorClass(int bonus, var unarmored) when place == ItemPlace.ARMOR -> "+" + bonus + TO_ARMOR_CLASS;
@@ -150,10 +155,10 @@ public final class ItemRules {
     }
 
     /** What an item of several kinds does, whichever the kind. */
-    private static String family(List<ItemEffect> effects) {
+    private static String family(List<ItemEffect> effects, String hands) {
         return switch (effects.getFirst()) {
             case ItemEffect.Weapon weapon -> "a bonus to hit and to damage with one weapon.";
-            case ItemEffect.Shield shield -> "a shield that gives more Armor Class than a plain one.";
+            case ItemEffect.Shield shield -> "a shield that gives more Armor Class than a plain one" + hands + ".";
             case ItemEffect.SpellAttack attack -> "a bonus to hit with spells, with a prepared spell or cantrip that has an attack roll.";
             case ItemEffect.SetScore(Ability ability, var value) -> "sets " + title(ability) + ", if theirs is lower.";
             default -> "a bonus to Armor Class.";

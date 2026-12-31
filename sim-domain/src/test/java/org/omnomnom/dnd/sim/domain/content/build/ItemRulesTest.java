@@ -19,6 +19,7 @@ import org.omnomnom.dnd.sim.domain.combat.WornBonuses;
 import org.omnomnom.dnd.sim.domain.content.equipment.ArmorInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.Gear;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
+import org.omnomnom.dnd.sim.domain.content.equipment.WeaponProperty;
 import org.omnomnom.dnd.sim.domain.content.item.ItemEffect;
 import org.omnomnom.dnd.sim.domain.content.item.ItemKind;
 import org.omnomnom.dnd.sim.domain.content.item.ItemShelf;
@@ -26,6 +27,9 @@ import org.omnomnom.dnd.sim.domain.content.item.MagicItem;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellGrade;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
+import org.omnomnom.dnd.sim.domain.opt.genome.BuildClass;
+import org.omnomnom.dnd.sim.domain.opt.genome.Genome;
+import org.omnomnom.dnd.sim.domain.opt.genome.HeroKits;
 
 /**
  * The list of items never promises more than the answer about a hero: every item and kind, for every class at five
@@ -66,27 +70,49 @@ class ItemRulesTest {
         }
     }
 
-    /** A hero of a class with a one-handed weapon where it chooses its weapon, and nothing else named. */
-    private static Fingerprint hero(ClassKit kit, ItemChoice choice) {
+    private static final String FREE_HAND = "with a weapon that leaves a hand free";
+
+    /** What a hero who names no gear holds: a weapon, one that may take both hands, and whether a shield beside it. */
+    private record Grip(WeaponInfo weapon, boolean twoHanded, boolean shield) {
+
+        boolean takesBothHands() {
+            return twoHanded || weapon.has(WeaponProperty.TWO_HANDED);
+        }
+
+        /** What the class is built with when a person names nothing. */
+        static Grip standard(String classSlug) {
+            Genome build = HeroKits.standard(BuildClass.fromCode(classSlug));
+            return new Grip(source.weapon(build.weaponName()), build.twoHanded(), build.shield());
+        }
+
+        /** A weapon that leaves a hand free, as a person may name one. */
+        static Grip oneHanded(String classSlug) {
+            return new Grip(source.weapon("rogue".equals(classSlug) ? Gear.RAPIER : Gear.LONGSWORD), false, false);
+        }
+    }
+
+    /** A hero of a class with this grip where it chooses its weapon, and nothing else named. */
+    private static Fingerprint hero(ClassKit kit, Grip grip, ItemChoice choice) {
         ClassKit own = choice == null ? kit : kit.with(new HeroChoices(null, null, null, new ItemChoices(List.of(choice))));
         if (own.isCaster()) {
             return Fingerprint.of(own.armorFor(BASE), own.caster("hero", "H", Side.PARTY, new Cell(0, 0), BASE));
         }
-        boolean shield = choice != null && choice.effects().stream().anyMatch(ItemEffect.Shield.class::isInstance);
-        Loadout loadout = new Loadout(weapon(own), false, own.armorFor(BASE), shield, null);
+        Loadout loadout = new Loadout(grip.weapon(), grip.twoHanded(), own.armorFor(BASE), grip.shield() || isShield(choice), null);
         return Fingerprint.of(loadout.armor(), own.martial("hero", "H", Side.PARTY, new Cell(0, 0), BASE, loadout));
     }
 
-    private static WeaponInfo weapon(ClassKit kit) {
-        return source.weapon("rogue".equals(kit.classInfo().slug()) ? Gear.RAPIER : Gear.LONGSWORD);
+    private static boolean isShield(ItemChoice choice) {
+        return choice != null && choice.effects().stream().anyMatch(ItemEffect.Shield.class::isInstance);
     }
 
-    private static Wearing wearing(ClassKit kit, ItemChoice choice) {
+    private static Wearing wearing(ClassKit kit, Grip grip, ItemChoice choice) {
         ClassKit own = kit.with(new HeroChoices(null, null, null, new ItemChoices(List.of(choice))));
-        boolean martialShield = !own.isCaster();
-        WeaponInfo weapon = martialShield && !"monk".equals(own.classInfo().slug()) ? weapon(own) : null;
-        boolean shield = own.isCaster() && own.casterPackage().shield();
-        return own.wearing(BASE, new ClassKit.Held(weapon, false, null, shield, false));
+        if (own.isCaster()) {
+            return own.wearing(BASE, new ClassKit.Held(null, false, null, own.casterPackage().shield(), false));
+        }
+        WeaponInfo weapon = "monk".equals(own.classInfo().slug()) ? null : grip.weapon();
+        boolean shield = weapon != null && (grip.shield() || isShield(choice));
+        return own.wearing(BASE, new ClassKit.Held(weapon, weapon != null && grip.twoHanded(), null, shield, false));
     }
 
     private static List<ItemKind> kindsOf(MagicItem item) {
@@ -99,30 +125,49 @@ class ItemRulesTest {
 
     @ParameterizedTest
     @MethodSource("classes")
-    void theListNeverPromisesMoreThanTheAnswer(String classSlug) {
+    void theListNeverPromisesMoreThanTheAnswerForTheWeaponOfTheClass(String classSlug) {
+        assertThat(brokenPromises(classSlug, Grip.standard(classSlug))).isEmpty();
+    }
+
+    @ParameterizedTest
+    @MethodSource("classes")
+    void theListNeverPromisesMoreThanTheAnswerForAOneHandedWeapon(String classSlug) {
+        assertThat(brokenPromises(classSlug, Grip.oneHanded(classSlug))).isEmpty();
+    }
+
+    private static List<String> brokenPromises(String classSlug, Grip grip) {
         List<String> broken = new ArrayList<>();
+        boolean standardTakesBothHands = Grip.standard(classSlug).takesBothHands();
         for (int level : List.of(1, 5, 11, 17, 20)) {
             ClassKit kit = ClassKit.load(source, classSlug, level);
             ItemRules rules = kit.itemRules();
-            Fingerprint without = hero(kit, null);
+            Fingerprint without = hero(kit, grip, null);
             for (MagicItem item : items) {
                 for (ItemKind kind : kindsOf(item)) {
                     check(classSlug + " " + level + " " + (kind == null ? item.slug() : kind.slug()), kit, rules,
-                            new ItemChoice(item, kind, null, null), without, broken);
+                            new ItemChoice(item, kind, null, null), new Hands(grip, standardTakesBothHands), without, broken);
                 }
             }
         }
-        assertThat(broken).isEmpty();
+        return broken;
     }
 
-    private static void check(String where, ClassKit kit, ItemRules rules, ItemChoice choice, Fingerprint without,
+    /** The grip of the hero asked about, and whether the weapon of the class takes both hands. */
+    private record Hands(Grip grip, boolean standardTakesBothHands) {}
+
+    private static void check(String where, ClassKit kit, ItemRules rules, ItemChoice choice, Hands hands, Fingerprint without,
             List<String> broken) {
-        ItemListing kind = rules.listing(choice.item(), choice.kind());
-        ItemListing listed = rules.listing(choice.item(), null);
-        Wearing wearing = wearing(kit, choice);
+        ItemListing kind = rules.listing(choice.item(), choice.kind(), hands.standardTakesBothHands());
+        ItemListing listed = rules.listing(choice.item(), null, hands.standardTakesBothHands());
+        Wearing wearing = wearing(kit, hands.grip(), choice);
         boolean refused = !rules.problems(new ItemChoices(List.of(choice)), wearing).isEmpty();
-        if (refused == listed.fits()) {
-            broken.add(where + ": listed as fits=" + listed.fits() + ", refused=" + refused);
+        boolean noFreeHand = isShield(choice) && hands.grip().takesBothHands() && listed.text().contains(FREE_HAND)
+                && kind.text().contains(FREE_HAND);
+        if (refused == listed.fits() && !(refused && noFreeHand)) {
+            broken.add(where + ": listed as fits=" + listed.fits() + " \"" + listed.text() + "\", refused=" + refused);
+        }
+        if (!hands.standardTakesBothHands() && (listed.text().contains(FREE_HAND) || kind.text().contains(FREE_HAND))) {
+            broken.add(where + ": names a free hand for a weapon that leaves one");
         }
         if (refused) {
             return;
@@ -132,7 +177,7 @@ class ItemRulesTest {
             broken.add(where + ": listed " + listed.grade() + " \"" + listed.text() + "\", answered " + play.grade()
                     + " \"" + play.text() + "\"");
         }
-        boolean changed = !hero(kit, choice).equals(without);
+        boolean changed = !hero(kit, hands.grip(), choice).equals(without);
         boolean played = play.grade() == SpellGrade.FULL || play.grade() == SpellGrade.PARTIAL;
         if (changed != played) {
             broken.add(where + ": answered " + play.grade() + ", hero changed=" + changed);
@@ -169,7 +214,7 @@ class ItemRulesTest {
         "monk,bracers-of-archery,NO_EFFECT", "wizard,bracers-of-archery,NO_EFFECT", "fighter,bracers-of-archery,FULL"})
     void theListSaysWhatNoHeroOfTheClassCanHaveAnythingOf(String classSlug, String slug, SpellGrade grade) {
         ItemRules rules = ClassKit.load(source, classSlug, 5).itemRules();
-        assertThat(rules.listing(new ItemShelf(items).find(slug).orElseThrow().item(), null).grade()).isEqualTo(grade);
+        assertThat(rules.listing(new ItemShelf(items).find(slug).orElseThrow().item(), null, false).grade()).isEqualTo(grade);
     }
 
     @Test

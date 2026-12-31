@@ -9,6 +9,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.omnomnom.dnd.sim.domain.core.RulesVersion;
 import org.omnomnom.dnd.sim.domain.scenario.LibraryVersion;
 import org.omnomnom.dnd.sim.testsupport.OpenApiSchema;
@@ -345,6 +347,17 @@ class ContentApiTest {
                 .isEqualTo(mapper.readTree("{\"on\":[\"main\"]}"));
         assertThat(one(wizard.get("items"), "wand-of-the-war-mage").get("fits").asBoolean()).isTrue();
         assertThat(rogue.get("attunement").asInt()).isEqualTo(4);
+    }
+
+    /** A fighter is built with a Greatsword and a paladin with a sword and a shield. */
+    @ParameterizedTest
+    @CsvSource({"fighter, true", "barbarian, true", "ranger, true", "paladin, false"})
+    void theListOfItemsSaysWhereAShieldNeedsAnotherWeapon(String classSlug, boolean needs) throws Exception {
+        JsonNode shield = one(fetch("/api/v1/content/items?class=" + classSlug + "&level=5").get("items"), "shield");
+
+        assertThat(shield.get("text").asString().contains("with a weapon that leaves a hand free")).isEqualTo(needs);
+        assertThat(shield.get("kinds").get(0).get("text").asString().contains("with a weapon that leaves a hand free"))
+                .isEqualTo(needs);
     }
 
     @Test
