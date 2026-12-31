@@ -327,11 +327,12 @@ class StoryBookTest {
         StoryBook book = book("hero", "foe");
         Combatant hero = hero("hero", 40, 0, FIRST);
         List<Combatant> all = List.of(hero, foe("foe", 100, 0, LAST));
-        for (int rounds : new int[] {6, 2, 9}) {
+        // Neither the first fight nor the last is the shortest or the longest.
+        for (int rounds : new int[] {6, 2, 9, 5}) {
             book.close(book.open(all, EventSink.NOOP), all, new Encounter.RunResult(rounds, null));
         }
-        assertThat(book.story().rounds()).isEqualTo(new Story.Rounds(17, 2, 9));
-        assertThat(book.story().endedIn().undecided()).containsExactly(Map.entry(2, 1), Map.entry(6, 1), Map.entry(9, 1));
+        assertThat(book.story().rounds()).isEqualTo(new Story.Rounds(22, 2, 9));
+        assertThat(book.story().endedIn().undecided()).containsExactly(Map.entry(2, 1), Map.entry(5, 1), Map.entry(6, 1), Map.entry(9, 1));
     }
 
     // ---- merging -------------------------------------------------------------------------------

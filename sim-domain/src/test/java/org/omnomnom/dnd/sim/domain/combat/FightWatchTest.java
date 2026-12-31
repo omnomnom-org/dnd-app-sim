@@ -5,7 +5,11 @@ import static org.omnomnom.dnd.sim.domain.combat.Skirmish.at;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.combat.event.FightWatch;
@@ -15,7 +19,10 @@ import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
+import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
+import org.omnomnom.dnd.sim.domain.dice.Dice;
+import org.omnomnom.dnd.sim.domain.grid.Area;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
@@ -165,6 +172,62 @@ class FightWatchTest {
         Skirmish skirmish = Skirmish.heardBy(watch, OPEN, runner, foe);
         skirmish.turnOf(runner, SPEED).move(Skirmish.route(at(2, 1), at(1, 1), at(0, 1)));
         assertThat(watch.calls).containsExactly("hurt foe runner 8 false false");
+    }
+
+    @Test
+    void movingAMarkIsADeedAimedAtItsNewCreature() {
+        Combatant ranger = new Combatant(Skirmish.spec("ranger", Side.PARTY, 40, at(1, 1))
+                .spellcasting(new SpellcastingSpec(Ability.WIS, List.of(new SpellcastingSpec.Slot(1, 4)), List.of(),
+                        List.of(SpellCatalog.HUNTERS_MARK), false))
+                .build());
+        Combatant prey = Skirmish.foe("prey", at(2, 1));
+        Combatant next = Skirmish.foe("next", at(3, 1));
+        Recording watch = new Recording();
+        Skirmish skirmish = Skirmish.heardBy(watch, OPEN, ranger, prey, next);
+        assertThat(skirmish.turnOf(ranger, SPEED).castSpell(SpellCatalog.HUNTERS_MARK, prey)).isPresent();
+        prey.takeDamage(prey.hp());
+        watch.calls.clear();
+        assertThat(skirmish.turnOf(ranger, SPEED).moveMark(next)).isTrue();
+        assertThat(watch.calls).containsExactly("aimed ranger next");
+    }
+
+    @Test
+    void aSaveActionIsADeedAgainstFoes() {
+        SaveAction breath = new SaveAction("Fire Breath", SaveAction.Cost.ACTION, new Area.Cone(30), Ability.DEX, 100,
+                Dice.of(0, 1, 9), DamageType.FIRE, List.of(), false, false, new SaveAction.Usage.AtWill(), List.of(), null, null);
+        Combatant dragon = new Combatant(Skirmish.spec("dragon", Side.ENEMY, 100, at(1, 1)).saveActions(List.of(breath)).build());
+        Combatant hero = Skirmish.hero("hero", 40, at(3, 1));
+        Recording watch = new Recording();
+        Skirmish skirmish = Skirmish.heardBy(watch, OPEN, dragon, hero);
+        assertThat(skirmish.turnOf(dragon, SPEED).useSaveAction(breath, hero.position())).hasValue(9);
+        assertThat(watch.calls).containsExactly("foes dragon", "hurt dragon hero 9 false false");
+    }
+
+    /** It did not go down: the hit took what it had but one, and what the feature lifts it to is a healing of its own. */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+        "1 | hurt foe hero 9 false false |",
+        "5 | hurt foe hero 9 false false | healed hero hero 4 false"})
+    void aCreatureThatStaysUpDidNotGoDown(int staysAt, String hurt, String risen) {
+        Feature stubborn = new Feature() {
+            @Override
+            public String id() {
+                return "stubborn";
+            }
+
+            @Override
+            public Optional<LastStand> saveAgainstDropping(Combatant self, int dealt, Set<DamageType> types, boolean critical) {
+                return Optional.of(LastStand.unfailing("Stubborn", staysAt));
+            }
+        };
+        Combatant hero = new Combatant(Skirmish.spec("hero", Side.PARTY, 10, at(1, 1)).features(List.of(() -> stubborn)).build());
+        AttackProfile claw = Skirmish.melee("Claw", 5, 30);
+        Combatant foe = Skirmish.foe("foe", at(2, 1), claw);
+        Recording watch = new Recording();
+        Skirmish.heardBy(watch, OPEN, hero, foe).turnOf(foe, SPEED).attack(hero, claw);
+        List<String> expected = new ArrayList<>(List.of("aimed foe hero", hurt));
+        Optional.ofNullable(risen).ifPresent(expected::add);
+        assertThat(watch.calls).containsExactlyElementsOf(expected);
     }
 
     /** Dead, dying, held, dropped as its turn starts and free to act: one call each, and the end of each that was not dead. */
