@@ -1028,7 +1028,8 @@ public final class TacticalPolicy {
      * slot's cost. Healing, buffs and marks are handled by their own steps (tryHeal / tryBuff / tryMark). A turn has one
      * slot: once it is spent (a Healing Word for a fallen ally), cantrips are what is left. What is cast as a Reaction is
      * nothing for a turn. And a caster keeps what
-     * holds: while it concentrates it considers no other spell that needs concentration. In the form of a Beast it casts nothing.
+     * holds: while it concentrates it considers no other spell that needs concentration, but for one that does its damage at once
+     * while all it holds is ground that hurts ({@link #keeps}). In the form of a Beast it casts nothing.
      * The list is good for as long as nobody moves or changes ({@link AreaSpellTactics}).
      */
     private static List<Castable> castable(Outlook outlook, List<Combatant> enemies, boolean slotSpent) {
@@ -1042,7 +1043,7 @@ public final class TacticalPolicy {
         }
         List<Integer> slots = slotSpent ? List.of() : self.availableSlotLevels();
         for (Spell spell : self.spells()) {
-            if (isForTheAction(spell, self.concentratingOn() != null)) {
+            if (isForTheAction(self, spell)) {
                 AreaSpellTactics area = Castable.areaOf(outlook, spell, enemies);
                 levelsToCastAt(self, spell, slots).forEach(slot -> castable.add(new Castable(spell, slot, area)));
             }
@@ -1067,10 +1068,20 @@ public final class TacticalPolicy {
     }
 
     /** Whether a creature that has a slot for the spell considers it for its action ({@link #castable}). */
-    private static boolean isForTheAction(Spell spell, boolean concentrating) {
+    private static boolean isForTheAction(Combatant self, Spell spell) {
         return spell.action() != Spell.CastingTime.REACTION
-                && !(concentrating && spell.concentration())
+                && !keeps(self, spell)
                 && !spell.targetsAllies() && !(spell.kind() instanceof SpellKind.Mark) && !(spell.kind() instanceof SpellKind.Strike);
+    }
+
+    /**
+     * Whether the creature passes a spell over for what it concentrates on: a second spell that needs concentration would end that one.
+     * Ground that hurts may be given up for a spell that does its damage at once ({@link SpellKind.SaveDamage}), and is when that spell
+     * is the best thing to do; a hold, a boon for friends and a mark are not.
+     */
+    private static boolean keeps(Combatant self, Spell spell) {
+        return spell.concentration() && self.concentratingOn() != null
+                && !(spell.kind() instanceof SpellKind.SaveDamage && thornsHeld(self).isPresent());
     }
 
     /** What the best cantrip the creature knows is worth, cast from where it stands; 0 when none carries to its target or hurts it. */
@@ -1122,6 +1133,16 @@ public final class TacticalPolicy {
         double ev = worth - price(outlook.self(), cast) * SLOT_PENALTY;
         boolean forNothing = usual <= 0 && !(spell.kind() instanceof SpellKind.Control) && !costsNothingToTry(cast, target);
         return new SpellChoice(spell, cast.slotLevel(), forNothing ? Math.min(ev, NO_ATTACK) : ev, spell.rangeFt(), aimed.target());
+    }
+
+    /** The ground that hurts which the creature holds by its concentration; empty when it holds something else or nothing. */
+    private static Optional<SpellKind.HurtfulGround> thornsHeld(Combatant self) {
+        return self.spells().stream()
+                .filter(held -> held.id().equals(self.concentratingOn()))
+                .map(Spell::kind)
+                .filter(SpellKind.HurtfulGround.class::isInstance)
+                .map(SpellKind.HurtfulGround.class::cast)
+                .findFirst();
     }
 
     // ---- healing, buffs and class riders -------------------------------------------------------
