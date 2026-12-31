@@ -32,7 +32,7 @@ Thanks for contributing. This document describes how changes get into the reposi
 - Give the PR a clear title and a description covering what changed, why, and how you tested it. Link related issues or PRs, and say where a PR sits in a stack.
 - Open a draft PR if the work is not ready for review.
 - Do not mix unrelated changes in a PR. If you spot something else worth fixing, put it in its own branch.
-- Make sure the build and tests pass before requesting review. CI runs `./gradlew build` on every PR and on pushes to `main`, and it must be green before merging.
+- Make sure the build and tests pass before requesting review. CI runs `./gradlew build`, the Worker tests and SonarQube on every PR and on pushes to `main`, and it must be green before merging.
 - Keep your branch up to date with its base so that it merges cleanly, and resolve conflicts yourself.
 - Respond to review comments, and mark conversations resolved only once they are addressed.
 

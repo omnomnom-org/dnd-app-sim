@@ -25,9 +25,9 @@ jobs:
       # Majors need a human. This only queues the merge: GitHub merges once every check required by
       # branch protection passes, so "Build and test" and "PR Governance Gate" must be required
       # checks on main, or the PR would merge immediately.
-      # A merge made with GITHUB_TOKEN doesn't trigger push workflows, so the Build (release tag)
-      # and SonarQube runs on main are skipped unless the DEPENDABOT_AUTOMERGE_TOKEN Dependabot
-      # secret is set.
+      # A merge made with GITHUB_TOKEN doesn't trigger push workflows, so the Build run on main
+      # (release tag, deploy and SonarQube) is skipped unless the DEPENDABOT_AUTOMERGE_TOKEN
+      # Dependabot secret is set.
       - name: Enable auto-merge for patch and minor updates
         if: >-
           steps.meta.outputs.update-type == 'version-update:semver-patch' ||
