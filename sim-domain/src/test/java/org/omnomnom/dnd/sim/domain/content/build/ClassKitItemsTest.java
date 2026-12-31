@@ -14,6 +14,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
+import org.omnomnom.dnd.sim.domain.combat.HeroHabits;
 import org.omnomnom.dnd.sim.domain.combat.WornBonuses;
 import org.omnomnom.dnd.sim.domain.content.equipment.Gear;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
@@ -173,7 +174,8 @@ class ClassKitItemsTest {
     /** No spell of levels 6 to 9 that the engine plays rolls to hit yet, so the package is made by hand. */
     @Test
     void aSpellCastWithoutASlotCountsAsASpellWithAnAttackRoll() {
-        CasterPackage warlock = CasterPackages.of(source, new ClassLevel(source.classInfo("warlock"), "fiend-patron", 17));
+        CasterPackage warlock = CasterPackages.of(source, new ClassLevel(source.classInfo("warlock"), "fiend-patron", 17),
+                HeroHabits.STANDARD);
         FreeCast arcanum = new FreeCast(SpellCatalog.SCORCHING_RAY, "warlock-mystic-arcanum");
 
         assertThat(ClassKit.holdsSpellAttack(warlock.with(

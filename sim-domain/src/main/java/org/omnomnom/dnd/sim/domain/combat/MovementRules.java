@@ -89,7 +89,7 @@ final class MovementRules {
     static Optional<AttackProfile> opportunityWeapon(Combatant c, Combatant mover) {
         List<AttackProfile> melee = new ArrayList<>();
         for (AttackProfile attack : c.activeAttacks()) {
-            if (attack.kind() == AttackKind.MELEE && attack.isInHand()) {
+            if (attack.kind() == AttackKind.MELEE && attack.isInHand() && !c.hasStowed(attack)) {
                 melee.add(attack);
             }
         }

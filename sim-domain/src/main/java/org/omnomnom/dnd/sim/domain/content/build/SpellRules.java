@@ -15,6 +15,7 @@ import java.util.TreeMap;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
+import org.omnomnom.dnd.sim.domain.combat.HeroHabits;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.ContentSource;
@@ -72,29 +73,35 @@ public final class SpellRules {
     private final int highestSlot;
     private final Allowed allowed;
     private final List<String> alwaysPrepared;
+    /** The cantrips it has beside those it chooses, which the Circle Spells of a druid's land bring. */
+    private final List<String> alwaysCantrips;
 
     private SpellRules(ClassLevel of, CasterPackage standardPackage, SpellcastingSpec standardGish,
-            Map<String, SpellEntry> spells, int highestSlot, Allowed allowed) {
+            Map<String, SpellEntry> spells, int highestSlot, Allowed allowed, HeroHabits habits) {
         this.of = of;
         this.standardPackage = standardPackage;
         this.standardGish = standardGish;
         this.spells = spells;
         this.highestSlot = highestSlot;
         this.allowed = allowed;
-        this.alwaysPrepared = AlwaysPrepared.of(classSlug(), of.level()).stream()
+        List<String> land = habits.circleSpells() ? AlwaysPrepared.aridLand(classSlug(), of.level()) : List.of();
+        this.alwaysCantrips = land.stream().filter(this::isCantrip).toList();
+        this.alwaysPrepared = Stream.concat(AlwaysPrepared.of(classSlug(), of.level()).stream(),
+                        land.stream().filter(id -> !isCantrip(id)))
                 .sorted(byLevelAndSlug())
                 .toList();
     }
 
     /** The rules of a class at a level, with the package (of a caster) or the short list (of a half caster) it has. */
-    static SpellRules of(ContentSource source, ClassLevel of, CasterPackage casterPackage, SpellcastingSpec gish) {
+    static SpellRules of(ContentSource source, ClassLevel of, CasterPackage casterPackage, SpellcastingSpec gish,
+            HeroHabits habits) {
         String slug = of.classInfo().slug();
         Map<String, SpellEntry> spells = new LinkedHashMap<>();
         source.spells().forEach(spell -> spells.put(spell.slug(), spell));
         int highest = source.spellSlots(slug, of.level()).stream().mapToInt(SpellcastingSpec.Slot::level).max().orElse(0);
         boolean casts = casterPackage != null || gish != null;
         Allowed allowed = casts ? allowed(source, of) : new Allowed(0, 0, 0, 0, null);
-        return new SpellRules(of, casterPackage, gish, spells, highest, allowed);
+        return new SpellRules(of, casterPackage, gish, spells, highest, allowed, habits);
     }
 
     private static Allowed allowed(ContentSource source, ClassLevel of) {
@@ -227,7 +234,8 @@ public final class SpellRules {
         Stream<String> discoveredSpells = discovered.stream().filter(id -> !isCantrip(id));
 
         List<Spell> cantrips = engineSpells(
-                Stream.concat(held.cantrips().stream(), discoveredCantrips).toList(), standardCantrips());
+                Stream.of(held.cantrips().stream(), discoveredCantrips, alwaysCantrips.stream()).flatMap(ids -> ids).toList(),
+                standardCantrips());
         Set<String> chosen = picks.prepared() == null
                 ? new LinkedHashSet<>(standardAsItIs(picks))
                 : chosenAndAlways(held.prepared());

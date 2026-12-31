@@ -1,0 +1,25 @@
+package org.omnomnom.dnd.sim.domain.combat;
+
+/**
+ * The habits of a hero that came after the rules version in force. A hero is built with them or without; a creature that is no
+ * hero has none. Only the compiler of a hero reads them: the engine and the policy play what the combatant carries.
+ *
+ * <p>What each constant gives a hero, and why the second one reaches nobody yet, is in {@code docs/hero-play.md}.
+ *
+ * @param higherSlots a levelled spell does more from a higher slot where the book says so, and the hero picks the slot by
+ *     what is needed
+ * @param rangerSlots a ranger has the spell slots of its class table
+ * @param freeHands a spell with a Somatic or a Material component needs a free hand
+ * @param circleSpells a druid has the spells of its circle's land
+ */
+public record HeroHabits(boolean higherSlots, boolean rangerSlots, boolean freeHands, boolean circleSpells) {
+
+    /** None of them. */
+    public static final HeroHabits RULES_25 = new HeroHabits(false, false, false, false);
+
+    /** All of them. */
+    public static final HeroHabits RULES_26 = new HeroHabits(true, true, true, true);
+
+    /** What every hero is built with, unless a test or a measurement builds it with others. */
+    public static final HeroHabits STANDARD = RULES_25;
+}

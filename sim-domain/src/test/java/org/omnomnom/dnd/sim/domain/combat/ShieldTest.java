@@ -13,6 +13,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.combat.spell.BuffSpec;
+import org.omnomnom.dnd.sim.domain.combat.spell.CastingWays;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
@@ -55,13 +56,17 @@ class ShieldTest {
 
     /** A mage whose Armor Class that blow reaches with {@code over} to spare, with so many slots of levels 1 and 2. */
     private static Combatant aMage(int over, int ones, int twos, Spell... more) {
+        return aMage(CastingWays.NONE, over, ones, twos, more);
+    }
+
+    private static Combatant aMage(CastingWays ways, int over, int ones, int twos, Spell... more) {
         List<Spell> spells = new ArrayList<>(List.of(more));
         spells.add(SpellCatalog.SHIELD);
         return new Combatant(Skirmish.spec(MAGE, Side.PARTY, HP, at(6, 5)).ac(total() - over)
                 .attacks(List.of(Skirmish.melee("Dagger", 5, 2)))
                 .resources(List.of(ResourceSpec.longRest(ResourceIds.SORCERY, 4)))
                 .spellcasting(new SpellcastingSpec(Ability.INT, List.of(new SpellcastingSpec.Slot(1, ones), new SpellcastingSpec.Slot(2, twos)),
-                        List.of(SpellCatalog.FIRE_BOLT), spells, false)).build());
+                        List.of(SpellCatalog.FIRE_BOLT), spells, false, ways)).build());
     }
 
     private static Combatant aMage(int over) {
@@ -124,6 +129,19 @@ class ShieldTest {
         Combatant mage = aMage(0, 0, 3);
         assertThat(blow(Skirmish.on(OPEN, mage, ogre), mage, CLUB)).isEqualTo(7);
         assertThat(mage.slotCount(2)).isEqualTo(3);
+    }
+
+    /** A caster that picks its slots by need puts it up from the lowest slot it has, and says which in the log. */
+    @ParameterizedTest
+    @CsvSource({"0, 3, 2", "1, 3, 1"})
+    void whoPicksSlotsByNeedTakesTheLowestThereIs(int ones, int twos, int slot) {
+        Combatant mage = aMage(new CastingWays(true, false, null), 0, ones, twos);
+        Skirmish skirmish = Skirmish.on(OPEN, mage, ogre);
+
+        assertThat(blow(skirmish, mage, CLUB)).isZero();
+
+        assertThat(skirmish.of(CombatEvent.SpellCast.class)).extracting(CombatEvent.SpellCast::slotLevel).containsExactly(slot);
+        assertThat(List.of(mage.slotCount(1), mage.slotCount(2))).containsExactly(slot == 1 ? ones - 1 : ones, slot == 2 ? twos - 1 : twos);
     }
 
     @ParameterizedTest

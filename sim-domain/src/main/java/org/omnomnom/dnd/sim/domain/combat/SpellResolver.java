@@ -213,6 +213,9 @@ final class SpellResolver {
             }
             resources.levelledSpellCast = true;
         }
+        if (self.handsAreFullFor(spell)) {
+            self.stowWeapon();
+        }
         if (spell.concentration()) {
             self.setConcentratingOn(spell.id());
         }
@@ -278,7 +281,7 @@ final class SpellResolver {
                 .toList();
         return Stream.concat(
                         inRange.stream().filter(ally -> ally == c.target()), inRange.stream().filter(ally -> ally != c.target()))
-                .limit(buff.maxTargets())
+                .limit(buff.targetsAt(c.slotLevel()))
                 .toList();
     }
 }

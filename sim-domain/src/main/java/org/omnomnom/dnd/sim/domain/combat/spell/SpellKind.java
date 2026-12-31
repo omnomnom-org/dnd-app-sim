@@ -464,6 +464,7 @@ public sealed interface SpellKind {
      *
      * @param buffId stable id so applying the same buff twice refreshes instead of stacking
      * @param maxTargets how many allies the cast can cover (Bless 3, Haste 1), nearest first
+     * @param oneMoreAbove the slot level above which each level adds one to that number; null for the same from any slot
      * @param attackBonusDice dice added to the recipient's attack rolls, rolled per attack; may be null
      * @param saveBonusDice dice added to the recipient's saving throws; may be null
      * @param acBonus flat bonus to Armor Class (Haste: +2)
@@ -479,18 +480,29 @@ public sealed interface SpellKind {
             Dice saveBonusDice,
             int acBonus,
             boolean extraAttackAction,
-            boolean endsInLethargy)
+            boolean endsInLethargy,
+            Integer oneMoreAbove)
             implements SpellKind {
 
         /** A buff that is over when it ends. */
         public Buff(
                 String buffId, int maxTargets, int rounds, Dice attackBonusDice, Dice saveBonusDice, int acBonus, boolean extraAttackAction) {
-            this(buffId, maxTargets, rounds, attackBonusDice, saveBonusDice, acBonus, extraAttackAction, false);
+            this(buffId, maxTargets, rounds, attackBonusDice, saveBonusDice, acBonus, extraAttackAction, false, null);
         }
 
         /** The same buff, whose end leaves its bearer Incapacitated with a Speed of 0 for a turn. */
         public Buff endingInLethargy() {
-            return new Buff(buffId, maxTargets, rounds, attackBonusDice, saveBonusDice, acBonus, extraAttackAction, true);
+            return new Buff(buffId, maxTargets, rounds, attackBonusDice, saveBonusDice, acBonus, extraAttackAction, true, oneMoreAbove);
+        }
+
+        /** The same buff, which from a slot above this one covers one more ally for each level. */
+        public Buff coveringOneMoreAbove(int slot) {
+            return new Buff(buffId, maxTargets, rounds, attackBonusDice, saveBonusDice, acBonus, extraAttackAction, endsInLethargy, slot);
+        }
+
+        /** How many allies a cast from this slot covers. */
+        public int targetsAt(int slotLevel) {
+            return oneMoreAbove == null ? maxTargets : maxTargets + Math.max(0, slotLevel - oneMoreAbove);
         }
     }
 

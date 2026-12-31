@@ -6,6 +6,7 @@ import java.util.Optional;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Healing;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
+import org.omnomnom.dnd.sim.domain.combat.spell.CastingWays;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.core.Picks;
@@ -13,6 +14,11 @@ import org.omnomnom.dnd.sim.domain.core.Picks;
 /**
  * Which heal a caster would cast on a creature that needs one: of those of one casting time that it has a slot for, the one that
  * really heals the most, a heal of several counting everybody it heals; of equals the one from the lowest slot.
+ *
+ * <p>Each spell is weighed at one slot, the lowest that carries it. A caster that picks its slots by need
+ * ({@link CastingWays#slotsByNeed}) weighs it at the lowest slot whose average gives the patient all they miss, and where none
+ * does, at the highest there is, whether the patient is up or down. A heal that gets nothing from a higher slot stays at the
+ * lowest.
  */
 final class HealChoice {
 
@@ -21,7 +27,7 @@ final class HealChoice {
     /**
      * A heal and what it takes.
      *
-     * @param slot the lowest slot that carries it
+     * @param slot the slot it would be cast from
      * @param restores the Hit Points it really gives back on average: to nobody more than they miss
      */
     record Offer(Spell spell, int slot, double restores) {}
@@ -46,10 +52,21 @@ final class HealChoice {
 
     private static Optional<Offer> offer(TurnApi api, Spell spell, Combatant patient) {
         Combatant self = api.self();
-        return self.availableSlotLevels().stream()
-                .filter(slot -> slot >= spell.level())
+        List<Integer> slots = self.availableSlotLevels().stream().filter(slot -> slot >= spell.level()).toList();
+        if (slots.isEmpty()) {
+            return Optional.empty();
+        }
+        int slot = self.picksSlotsByNeed() ? slotNeeded(api, spell, slots, patient) : slots.get(0);
+        return Optional.of(new Offer(spell, slot, restores(api, spell, slot, patient)));
+    }
+
+    /** Of these slots, lowest first, the one the patient needs. */
+    private static int slotNeeded(TurnApi api, Spell spell, List<Integer> slots, Combatant patient) {
+        int missing = Healing.missing(patient);
+        return slots.stream()
+                .filter(slot -> average(api.self(), spell, slot) >= missing)
                 .findFirst()
-                .map(slot -> new Offer(spell, slot, restores(api, spell, slot, patient)));
+                .orElseGet(() -> Picks.firstMax(slots, slot -> restores(api, spell, slot, patient)).orElseThrow());
     }
 
     private static double restores(TurnApi api, Spell spell, int slot, Combatant patient) {
