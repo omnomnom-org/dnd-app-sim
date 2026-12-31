@@ -174,6 +174,16 @@ class ClassKitSpellsTest {
                 .containsExactly("hunters-mark", "cure-wounds");
     }
 
+    /** A request that names spells for such a class is refused before; the rules themselves give it nothing. */
+    @Test
+    void aClassWithoutSpellsGetsNoneWhateverIsNamed() {
+        ClassKit fighter = choosing(kit("fighter", 5), null, List.of("shield"), null);
+
+        assertThat(fighter.casterPackage()).isNull();
+        assertThat(fighter.gishSpellcasting()).isNull();
+        assertThat(fighter.spellRules().played(new SpellPicks(null, List.of("shield"), null)).spells()).isEmpty();
+    }
+
     @Test
     void choosingLeavesTheClasssOwnKitAsItWas() {
         ClassKit wizard = kit("wizard", 5);
