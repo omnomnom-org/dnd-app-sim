@@ -2,13 +2,16 @@ package org.omnomnom.dnd.sim.application.encounter;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.function.BinaryOperator;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -427,7 +430,44 @@ class StoryBookTest {
                         Math.max(a.rounds().max(), b.rounds().max())),
                 new Story.EndedIn(added(a.endedIn().won(), b.endedIn().won()), added(a.endedIn().lost(), b.endedIn().lost()),
                         added(a.endedIn().undecided(), b.endedIn().undecided())),
-                nodes);
+                nodes, links(nodes, a, b), deeds(nodes, a, b),
+                new Story.Hp(a.hp().hpMax(), added(a.hp().won(), b.hp().won()), added(a.hp().lost(), b.hp().lost()),
+                        added(a.hp().undecided(), b.hp().undecided())));
+    }
+
+    private static List<Story.Link> links(Map<String, Story.Node> nodes, Story a, Story b) {
+        List<String> order = List.copyOf(nodes.keySet());
+        return Stream.concat(a.links().stream(), b.links().stream())
+                .collect(Collectors.toMap(link -> List.of(link.from(), link.to()), link -> link, (x, y) -> new Story.Link(x.from(),
+                        x.to(), x.damage() + y.damage(), x.toZero() + y.toZero(), x.kills() + y.kills(), x.healing() + y.healing(),
+                        x.raised() + y.raised(), x.turnsTaken() + y.turnsTaken())))
+                .values().stream()
+                .sorted(Comparator.<Story.Link>comparingInt(link -> order.indexOf(link.from()))
+                        .thenComparingInt(link -> order.indexOf(link.to())))
+                .toList();
+    }
+
+    private static List<Story.Deed> deeds(Map<String, Story.Node> nodes, Story a, Story b) {
+        List<String> order = List.copyOf(nodes.keySet());
+        return Stream.concat(a.deeds().stream(), b.deeds().stream())
+                .collect(Collectors.toMap(deed -> List.of(deed.by(), deed.name()), deed -> deed, (x, y) -> new Story.Deed(x.by(),
+                        x.name(), x.uses() + y.uses(), x.damage() + y.damage(), x.big() || y.big())))
+                .values().stream()
+                .sorted(Comparator.<Story.Deed>comparingInt(deed -> order.indexOf(deed.by())).thenComparing(Story.Deed::name))
+                .toList();
+    }
+
+    /** As the page adds two courses: the shorter is continued with its last value. */
+    private static Story.Course added(Story.Course a, Story.Course b) {
+        return new Story.Course(a.fights() + b.fights(), continued(a.party(), b.party()), continued(a.monsters(), b.monsters()));
+    }
+
+    private static List<Integer> continued(List<Integer> a, List<Integer> b) {
+        return IntStream.range(0, Math.max(a.size(), b.size())).mapToObj(i -> at(a, i) + at(b, i)).toList();
+    }
+
+    private static int at(List<Integer> course, int i) {
+        return course.isEmpty() ? 0 : course.get(Math.min(i, course.size() - 1));
     }
 
     @Test
