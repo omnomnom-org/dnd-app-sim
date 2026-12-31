@@ -12,6 +12,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.omnomnom.dnd.sim.application.content.ContentCatalogs;
 import org.omnomnom.dnd.sim.application.error.SimException.FieldError;
 import org.omnomnom.dnd.sim.application.error.UnprocessableException;
@@ -190,6 +191,9 @@ public final class EncounterService {
             throw new UnprocessableException("over-capacity",
                     "map " + arena.mapId() + " holds " + arena.partyCells().size() + " party members, got " + party.size(), "party");
         }
+        if (cmd.story()) {
+            requireNodesApart(party, arena);
+        }
         if (cmd.includeLog() && cmd.logRun() >= cmd.runs()) {
             throw new UnprocessableException("invalid-log-run", "logRun must be below runs", "logRun");
         }
@@ -198,6 +202,18 @@ public final class EncounterService {
     }
 
     // ---- request resolution --------------------------------------------------------------------
+
+    /** A story names each hero by its id and each kind of monster by its slug, so no id may be one of the slugs. */
+    private static void requireNodesApart(List<Member> party, Arena arena) {
+        Set<String> slugs = arena.plan().stream().map(MonsterTemplate::slug).collect(Collectors.toSet());
+        for (int i = 0; i < party.size(); i++) {
+            String id = party.get(i).id();
+            if (slugs.contains(id)) {
+                throw new UnprocessableException("duplicate-id",
+                        "with a story, a party member id may not be the slug of a monster in the fight: " + id, partyField(i, "id"));
+            }
+        }
+    }
 
     /** A scenario library is picked by the request's level, and a member that names none has that level. */
     private static void requireRequestLevel(EncounterCommand cmd) {
@@ -390,12 +406,13 @@ public final class EncounterService {
     private EncounterResult run(EncounterCommand cmd, long seed, List<Member> party, Arena arena) {
         Map<String, Acc> accs = accumulators(party, arena);
         Totals totals = new Totals();
+        Optional<StoryBook> book = cmd.story() ? Optional.of(new StoryBook(nodes(party, arena))) : Optional.empty();
         EncounterResult.CombatLog log = null;
         // Counted from here, on the worker: the time a request waits in the queue is not its own.
         Instant deadline = clock.instant().plusSeconds(limits.encounterSeconds());
         for (int i = 0; i < cmd.runs(); i++) {
             requireTimeLeft(deadline, cmd.runs(), i);
-            Fight fight = fight(cmd, seed, party, arena, i);
+            Fight fight = fight(cmd, seed, party, arena, i, book);
             totals.add(fight.result(), cmd.roundCap());
             for (Combatant c : fight.combatants()) {
                 accs.get(c.id()).add(c, fight.tally().counts(c.id()));
@@ -410,7 +427,18 @@ public final class EncounterService {
         int runs = cmd.runs();
         List<EncounterResult.MemberStats> members = accs.values().stream().map(a -> a.averagedOver(runs)).toList();
         return new EncounterResult(seed, cmd.level(), arena.mapId(), runs, cmd.roundCap(), Stats.wilsonInterval(totals.wins, runs),
-                totals.rounds / runs, totals.roundsEffective / runs, members, log, Engine.current());
+                totals.rounds / runs, totals.roundsEffective / runs, members, log, Engine.current())
+                .telling(book.map(StoryBook::story).orElse(null));
+    }
+
+    /** The node of each combatant: a party member's own id, and the slug of an enemy's monster. */
+    private static Map<String, String> nodes(List<Member> party, Arena arena) {
+        Map<String, String> nodes = new LinkedHashMap<>();
+        party.forEach(m -> nodes.put(m.id(), m.id()));
+        for (int n = 0; n < arena.plan().size(); n++) {
+            nodes.put(ENEMY_ID_PREFIX + n, arena.plan().get(n).slug());
+        }
+        return nodes;
     }
 
     /** An answer counts every run it was asked for, so a request that has played too long gets none. */
@@ -431,7 +459,8 @@ public final class EncounterService {
         return accs;
     }
 
-    private static Fight fight(EncounterCommand cmd, long seed, List<Member> party, Arena arena, int runIndex) {
+    private static Fight fight(
+            EncounterCommand cmd, long seed, List<Member> party, Arena arena, int runIndex, Optional<StoryBook> book) {
         List<Combatant> combatants = spawn(party, arena);
         CombatTally tally = new CombatTally();
         Optional<EventLog> events = cmd.includeLog() && runIndex == cmd.logRun() ? Optional.of(new EventLog()) : Optional.empty();
@@ -439,12 +468,14 @@ public final class EncounterService {
             tally.accept(e);
             log.accept(e);
         }).orElse(tally);
+        Optional<StoryWatch> watch = book.map(b -> b.open(combatants, sink));
         Encounter.RunResult res = Encounter.builder(
                         arena.grid(), combatants, new LabeledRandom(Seeds.seedFrom("encounter", seed, arena.key(), runIndex)))
                 .policyFor(c -> TacticalPolicy.DEFAULT)
-                .sink(sink)
+                .sink(watch.<EventSink>map(heard -> heard).orElse(sink))
                 .build()
                 .run(cmd.roundCap());
+        watch.ifPresent(heard -> book.orElseThrow().close(heard, combatants, res));
         return new Fight(combatants, tally, res, events);
     }
 
