@@ -90,6 +90,22 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
     }
 
     /**
+     * The Dash action. The extra movement is the creature's Speed after its conditions, so Exhaustion shortens a Dash
+     * as it shortens a move, and a creature held in place gains nothing and keeps its action.
+     */
+    @Override
+    public boolean dash() {
+        int speedFt = Conditions.effectiveSpeedFt(self);
+        if (!canAct() || !resources.action || speedFt == 0) {
+            return false;
+        }
+        resources.action = false;
+        resources.movementFt += speedFt;
+        resolvers.ctx().log(new CombatEvent.Dash(self.id()));
+        return true;
+    }
+
+    /**
      * The first attack spends the Attack action and grants the Extra Attack(s); further attacks in the same action draw
      * from attacksRemaining. Once both are spent, a Haste-style extra action can fund one more single weapon attack.
      */

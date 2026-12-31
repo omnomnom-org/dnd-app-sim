@@ -59,6 +59,13 @@ public interface TurnApi {
      */
     MoveOutcome move(Route route);
 
+    /**
+     * Take the Dash action: for the rest of this turn the creature has extra movement equal to its Speed as it is now.
+     * It spends the action, so no Extra Attack follows it. False, with nothing changed or logged, when the action is
+     * already spent, the creature's Speed is 0, or the creature can no longer act.
+     */
+    boolean dash();
+
     /** Make a weapon attack with an action. Returns the damage dealt, or empty if illegal. */
     OptionalInt attack(Combatant target, AttackProfile profile);
 

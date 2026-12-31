@@ -449,18 +449,21 @@ class SaveActionPolicyTest {
     @Test
     void fromOutOfReachTheActionIsValuedAgainstItsTargetAlone() {
         // Two heroes side by side, 45 ft away. Once close the breath would catch both (12 expected), but from where
-        // the dragon stands it counts only its target (6 expected), less than the claw's 10: it goes in to claw.
+        // the dragon stands it counts only its target (6 expected), less than the claw's 10: it goes in to claw, and
+        // since its claw cannot reach this turn it Dashes to within the claw's 10 ft and has no action left to use.
         EventLog log = round(dragon(20, breath(12)), hero("h0", FAR), hero("h1", new Cell(19, 11)));
-        assertThat(moves(log)).containsExactly(Walks.straight(DRAGON, LAIR, new Cell(16, 10), 30));
+        assertThat(moves(log)).containsExactly(Walks.straight(DRAGON, LAIR, new Cell(17, 10), 35));
+        assertThat(log.of(CombatEvent.Dash.class)).containsExactly(new CombatEvent.Dash(DRAGON));
         assertThat(deeds(log)).isEmpty();
     }
 
     @Test
     void fromOutOfReachItsTargetCountsForNoMoreThanItHasLeft() {
-        // The breath is expected to deal 15, against the claw's 10, but a target with 5 Hit Points is worth only 5.
+        // The breath is expected to deal 15, against the claw's 10, but a target with 5 Hit Points is worth only 5:
+        // the dragon goes in to claw, which takes a Dash.
         assertThat(uses(round(dragon(20, breath(30)), hero("h0", FAR)))).containsExactly(breathed(1, 30));
         EventLog log = round(dragon(20, breath(30)), hero("h0", FAR, 5, FAILS));
-        assertThat(moves(log)).containsExactly(Walks.straight(DRAGON, LAIR, new Cell(16, 10), 30));
+        assertThat(moves(log)).containsExactly(Walks.straight(DRAGON, LAIR, new Cell(17, 10), 35));
         assertThat(deeds(log)).isEmpty();
     }
 
@@ -473,6 +476,17 @@ class SaveActionPolicyTest {
         assertThat(moves(log)).extracting(CombatEvent.Move::costFt).containsExactly(30, 30, 10);
     }
 
+    @Test
+    void aDragonThatClosedInForItsBreathAndCouldNotUseItDashesOnFromWhereItStands() {
+        // 100 ft away with nothing but a claw to fall back on: it walks its 30 ft for the cone, which reaches nobody,
+        // and with its action still unspent Dashes 30 ft more from where that walk left it.
+        EventLog log = fight(1, POLICY, dragon(20, breath(30)), hero("h0", new Cell(30, 10)));
+        assertThat(moves(log)).containsExactly(
+                Walks.straight(DRAGON, LAIR, new Cell(16, 10), 30), Walks.straight(DRAGON, new Cell(16, 10), new Cell(22, 10), 30));
+        assertThat(log.of(CombatEvent.Dash.class)).containsExactly(new CombatEvent.Dash(DRAGON));
+        assertThat(deeds(log)).isEmpty();
+    }
+
     /** A 15 ft cone for 30 that comes back on a 6: expected to deal 15, against 10 from a claw or a rock for 20. */
     private static final SaveAction RARE_BREATH = limitedTo(over(breath(30), new Area.Cone(15)), new Usage.Recharge(6));
 
@@ -480,11 +494,13 @@ class SaveActionPolicyTest {
     void afterClosingInItDoesNotSpendTheActionOnLessThanItsAttacksAreWorth() {
         // The wounded hero 75 ft away is the one the dragon goes for, and worth the breath. A turn's movement does not
         // bring that hero into the cone, only a bystander worth as many points as it has Hit Points: 1, or 10, which
-        // is no more than the rock is worth. The dragon throws its rock.
+        // is no more than the rock is worth. The dragon throws its rock. The bystander stands at the far end of the
+        // cone, 15 ft from where the dragon stops and out of reach of its claw: a dragon that cannot get at the hero
+        // it goes for claws an opponent it has in reach (MovementPolicyTest), and this test is about the breath.
         for (int bystanderHp : new int[] {1, 10}) {
             Combatant target = hero("target", new Cell(25, 10));
             target.takeDamage(900);
-            Combatant bystander = hero("bystander", new Cell(18, 10), bystanderHp, FAILS);
+            Combatant bystander = hero("bystander", new Cell(19, 10), bystanderHp, FAILS);
             EventLog log = fight(1, NO_FINISH_BONUS, clawOrRockDragon(20, RARE_BREATH), target, bystander);
             assertThat(moves(log)).containsExactly(Walks.straight(DRAGON, LAIR, new Cell(16, 10), 30));
             assertThat(deeds(log)).as("bystander with %d", bystanderHp).containsExactly(ROCK);
@@ -609,9 +625,10 @@ class SaveActionPolicyTest {
         EventLog log = fight(3, POLICY, dragon(20, once), near, hero("far", FAR));
         assertThat(near.isConscious()).isFalse();
         // The other hero is 45 ft away. Were the spent breath still weighed, the dragon would first come within the
-        // cone's 30 ft for it, and go on from there to claw: two moves on the second turn. It goes straight in.
+        // cone's 30 ft for it, and go on from there: two moves on the second turn. It goes straight in, with a Dash
+        // that brings the hero within reach of the claw for the third turn.
         assertThat(deeds(log)).containsExactly(BREATH, CLAW);
-        assertThat(moves(log)).extracting(CombatEvent.Move::costFt).containsExactly(30, 5);
+        assertThat(moves(log)).extracting(CombatEvent.Move::costFt).containsExactly(35);
     }
 
     @Test
@@ -672,12 +689,13 @@ class SaveActionPolicyTest {
 
     @Test
     void aBonusActionSaveActionIsUsedFromWhereTheCreatureEndsUpAndOnlyWhenItCatchesSomeone() {
-        // 60 ft away: the dragon needs two turns to bring the hero within reach of its claw, 10 ft, which is also as
-        // far as the snort goes. It has one snort a day, which it still has on the second turn.
+        // 120 ft away: the dragon needs two turns, Dashing on both, to bring the hero within reach of its claw, 10 ft,
+        // which is also as far as the snort goes. It has one snort a day, which it still has at the end of the second
+        // turn, when the hero is near enough; the claw follows on the third, a turn without a Dash.
         SaveAction once = limitedTo(snort(5), new Usage.PerDay(1));
-        EventLog log = fight(3, POLICY, dragon(20, once), hero("h0", new Cell(22, 10)));
-        assertThat(moves(log)).extracting(CombatEvent.Move::costFt).containsExactly(30, 20);
-        assertThat(deeds(log)).containsExactly(CLAW, SNORT, CLAW);
+        EventLog log = fight(3, POLICY, dragon(20, once), hero("h0", new Cell(34, 10)));
+        assertThat(moves(log)).extracting(CombatEvent.Move::costFt).containsExactly(60, 50);
+        assertThat(deeds(log)).containsExactly(SNORT, CLAW);
     }
 
     @Test

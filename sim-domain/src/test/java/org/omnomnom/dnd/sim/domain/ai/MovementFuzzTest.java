@@ -234,10 +234,11 @@ class MovementFuzzTest {
             watch.checkCells(new CombatEvent.End(0, null), true);
         }
         // the fights did what the check is there for: walks, teleports, strikes that hit, movers put back off a cell
-        // they could not stay on, and crowded fields
+        // they could not stay on, and crowded fields. There are fewer strikes than when a creature took whatever its
+        // walk provoked (over 200 then): it now goes round a reach, or stays, unless it can afford the attack.
         assertThat(seen.walks).isGreaterThan(2000);
         assertThat(seen.teleports).isGreaterThan(20);
-        assertThat(seen.strikes).isGreaterThan(200);
+        assertThat(seen.strikes).isGreaterThan(100);
         assertThat(seen.strikesThatHit).isGreaterThan(50);
         assertThat(seen.putBack).isPositive();
         assertThat(seen.crowdedTurns).isGreaterThan(500);

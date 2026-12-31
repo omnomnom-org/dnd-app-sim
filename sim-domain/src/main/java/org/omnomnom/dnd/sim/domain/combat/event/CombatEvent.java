@@ -5,9 +5,10 @@ import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 
 /**
- * One logged combat event, for replay and metrics. Of the 20 variants, 18 mirror the TypeScript {@code CombatEvent}
- * union in {@code sim/src/combat/encounter.ts}; {@link AbilityUse} and {@link Recharge} are this engine's own. The web
- * adapter adds the {@code kind} discriminator when serializing (see {@code docs/api/openapi.yaml}).
+ * One logged combat event, for replay and metrics. Of the 21 variants, 18 mirror the TypeScript {@code CombatEvent}
+ * union in {@code sim/src/combat/encounter.ts}; {@link AbilityUse}, {@link Recharge} and {@link Dash} are this
+ * engine's own. The web adapter adds the {@code kind} discriminator when serializing (see
+ * {@code docs/api/openapi.yaml}).
  */
 public sealed interface CombatEvent {
 
@@ -89,6 +90,12 @@ public sealed interface CombatEvent {
      * @param recharged whether the roll was high enough, so the action can be used again
      */
     record Recharge(String id, String ability, int d6, boolean recharged) implements CombatEvent {}
+
+    /**
+     * A creature took the Dash action: it spent its action for extra movement equal to its Speed this turn. The
+     * {@link Move} events that follow in the same turn show where it went with it.
+     */
+    record Dash(String id) implements CombatEvent {}
 
     /** The fight ended; {@code winner} is null for a draw or when the round cap was hit. */
     record End(int round, Side winner) implements CombatEvent {}

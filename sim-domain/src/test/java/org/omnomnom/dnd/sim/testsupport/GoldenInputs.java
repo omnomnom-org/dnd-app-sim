@@ -68,7 +68,7 @@ public final class GoldenInputs {
 
     /** What the build sweep has to log at least, beside one event of every kind there is. */
     static final Map<String, Integer> SWEEP_NEEDS = Map.of("legendary", 50, "recharge", 50, "ability", 100);
-    static final int EVENT_KINDS = 20;
+    static final int EVENT_KINDS = 21;
 
     private static final long BUILD_SEED = 20261011;
     private static final long POINT_SEED = 20261012;

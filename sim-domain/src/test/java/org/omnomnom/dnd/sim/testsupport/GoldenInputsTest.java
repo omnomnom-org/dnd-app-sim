@@ -148,7 +148,7 @@ class GoldenInputsTest {
     @Test
     void aSweepHoldsEveryKindOfEventAndEnoughOfThoseOnlyMonstersMake() {
         Map<String, Integer> kinds = new HashMap<>();
-        for (int i = 0; i < 17; i++) {
+        for (int i = 0; i < GoldenInputs.EVENT_KINDS - 3; i++) {
             kinds.put("kind-" + i, 1);
         }
         kinds.put("legendary", 50);
@@ -160,9 +160,9 @@ class GoldenInputsTest {
             short1.merge(scarce, -1, Integer::sum);
             assertThat(GoldenInputs.holdsEveryKind(short1)).as("one %s event short", scarce).isFalse();
         }
-        Map<String, Integer> nineteen = new HashMap<>(kinds);
-        nineteen.remove("kind-0");
-        assertThat(GoldenInputs.holdsEveryKind(nineteen)).isFalse();
+        Map<String, Integer> oneKindShort = new HashMap<>(kinds);
+        oneKindShort.remove("kind-0");
+        assertThat(GoldenInputs.holdsEveryKind(oneKindShort)).isFalse();
     }
 
     @Test
