@@ -116,10 +116,11 @@ final class PartyRequests {
             @Size(max = MOST_SPELLS) List<@NotNull String> cantrips,
             @Size(max = MOST_SPELLS) List<@NotNull String> prepared,
             @Size(max = 2) List<@NotNull String> magicalDiscoveries,
+            @Size(max = 4) List<@NotNull String> mysticArcanum,
             @JsonAnySetter @JsonProperty(UnreadFields.MAP_NAME) Map<String, Object> unread) {
 
         PartyMemberSpec.SpellsChoice toChoice() {
-            return new PartyMemberSpec.SpellsChoice(ofClass, new SpellPicks(cantrips, prepared, magicalDiscoveries));
+            return new PartyMemberSpec.SpellsChoice(ofClass, new SpellPicks(cantrips, prepared, magicalDiscoveries, mysticArcanum));
         }
     }
 

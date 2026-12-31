@@ -11,6 +11,7 @@ import java.util.function.IntPredicate;
 import java.util.function.Predicate;
 import java.util.function.ToDoubleFunction;
 import java.util.function.ToIntFunction;
+import java.util.stream.Stream;
 import org.omnomnom.dnd.sim.domain.combat.Aim;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
@@ -28,8 +29,11 @@ import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.WeaponKnowledge;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
+import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
+import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Picks;
+import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.GridMath;
 
@@ -284,6 +288,7 @@ public final class TacticalPolicy {
             case SpellKind.AttackDamage ad -> raysOf(c, spell, ad, slotLevel) * averageRay(c, ad, slotLevel, victim) * hits;
             case SpellKind.SaveDamage sd -> (AverageRoll.of(c, sd, slotLevel).whole() * share.applyAsDouble(sd)
                     + later(sd, victim) * ASSUMED_SAVE_FAIL) / ASSUMED_HIT;
+            case SpellKind.PowerWord word -> wordDamage(c, word, victim);
             case SpellKind.Control ctl -> 0;
             case SpellKind.Heal heal -> 0;
             case SpellKind.Buff buff -> 0;
@@ -291,6 +296,35 @@ public final class TacticalPolicy {
             case SpellKind.Ward ward -> 0;
             case SpellKind.Strike strike -> 0;
         };
+    }
+
+    /**
+     * What a word of power takes off the Hit Points of {@code victim} if it is spoken now: all that are left, or its damage, or nothing
+     * for one that stuns or halts.
+     */
+    private static double wordDamage(Combatant caster, SpellKind.PowerWord word, Combatant victim) {
+        if (!SpellReach.hurts(word, victim)) {
+            return 0;
+        }
+        return switch (word.on(victim.hp())) {
+            case SpellKind.Word.Kills() -> victim.hp();
+            case SpellKind.Word.Wounds(Dice damage, DamageType type) -> Math.max(0, damage.mean() - DamageOnTop.offARoll(caster));
+            case SpellKind.Word.Stuns(Ability save) -> 0;
+            case SpellKind.Word.Halts() -> 0;
+        };
+    }
+
+    /**
+     * What a word of power is worth: what it takes off the creature's Hit Points, or for one that stuns, the turns the creature loses,
+     * as of a hold that is sure to take. Greater Magic Resistance keeps no word off, but the save that shakes the stun off is one it
+     * does not fail, so that one loses a single turn.
+     */
+    private static double wordValue(Outlook outlook, SpellKind.PowerWord word, Combatant victim) {
+        if (!(word.on(victim.hp()) instanceof SpellKind.Word.Stuns)) {
+            return wordDamage(outlook.self(), word, victim);
+        }
+        boolean stunnable = Conditions.canAct(victim) && !victim.isImmuneTo(Condition.STUNNED);
+        return stunnable ? worthOfATurn(outlook, victim) * (victim.isProofAgainstMagic() ? 1 : ROUNDS_DENIED) : 0;
     }
 
     /** The damage expected of the attacks of the creature's Attack action at the target of {@code there}. */
@@ -330,9 +364,13 @@ public final class TacticalPolicy {
 
     // ---- attack routines -----------------------------------------------------------------------
 
-    /** The attack routines a creature may use right now: its own, or those of the Beast whose form it has. */
+    /**
+     * The attack routines a creature may use right now: its own, or those of the Beast whose form it has, without the spells it is
+     * barred from.
+     */
     private static List<AttackRoutine> routinesOf(Combatant c) {
-        return c.statBlock().routines();
+        List<AttackRoutine> own = c.statBlock().routines();
+        return c.isBarredFromSpells() ? own.stream().flatMap(routine -> routine.keeping(c::mayMake).stream()).toList() : own;
     }
 
     /** The strongest profile an attack of a routine may be made with; the first of equals wins. */
@@ -656,11 +694,13 @@ public final class TacticalPolicy {
         return switch (spell.kind()) {
             case SpellKind.AttackDamage ad -> only(target, attackDamageValue(outlook.self(), spell, ad, slotLevel, target));
             case SpellKind.Control ctl when isNoGain(ctl, enemies) -> only(target, 0);
-            case SpellKind.Control ctl when ctl.area() == null -> only(target, controlValue(outlook, ctl, target));
+            case SpellKind.Control ctl when ctl.area() == null -> only(target,
+                    controlValue(outlook, ctl, target) + worthOf(furtherHeld(outlook, spell, ctl, slotLevel, target, enemies)));
             case SpellKind.Control ctl -> cast.area().best(target, new Controlled(outlook, ctl));
             case SpellKind.SaveDamage sd when sd.area() == null -> only(target,
                     singleTargetValue(outlook, AverageRoll.of(outlook.self(), sd, slotLevel), slotLevel, target, enemies));
             case SpellKind.SaveDamage sd -> cast.area().best(target, new Damaged(outlook, AverageRoll.of(outlook.self(), sd, slotLevel)));
+            case SpellKind.PowerWord word -> only(target, wordValue(outlook, word, target));
             case SpellKind.Heal heal -> only(target, 0); // healing, buffs and marks are valued by their own steps
             case SpellKind.Buff buff -> only(target, 0);
             case SpellKind.Mark mark -> only(target, 0);
@@ -767,9 +807,14 @@ public final class TacticalPolicy {
     /** What a damage spell without an area is worth: at its target, and at the further creatures it goes on to. */
     private static double singleTargetValue(
             Outlook outlook, AverageRoll roll, int slotLevel, Combatant target, List<Combatant> enemies) {
-        double value = saveDamageValue(outlook, roll, target);
-        for (Scored further : furtherTargets(outlook, roll, slotLevel, target, enemies)) {
-            value += further.score();
+        return saveDamageValue(outlook, roll, target) + worthOf(furtherTargets(outlook, roll, slotLevel, target, enemies));
+    }
+
+    /** What these further targets add up to. */
+    private static double worthOf(List<Scored> further) {
+        double value = 0;
+        for (Scored one : further) {
+            value += one.score();
         }
         return value;
     }
@@ -786,13 +831,32 @@ public final class TacticalPolicy {
             return List.of();
         }
         int cellFt = outlook.grid().cellFt();
-        return enemies.stream()
-                .filter(e -> e != target && e.isInTheFight() && !outlook.self().isCharmedBy(e))
-                .filter(e -> GridMath.distanceFt(target.position(), e.position(), cellFt) <= further.withinFt())
-                .map(e -> new Scored(e, saveDamageValue(outlook, roll, e) - costOfWaking(outlook, e)))
+        Stream<Combatant> near = enemies.stream()
+                .filter(e -> GridMath.distanceFt(target.position(), e.position(), cellFt) <= further.withinFt());
+        return worthMost(outlook, near, target, e -> saveDamageValue(outlook, roll, e) - costOfWaking(outlook, e), further.at(slotLevel));
+    }
+
+    /** The same for a spell that holds more creatures from a higher slot: each only has to be within the spell's range. */
+    private static List<Scored> furtherHeld(
+            Outlook outlook, Spell spell, SpellKind.Control ctl, int slotLevel, Combatant target, List<Combatant> enemies) {
+        SpellKind.FurtherTargets further = ctl.targets();
+        if (further == null) {
+            return List.of();
+        }
+        int cellFt = outlook.grid().cellFt();
+        Stream<Combatant> near = enemies.stream()
+                .filter(e -> GridMath.distanceFt(outlook.self().position(), e.position(), cellFt) <= spell.rangeFt());
+        return worthMost(outlook, near, target, e -> controlValue(outlook, ctl, e), further.at(slotLevel));
+    }
+
+    /** Of these, the {@code howMany} on whom the spell is worth the most, beside its target; none on whom it is worth nothing. */
+    private static List<Scored> worthMost(
+            Outlook outlook, Stream<Combatant> near, Combatant target, ToDoubleFunction<Combatant> worth, int howMany) {
+        return near.filter(e -> e != target && e.isInTheFight() && !outlook.self().isCharmedBy(e))
+                .map(e -> new Scored(e, worth.applyAsDouble(e)))
                 .filter(scored -> scored.score() > 0)
                 .sorted(Comparator.comparingDouble(Scored::score).reversed())
-                .limit(further.at(slotLevel))
+                .limit(howMany)
                 .toList();
     }
 
@@ -878,6 +942,12 @@ public final class TacticalPolicy {
         return Picks.firstMax(worthHolding, e -> controlValue(outlook, ctl, e)).orElse(other);
     }
 
+    /** The enemy in the fight on whom the word is worth the most, the first of equals; {@code other} when there is none. */
+    private static Combatant wordTargetFor(Outlook outlook, SpellKind.PowerWord word, List<Combatant> enemies, Combatant other) {
+        List<Combatant> standing = enemies.stream().filter(Combatant::isInTheFight).toList();
+        return Picks.firstMax(standing, e -> wordValue(outlook, word, e)).filter(e -> wordValue(outlook, word, e) > 0).orElse(other);
+    }
+
     /** The spells of one kind the combatant knows, in the order it knows them; none while its form keeps it from casting. */
     private static <K extends SpellKind> List<Spell> spellsOfKind(Combatant c, Class<K> kind) {
         if (!c.canCastSpells()) {
@@ -897,7 +967,7 @@ public final class TacticalPolicy {
      * wounded/best kill target); control spells against the control target (the one against whom they are worth
      * the most, {@link #controlTargetFor}). The first of equally valuable choices wins.
      *
-     * @param slotSpent the turn's one spell slot is spent already, so only cantrips are considered
+     * @param slotSpent the turn's one spell slot is spent already, so only what takes none is considered
      */
     private static SpellChoice bestSpell(Outlook outlook, Targets targets, Footing here, boolean slotSpent) {
         List<SpellChoice> choices = castable(outlook, targets.enemies(), slotSpent).stream().map(c -> choice(outlook, c, targets, here)).toList();
@@ -942,10 +1012,26 @@ public final class TacticalPolicy {
         for (Spell spell : self.spells()) {
             if (isForTheAction(spell, self.concentratingOn() != null)) {
                 AreaSpellTactics area = Castable.areaOf(outlook, spell, enemies);
-                slots.stream().filter(slot -> slot >= spell.level()).forEach(slot -> castable.add(new Castable(spell, slot, area)));
+                levelsToCastAt(self, spell, slots).forEach(slot -> castable.add(new Castable(spell, slot, area)));
             }
         }
         return castable;
+    }
+
+    /** The slot levels the creature may cast a spell at: of those it has, and the spell's own where a use of its own pays. */
+    private static Stream<Integer> levelsToCastAt(Combatant self, Spell spell, List<Integer> slots) {
+        Stream<Integer> paid = slots.stream().filter(slot -> slot >= spell.level());
+        return hasFreeCast(self, spell) ? Stream.concat(Stream.of(spell.level()), paid).distinct() : paid;
+    }
+
+    /** Whether a use of the creature's own pays for the spell at its own level, as a Mystic Arcanum does, in place of a slot. */
+    private static boolean hasFreeCast(Combatant self, Spell spell) {
+        return spell.level() > 0 && self.resourceCount(spell.id()) > 0;
+    }
+
+    /** The slot level a cast is paid with: 0 for a cantrip and for one that a use of the creature's own pays for. */
+    private static int price(Combatant self, Castable cast) {
+        return cast.slotLevel() == cast.spell().level() && hasFreeCast(self, cast.spell()) ? 0 : cast.slotLevel();
     }
 
     /** Whether a creature that has a slot for the spell considers it for its action ({@link #castable}). */
@@ -967,10 +1053,18 @@ public final class TacticalPolicy {
     }
 
     private static SpellChoice choice(Outlook outlook, Castable cast, Targets targets, Footing here) {
-        Combatant target = cast.spell().kind() instanceof SpellKind.Control ctl
-                ? controlTargetFor(outlook, ctl, targets.enemies(), targets.damage())
-                : targets.damage();
-        return aimedAt(outlook, cast, target, targets.enemies(), here);
+        return aimedAt(outlook, cast, targetOf(outlook, cast.spell(), targets.enemies(), targets.damage()), targets.enemies(), here);
+    }
+
+    /**
+     * Whom a spell is meant for: a hold and a word of power go to the enemy on whom they are worth the most, everything else to
+     * {@code usual}.
+     */
+    private static Combatant targetOf(Outlook outlook, Spell spell, List<Combatant> enemies, Combatant usual) {
+        if (spell.kind() instanceof SpellKind.Control ctl) {
+            return controlTargetFor(outlook, ctl, enemies, usual);
+        }
+        return spell.kind() instanceof SpellKind.PowerWord word ? wordTargetFor(outlook, word, enemies, usual) : usual;
     }
 
     /**
@@ -993,7 +1087,7 @@ public final class TacticalPolicy {
         double usual = aimed.value();
         boolean attackCantrip = cast.slotLevel() == 0 && spell.kind() instanceof SpellKind.AttackDamage;
         double worth = attackCantrip ? here.cantrip(usual, Footing.chanceToHit(outlook.self().spellAttackBonus(), target)) : usual;
-        double ev = worth - cast.slotLevel() * SLOT_PENALTY;
+        double ev = worth - price(outlook.self(), cast) * SLOT_PENALTY;
         boolean forNothing = usual <= 0 && !(spell.kind() instanceof SpellKind.Control) && !costsNothingToTry(cast, target);
         return new SpellChoice(spell, cast.slotLevel(), forNothing ? Math.min(ev, NO_ATTACK) : ev, spell.rangeFt(), aimed.target());
     }
@@ -1034,19 +1128,17 @@ public final class TacticalPolicy {
     }
 
     /**
-     * The heals a caster has to hand, and the slot they are cast with.
+     * The heals a caster has to hand for one creature in need ({@link HealChoice}).
      *
-     * @param bonusHeal its first heal cast as a Bonus Action; null if it has none
-     * @param actionHeal its first heal cast as an action; null if it has none
+     * @param bonus the one it would cast as a Bonus Action; empty if it has none
+     * @param action the one it would cast as an action; empty if it has none
      */
-    private record Heals(Spell bonusHeal, Spell actionHeal, int slot) {
+    private record Heals(Optional<HealChoice.Offer> bonus, Optional<HealChoice.Offer> action) {
 
-        Optional<Spell> bonus() {
-            return Optional.ofNullable(bonusHeal);
-        }
-
-        Optional<Spell> action() {
-            return Optional.ofNullable(actionHeal);
+        static Heals of(TurnApi api, List<Spell> heals, Combatant patient) {
+            return new Heals(
+                    HealChoice.best(api, heals, Spell.CastingTime.BONUS, patient),
+                    HealChoice.best(api, heals, Spell.CastingTime.ACTION, patient));
         }
     }
 
@@ -1070,22 +1162,19 @@ public final class TacticalPolicy {
     private static boolean tryHeal(TurnApi api, MovementTactics moves) {
         Combatant self = api.self();
         List<Spell> healSpells = spellsOfKind(self, SpellKind.Heal.class);
-        Integer slot = firstSlotAtLeast(self, 1);
-        if (healSpells.isEmpty() || slot == null) {
+        if (healSpells.isEmpty() || firstSlotAtLeast(self, 1) == null) {
             return false;
         }
         List<Combatant> inNeed = inNeedOfHealing(self, api.allAllies());
-        Heals heals = new Heals(
-                firstCastAt(healSpells, Spell.CastingTime.BONUS).orElse(null),
-                firstCastAt(healSpells, Spell.CastingTime.ACTION).orElse(null),
-                slot);
         for (Combatant patient : inNeed) {
+            Heals heals = Heals.of(api, healSpells, patient);
             Healed healed = patient == self ? healSelf(api, heals) : healAlly(api, moves, patient, heals);
             if (healed != Healed.NOBODY) {
                 return healed == Healed.WITH_THE_ACTION;
             }
         }
-        inNeed.stream().filter(patient -> patient != self).findFirst().ifPresent(ally -> walkTowards(api, moves, ally, heals));
+        inNeed.stream().filter(patient -> patient != self).findFirst()
+                .ifPresent(ally -> walkTowards(api, moves, ally, Heals.of(api, healSpells, ally)));
         return false;
     }
 
@@ -1103,11 +1192,17 @@ public final class TacticalPolicy {
         if (heals.action().isEmpty()) {
             return Healed.NOBODY;
         }
-        Spell heal = heals.action().get();
+        HealChoice.Offer offer = heals.action().get();
         double expectedDamage = sum(api.enemies().stream().filter(Conditions::canAct).toList(),
                 e -> expectedTurnAt(api, self, e));
-        boolean healed = healAverage(self, heal, heals.slot()) >= expectedDamage && api.castSpell(heal, self, heals.slot(), false).isPresent();
+        boolean healed = buys(self, offer) >= expectedDamage && api.castSpell(offer.spell(), self, offer.slot(), false).isPresent();
         return healed ? Healed.WITH_THE_ACTION : Healed.NOBODY;
+    }
+
+    /** What a heal is worth to a caster that weighs it against the blows it expects: its average, or what one of several really heals. */
+    private static double buys(Combatant self, HealChoice.Offer offer) {
+        boolean ofSeveral = offer.spell().kind() instanceof SpellKind.Heal heal && heal.isOfSeveral();
+        return ofSeveral ? offer.restores() : HealChoice.average(self, offer.spell(), offer.slot());
     }
 
     /** What {@code enemy} is expected to deal in a turn that it spends on {@code victim}: nothing if that one has charmed it. */
@@ -1118,15 +1213,6 @@ public final class TacticalPolicy {
         double cast = bestCast(enemy, victim, ANY_SPELL, Footing.chanceToHit(enemy.spellAttackBonus(), victim) / ASSUMED_HIT,
                 sd -> shareAfterASave(outlook, enemy, sd, victim)) * ASSUMED_HIT;
         return Math.max(cast, expectedTurnDamage(enemy, Footing.FREE.seenBy(outlook).against(victim)));
-    }
-
-    /** What a heal spell restores on average at a slot: its dice and, where the spell adds it, the caster's modifier. */
-    private static double healAverage(Combatant self, Spell spell, int slot) {
-        if (!(spell.kind() instanceof SpellKind.Heal(var dice, var addSpellMod))) {
-            return 0;
-        }
-        int modifier = addSpellMod && self.spellAbility() != null ? self.abilityMod(self.spellAbility()) : 0;
-        return dice.at(slot, self.level()).mean() + modifier;
     }
 
     /**
@@ -1156,19 +1242,19 @@ public final class TacticalPolicy {
         }
         boolean walkedAndHealed = heals.action().isPresent()
                 && api.resources().action()
-                && moves.walkToHelp(ally, heals.action().get().rangeFt(), worthAWalk(api.self(), ally, heals.action().get(), heals.slot()), true)
+                && moves.walkToHelp(ally, heals.action().get().spell().rangeFt(), worthAWalk(ally, heals.action().get()), true)
                 && castActionHeal(api, ally, heals);
         return walkedAndHealed ? Healed.WITH_THE_ACTION : Healed.NOBODY;
     }
 
     /**
      * What a walk for a heal may cost the caster. For a conscious ally, less than the heal is expected to restore:
-     * its average, or what the ally has lost if that is less. A caster does not take a strike worth more than the
+     * its average, or what the ally has lost if that is less (of a heal of several, what it really heals). A caster does not take a strike worth more than the
      * heal it carries. For an ally at 0 Hit Points nothing is set against the walk here, and the movement policy's
      * tolerance alone decides.
      */
-    private static double worthAWalk(Combatant self, Combatant ally, Spell heal, int slot) {
-        return ally.isDying() ? Double.POSITIVE_INFINITY : Math.min(healAverage(self, heal, slot), (double) ally.maxHp() - ally.hp());
+    private static double worthAWalk(Combatant ally, HealChoice.Offer heal) {
+        return ally.isDying() ? Double.POSITIVE_INFINITY : heal.restores();
     }
 
     /**
@@ -1178,24 +1264,24 @@ public final class TacticalPolicy {
      */
     private static void walkTowards(TurnApi api, MovementTactics moves, Combatant ally, Heals heals) {
         if (heals.action().isPresent() && api.resources().action()) {
-            Spell heal = heals.action().get();
-            moves.walkToHelp(ally, heal.rangeFt(), worthAWalk(api.self(), ally, heal, heals.slot()), false);
+            HealChoice.Offer heal = heals.action().get();
+            moves.walkToHelp(ally, heal.spell().rangeFt(), worthAWalk(ally, heal), false);
         }
         castBonusHeal(api, ally, heals);
     }
 
     /** Cast the Bonus Action heal on {@code patient}, if the caster has one and the engine allows the cast. */
     private static boolean castBonusHeal(TurnApi api, Combatant patient, Heals heals) {
-        return heals.bonus().isPresent() && api.castSpell(heals.bonus().get(), patient, heals.slot(), false).isPresent();
+        return heals.bonus().isPresent() && cast(api, heals.bonus().get(), patient);
     }
 
     /** Cast the action heal on {@code ally}, if the caster has one and the engine allows the cast. */
     private static boolean castActionHeal(TurnApi api, Combatant ally, Heals heals) {
-        return heals.action().isPresent() && api.castSpell(heals.action().get(), ally, heals.slot(), false).isPresent();
+        return heals.action().isPresent() && cast(api, heals.action().get(), ally);
     }
 
-    private static Optional<Spell> firstCastAt(List<Spell> spells, Spell.CastingTime time) {
-        return spells.stream().filter(s -> s.action() == time).findFirst();
+    private static boolean cast(TurnApi api, HealChoice.Offer heal, Combatant patient) {
+        return api.castSpell(heal.spell(), patient, heal.slot(), false).isPresent();
     }
 
     private record BuffValue(double value, List<Combatant> targets) {}
@@ -1400,6 +1486,9 @@ public final class TacticalPolicy {
                     .map(Scored::enemy)
                     .toList();
         }
+        if (spell.kind() instanceof SpellKind.Control ctl && ctl.targets() != null) {
+            return furtherHeld(api, spell, ctl, slotLevel, target, enemies).stream().map(Scored::enemy).toList();
+        }
         return spell.kind() instanceof SpellKind.AttackDamage ad && raysOf(api.self(), spell, ad, slotLevel) > 1
                 ? thenAt(api, target, standing(enemies).stream().filter(e -> SpellReach.hurts(ad, e)).toList(), weights)
                 : List.of();
@@ -1516,7 +1605,8 @@ public final class TacticalPolicy {
         double rounds = Math.min(MOST_ROUNDS_OF_A_MARK, Math.ceil(hitPoints / attack.get().perTurn()));
         double worth = attack.get().hits() * perHit * rounds - slot * SLOT_PENALTY;
         double other = castable(outlook, targets.enemies(), false).stream()
-                .filter(cast -> cast.slotLevel() > 0)
+                // A cast that takes no slot competes with the mark only for Concentration.
+                .filter(cast -> price(self, cast) > 0 || cast.slotLevel() > 0 && cast.spell().concentration())
                 .mapToDouble(cast -> choice(outlook, cast, targets, Footing.FREE).ev())
                 .max()
                 .orElse(0);
@@ -1699,11 +1789,10 @@ public final class TacticalPolicy {
         }
         tryLayOnHands(turn);
         Combatant self = turn.self();
-        Integer slot = firstSlotAtLeast(self, 1);
-        if (slot != null) {
-            Heals heals = new Heals(firstCastAt(spellsOfKind(self, SpellKind.Heal.class), Spell.CastingTime.BONUS).orElse(null), null, slot);
+        if (firstSlotAtLeast(self, 1) != null) {
+            List<Spell> heals = spellsOfKind(self, SpellKind.Heal.class);
             for (Combatant patient : inNeedOfHealing(self, turn.allAllies())) {
-                castBonusHeal(turn, patient, heals);
+                castBonusHeal(turn, patient, Heals.of(turn, heals, patient));
             }
         }
         turn.startLastingFeature();
@@ -1906,9 +1995,7 @@ public final class TacticalPolicy {
         Combatant self = api.self();
         int rangeFt = cast.spell().rangeFt();
         return bestWithin(api, toAttack, rangeFt, weights)
-                .map(best -> cast.spell().kind() instanceof SpellKind.Control ctl
-                        ? controlTargetFor(api, ctl, within(self, enemies, rangeFt), best)
-                        : best);
+                .map(best -> targetOf(api, cast.spell(), within(self, enemies, rangeFt), best));
     }
 
     /**

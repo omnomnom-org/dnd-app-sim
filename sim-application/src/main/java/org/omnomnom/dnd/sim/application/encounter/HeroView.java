@@ -113,25 +113,26 @@ public record HeroView(
     public record ClassEntry(BuildClass ofClass, int level, String subclass) {}
 
     /**
-     * The spells a class gives the hero, by their ids; {@code ofClass} travels as {@code class}. The last three are there
+     * The spells a class gives the hero, by their ids; {@code ofClass} travels as {@code class}. The last four are there
      * only for a hero whose spells a person chose, and hold everything named, played or not.
      *
      * @param magicalDiscoveries null unless the hero has Magical Discoveries
+     * @param mysticArcanum null unless the hero has Mystic Arcanum and the person named it
      */
     public record SpellEntry(BuildClass ofClass, List<String> cantrips, List<String> prepared, List<String> alwaysPrepared,
-            List<String> magicalDiscoveries, SpellAllowed allowed, SpellFrom from) {
+            List<String> magicalDiscoveries, List<String> mysticArcanum, SpellAllowed allowed, SpellFrom from) {
 
         /** The spells of a hero who chose none. */
         public SpellEntry(BuildClass ofClass, List<String> cantrips, List<String> prepared, List<String> alwaysPrepared) {
-            this(ofClass, cantrips, prepared, alwaysPrepared, null, null, null);
+            this(ofClass, cantrips, prepared, alwaysPrepared, null, null, null, null);
         }
     }
 
     /** How many cantrips and prepared spells the hero may choose. */
     public record SpellAllowed(int cantrips, int prepared) {}
 
-    /** Who each list of spells came from; {@code magicalDiscoveries} is null unless the hero has them. */
-    public record SpellFrom(Source cantrips, Source prepared, Source magicalDiscoveries) {}
+    /** Who each list of spells came from; the last two are null where the hero's entry has no such list. */
+    public record SpellFrom(Source cantrips, Source prepared, Source magicalDiscoveries, Source mysticArcanum) {}
 
     /** Who a value came from. */
     public enum Source implements Coded {

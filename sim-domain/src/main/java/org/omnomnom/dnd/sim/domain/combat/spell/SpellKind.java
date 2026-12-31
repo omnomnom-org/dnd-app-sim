@@ -1,5 +1,6 @@
 package org.omnomnom.dnd.sim.domain.combat.spell;
 
+import java.util.Set;
 import java.util.function.IntUnaryOperator;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
@@ -79,9 +80,13 @@ public sealed interface SpellKind {
      * that it names. Each saves for itself against the one damage roll.
      *
      * @param fromSlot the slot level at which it goes to {@code count} further ones, one more for each level above it
-     * @param withinFt how near the first target each of them has to be
+     * @param withinFt how near the first target each of them has to be; {@link #ANYWHERE_IN_RANGE} for one that has only to be within
+     *     the spell's range of the caster ("You can target one additional creature for each spell slot level above 5")
      */
     record FurtherTargets(int fromSlot, int count, int withinFt) {
+
+        /** See {@code withinFt}. */
+        public static final int ANYWHERE_IN_RANGE = 0;
 
         /** How many further creatures a cast from this slot goes to. */
         public int at(int slotLevel) {
@@ -90,13 +95,51 @@ public sealed interface SpellKind {
     }
 
     /**
+     * What a spell with a save leaves on a creature that failed it and is still up, beside its damage. It is held by the caster's
+     * concentration if the spell asks for that.
+     *
+     * @param condition the condition it has; null for none
+     * @param rounds duration in rounds (a minute is 10 rounds)
+     * @param repeatSave the creature repeats the save at the end of each of its turns, and a success ends it
+     * @param onFailedRepeat what each failure of that repeated save costs, damage of the spell's own kind; null for nothing
+     * @param barsSpells the creature cannot cast spells meanwhile (Befuddlement)
+     */
+    record Lingering(Condition condition, int rounds, boolean repeatSave, Dice onFailedRepeat, boolean barsSpells) {
+
+        /** A condition that the creature shakes off by a repeated save. */
+        public static Lingering shakenOff(Condition condition, int rounds) {
+            return new Lingering(condition, rounds, true, null, false);
+        }
+
+        /** No spells for so many rounds, and no save to shake it off. */
+        public static Lingering noSpells(int rounds) {
+            return new Lingering(null, rounds, false, null, true);
+        }
+
+        /** The same, which costs this each time the repeated save fails. */
+        public Lingering hurtingOnAFailedRepeat(Dice dice) {
+            return new Lingering(condition, rounds, repeatSave, dice, barsSpells);
+        }
+
+        /**
+         * Whether the creature is kept from what it would do: it casts no spells, or it has a condition other than Blinded, with
+         * which it fights on.
+         */
+        public boolean holdsBack() {
+            return barsSpells || (condition != null && condition != Condition.BLINDED);
+        }
+    }
+
+    /**
      * What a spell with a save has beyond one kind of damage. Each of them may be absent (null).
      *
      * @param failsIt the creature type that fails the save without a roll (Blight: "A Plant creature automatically fails the save")
+     * @param onFail what stays with a creature that failed its save
+     * @param choosesWhom the caster chooses who in the area is in the spell ("Each creature of your choice"), so no friend is
      */
-    record Extras(Also also, Later later, FurtherTargets targets, String failsIt) {
+    record Extras(Also also, Later later, FurtherTargets targets, String failsIt, Lingering onFail, boolean choosesWhom) {
 
-        static final Extras NONE = new Extras(null, null, null, null);
+        static final Extras NONE = new Extras(null, null, null, null, null, false);
     }
 
     /**
@@ -164,22 +207,42 @@ public sealed interface SpellKind {
 
         /** The same spell with a second kind of damage. */
         public SaveDamage alsoDealing(DamageScaling dice, DamageType type) {
-            return with(new Extras(new Also(dice, type), later(), targets(), extras.failsIt()));
+            return with(new Extras(new Also(dice, type), later(), targets(), extras.failsIt(), onFail(), choosesWhom()));
         }
 
         /** The same spell, which hurts a creature that failed its save once more at the end of its next turn. */
         public SaveDamage dealingLater(Dice dice, DamageType type) {
-            return with(new Extras(also(), new Later(dice, type), targets(), extras.failsIt()));
+            return with(new Extras(also(), new Later(dice, type), targets(), extras.failsIt(), onFail(), choosesWhom()));
         }
 
         /** The same spell, which goes on from its target to further ones ({@link FurtherTargets}). */
         public SaveDamage leapingTo(int fromSlot, int count, int withinFt) {
-            return with(new Extras(also(), later(), new FurtherTargets(fromSlot, count, withinFt), extras.failsIt()));
+            return with(new Extras(also(), later(), new FurtherTargets(fromSlot, count, withinFt), extras.failsIt(), onFail(), choosesWhom()));
         }
 
         /** The same spell, whose save every creature of this type fails. */
         public SaveDamage failedByEvery(String creatureType) {
-            return with(new Extras(also(), later(), targets(), creatureType));
+            return with(new Extras(also(), later(), targets(), creatureType, onFail(), choosesWhom()));
+        }
+
+        /** What stays with a creature that failed its save; null for a spell that leaves nothing. */
+        public Lingering onFail() {
+            return extras.onFail();
+        }
+
+        /** Whether the caster chooses who in the area is in the spell. */
+        public boolean choosesWhom() {
+            return extras.choosesWhom();
+        }
+
+        /** The same spell, which leaves this on a creature that failed its save. */
+        public SaveDamage leaving(Lingering what) {
+            return with(new Extras(also(), later(), targets(), extras.failsIt(), what, choosesWhom()));
+        }
+
+        /** The same spell, whose caster chooses who in the area is in it. */
+        public SaveDamage choosingWhom() {
+            return with(new Extras(also(), later(), targets(), extras.failsIt(), onFail(), true));
         }
 
         private SaveDamage with(Extras more) {
@@ -187,8 +250,66 @@ public sealed interface SpellKind {
         }
     }
 
-    /** Healing (Cure Wounds, Healing Word). */
-    record Heal(DamageScaling dice, boolean addSpellMod) implements SpellKind {}
+    /**
+     * Healing (Cure Wounds, Healing Word, Mass Healing Word, Heal, Mass Heal).
+     *
+     * @param dice what it restores; an amount without a roll is written as dice of no dice ({@code Dice.of(0, 1, 70)})
+     * @param several how it goes to more than the creature it is cast at; null for a heal of that one
+     * @param ends the conditions that end on whom it reaches; of a heal that is divided, on whom it gives Hit Points
+     * @param liftsSpellBar it also ends, on whom it reaches, what keeps a creature from casting spells (Heal, Befuddlement)
+     */
+    record Heal(DamageScaling dice, boolean addSpellMod, Several several, Set<Condition> ends, boolean liftsSpellBar)
+            implements SpellKind {
+
+        public Heal {
+            ends = Set.copyOf(ends);
+        }
+
+        /** A heal of one creature that ends nothing. */
+        public Heal(DamageScaling dice, boolean addSpellMod) {
+            this(dice, addSpellMod, null, Set.of(), false);
+        }
+
+        /** The same for up to so many creatures, within this radius of a point; 0 for any creatures within range. */
+        public Heal toSeveral(int creatures, int withinFt) {
+            return new Heal(dice, addSpellMod, new Several(creatures, withinFt, false), ends, liftsSpellBar);
+        }
+
+        /** The same amount, divided among any number of creatures within range. */
+        public Heal dividedAmongAll() {
+            return new Heal(dice, addSpellMod, new Several(Integer.MAX_VALUE, 0, true), ends, liftsSpellBar);
+        }
+
+        /** The same, which also ends these conditions. */
+        public Heal ending(Condition... conditions) {
+            return new Heal(dice, addSpellMod, several, Set.of(conditions), liftsSpellBar);
+        }
+
+        /** The same, which also lets its target cast spells again. */
+        public Heal liftingSpellBar() {
+            return new Heal(dice, addSpellMod, several, ends, true);
+        }
+
+        /** Whether it may reach more than the creature it is cast at. */
+        public boolean isOfSeveral() {
+            return several != null;
+        }
+
+        /** Whether what it restores is divided among them. */
+        public boolean divided() {
+            return several != null && several.divided();
+        }
+    }
+
+    /**
+     * The creatures of a heal of several.
+     *
+     * @param targets how many it reaches at most, the neediest first
+     * @param radiusFt they stand this near to a point within range that the caster picks; 0 when each only has to be within
+     *     range itself
+     * @param divided the amount is rolled once and divided: each gets what it misses until none is left (Mass Heal)
+     */
+    record Several(int targets, int radiusFt, boolean divided) {}
 
     /**
      * Save-or-condition (Hold Person, Hypnotic Pattern).
@@ -204,6 +325,7 @@ public sealed interface SpellKind {
      * @param speedZero a creature under the effect has a Speed of 0 (Hypnotic Pattern)
      * @param holds the spell itself holds whom it takes: they get free with an action and a Strength check, not by a save or by
      *     getting away, and whoever casts it is not caught (Entangle)
+     * @param targets the further creatures a spell at one creature goes to (Hold Monster from a higher slot); null for none
      */
     record Control(
             Ability save,
@@ -215,14 +337,21 @@ public sealed interface SpellKind {
             Condition carrier,
             boolean endsOnDamage,
             boolean speedZero,
-            boolean holds)
+            boolean holds,
+            FurtherTargets targets)
             implements SpellKind {
+
+        public Control {
+            if (area != null && targets != null) {
+                throw new IllegalArgumentException("a spell with an area goes to no further targets");
+            }
+        }
 
         /** A control effect that damage does not end and that leaves the creature's Speed as its condition has it. */
         public Control(
                 Ability save, Condition condition, int rounds, boolean repeatSaveEndsEffect, Area area, String onlyType,
                 Condition carrier) {
-            this(save, condition, rounds, repeatSaveEndsEffect, area, onlyType, carrier, false, false, false);
+            this(save, condition, rounds, repeatSaveEndsEffect, area, onlyType, carrier, false, false, false, null);
         }
 
         /** A control effect delivered through its own condition. */
@@ -233,17 +362,77 @@ public sealed interface SpellKind {
 
         /** The same effect, ended for a creature by any damage it takes. */
         public Control endingOnDamage() {
-            return new Control(save, condition, rounds, repeatSaveEndsEffect, area, onlyType, carrier, true, speedZero, holds);
+            return new Control(save, condition, rounds, repeatSaveEndsEffect, area, onlyType, carrier, true, speedZero, holds, targets);
         }
 
         /** The same effect, holding the Speed of a creature under it at 0. */
         public Control withSpeedZero() {
-            return new Control(save, condition, rounds, repeatSaveEndsEffect, area, onlyType, carrier, endsOnDamage, true, holds);
+            return new Control(save, condition, rounds, repeatSaveEndsEffect, area, onlyType, carrier, endsOnDamage, true, holds, targets);
         }
 
         /** The same effect as the hold of a spell ({@code holds}). */
         public Control holding() {
-            return new Control(save, condition, rounds, repeatSaveEndsEffect, area, onlyType, carrier, endsOnDamage, speedZero, true);
+            return new Control(save, condition, rounds, repeatSaveEndsEffect, area, onlyType, carrier, endsOnDamage, speedZero, true, targets);
+        }
+
+        /** The same effect, which from a slot above this one goes to one more creature for each level. */
+        public Control oneMoreAbove(int slot) {
+            FurtherTargets more = new FurtherTargets(slot, 0, FurtherTargets.ANYWHERE_IN_RANGE);
+            return new Control(save, condition, rounds, repeatSaveEndsEffect, area, onlyType, carrier, endsOnDamage, speedZero, holds, more);
+        }
+    }
+
+    /**
+     * A spell of one word at one creature, which asks for no save and makes no attack roll: what it does hangs on the Hit Points the
+     * creature has when it is spoken (Power Word Stun, Power Word Kill). Temporary Hit Points are none of them.
+     *
+     * @param limitHp the Hit Points up to which it does {@code atOrBelow}
+     */
+    record PowerWord(int limitHp, Word atOrBelow, Word above) implements SpellKind {
+
+        /** What it does to a creature that has these Hit Points. */
+        public Word on(int hp) {
+            return hp <= limitHp ? atOrBelow : above;
+        }
+
+        /** Whether it holds a creature back at any number of Hit Points. */
+        public boolean holdsBack() {
+            return atOrBelow.holdsBack() || above.holdsBack();
+        }
+    }
+
+    /** What a word does to the creature it is spoken at. */
+    sealed interface Word {
+
+        /** Whether it leaves the creature up and holds it back; a word that only kills or wounds does not. */
+        default boolean holdsBack() {
+            return true;
+        }
+
+        /** The creature dies. It is no damage: nothing that keeps a creature up against damage is asked. */
+        record Kills() implements Word {
+            @Override
+            public boolean holdsBack() {
+                return false;
+            }
+        }
+
+        /**
+         * The creature is Stunned until it saves, at the end of one of its turns.
+         *
+         * @param save the ability of that save
+         */
+        record Stuns(Ability save) implements Word {}
+
+        /** The creature's Speed is 0 until the start of the caster's next turn. */
+        record Halts() implements Word {}
+
+        /** The creature takes damage. */
+        record Wounds(Dice damage, DamageType type) implements Word {
+            @Override
+            public boolean holdsBack() {
+                return false;
+            }
         }
     }
 

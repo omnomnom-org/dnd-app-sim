@@ -45,6 +45,11 @@ class SpellContentTest {
     }
 
     @Test
+    void theSpellsAreReadOnceForEveryoneWhoAsks() {
+        assertThat(source.spells()).isSameAs(spells);
+    }
+
+    @Test
     void theClassListOfASpellAgreesWithTheListOfTheClass() {
         for (String slug : List.of("bard", "cleric", "druid", "paladin", "ranger", "sorcerer", "warlock", "wizard")) {
             Set<String> list = spells.stream().filter(s -> s.classes().contains(slug))

@@ -71,6 +71,19 @@ final class LaterDamage {
     }
 
     /**
+     * {@code bearer} has failed a repeated save that costs it damage ({@link RepeatSave#onFailure}). It is logged as what is dealt
+     * later is, after the save.
+     */
+    void failedRepeat(Combatant bearer, EffectSpec effect) {
+        RepeatSave.Toll toll = effect.repeatSave().onFailure();
+        Combatant source = ctx.roster().find(effect.source()).orElseThrow();
+        boolean up = bearer.isConscious();
+        int amount = toll.dice().roll(ctx.rng().stream(source.id() + ":" + effect.name() + ":repeat:" + bearer.id()));
+        Dealt dealt = applier.deal(source, bearer, Damage.of(toll.type(), amount));
+        ctx.logTurnCost(source, bearer, effect.name(), up, dealt);
+    }
+
+    /**
      * The turn of {@code c} comes to its end. The damage is logged as what an effect costs a creature at the start of its turn is
      * ({@link StartOfTurn}): after all it caused, with a creature at 0 Hit Points, for which it is a failed death save, in neither figure.
      */

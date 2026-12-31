@@ -6,6 +6,9 @@ import org.omnomnom.dnd.sim.domain.combat.Feature;
 import org.omnomnom.dnd.sim.domain.combat.Outlook;
 import org.omnomnom.dnd.sim.domain.combat.SavingThrow;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
+import org.omnomnom.dnd.sim.domain.core.Ability;
+import org.omnomnom.dnd.sim.domain.core.DamageType;
+import org.omnomnom.dnd.sim.domain.dice.Dice;
 
 /**
  * What a spell can do to a creature at all, whatever the dice say: the one place where the policy asks what keeps spells
@@ -23,12 +26,23 @@ final class SpellReach {
             case SpellKind.AttackDamage ad -> !target.isUnhurtBy(ad.damageType()) && !target.isProofAgainstMagic();
             case SpellKind.SaveDamage sd -> canBeHurtByAKindOf(sd, target)
                     && (sd.onSuccess() == SpellKind.OnSuccess.HALF || !target.isProofAgainstMagic());
+            case SpellKind.PowerWord word -> canBeHurtByTheWord(word.on(target.hp()), target);
             case SpellKind.Control ctl -> false;
             case SpellKind.Heal heal -> false;
             case SpellKind.Buff buff -> false;
             case SpellKind.Mark mark -> false;
             case SpellKind.Ward ward -> false;
             case SpellKind.Strike strike -> false;
+        };
+    }
+
+    /** A word of power asks no save and makes no attack roll, so Greater Magic Resistance keeps none off. */
+    private static boolean canBeHurtByTheWord(SpellKind.Word word, Combatant target) {
+        return switch (word) {
+            case SpellKind.Word.Kills() -> true;
+            case SpellKind.Word.Wounds(Dice damage, DamageType type) -> !target.isUnhurtBy(type);
+            case SpellKind.Word.Stuns(Ability save) -> false;
+            case SpellKind.Word.Halts() -> false;
         };
     }
 

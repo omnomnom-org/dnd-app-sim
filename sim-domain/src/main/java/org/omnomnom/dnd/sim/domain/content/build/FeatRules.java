@@ -26,7 +26,7 @@ public final class FeatRules {
     private static final String NO_SUCH_SLOT = "no-such-slot";
 
     private static final String FEAT = "feat";
-    private static final String LEVEL = "level";
+    private static final String LEVEL_FIELD = "level";
     private static final String RAISE = "choices.raise";
     private static final String LIST = "choices.list";
 
@@ -149,7 +149,7 @@ public final class FeatRules {
                 continue;
             }
             if (choice.level() != null) {
-                problems.add(new FeatProblem(NO_SUCH_SLOT, i, LEVEL, "only a feat from class has a level; leave level out"));
+                problems.add(new FeatProblem(NO_SUCH_SLOT, i, LEVEL_FIELD, "only a feat from class has a level; leave level out"));
             }
             if (choice.from() == FeatChoice.Source.BACKGROUND) {
                 checkBackgroundFeat(chosen.background(), choice, i, problems);
@@ -164,7 +164,7 @@ public final class FeatRules {
     private void checkSlot(FeatChoice choice, int index, List<Integer> taken, List<FeatProblem> problems) {
         Integer at = choice.level();
         if (at == null || !slots().contains(at)) {
-            problems.add(new FeatProblem(NO_SUCH_SLOT, index, LEVEL, noSuchSlot(at)));
+            problems.add(new FeatProblem(NO_SUCH_SLOT, index, LEVEL_FIELD, noSuchSlot(at)));
         } else if (taken.contains(at)) {
             problems.add(new FeatProblem(SLOT_TAKEN, index, "",
                     "the feat of " + classInfo.slug() + " level " + at + " is named twice"));

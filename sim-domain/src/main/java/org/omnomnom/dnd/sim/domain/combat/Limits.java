@@ -25,6 +25,7 @@ import org.omnomnom.dnd.sim.domain.dice.Dice;
  *     the fight reaches it, nor it them ({@link Combatant#isAway})
  * @param hangsOn the condition of the effect that carries the rest of it ("While Poisoned, the target has the Paralyzed condition"):
  *     a creature that is immune to that one, or is rid of it, has none of the others either; null when each stands by itself
+ * @param noSpells the bearer cannot cast spells (Befuddlement)
  */
 public record Limits(
         Speed speed,
@@ -38,12 +39,13 @@ public record Limits(
         Compulsion compulsion,
         Penalties penalties,
         boolean away,
-        Condition hangsOn) {
+        Condition hangsOn,
+        boolean noSpells) {
 
     public Limits {
         endedBy = Collections.unmodifiableSet(endedBy.isEmpty() ? EnumSet.noneOf(EndedBy.class) : EnumSet.copyOf(endedBy));
         boolean more = !speed.equals(Speed.UNCHANGED) || noReactions || noHealing || actionOrBonus || hold != null || ongoing != null
-                || compulsion != Compulsion.NONE || !penalties.equals(Penalties.NONE) || away;
+                || compulsion != Compulsion.NONE || !penalties.equals(Penalties.NONE) || away || noSpells;
         if (more && nextAttack != NextAttack.NOTHING) {
             throw new IllegalArgumentException("what waits for the next attack roll is an effect of its own: the roll uses it up");
         }
@@ -51,7 +53,7 @@ public record Limits(
 
     /** No limit at all. */
     public static final Limits NONE = new Limits(Speed.UNCHANGED, false, false, false, NextAttack.NOTHING, Set.of(), null, null, Compulsion.NONE,
-            Penalties.NONE, false, null);
+            Penalties.NONE, false, null, false);
 
     /** What ends an effect before its time, beside the save its bearer repeats. */
     public enum EndedBy {
@@ -195,30 +197,30 @@ public record Limits(
     }
 
     public Limits withSpeed(Speed v) {
-        return new Limits(v, noReactions, noHealing, actionOrBonus, nextAttack, endedBy, hold, ongoing, compulsion, penalties, away, hangsOn);
+        return new Limits(v, noReactions, noHealing, actionOrBonus, nextAttack, endedBy, hold, ongoing, compulsion, penalties, away, hangsOn, noSpells);
     }
 
     public Limits withoutReactions() {
-        return new Limits(speed, true, noHealing, actionOrBonus, nextAttack, endedBy, hold, ongoing, compulsion, penalties, away, hangsOn);
+        return new Limits(speed, true, noHealing, actionOrBonus, nextAttack, endedBy, hold, ongoing, compulsion, penalties, away, hangsOn, noSpells);
     }
 
     public Limits withoutHealing() {
-        return new Limits(speed, noReactions, true, actionOrBonus, nextAttack, endedBy, hold, ongoing, compulsion, penalties, away, hangsOn);
+        return new Limits(speed, noReactions, true, actionOrBonus, nextAttack, endedBy, hold, ongoing, compulsion, penalties, away, hangsOn, noSpells);
     }
 
     public Limits withActionOrBonus() {
-        return new Limits(speed, noReactions, noHealing, true, nextAttack, endedBy, hold, ongoing, compulsion, penalties, away, hangsOn);
+        return new Limits(speed, noReactions, noHealing, true, nextAttack, endedBy, hold, ongoing, compulsion, penalties, away, hangsOn, noSpells);
     }
 
     public Limits withNextAttack(NextAttack v) {
-        return new Limits(speed, noReactions, noHealing, actionOrBonus, v, endedBy, hold, ongoing, compulsion, penalties, away, hangsOn);
+        return new Limits(speed, noReactions, noHealing, actionOrBonus, v, endedBy, hold, ongoing, compulsion, penalties, away, hangsOn, noSpells);
     }
 
     /** The same, ended by that as well. */
     public Limits endingOn(EndedBy v) {
         Set<EndedBy> all = EnumSet.of(v);
         all.addAll(endedBy);
-        return new Limits(speed, noReactions, noHealing, actionOrBonus, nextAttack, all, hold, ongoing, compulsion, penalties, away, hangsOn);
+        return new Limits(speed, noReactions, noHealing, actionOrBonus, nextAttack, all, hold, ongoing, compulsion, penalties, away, hangsOn, noSpells);
     }
 
     public Limits endingOnDamage() {
@@ -226,32 +228,37 @@ public record Limits(
     }
 
     public Limits withHold(Hold v) {
-        return new Limits(speed, noReactions, noHealing, actionOrBonus, nextAttack, endedBy, v, ongoing, compulsion, penalties, away, hangsOn);
+        return new Limits(speed, noReactions, noHealing, actionOrBonus, nextAttack, endedBy, v, ongoing, compulsion, penalties, away, hangsOn, noSpells);
     }
 
     /** The same, and this at the start of each of its bearer's turns. */
     public Limits withOngoing(Ongoing v) {
-        return new Limits(speed, noReactions, noHealing, actionOrBonus, nextAttack, endedBy, hold, v, compulsion, penalties, away, hangsOn);
+        return new Limits(speed, noReactions, noHealing, actionOrBonus, nextAttack, endedBy, hold, v, compulsion, penalties, away, hangsOn, noSpells);
     }
 
     /** The same, and this on its bearer's turns. */
     public Limits compelling(Compulsion v) {
-        return new Limits(speed, noReactions, noHealing, actionOrBonus, nextAttack, endedBy, hold, ongoing, v, penalties, away, hangsOn);
+        return new Limits(speed, noReactions, noHealing, actionOrBonus, nextAttack, endedBy, hold, ongoing, v, penalties, away, hangsOn, noSpells);
     }
 
     /** The same, and these penalties. */
     public Limits withPenalties(Penalties v) {
-        return new Limits(speed, noReactions, noHealing, actionOrBonus, nextAttack, endedBy, hold, ongoing, compulsion, v, away, hangsOn);
+        return new Limits(speed, noReactions, noHealing, actionOrBonus, nextAttack, endedBy, hold, ongoing, compulsion, v, away, hangsOn, noSpells);
     }
 
     /** The same, and its bearer is out of the fight's reach. */
     public Limits sendingAway() {
-        return new Limits(speed, noReactions, noHealing, actionOrBonus, nextAttack, endedBy, hold, ongoing, compulsion, penalties, true, hangsOn);
+        return new Limits(speed, noReactions, noHealing, actionOrBonus, nextAttack, endedBy, hold, ongoing, compulsion, penalties, true, hangsOn, noSpells);
     }
 
     /** The same, for an effect all of which goes when that one of its conditions does. */
     public Limits hangingOn(Condition v) {
-        return new Limits(speed, noReactions, noHealing, actionOrBonus, nextAttack, endedBy, hold, ongoing, compulsion, penalties, away, v);
+        return new Limits(speed, noReactions, noHealing, actionOrBonus, nextAttack, endedBy, hold, ongoing, compulsion, penalties, away, v, noSpells);
+    }
+
+    /** The same, and its bearer casts no spell. */
+    public Limits barringSpells() {
+        return new Limits(speed, noReactions, noHealing, actionOrBonus, nextAttack, endedBy, hold, ongoing, compulsion, penalties, away, hangsOn, true);
     }
 
     /** Whether any damage to its bearer ends the effect. */
@@ -266,7 +273,7 @@ public record Limits(
 
     /**
      * Whether any of it limits what the bearer may do on its turns: its Speed, its action, its Reaction, its healing, a grip, that it
-     * is elsewhere, or what it is made to do.
+     * is elsewhere, its spells, or what it is made to do.
      * What waits for one attack roll does not, nor does what it takes at the start of its turns, nor what makes its rolls worse.
      */
     boolean limitTurns() {
@@ -275,6 +282,7 @@ public record Limits(
 
     /** The same but for a Speed that is only lower: whether the bearer cannot walk at all, or is limited in something else. */
     boolean limitMoreThanTheWalk() {
-        return away || hold != null || noReactions || noHealing || actionOrBonus || compulsion != Compulsion.NONE || speed.equals(Speed.ZERO);
+        return away || hold != null || noReactions || noHealing || actionOrBonus || compulsion != Compulsion.NONE || speed.equals(Speed.ZERO)
+                || noSpells;
     }
 }

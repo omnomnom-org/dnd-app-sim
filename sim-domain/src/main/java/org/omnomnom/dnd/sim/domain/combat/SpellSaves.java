@@ -39,7 +39,7 @@ final class SpellSaves {
      * opponent does, after them.
      */
     Outcome control(Cast c, SpellKind.Control ctl) {
-        Caught caught = caughtBy(c, null);
+        Caught caught = caughtBy(c, ctl.targets());
         SavingThrow asked = SavingThrow.askedBy(ctl, c.self().spellSaveDc());
         // Everybody saves before the spell takes hold of anybody: a paladin whom it overcomes still helps those in her aura.
         List<Combatant> failed = failing(c, asked, caught.victims());
@@ -81,10 +81,21 @@ final class SpellSaves {
                 .filter(struck -> !struck.saved())
                 .forEach(struck -> spellDamage.noteLater(c, sd, struck.who()));
         total = total.plus(hurtAll(c, lying));
+        Dealt toFriends = hurtAll(c, own);
+        leaveOn(c, sd, Stream.concat(standing.stream(), own.stream()).toList());
         if (!own.isEmpty()) {
-            logFriends(c, own.size(), hurtAll(c, own));
+            logFriends(c, own.size(), toFriends);
         }
         return new Outcome(total, 0, hit);
+    }
+
+    /** What stays with those who failed their save and are still up, once all the damage is done. */
+    private void leaveOn(Cast c, SpellKind.SaveDamage sd, List<Struck> struck) {
+        if (sd.onFail() == null) {
+            return;
+        }
+        EffectSpec left = Riders.leftBy(c.self(), c.spell(), sd);
+        struck.stream().filter(s -> !s.saved() && s.who().isConscious()).forEach(s -> riders.impose(s.who(), left));
     }
 
     /** What the cast does to those of the caster's own side is an event of its own, before that of the cast. */
@@ -128,17 +139,23 @@ final class SpellSaves {
 
     /**
      * The target of a spell that goes on from there, and as many further opponents as the slot gives it: the first of those the caster
-     * named ({@link Cast.At#thenAt}) that are in the fight and near enough to the target. None of them needs to be within the spell's
-     * range of the caster.
+     * named ({@link Cast.At#thenAt}) that are in the fight and near enough: to the target, or, for a spell that only says how many more it
+     * takes, within the spell's range of the caster.
      */
     private List<Combatant> targetsOf(Cast c, SpellKind.FurtherTargets further) {
         Combatant first = c.target();
         Stream<Combatant> then = c.at().thenAt().stream()
                 .distinct()
                 .filter(next -> next != first && next.side() != c.self().side() && next.isInTheFight() && !c.self().isCharmedBy(next))
-                .filter(next -> ctx.distanceFt(first, next) <= further.withinFt())
+                .filter(next -> isNearEnough(c, further, next))
                 .limit(further.at(c.slotLevel()));
         return Stream.concat(Stream.of(first), then).toList();
+    }
+
+    private boolean isNearEnough(Cast c, SpellKind.FurtherTargets further, Combatant next) {
+        return further.withinFt() == SpellKind.FurtherTargets.ANYWHERE_IN_RANGE
+                ? ctx.distanceFt(c.self(), next) <= c.spell().rangeFt()
+                : ctx.distanceFt(c.target(), next) <= further.withinFt();
     }
 
     /**
@@ -166,8 +183,14 @@ final class SpellSaves {
         return everybody.without(spared(caster, spell, everybody.friends()));
     }
 
-    /** The others that the caster takes out of the spell: as many as it may, those with the fewest Hit Points first. It has to see them. */
+    /**
+     * The others that the caster takes out of the spell: all of them for a spell that is for whom the caster chooses, else as many as a
+     * feature of its lets it, those with the fewest Hit Points first. For that it has to see them.
+     */
     private static List<Combatant> spared(Combatant caster, Spell spell, List<Combatant> friends) {
+        if (spell.kind() instanceof SpellKind.SaveDamage sd && sd.choosesWhom()) {
+            return friends;
+        }
         int howMany = caster.features().stream().mapToInt(f -> f.spares(caster, spell)).max().orElse(0);
         if (howMany == 0 || caster.hasCondition(Condition.BLINDED)) {
             return List.of();
@@ -196,6 +219,9 @@ final class SpellSaves {
         SavingThrow asked = SavingThrow.askedBy(sd, c.self().spellSaveDc())
                 .withDamageAtStake(DamageApplier.wouldDeal(victim, SpellDamage.afterSave(sd, victim, rolled, false))
                         + SpellDamage.stillToCome(c, sd, victim));
+        if (sd.onFail() != null) {
+            asked = asked.withAtStake(Stream.of(Riders.leftBy(c.self(), c.spell(), sd).burden()), victim);
+        }
         return savesAgainst(c, victim, asked).success();
     }
 

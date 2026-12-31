@@ -284,7 +284,7 @@ class HighLevelDamageSpellsTest {
     /** An evoker's sheet names the Evocations up to level 3; the higher ones are sculpted by the same feature. */
     @ParameterizedTest
     @CsvSource({"fireball, 4", "vitriolic-sphere, 5", "ice-storm, 5", "cone-of-cold, 6", "flame-strike, 6", "fire-storm, 8",
-        "meteor-swarm, 10", "circle-of-death, 0"})
+        "meteor-swarm, 10", "sunburst, 9", "circle-of-death, 0"})
     void anEvokerSparesFriendsFromTheHigherEvocationsToo(String slug, int spared) {
         SculptSpellsFeature asAWizardHasIt = new SculptSpellsFeature(SpellCatalog.EVOCATIONS_WITH_AN_AREA);
         assertThat(asAWizardHasIt.spares(mage(at(2, 5)), SpellCatalog.byId(slug))).isEqualTo(spared);

@@ -139,10 +139,10 @@ final class LegendaryActions {
             if (action != null && outlook.isReady(action)) {
                 policy.bestAim(outlook, action).ifPresent(aim -> plans.add(Plan.saveAction(option, aim)));
             }
-            if (option.onItself() != null) {
+            if (option.onItself() != null && !boss.isBarredFromSpells()) {
                 plans.add(Plan.onItself(option, policy.worthOf(outlook, option.onItself())));
             }
-            for (AttackProfile weapon : option.attacks()) {
+            for (AttackProfile weapon : option.attacks().stream().filter(boss::mayMake).toList()) {
                 inOrder(weapon).stream().flatMap(target -> planFor(option, weapon, target).stream()).findFirst().ifPresent(plans::add);
             }
         }

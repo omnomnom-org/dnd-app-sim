@@ -1,6 +1,7 @@
 package org.omnomnom.dnd.sim.domain.content.build;
 
 import java.util.List;
+import java.util.stream.Stream;
 import org.omnomnom.dnd.sim.domain.combat.FeatureFactory;
 import org.omnomnom.dnd.sim.domain.combat.ResourceSpec;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
@@ -13,6 +14,8 @@ import org.omnomnom.dnd.sim.domain.core.Ability;
  * from the package gets its own feature instances. The package names no armor: a caster wears what {@link ArmorChoice}
  * gives a hero of its class, scores and level.
  *
+ * @param spells the spells its slots pay for
+ * @param freeCasts the spells it casts without a slot, apart from those
  * @param extraHp Draconic Resilience: +1 per level
  * @param unarmoredAcAbility Draconic Resilience: 10 + Dex + this ability when unarmored; may be null
  * @param shortRestSlots Pact Magic: slots recharge on a short rest (Warlock)
@@ -27,6 +30,7 @@ public record CasterPackage(
         boolean shield,
         List<SpellcastingSpec.Slot> slots,
         List<ResourceSpec> resources,
+        List<FreeCast> freeCasts,
         List<FeatureFactory> features,
         int extraHp,
         Ability unarmoredAcAbility,
@@ -35,7 +39,17 @@ public record CasterPackage(
 
     /** The same package with the spells a person chose. */
     CasterPackage with(SpellRules.Played chosen) {
-        return new CasterPackage(spellAbility, chosen.cantrips(), chosen.spells(), weapon, shield, slots, resources, features,
-                extraHp, unarmoredAcAbility, shortRestSlots, chosen.mageArmor());
+        return new CasterPackage(spellAbility, chosen.cantrips(), chosen.spells(), weapon, shield, slots, resources,
+                chosen.freeCasts(), features, extraHp, unarmoredAcAbility, shortRestSlots, chosen.mageArmor());
+    }
+
+    /** Every levelled spell it casts, whether a slot pays for it or a use of its own. */
+    List<Spell> everySpell() {
+        return Stream.concat(spells.stream(), freeCasts.stream().map(FreeCast::spell)).distinct().toList();
+    }
+
+    /** Every pool it begins with. */
+    List<ResourceSpec> everyResource() {
+        return Stream.concat(resources.stream(), freeCasts.stream().map(FreeCast::use)).toList();
     }
 }

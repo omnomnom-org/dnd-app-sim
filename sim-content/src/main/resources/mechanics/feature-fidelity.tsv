@@ -224,7 +224,7 @@ warlock		warlock-ability-score-improvement	Ability Score Improvement	4	4	full	si
 warlock	fiend-patron	fiend-patron-dark-ones-own-luck	Dark One's Own Luck	6	6	not-played		side	weak				Dark One's Own Luck is not played: nothing is added to a failing save.		
 warlock		warlock-contact-patron	Contact Patron	9	9	no-effect					a question to the patron				
 warlock	fiend-patron	fiend-patron-fiendish-resilience	Fiendish Resilience	10	10	not-played		main	weak				Fiendish Resilience is not played: no Resistance to a kind of damage of their choice.		
-warlock		warlock-mystic-arcanum	Mystic Arcanum	11	11	not-played		main	weak				Mystic Arcanum is not played: they have no spell of level 6 or higher.		
+warlock		warlock-mystic-arcanum	Mystic Arcanum	11	11	not-played		main	weak				Without a spell named for Mystic Arcanum, they have none of level 6 or higher.		
 warlock	fiend-patron	fiend-patron-hurl-through-hell	Hurl Through Hell	14	14	not-played		main	weak				Hurl Through Hell is not played: their strongest blow is missing.		
 warlock		warlock-epic-boon	Epic Boon	19	19	partial	side	side	weak		AbilityProgression.at	built	Of the Epic Boon only the ability score increase counts; the power of a boon is not played.		
 warlock		warlock-eldritch-master	Eldritch Master	20	20	no-effect					every fight starts after a Short Rest, so no slot is missing				

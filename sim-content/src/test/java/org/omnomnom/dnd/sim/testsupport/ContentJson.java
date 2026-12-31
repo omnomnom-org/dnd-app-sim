@@ -192,7 +192,7 @@ public final class ContentJson {
                 on.set("saveAction", saveAction(option.saveAction()));
             }
             if (option.onItself() != null) {
-                on.put("onItself", option.onItself().toString());
+                on.put("onItself", printed(option.onItself()));
             }
         }
         ArrayNode features = n.putArray("features");
@@ -209,7 +209,7 @@ public final class ContentJson {
         }
         if (!t.selfSpells().isEmpty()) {
             ArrayNode spells = n.putArray("selfSpells");
-            t.selfSpells().forEach(spell -> spells.add(spell.toString()));
+            t.selfSpells().forEach(spell -> spells.add(printed(spell)));
         }
         return n;
     }
@@ -286,6 +286,11 @@ public final class ContentJson {
         return n;
     }
 
+    /** A record as it prints itself, without the parts of it that the golden file leaves unsaid while they say nothing. */
+    private static String printed(Object record) {
+        return String.valueOf(record).replace(", onFailure=null", "").replace(", noSpells=false", "");
+    }
+
     /**
      * What a hit or a failed save does beyond damage. The limits are written as their record prints itself: they hold
      * nothing but numbers, flags, names and records of those, in the order they are declared in. That it compels nobody,
@@ -298,8 +303,8 @@ public final class ContentJson {
             ArrayNode conditions = n.putArray("conditions");
             rider.conditions().forEach(c -> conditions.add(c.code()));
             n.put("until", rider.until().name());
-            n.put("repeatSave", String.valueOf(rider.repeatSave()));
-            n.put("limits", rider.limits().toString().replace(", compulsion=NONE", "")
+            n.put("repeatSave", printed(rider.repeatSave()));
+            n.put("limits", printed(rider.limits()).replace(", compulsion=NONE", "")
                     .replace(", penalties=" + Limits.Penalties.NONE, "").replace(", away=false", "")
                     .replace(", bySpell=false", ""));
             n.put("save", String.valueOf(rider.save()));

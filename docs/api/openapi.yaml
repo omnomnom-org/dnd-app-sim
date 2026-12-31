@@ -133,7 +133,7 @@ paths:
                   runs: 200
                   seed: 7
               chosenSpells:
-                summary: A wizard and a Lore bard with the spells a person chose
+                summary: A wizard, a Lore bard and a warlock with the spells a person chose
                 value:
                   party:
                     - type: build
@@ -147,6 +147,11 @@ paths:
                       genome: { classSlug: bard }
                       spells:
                         - magicalDiscoveries: [fireball, shield]
+                    - type: build
+                      level: 13
+                      genome: { classSlug: warlock }
+                      spells:
+                        - mysticArcanum: [circle-of-death, finger-of-death]
                   enemies:
                     - { monsterSlug: troll, count: 1 }
                   runs: 200
@@ -1018,7 +1023,7 @@ components:
     HeroSpellsChoice:
       type: object
       description: |
-        The spells chosen for a class of the hero, by the slugs of `GET /api/v1/content/spells`. Each of the three lists
+        The spells chosen for a class of the hero, by the slugs of `GET /api/v1/content/spells`. Each of the four lists
         stands by itself: the one named here, else the standard one. A named list is the whole list and is not topped up,
         an empty one means none, and the order in which spells are sent changes nothing. Spells the class or its subclass
         always has prepared are there beside the named ones once `prepared` is named, may be named and take no place.
@@ -1027,7 +1032,7 @@ components:
         What cannot be played as it stands is refused with `422`, every fault of the party at once, at most 10, each
         with its path (`party[1].spells[0].prepared[2]`): `unknown-spell`, `spell-not-on-list`, `wrong-spell-level`,
         `spell-level-too-high`, `too-many-spells`, `duplicate-spell`, `discoveries-not-available`,
-        `class-has-no-spells`, `class-not-of-hero`, `duplicate-class`. A list longer than its `maxItems` is
+        `arcanum-not-available`, `class-has-no-spells`, `class-not-of-hero`, `duplicate-class`. A list longer than its `maxItems` is
         `400 invalid-request`, and a value of the wrong type `400 malformed-json`, as everywhere.
       additionalProperties: false
       properties:
@@ -1043,6 +1048,14 @@ components:
           description: |
             A College of Lore bard from level 6: two spells of the cleric, druid or wizard list, cantrips or of a level
             the bard has slots for, always prepared and taking no place. Left out, they are Bless and Haste.
+        mysticArcanum:
+          type: [array, 'null']
+          maxItems: 4
+          items: { type: string }
+          description: |
+            A warlock from level 11: spells of level 6 and higher from the warlock list, at most one of each level the
+            warlock has an arcanum of (6 at level 11, 7 at 13, 8 at 15, 9 at 17). Each is cast once without a slot, back
+            after a Long Rest, and takes no place among the prepared spells. Left out, the warlock has none.
     SpellCatalog:
       type: object
       description: What a hero of one class and level may choose among its spells.
@@ -1061,6 +1074,10 @@ components:
             prepared: { type: integer, minimum: 0 }
             magicalDiscoveries: { type: integer, minimum: 0, maximum: 2 }
             fromOtherLists: { type: integer, minimum: 0, description: 'Magical Secrets: how many of the prepared spells may be from the cleric, druid or wizard list.' }
+            mysticArcanum:
+              type: array
+              description: The spell levels of the Mystic Arcanum, one spell for each. Only for a warlock from level 11.
+              items: { type: integer, minimum: 6, maximum: 9 }
         standard:
           type: object
           description: The lists of the hero who chooses nothing; naming them gives that hero.
@@ -1070,6 +1087,7 @@ components:
             cantrips: { type: array, items: { type: string } }
             prepared: { type: array, items: { type: string } }
             magicalDiscoveries: { type: array, items: { type: string } }
+            mysticArcanum: { type: array, description: Only for a warlock from level 11., items: { type: string } }
         alwaysPrepared:
           type: array
           description: Spells the class or its subclass always has prepared, played or not.
@@ -1092,7 +1110,7 @@ components:
           type: array
           description: The lists of an entry it may be named in.
           minItems: 1
-          items: { type: string, enum: [cantrips, prepared, magicalDiscoveries] }
+          items: { type: string, enum: [cantrips, prepared, magicalDiscoveries, mysticArcanum] }
         grade:
           $ref: '#/components/schemas/SpellGrade'
         text: { type: string }
@@ -1507,8 +1525,8 @@ components:
       type: object
       description: |
         The spells a class gives the hero, by their ids. For a hero whose spells were not chosen, the spells it casts.
-        For one whose member sent `spells`, `cantrips`, `prepared` and `magicalDiscoveries` hold everything named (else
-        the standard list), `alwaysPrepared` everything the class always has prepared, played or not (`fidelity` says
+        For one whose member sent `spells`, `cantrips`, `prepared`, `magicalDiscoveries` and `mysticArcanum` hold
+        everything named (else the standard list), `alwaysPrepared` everything the class always has prepared, played or not (`fidelity` says
         which are played), and `allowed` and `from` are there too.
       required: [class, cantrips, prepared, alwaysPrepared]
       properties:
@@ -1517,6 +1535,10 @@ components:
         prepared: { type: array, items: { type: string } }
         alwaysPrepared: { type: array, items: { type: string } }
         magicalDiscoveries: { type: array, description: A College of Lore bard from level 6., items: { type: string } }
+        mysticArcanum:
+          type: array
+          description: A warlock from level 11 who names it; each is cast once without a slot.
+          items: { type: string }
         allowed:
           type: object
           required: [cantrips, prepared]
@@ -1532,6 +1554,7 @@ components:
             cantrips: { $ref: '#/components/schemas/ValueSource' }
             prepared: { $ref: '#/components/schemas/ValueSource' }
             magicalDiscoveries: { $ref: '#/components/schemas/ValueSource' }
+            mysticArcanum: { $ref: '#/components/schemas/ValueSource' }
     HeroFrom:
       type: object
       description: >-

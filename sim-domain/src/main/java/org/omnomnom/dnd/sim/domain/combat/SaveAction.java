@@ -51,6 +51,11 @@ public record SaveAction(
         TargetState targetNeeds,
         SpellMark spell) implements Limited {
 
+    @Override
+    public boolean isASpell() {
+        return spell != null;
+    }
+
     /** What a creature pays to use a save action. */
     public enum Cost implements Coded {
         /** Its action; no Extra Attacks follow. */

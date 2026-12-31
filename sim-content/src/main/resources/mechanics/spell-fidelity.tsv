@@ -37,3 +37,14 @@ fire-storm	partial	Its ten cubes are played as one circle of 15 feet.
 meteor-swarm	partial	Two kinds of damage in one sphere; the other three spheres are not played.
 ensnaring-strike	partial	Holds and hurts the target, but nobody else helps it break free.
 entangle	partial	Holds whoever stands there, but does not slow; the square is played a little larger.
+hold-monster	full	Played by its rules.
+sunburst	full	Played by its rules.
+befuddlement	partial	Deals its damage and stops spells, but not the other uses of the Magic action. Of the three spells that end it early, only Heal is played.
+weird	full	Played by its rules.
+power-word-stun	full	Played by its rules.
+power-word-kill	full	Played by its rules. It is also cast at more than 100 Hit Points, for its 12d12 damage.
+mass-healing-word	full	Played by its rules.
+mass-cure-wounds	full	Played by its rules.
+heal	full	Played by its rules.
+mass-heal	full	Played by its rules.
+power-word-heal	partial	Heals everything and ends the conditions, but the target does not stand up at once.

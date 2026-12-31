@@ -6,7 +6,8 @@ import org.omnomnom.dnd.sim.domain.core.Coded;
 public enum SpellList implements Coded {
     CANTRIPS("cantrips"),
     PREPARED("prepared"),
-    DISCOVERIES("magicalDiscoveries");
+    DISCOVERIES("magicalDiscoveries"),
+    ARCANUM("mysticArcanum");
 
     private final String code;
 

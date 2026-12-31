@@ -19,6 +19,7 @@ import org.omnomnom.dnd.sim.domain.content.equipment.Gear;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
 import org.omnomnom.dnd.sim.domain.content.item.ItemEffect;
 import org.omnomnom.dnd.sim.domain.content.item.ItemShelf;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellGrade;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
@@ -167,6 +168,18 @@ class ClassKitItemsTest {
         Combatant hero = martial(kit("fighter", 5, weak, mithral), weak, Gear.LONGSWORD, mithral);
         assertThat(numbers(hero)).isEqualTo(changed(numbers(plain), "AC 14", "AC 17"));
         assertThat(hero.speedFt()).isEqualTo(30);
+    }
+
+    /** No spell of levels 6 to 9 that the engine plays rolls to hit yet, so the package is made by hand. */
+    @Test
+    void aSpellCastWithoutASlotCountsAsASpellWithAnAttackRoll() {
+        CasterPackage warlock = CasterPackages.of(source, new ClassLevel(source.classInfo("warlock"), "fiend-patron", 17));
+        FreeCast arcanum = new FreeCast(SpellCatalog.SCORCHING_RAY, "warlock-mystic-arcanum");
+
+        assertThat(ClassKit.holdsSpellAttack(warlock.with(
+                new SpellRules.Played(List.of(), List.of(), false, List.of(arcanum))), null)).isTrue();
+        assertThat(ClassKit.holdsSpellAttack(warlock.with(
+                new SpellRules.Played(List.of(), List.of(), false, List.of())), null)).isFalse();
     }
 
     @Test

@@ -227,4 +227,38 @@ class HeroItemsApiTest {
         });
         assertThat(items).containsExactly(2, 2, 2, 3);
     }
+
+    @Test
+    void aWarlockWithItemsAndAllFourArcanumSpellsIsToldOfBoth() throws Exception {
+        String arcanum = """
+                ,"spells":[{"mysticArcanum":["weird","befuddlement","finger-of-death","circle-of-death"]}]""";
+        String items = """
+                ,"items":[{"item":"wand-of-the-war-mage-2"},{"item":"amulet-of-health"}]""";
+
+        JsonNode hero = hero(member("warlock", 17, arcanum + items));
+        List<String> without = graded(hero(member("warlock", 17, arcanum)));
+        List<String> both = graded(hero);
+
+        assertThat(hero.get("spells").get(0).get("mysticArcanum").valueStream().map(JsonNode::asString))
+                .containsExactly("circle-of-death", "finger-of-death", "befuddlement", "weird");
+        assertThat(hero.get("items").valueStream().map(item -> item.get("item").asString()))
+                .containsExactly("wand-of-the-war-mage-2", "amulet-of-health");
+        assertThat(both.stream().filter(entry -> !entry.startsWith("feature ")))
+                .startsWith("item wand-of-the-war-mage-2 full", "item amulet-of-health no-effect", "spell spells partial",
+                        "spell circle-of-death full", "spell finger-of-death partial", "spell befuddlement partial",
+                        "spell weird full");
+        assertThat(without).isNotEmpty().noneMatch(entry -> entry.startsWith("feature Mystic Arcanum"));
+        assertThat(both.stream().filter(entry -> !entry.startsWith("item "))).containsExactlyElementsOf(without);
+    }
+
+    private JsonNode hero(String member) throws Exception {
+        return encounter(member, 200).get("members").get(0).get("hero");
+    }
+
+    private static List<String> graded(JsonNode hero) {
+        List<String> graded = new ArrayList<>();
+        hero.get("fidelity").get("entries").forEach(entry -> graded.add(
+                entry.get("of").asString() + " " + entry.get("name").asString() + " " + entry.get("grade").asString()));
+        return graded;
+    }
 }

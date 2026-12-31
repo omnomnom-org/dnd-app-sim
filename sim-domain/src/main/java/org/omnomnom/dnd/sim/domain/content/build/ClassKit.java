@@ -205,11 +205,14 @@ public final class ClassKit {
     }
 
     private boolean hasSpellAttack() {
-        CasterPackage pkg = magic.casterPackage();
-        SpellcastingSpec gish = magic.gishSpellcasting();
+        return holdsSpellAttack(magic.casterPackage(), magic.gishSpellcasting());
+    }
+
+    /** Whether a spell that the package or the class's own casting holds rolls to hit; both may be null. */
+    static boolean holdsSpellAttack(CasterPackage pkg, SpellcastingSpec gish) {
         Stream<Spell> held = Stream.empty();
         if (pkg != null) {
-            held = Stream.concat(pkg.cantrips().stream(), pkg.spells().stream());
+            held = Stream.concat(pkg.cantrips().stream(), pkg.everySpell().stream());
         } else if (gish != null) {
             held = Stream.concat(gish.cantrips().stream(), gish.spells().stream());
         }
@@ -477,8 +480,8 @@ public final class ClassKit {
                 .id(id).side(side).subclass(subclass())
                 .armor(asWorn(armorFor(base))).shield(pkg.shield() || items.protection().shield())
                 .items(carried())
-                .cantrips(pkg.cantrips()).spells(pkg.spells()).slots(pkg.slots())
-                .resources(pkg.resources()).features(Stream.concat(pkg.features().stream(), featGrants().features().stream()).toList())
+                .cantrips(pkg.cantrips()).spells(pkg.everySpell()).slots(pkg.slots())
+                .resources(pkg.everyResource()).features(Stream.concat(pkg.features().stream(), featGrants().features().stream()).toList())
                 .shortRestSlots(pkg.shortRestSlots()).extraHp(pkg.extraHp())
                 .unarmoredAcAbility(pkg.unarmoredAcAbility())
                 .mageArmor(pkg.mageArmor())
