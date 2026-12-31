@@ -481,8 +481,8 @@ better in a later version of the simulator, when one more spell that the class a
 - **What is played** is read from the hero that is built. A spell the engine does not play may be named; the answer
   says so, and the hero does without it. **For a paladin and a ranger, picking changes little yet**: few of their
   spells are played, and the ranger's spell slots are not, so of a ranger's picks nothing is cast. Today's picks
-  make a difference for sorcerer (20 spells and cantrips played, and Mage Armor), wizard (19, and Mage Armor), druid
-  (11), cleric (9), bard and warlock (6 each). The bard casts most damage spells of level 4 and higher only through
+  make a difference for wizard (25 spells and cantrips played, and Mage Armor), sorcerer (24, and Mage Armor), cleric
+  and druid (15 each), bard and warlock (13 each). The bard casts most damage spells of level 4 and higher only through
   Magical Secrets and Magical Discoveries.
 
 **What the choice does to fights**, measured on a prototype of the feature over the solo and party scenarios (changes
