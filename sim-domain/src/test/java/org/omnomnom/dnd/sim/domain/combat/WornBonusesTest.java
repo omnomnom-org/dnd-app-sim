@@ -110,7 +110,7 @@ class WornBonusesTest {
         Skirmish skirmish = Skirmish.on(OPEN, creature, Skirmish.foe("foe", at(20, 5)));
         int d20 = Dice.rollD20(new LabeledRandom(SEED).stream("hero:escape"));
         // Strength 14 and Dexterity 14: +2 either way
-        return new Rolls(skirmish.ctx()).escapes(creature, d20 + 3, false, strengthOnly);
+        return new Rolls(skirmish.ctx()).escapes(creature, d20 + 3, false, strengthOnly, !strengthOnly);
     }
 
     @ParameterizedTest

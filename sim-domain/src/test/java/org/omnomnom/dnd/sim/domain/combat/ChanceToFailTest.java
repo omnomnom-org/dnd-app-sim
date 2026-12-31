@@ -149,7 +149,7 @@ class ChanceToFailTest {
         Combatant bard = new Combatant(Skirmish.spec("bard", Side.PARTY, 100, at(7, 5)).features(List.of(CountercharmFeature::new)).build());
         Skirmish skirmish = Skirmish.on(OPEN, hero, bard);
         Rolls rolls = new Rolls(skirmish.ctx());
-        SavingThrow fear = save(Ability.WIS).withConditionAtStake(true).withMindAtStake(Condition.FRIGHTENED, Condition.FRIGHTENED);
+        SavingThrow fear = save(Ability.WIS).withConditionAtStake(true).withConditions(Condition.FRIGHTENED, Condition.FRIGHTENED);
 
         assertThat(rolls.chanceToFail(hero, fear)).isCloseTo(0.125, within(CLOSE));
         assertThat(rolls.chanceToFail(hero, save(Ability.WIS))).as("no fear").isCloseTo(0.5, within(CLOSE));
@@ -167,7 +167,7 @@ class ChanceToFailTest {
         Skirmish skirmish = Skirmish.on(OPEN, hero, bard);
         Rolls rolls = new Rolls(skirmish.ctx());
         SavingThrow fear = SavingThrow.against(Ability.WIS, 16).withConditionAtStake(true)
-                .withMindAtStake(Condition.FRIGHTENED, Condition.FRIGHTENED);
+                .withConditions(Condition.FRIGHTENED, Condition.FRIGHTENED);
         double said = rolls.chanceToFail(hero, fear);
 
         int rolled = 20_000;
@@ -187,7 +187,7 @@ class ChanceToFailTest {
         Combatant bard = new Combatant(Skirmish.spec("bard", Side.PARTY, 100, at(7, 5)).features(List.of(CountercharmFeature::new)).build());
         Skirmish skirmish = Skirmish.on(OPEN, legend, bard);
         SavingThrow fear = SavingThrow.against(Ability.WIS, 40).withConditionAtStake(true)
-                .withMindAtStake(Condition.FRIGHTENED, Condition.FRIGHTENED);
+                .withConditions(Condition.FRIGHTENED, Condition.FRIGHTENED);
 
         assertThat(skirmish.turnOf(bard, 30).chanceToFail(legend, fear)).as("neither a way out nor a way of its own counts").isEqualTo(1);
 

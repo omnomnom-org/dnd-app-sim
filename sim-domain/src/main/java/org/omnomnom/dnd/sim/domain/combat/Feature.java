@@ -169,6 +169,16 @@ public interface Feature {
         return false;
     }
 
+    /** Whether the owner rolls a d20 again that shows a 1, and uses the new roll (Luck). */
+    default boolean rerollsOnes() {
+        return false;
+    }
+
+    /** Whether the owner has Advantage on a check to get out of a creature's grip (Powerful Build). */
+    default boolean advantageOnGrips() {
+        return false;
+    }
+
     /**
      * How many others of its own side the owner takes out of the area of a spell that it casts (Sculpt Spells); 0 for none. Asked
      * whenever an area of the owner's that catches a friend is weighed or cast, so it must not change anything.
@@ -296,8 +306,9 @@ public interface Feature {
     }
 
     /**
-     * The owner is about to drop to 0 Hit Points: the save by which it stays up instead (Undead Fortitude, Relentless Rage), or
-     * empty when it has none against this. The save is made then, so what the use of it costs is spent with the answer.
+     * The owner is about to drop to 0 Hit Points: how it stays up instead (Undead Fortitude, Relentless Rage), or empty when
+     * it has nothing against this. A save it asks for is made then, so what the use of it costs is spent with the answer. If
+     * that save fails, the features after this one are asked.
      *
      * @param dealt the damage it takes, after its defenses
      * @param types what kinds of damage are in that; none when it loses Hit Points without taking damage

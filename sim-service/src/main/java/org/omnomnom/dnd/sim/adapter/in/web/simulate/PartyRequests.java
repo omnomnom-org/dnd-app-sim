@@ -176,6 +176,17 @@ final class PartyRequests {
         }
     }
 
+    /** The species of a hero. Its names are strings, so that an unknown one is answered with what it was. */
+    record SpeciesBody(
+            @NotNull @Size(max = LONGEST_CHOICE) String species,
+            @Size(max = LONGEST_CHOICE) String option,
+            @JsonAnySetter @JsonProperty(UnreadFields.MAP_NAME) Map<String, Object> unread) {
+
+        PartyMemberSpec.SpeciesPick toPick() {
+            return new PartyMemberSpec.SpeciesPick(species, option);
+        }
+    }
+
     record PartyMemberBody(
             @NotNull @Pattern(regexp = "build|filler") String type,
             @Size(max = 64) String id,
@@ -190,6 +201,7 @@ final class PartyRequests {
             @Valid BackgroundBody background,
             @Size(max = MOST_FEATS) List<@NotNull @Valid FeatBody> feats,
             @Size(max = MOST_ITEMS) List<@NotNull @Valid ItemBody> items,
+            @Valid SpeciesBody species,
             @JsonAnySetter @JsonProperty(UnreadFields.MAP_NAME) Map<String, Object> unread) {
 
         private boolean isBuild() {
@@ -198,7 +210,7 @@ final class PartyRequests {
 
         /**
          * The unread fields of the member and of what it holds; a filler holds no genome, scores, spells, background,
-         * feats or items. A member whose type is missing or unknown is neither kind, so nothing of it is refused here: its
+         * feats, items or species. A member whose type is missing or unknown is neither kind, so nothing of it is refused here: its
          * type is what the answer names.
          */
         Stream<UnreadFields.Unread> unreadUnder(String path) {
@@ -211,7 +223,7 @@ final class PartyRequests {
                         ? scores
                         : Stream.concat(Stream.of(new UnreadFields.Unread(path + ".genome", genome.unread())), scores);
                 return Stream.of(Stream.of(new UnreadFields.Unread(path, own)), held, unreadInSpells(path),
-                                unreadInFeats(path), unreadInItems(path))
+                                unreadInFeats(path), unreadInItems(path), unreadInSpecies(path))
                         .flatMap(unreadOnes -> unreadOnes);
             }
             if (!"filler".equals(type)) {
@@ -238,11 +250,20 @@ final class PartyRequests {
             if (items != null) {
                 own.put("items", items);
             }
+            if (species != null) {
+                own.put("species", species);
+            }
             return Stream.of(new UnreadFields.Unread(path, own));
         }
 
         private static Stream<UnreadFields.Unread> unreadInScores(String path, AbilityScoresBody scores) {
             return scores == null ? Stream.empty() : Stream.of(new UnreadFields.Unread(path, scores.unread()));
+        }
+
+        private Stream<UnreadFields.Unread> unreadInSpecies(String path) {
+            return species == null
+                    ? Stream.empty()
+                    : Stream.of(new UnreadFields.Unread(path + ".species", species.unread()));
         }
 
         private Stream<UnreadFields.Unread> unreadInSpells(String path) {
@@ -297,7 +318,7 @@ final class PartyRequests {
                 return false;
             }
             return name != null || isBuild() && (role != null || abilityScores != null || namesBaseScores()
-                    || !choices().isEmpty() || namesFeats() || namesItems());
+                    || !choices().isEmpty() || namesFeats() || namesItems() || namesSpecies());
         }
 
         PartyMemberSpec toSpec(String path, List<FieldError> errors) {
@@ -322,11 +343,19 @@ final class PartyRequests {
                 return new PartyMemberSpec.Build(id, genome.toInput());
             }
             return new PartyMemberSpec.Hero(id, name, WholeNumber.Check.intOf(level), role, scores, genome.toInput(),
-                    choices(), backgroundPick(), picks(), created, itemPicks());
+                    choices(), backgroundPick(), picks(), created, itemPicks(), speciesPick());
         }
 
         private PartyMemberSpec.BackgroundPick backgroundPick() {
             return background == null ? null : background.toPick();
+        }
+
+        private PartyMemberSpec.SpeciesPick speciesPick() {
+            return species == null ? null : species.toPick();
+        }
+
+        boolean namesSpecies() {
+            return species != null;
         }
 
         boolean namesBaseScores() {

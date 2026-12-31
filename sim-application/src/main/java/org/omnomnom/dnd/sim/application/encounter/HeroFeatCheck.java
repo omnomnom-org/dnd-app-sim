@@ -2,9 +2,11 @@ package org.omnomnom.dnd.sim.application.encounter;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Predicate;
 import org.omnomnom.dnd.sim.application.content.ContentCatalogs;
@@ -28,11 +30,13 @@ import org.omnomnom.dnd.sim.domain.opt.genome.HeroKits;
  * Turns the background and feats a person named into those of the domain, and refuses those that cannot be played as
  * they stand, everything wrong with every hero of the party at once, before any hero is built.
  *
- * <p>What is wrong with the magic items of a hero, which {@link HeroItemCheck} finds, is refused in the same list.
+ * <p>What is wrong with the species of a hero, which {@link HeroSpeciesCheck} finds, and with its magic items, which
+ * {@link HeroItemCheck} finds, is refused in the same list.
  *
  * <p>A name that cannot be read is one fault, and does not hide the others of its entry: what can be read is still held
  * against the rules, and only what the rules would say because of the unread name is left out. Where the party is refused
- * for a background, a feat or an item, what is wrong with the gear of its heroes is named in the same refusal.
+ * for a species, a background, a feat or an item, what is wrong with the gear of its heroes is named in the same
+ * refusal.
  */
 final class HeroFeatCheck {
 
@@ -71,6 +75,7 @@ final class HeroFeatCheck {
         HeroFeatCheck check = new HeroFeatCheck(catalogs);
         for (int i = 0; i < party.size(); i++) {
             if (party.get(i) instanceof PartyMemberSpec.Hero hero) {
+                check.species(hero, i);
                 check.hero(hero, i);
                 check.items(hero, i);
             }
@@ -93,6 +98,11 @@ final class HeroFeatCheck {
     /** The path of a member of the party in the request. */
     private static String memberScope(int place) {
         return "party[" + place + "]";
+    }
+
+    private void species(PartyMemberSpec.Hero hero, int place) {
+        HeroSpeciesCheck.read(hero, memberScope(place)).faults()
+                .forEach(error -> add(error.code(), error.field(), error.message()));
     }
 
     private void items(PartyMemberSpec.Hero hero, int place) {
@@ -150,13 +160,20 @@ final class HeroFeatCheck {
             return;
         }
         BackgroundChoice background = hero.background() == null ? null : background(hero.background(), scope);
-        boolean backgroundLost = hero.background() != null && background == null;
+        // A feat from a place nobody can read is not judged by that place: the place is refused once, for itself.
+        Set<FeatChoice.Source> lost = EnumSet.noneOf(FeatChoice.Source.class);
+        if (hero.background() != null && background == null) {
+            lost.add(FeatChoice.Source.BACKGROUND);
+        }
+        if (HeroSpeciesCheck.isUnknown(hero)) {
+            lost.add(FeatChoice.Source.SPECIES);
+        }
         List<FeatChoice> known = new ArrayList<>();
         // What is worth saying of each of the known feats, and where it stands in the request.
         List<Predicate<String>> judged = new ArrayList<>();
         List<Integer> at = new ArrayList<>();
         for (int j = 0; j < hero.feats().size(); j++) {
-            Optional<Read> entry = entry(hero.feats().get(j), own, backgroundLost, scope + ".feats[" + j + "]");
+            Optional<Read> entry = entry(hero.feats().get(j), own, lost, scope + ".feats[" + j + "]");
             if (entry.isPresent()) {
                 known.add(entry.get().choice());
                 judged.add(entry.get().judged());
@@ -167,7 +184,8 @@ final class HeroFeatCheck {
         read.put(place, feats);
         boolean raiseRead = hero.background() == null || allKnown(hero.background().raise());
         catalogs.heroes(hero.level()).martial().kitFor(own).featRules()
-                .problems(new HeroChoices(hero.abilityScores(), null, feats), scores(hero, own, scope),
+                .problems(new HeroChoices(hero.abilityScores(), null, feats, null, ItemChoices.NONE,
+                                HeroSpeciesCheck.choiceOf(hero)), scores(hero, own, scope),
                         hero.genome().fightingStyle())
                 .stream()
                 .filter(problem -> problem.feat() == FeatProblem.BACKGROUND
@@ -225,9 +243,11 @@ final class HeroFeatCheck {
 
     /**
      * One named feat as far as it can be read; empty for a feat nobody knows. Without a place it is judged by its choices
-     * only, and so is the feat of a background nobody knows.
+     * only, and so is the feat of a background or of a species nobody knows.
+     *
+     * @param lost the places of which nobody knows which they are
      */
-    private Optional<Read> entry(PartyMemberSpec.FeatPick pick, BuildClass own, boolean backgroundLost, String path) {
+    private Optional<Read> entry(PartyMemberSpec.FeatPick pick, BuildClass own, Set<FeatChoice.Source> lost, String path) {
         Optional<Feat> feat = Feat.bySlug(pick.feat());
         Optional<FeatChoice.Source> from = source(pick.from());
         if (feat.isEmpty()) {
@@ -235,7 +255,7 @@ final class HeroFeatCheck {
                     "there is no feat \"" + pick.feat() + "\" here; GET /api/v1/content/feats lists them");
         }
         if (from.isEmpty()) {
-            add("feat-source", path + ".from", "from is class, background or other");
+            add("feat-source", path + ".from", "from is class, background, species or other");
         } else if (pick.ofClass() != null) {
             checkClass(pick.ofClass(), from.get(), own, path + ".class");
         }
@@ -249,7 +269,7 @@ final class HeroFeatCheck {
         if (feat.isEmpty()) {
             return Optional.empty();
         }
-        boolean placed = from.filter(source -> !(backgroundLost && source == FeatChoice.Source.BACKGROUND)).isPresent();
+        boolean placed = from.filter(source -> !lost.contains(source)).isPresent();
         boolean raiseRead = allKnown(pick.raise());
         Predicate<String> judged = part -> (placed || part.startsWith(CHOICES)) && (raiseRead || !RAISE_OF_FEAT.equals(part));
         Boolean swap = pick.swap() == null || unreadSwap ? null : !SWAP_NEVER.equals(pick.swap());

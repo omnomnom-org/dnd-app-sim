@@ -22,7 +22,7 @@ record FeatureHits(Riders riders, Rolls rolls, Concentration concentration) {
             castOnAHit(attacker, target, effect, label, feature.id());
             return;
         }
-        SavingThrow asked = SavingThrow.against(effect.save(), effect.dc()).withConditionAtStake(true);
+        SavingThrow asked = SavingThrow.against(effect.save(), effect.dc()).withConditionAtStake(true).withConditions(condition, null);
         Ending ending = Ending.startOfTurnOf(attacker.id());
         if (!rolls.save(label, target, asked, feature.id()).success()) {
             riders.impose(target, EffectSpec.of(attacker.id(), feature.id(), ending, condition));

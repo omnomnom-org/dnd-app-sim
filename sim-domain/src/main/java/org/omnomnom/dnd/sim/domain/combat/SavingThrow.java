@@ -1,6 +1,8 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
+import java.util.EnumSet;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Stream;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.core.Ability;
@@ -17,14 +19,24 @@ import org.omnomnom.dnd.sim.domain.core.Condition;
  *     Resistance on either
  * @param turnAtStake what the failure brings takes more from the creature than half a walk ({@link Burden#takesMoreThanHalfAWalk}):
  *     to be knocked Prone does not
- * @param mindAtStake it is a save "against an effect that applies the Charmed or Frightened condition" (Countercharm), whether or not
- *     the creature would feel that one of what the effect brings
+ * @param conditionsAtStake the conditions of an effect of which the creature feels something: it is a save against an effect that
+ *     applies each of them, whether or not the creature would feel that one (Countercharm, Fey Ancestry). Empty when it feels
+ *     nothing of the effect, and for a save against damage alone
  * @param concentrationAtStake a failure ends the creature's concentration
  * @param damageAtStake the damage a failure lets through, after the creature's defenses; 0 when it is no save against damage
  */
 public record SavingThrow(
-        Ability ability, int dc, boolean magical, boolean conditionAtStake, boolean turnAtStake, boolean mindAtStake,
+        Ability ability, int dc, boolean magical, boolean conditionAtStake, boolean turnAtStake, Set<Condition> conditionsAtStake,
         boolean concentrationAtStake, int damageAtStake) {
+
+    public SavingThrow {
+        conditionsAtStake = Set.copyOf(conditionsAtStake);
+    }
+
+    /** Whether a failure is one of an effect that applies the Charmed or Frightened condition. */
+    public boolean mindAtStake() {
+        return conditionsAtStake.stream().anyMatch(Burden::isOfTheMind);
+    }
 
     /**
      * Damage up to this share of the Hit Points it has left a creature takes sooner than it spends a use of something to roll
@@ -34,7 +46,7 @@ public record SavingThrow(
 
     /** A save that no spell forces, with nothing said yet of what is at stake. */
     static SavingThrow against(Ability ability, int dc) {
-        return new SavingThrow(ability, dc, false, false, false, false, false, 0);
+        return new SavingThrow(ability, dc, false, false, false, Set.of(), false, 0);
     }
 
     /**
@@ -49,7 +61,7 @@ public record SavingThrow(
 
     /** The save that a control spell with this save DC asks for. */
     public static SavingThrow askedBy(SpellKind.Control spell, int dc) {
-        return against(spell.save(), dc).ofMagic(true).withConditionAtStake(true).withMindAtStake(spell.condition(), spell.carrier());
+        return against(spell.save(), dc).ofMagic(true).withConditionAtStake(true).withConditions(spell.condition(), spell.carrier());
     }
 
     /** The save that a damage spell with this save DC asks for, but for the damage at stake. */
@@ -58,12 +70,12 @@ public record SavingThrow(
     }
 
     SavingThrow ofMagic(boolean yes) {
-        return new SavingThrow(ability, dc, yes, conditionAtStake, turnAtStake, mindAtStake, concentrationAtStake, damageAtStake);
+        return new SavingThrow(ability, dc, yes, conditionAtStake, turnAtStake, conditionsAtStake, concentrationAtStake, damageAtStake);
     }
 
     /** With a condition at stake that takes the creature's turns, or a good part of them; or with none. */
     SavingThrow withConditionAtStake(boolean yes) {
-        return new SavingThrow(ability, dc, magical, yes, yes, mindAtStake, concentrationAtStake, damageAtStake);
+        return new SavingThrow(ability, dc, magical, yes, yes, conditionsAtStake, concentrationAtStake, damageAtStake);
     }
 
     /**
@@ -74,9 +86,9 @@ public record SavingThrow(
         boolean felt = false;
         boolean condition = false;
         boolean turn = false;
-        boolean mind = false;
+        Set<Condition> named = EnumSet.noneOf(Condition.class);
         for (Burden burden : burdens.toList()) {
-            mind |= burden.charmsOrFrightens();
+            named.addAll(burden.conditions());
             Optional<Burden> left = burden.against(saver::isImmuneOnItsTurnTo);
             if (left.isPresent()) {
                 felt = true;
@@ -84,24 +96,29 @@ public record SavingThrow(
                 turn |= left.get().takesMoreThanHalfAWalk();
             }
         }
-        return new SavingThrow(ability, dc, magical, condition, turn, felt && mind, concentrationAtStake, damageAtStake);
+        return new SavingThrow(ability, dc, magical, condition, turn, felt ? named : Set.of(), concentrationAtStake, damageAtStake);
     }
 
     /**
-     * Against a spell that holds with {@code condition}, through {@code carrier} or through nothing else: with either of them Charmed
-     * or Frightened it is an effect that applies that condition.
+     * Against an effect that applies {@code condition}, through {@code carrier} or through nothing else: it is an effect that applies
+     * each of the two.
+     *
+     * @param carrier null when the condition comes through nothing else
      */
-    SavingThrow withMindAtStake(Condition condition, Condition carrier) {
-        boolean mind = Burden.isOfTheMind(condition) || Burden.isOfTheMind(carrier);
-        return new SavingThrow(ability, dc, magical, conditionAtStake, turnAtStake, mind, concentrationAtStake, damageAtStake);
+    SavingThrow withConditions(Condition condition, Condition carrier) {
+        Set<Condition> named = EnumSet.of(condition);
+        if (carrier != null) {
+            named.add(carrier);
+        }
+        return new SavingThrow(ability, dc, magical, conditionAtStake, turnAtStake, named, concentrationAtStake, damageAtStake);
     }
 
     SavingThrow withConcentrationAtStake() {
-        return new SavingThrow(ability, dc, magical, conditionAtStake, turnAtStake, mindAtStake, true, damageAtStake);
+        return new SavingThrow(ability, dc, magical, conditionAtStake, turnAtStake, conditionsAtStake, true, damageAtStake);
     }
 
     SavingThrow withDamageAtStake(int v) {
-        return new SavingThrow(ability, dc, magical, conditionAtStake, turnAtStake, mindAtStake, concentrationAtStake, v);
+        return new SavingThrow(ability, dc, magical, conditionAtStake, turnAtStake, conditionsAtStake, concentrationAtStake, v);
     }
 
     /**

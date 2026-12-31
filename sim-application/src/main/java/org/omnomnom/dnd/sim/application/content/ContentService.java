@@ -26,6 +26,7 @@ import org.omnomnom.dnd.sim.domain.content.item.ItemPlace;
 import org.omnomnom.dnd.sim.domain.content.item.MagicItem;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterFidelity;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterTemplate;
+import org.omnomnom.dnd.sim.domain.content.species.SpeciesRules;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellEntry;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellGrade;
 import org.omnomnom.dnd.sim.domain.core.Ability;
@@ -96,6 +97,25 @@ public final class ContentService {
      */
     public record SpellView(String slug, String name, int level, List<String> lists, List<String> usableIn, SpellGrade grade,
             String text) {}
+
+    /**
+     * The species as heroes of one class and level may name them; {@code ofClass} travels as {@code class}. The grades and
+     * sentences are those a hero of the class and level would be told.
+     */
+    public record SpeciesListView(BuildClass ofClass, int level, List<SpeciesView> species) {}
+
+    /**
+     * @param optionName what the SRD calls the choice among the options; null for a species with nothing to choose
+     * @param options the options, each with the traits that differ by it
+     * @param traits the traits that are the same whichever option is picked, those of a higher level among them
+     */
+    public record SpeciesView(String slug, String name, int speedFt, String optionName, List<SpeciesOptionView> options,
+            List<SpeciesTraitView> traits) {}
+
+    public record SpeciesOptionView(String slug, String name, List<SpeciesTraitView> traits) {}
+
+    /** @param fromLevel the level the hero has the trait from; null and left out for one it has from the start */
+    public record SpeciesTraitView(String name, Integer fromLevel, SpellGrade grade, String text) {}
 
     /**
      * What a hero of one class and level may choose among feats and backgrounds; {@code ofClass} travels as
@@ -179,6 +199,12 @@ public final class ContentService {
         SpellRules rules = catalogs.heroes(level).martial().kitFor(c).spellRules();
         List<SpellView> spells = rules.offers().stream().map(ContentService::view).toList();
         return new SpellsView(c, level, rules.highestSlot(), rules.allowed(), rules.standard(), rules.alwaysPrepared(), spells);
+    }
+
+    /** The species a hero of this class and level can name, and what a fight plays of each. */
+    public SpeciesListView species(BuildClass c, int level) {
+        boolean caster = catalogs.heroes(level).martial().kitFor(c).isCaster();
+        return new SpeciesListView(c, level, SpeciesListing.of(new SpeciesRules(c.code(), level, caster)));
     }
 
     /** @param level any level a hero can be, not only a checkpoint */

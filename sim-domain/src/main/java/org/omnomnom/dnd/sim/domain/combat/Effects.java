@@ -234,7 +234,7 @@ final class Effects {
         List<Limits.Hold> holds = c.effects().holds().stream().map(effect -> effect.limits().hold()).toList();
         int dc = holds.stream().mapToInt(Limits.Hold::escapeDc).max().orElseThrow();
         boolean free = rolls.escapes(c, dc, holds.stream().anyMatch(Limits.Hold::escapeAtDisadvantage),
-                holds.stream().anyMatch(Limits.Hold::bySpell));
+                holds.stream().anyMatch(Limits.Hold::bySpell), holds.stream().anyMatch(hold -> !hold.bySpell()));
         if (free) {
             end(c, effect -> effect.limits().hold() != null, ConditionChange.ESCAPED);
         }

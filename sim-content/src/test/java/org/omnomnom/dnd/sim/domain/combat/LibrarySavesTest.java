@@ -75,7 +75,7 @@ class LibrarySavesTest {
 
     /** The same save at a DC that nobody fails: nothing is spent on it, and it is rolled with all that the real one is. */
     private static SavingThrow sureToSucceed(SavingThrow save) {
-        return new SavingThrow(save.ability(), -100, save.magical(), save.conditionAtStake(), save.turnAtStake(), save.mindAtStake(),
+        return new SavingThrow(save.ability(), -100, save.magical(), save.conditionAtStake(), save.turnAtStake(), save.conditionsAtStake(),
                 save.concentrationAtStake(), save.damageAtStake());
     }
 

@@ -23,6 +23,7 @@ import org.omnomnom.dnd.sim.domain.opt.genome.BuildClass;
  * @param feats the feats of the hero; left out of the answer if the request named neither a background nor a feat
  * @param items the magic items named; left out of the answer if none was
  * @param attacks what the hero attacks with; left out of the answer unless magic items were named
+ * @param species the species named; left out of the answer if none was
  */
 public record HeroView(
         BuildClass classSlug,
@@ -44,18 +45,19 @@ public record HeroView(
         BackgroundEntry background,
         List<FeatEntry> feats,
         List<ItemEntry> items,
-        List<AttackEntry> attacks) {
+        List<AttackEntry> attacks,
+        SpeciesEntry species) {
 
     /** The same hero with the background and feats a person named written out. */
     HeroView withFeats(BackgroundEntry named, List<FeatEntry> had, List<Note> said, Fidelity withFeats) {
         return new HeroView(classSlug, subclass, classes, abilityScores, weaponName, armorName, shield, twoHanded,
-                fightingStyle, maxHp, ac, speedFt, spells, from, noting(said), withFeats, named, had, items, attacks);
+                fightingStyle, maxHp, ac, speedFt, spells, from, noting(said), withFeats, named, had, items, attacks, species);
     }
 
     /** The same hero with the magic items a person named written out. */
     HeroView withItems(List<ItemEntry> named, List<AttackEntry> with, List<Note> said, Fidelity withItems) {
         return new HeroView(classSlug, subclass, classes, abilityScores, weaponName, armorName, shield, twoHanded,
-                fightingStyle, maxHp, ac, speedFt, spells, from, noting(said), withItems, background, feats, named, with);
+                fightingStyle, maxHp, ac, speedFt, spells, from, noting(said), withItems, background, feats, named, with, species);
     }
 
     private List<Note> noting(List<Note> said) {
@@ -67,10 +69,24 @@ public record HeroView(
     /** The same hero with the spells a person chose written out. */
     HeroView withSpells(SpellEntry chosen, Source spellsFrom, Fidelity withSpells) {
         From own = new From(from.abilityScores(), from.weaponName(), from.armorName(), from.shield(), from.twoHanded(),
-                from.fightingStyle(), spellsFrom);
+                from.fightingStyle(), spellsFrom, from.species());
         return new HeroView(classSlug, subclass, classes, abilityScores, weaponName, armorName, shield, twoHanded,
-                fightingStyle, maxHp, ac, speedFt, List.of(chosen), own, notes, withSpells, background, feats, items, attacks);
+                fightingStyle, maxHp, ac, speedFt, List.of(chosen), own, notes, withSpells, background, feats, items, attacks,
+                species);
     }
+
+    /** The same hero with the species a person named written out. */
+    HeroView withSpecies(SpeciesEntry named, Fidelity withTraits) {
+        return new HeroView(classSlug, subclass, classes, abilityScores, weaponName, armorName, shield, twoHanded,
+                fightingStyle, maxHp, ac, speedFt, spells, from, notes, withTraits, background, feats, items, attacks, named);
+    }
+
+    /**
+     * The species a person named.
+     *
+     * @param option what was picked of its options; null and left out for a species with nothing to choose
+     */
+    public record SpeciesEntry(String species, String name, String option, String optionName) {}
 
     /**
      * The background a person named.
@@ -152,7 +168,10 @@ public record HeroView(
         }
     }
 
-    /** Where each field of the hero came from; {@code spells} is null for a hero that casts none. */
+    /**
+     * Where each field of the hero came from; {@code spells} is null for a hero that casts none, and {@code species} for
+     * one that names none.
+     */
     public record From(
             Source abilityScores,
             Source weaponName,
@@ -160,7 +179,8 @@ public record HeroView(
             Source shield,
             Source twoHanded,
             Source fightingStyle,
-            Source spells) {}
+            Source spells,
+            Source species) {}
 
     /** Something to know about the hero; {@code field} names the field of the hero it is about. */
     public record Note(String field, String code, String text) {}

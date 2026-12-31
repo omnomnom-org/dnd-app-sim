@@ -105,6 +105,16 @@ class HeroTallyTest {
         assertThat(of(CombatEvent.AbilityUse.harmless(HERO, "Rage", "bonus"), rise).healing()).isEqualTo(21);
     }
 
+    /** An orc stands up with 1, and that is no more support than a barbarian's rise. */
+    @Test
+    void whatItStandsUpWithByRelentlessEnduranceIsNoHealing() {
+        CombatEvent.AbilityUse stands = CombatEvent.AbilityUse.harmless(HERO, "Relentless Endurance", "none");
+        CombatEvent.Heal rise = new CombatEvent.Heal(HERO, HERO, 1);
+
+        assertThat(of(stands, rise).healing()).isZero();
+        assertThat(of(stands, rise, rise).healing()).isEqualTo(1);
+    }
+
     /** Support is in Hit Points: a boosted attack counts what the boost was worth, and how many there were is counted beside it. */
     @Test
     void aBuffCountsWhatItWasWorthAndThatItWasThere() {

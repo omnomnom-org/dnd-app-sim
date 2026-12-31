@@ -133,7 +133,7 @@ class HeroFeatsApiTest {
         "{\"type\":\"build\",\"genome\":{\"classSlug\":\"fighter\"},\"background\":{\"slug\":\"sage\"}}|level-required party[0].level",
         "{\"type\":\"filler\",\"level\":5,\"role\":\"tank\",\"feats\":[{\"feat\":\"alert\"}]}|not-built-yet party[0].feats",
         "{\"type\":\"filler\",\"level\":5,\"role\":\"tank\",\"background\":{\"slug\":\"sage\"}}|not-built-yet party[0].background",
-        "{\"type\":\"build\",\"level\":5,\"genome\":{\"classSlug\":\"fighter\"},\"species\":\"elf\"}|not-built-yet party[0].species",
+        "{\"type\":\"build\",\"level\":5,\"genome\":{\"classSlug\":\"fighter\"},\"effects\":\"elf\"}|not-built-yet party[0].effects",
     })
     void onlyAHeroWithALevelHasABackgroundAndFeats(String member, String refusal) throws Exception {
         String body = "{\"level\":5,\"party\":[" + member + "],\"enemies\":[{\"monsterSlug\":\"troll\",\"count\":1}]}";

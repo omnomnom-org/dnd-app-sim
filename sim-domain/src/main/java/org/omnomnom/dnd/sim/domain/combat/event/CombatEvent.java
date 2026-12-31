@@ -158,7 +158,7 @@ public sealed interface CombatEvent {
      * under the name of the attack or action it came with; an attempt to break free of what holds it ({@code "Escape"}) or to
      * wake an ally ({@code "Wake"}); a rogue's {@code "Steady Aim"}; the Disengage action ({@code "Disengage"}); a move of its
      * stat block (a charge, a rampage, a teleport); or what it does on another's turn about a hit, a failed save or a drop to 0 Hit Points ({@code "Uncanny Dodge"},
-     * {@code "Indomitable"}, {@code "Relentless Rage"}). All of these from the escape on have no target and no damage, but for a
+     * {@code "Indomitable"}, {@code "Relentless Rage"}, {@code "Relentless Endurance"}). All of these from the escape on have no target and no damage, but for a
      * riposte. A move is logged before the walk, the attack or the teleport it leads to, and what is done about a hit before the
      * attack; those are events of their own. An action that forces saves is logged after everything the damage caused
      * and before the conditions that a failed save brings. An area also hurts the opponents that lie in it at 0 Hit Points:

@@ -41,8 +41,8 @@ final class ItemRefusals {
 
     private final ClassInfoFacts of;
 
-    /** What a refusal asks of the class. */
-    record ClassInfoFacts(String slug, ClassTraining training, boolean casts, int attunement) {}
+    /** What a refusal asks of the class, and of the species of the hero. */
+    record ClassInfoFacts(String slug, ClassTraining training, boolean casts, int attunement, boolean dwarf) {}
 
     ItemRefusals(ClassInfoFacts of) {
         this.of = of;
@@ -124,13 +124,14 @@ final class ItemRefusals {
     private Optional<String> attunementFault(ItemChoice choice, List<String> beside) {
         MagicItem item = choice.item();
         List<String> by = item.limits().by();
+        // The data names the Belt for the Dwarven Thrower; that a dwarf attunes to it too is said here.
+        boolean thrower = DWARVEN_THROWER.equals(item.slug());
         if (by.isEmpty() || by.contains(of.slug()) || by.contains(SPELLCASTER) && of.casts()
-                || by.stream().anyMatch(beside::contains)) {
+                || by.stream().anyMatch(beside::contains) || thrower && of.dwarf()) {
             return Optional.empty();
         }
-        if (DWARVEN_THROWER.equals(item.slug())) {
-            return Optional.of(item.shortName() + ": a species cannot be named yet, so only a wearer of the Belt of Dwarvenkind"
-                    + " can attune to it");
+        if (thrower) {
+            return Optional.of("only a dwarf or a wearer of the Belt of Dwarvenkind can attune to it");
         }
         String only = "only " + article(either(by.stream().map(ItemRefusals::capitalized).toList())) + " can attune to "
                 + article(item.shortName());

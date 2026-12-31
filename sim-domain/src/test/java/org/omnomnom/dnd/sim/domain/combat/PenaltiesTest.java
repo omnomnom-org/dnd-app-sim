@@ -209,7 +209,7 @@ class PenaltiesTest {
     private static boolean escapes(int strength, int dexterity, int dc, Penalties penalties) {
         Combatant hero = burdened(Skirmish.spec(CAPTIVE, Side.PARTY, HP, at(2, 2))
                 .abilities(AbilityScores.of(10 + 2 * strength, 10 + 2 * dexterity, 10, 10, 10, 10)), penalties);
-        return new Rolls(Skirmish.on(OPEN, hero, Skirmish.foe(OGRE, at(3, 2))).ctx()).escapes(hero, dc, false, false);
+        return new Rolls(Skirmish.on(OPEN, hero, Skirmish.foe(OGRE, at(3, 2))).ctx()).escapes(hero, dc, false, false, true);
     }
 
     /**

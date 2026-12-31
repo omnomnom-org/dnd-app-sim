@@ -28,10 +28,11 @@ public sealed interface PartyMemberSpec {
      * @param feats the feats named; empty for none
      * @param baseScores the scores the hero was created with, in the place of the array of its build, or null
      * @param items the magic items named; empty for none
+     * @param species the species named, or null
      */
     record Hero(String id, String name, int level, Role role, AbilityScores abilityScores, GenomeInput genome,
             List<SpellsChoice> spells, BackgroundPick background, List<FeatPick> feats, AbilityScores baseScores,
-            List<ItemPick> items)
+            List<ItemPick> items, SpeciesPick species)
             implements PartyMemberSpec {
 
         public Hero {
@@ -43,12 +44,17 @@ public sealed interface PartyMemberSpec {
         /** A hero who names no background and no feats. */
         public Hero(String id, String name, int level, Role role, AbilityScores abilityScores, GenomeInput genome,
                 List<SpellsChoice> spells) {
-            this(id, name, level, role, abilityScores, genome, spells, null, List.of(), null, List.of());
+            this(id, name, level, role, abilityScores, genome, spells, null, List.of(), null, List.of(), null);
         }
 
         /** A hero who casts the standard spells and names no background and no feats. */
         public Hero(String id, String name, int level, Role role, AbilityScores abilityScores, GenomeInput genome) {
             this(id, name, level, role, abilityScores, genome, List.of());
+        }
+
+        /** Whether a species was named. */
+        boolean namesSpecies() {
+            return species != null;
         }
 
         /** Whether a magic item was named. */
@@ -78,7 +84,7 @@ public sealed interface PartyMemberSpec {
      * One feat named for a hero, as it was sent: nothing of it is checked yet, and every value but {@code feat} may be
      * null.
      *
-     * @param from where the hero has it from: class, background or other
+     * @param from where the hero has it from: class, background, species or other
      * @param level the level of the class that gives it
      * @param ofClass the class that gives it
      * @param raise the abilities it raises by 1 each; empty if none were named
@@ -89,6 +95,13 @@ public sealed interface PartyMemberSpec {
             raise = raise == null ? List.of() : List.copyOf(raise);
         }
     }
+
+    /**
+     * The species named for a hero, as it was sent: nothing of it is checked yet.
+     *
+     * @param option what was picked of its options, or null
+     */
+    record SpeciesPick(String species, String option) {}
 
     /**
      * One magic item named for a hero, as it was sent: nothing of it is checked yet.
