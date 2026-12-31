@@ -55,7 +55,7 @@ final class SaveActionTactics {
             Condition.BLINDED, Condition.FRIGHTENED, Condition.POISONED, Condition.PRONE, Condition.RESTRAINED);
 
     /** How much of a creature's output such a condition takes: Disadvantage costs about 0.4 of a 0.6 chance to hit. */
-    private static final double SHARE_HINDERED = 0.4;
+    static final double SHARE_HINDERED = 0.4;
 
     /**
      * A use of a save action that the creature has in mind.

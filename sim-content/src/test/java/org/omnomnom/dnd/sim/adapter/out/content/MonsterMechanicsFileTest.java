@@ -241,7 +241,7 @@ class MonsterMechanicsFileTest {
                         new Grip(17, 1, false, "Tail"), Limits.NONE, false)), List.of())),
                 Map.entry("Tail", new OnHit(List.of(gives(Rider.Until.OPEN, Condition.PRONE)), List.of())));
         // "... or 2 (1d4) Slashing damage if the attack roll had Advantage" is not read yet.
-        assertThat(of("goblin-warrior").onHit().get("Scimitar")).isEqualTo(new OnHit(List.of(), List.of("extra-damage")));
+        assertThat(of("goblin-warrior").onHit()).containsEntry("Scimitar", new OnHit(List.of(), List.of("extra-damage")));
         assertThat(of("hezrou").onHit()).isEmpty();
     }
 

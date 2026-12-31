@@ -16,6 +16,10 @@ public final class TurnResources {
     boolean levelledSpellCast;
     /** A spell was Quickened this turn. */
     boolean quickened;
+    /** The creature it had marked was down already when the turn began ({@link Marks}). */
+    boolean markWasLoose;
+    /** A walk of this turn took a step, however short the walk was cut. */
+    private boolean moved;
     /** What of the movement was spent this turn, in whatever way. */
     private int spentFt;
     /** The creature has one of its action and its Bonus Action this turn, not both. */
@@ -47,6 +51,12 @@ public final class TurnResources {
         spentFt += ft;
     }
 
+    /** The creature has gone from one cell to the next on a walk. Standing up is no step: it leaves the creature where it is. */
+    void step(int costFt) {
+        spendMovement(costFt);
+        moved = true;
+    }
+
     /** The creature's Speed has changed for the rest of the turn: it has that much movement, less what it has spent. */
     void workOutMovementAfresh(int speedFt) {
         movementFt = Math.max(0, speedFt - spentFt);
@@ -67,6 +77,11 @@ public final class TurnResources {
 
     public int movementFt() {
         return movementFt;
+    }
+
+    /** Whether the creature has moved this turn: a walk took it at least one step. */
+    public boolean moved() {
+        return moved;
     }
 
     public int attacksRemaining() {

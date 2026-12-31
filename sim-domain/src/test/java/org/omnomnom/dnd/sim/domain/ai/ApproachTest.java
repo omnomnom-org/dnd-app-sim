@@ -88,6 +88,11 @@ class ApproachTest {
         }
 
         @Override
+        public boolean isBeset() {
+            return api.isBeset();
+        }
+
+        @Override
         public Grid grid() {
             return api.grid();
         }
@@ -126,13 +131,18 @@ class ApproachTest {
         }
 
         @Override
+        public boolean steadyAim() {
+            return api.steadyAim();
+        }
+
+        @Override
         public OptionalInt attack(Combatant target, AttackProfile profile) {
             return api.attack(target, profile);
         }
 
         @Override
-        public OptionalInt castSpell(Spell spell, Combatant target, Integer slotLevel, boolean quickened) {
-            return api.castSpell(spell, target, slotLevel, quickened);
+        public OptionalInt castSpell(Spell spell, Combatant target, Integer slotLevel, boolean quickened, List<Combatant> thenAt) {
+            return api.castSpell(spell, target, slotLevel, quickened, thenAt);
         }
 
         @Override
@@ -141,8 +151,8 @@ class ApproachTest {
         }
 
         @Override
-        public boolean markTarget(Combatant target) {
-            return api.markTarget(target);
+        public boolean moveMark(Combatant target) {
+            return api.moveMark(target);
         }
 
         @Override

@@ -3,6 +3,7 @@ package org.omnomnom.dnd.sim.domain.combat;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
+import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.GridMath;
@@ -59,6 +60,15 @@ final class Roster {
                         && c.side() == attacker.side()
                         && Conditions.canAct(c)
                         && GridMath.distanceFt(c.position(), target.position(), cellFt) <= ADJACENT_FT);
+    }
+
+    /** An opponent of {@code creature} that is conscious, not Incapacitated and not Blinded is within 5 ft of it. */
+    boolean hasWatchfulOpponentBeside(Combatant creature) {
+        return combatants.stream()
+                .anyMatch(c -> c.side() != creature.side()
+                        && Conditions.canAct(c)
+                        && !c.hasCondition(Condition.BLINDED)
+                        && GridMath.distanceFt(c.position(), creature.position(), cellFt) <= ADJACENT_FT);
     }
 
     /**

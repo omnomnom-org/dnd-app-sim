@@ -108,7 +108,7 @@ public final class MartialCatalog {
         return p;
     }
 
-    /** Slots plus a short spell list for a gish (the Paladin), else null. */
+    /** The short spell list of a martial class that has one ({@link ClassKit#gishSpellcasting}), else null. */
     public SpellcastingSpec gishSpellcastingFor(BuildClass c) {
         return kitFor(c).gishSpellcasting();
     }

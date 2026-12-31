@@ -56,10 +56,12 @@ public sealed interface SpellKind {
     }
 
     /**
-     * Save-or-take-damage (Fireball, Burning Hands, Moonbeam).
+     * Save-or-take-damage (Fireball, Burning Hands, Moonbeam, Vicious Mockery).
      *
      * @param aoeRadiusFt if non-null, an area effect hitting every enemy within this radius of the point
      * @param selfOrigin the area is centered on the caster rather than a chosen point
+     * @param hindersNextAttack a creature that fails the save has Disadvantage on the next attack roll it makes before
+     *     the end of its next turn (Vicious Mockery)
      */
     record SaveDamage(
             Ability save,
@@ -67,15 +69,21 @@ public sealed interface SpellKind {
             DamageType damageType,
             OnSuccess onSuccess,
             Integer aoeRadiusFt,
-            boolean selfOrigin)
+            boolean selfOrigin,
+            boolean hindersNextAttack)
             implements SpellKind {
 
         public static SaveDamage of(Ability save, DamageScaling damage, DamageType damageType, OnSuccess onSuccess) {
-            return new SaveDamage(save, damage, damageType, onSuccess, null, false);
+            return new SaveDamage(save, damage, damageType, onSuccess, null, false, false);
         }
 
         public SaveDamage withAoe(int radiusFt, boolean selfOrigin) {
-            return new SaveDamage(save, damage, damageType, onSuccess, radiusFt, selfOrigin);
+            return new SaveDamage(save, damage, damageType, onSuccess, radiusFt, selfOrigin, hindersNextAttack);
+        }
+
+        /** The same spell, which also hinders the next attack roll of a creature that fails its save. */
+        public SaveDamage hinderingTheNextAttack() {
+            return new SaveDamage(save, damage, damageType, onSuccess, aoeRadiusFt, selfOrigin, true);
         }
     }
 
@@ -131,6 +139,16 @@ public sealed interface SpellKind {
     }
 
     /**
+     * A mark on one enemy (Hunter's Mark, Hex). While the caster concentrates on it, every hit it lands on that creature
+     * with an attack roll deals extra damage; when the creature drops to 0 Hit Points the caster can move the mark to
+     * another for a Bonus Action.
+     *
+     * @param extraDamage the dice each hit adds; a critical hit doubles them
+     * @param movedOnALaterTurnOnly the mark cannot be moved on the turn on which its creature dropped (Hex)
+     */
+    record Mark(Dice extraDamage, DamageType damageType, boolean movedOnALaterTurnOnly) implements SpellKind {}
+
+    /**
      * A beneficial effect placed on allies for a duration (Bless, Haste). Each modifier is optional so one kind
      * covers roll-rider buffs (Bless) and action/defence buffs (Haste).
      *
@@ -140,6 +158,8 @@ public sealed interface SpellKind {
      * @param saveBonusDice dice added to the recipient's saving throws; may be null
      * @param acBonus flat bonus to Armor Class (Haste: +2)
      * @param extraAttackAction grants one extra action usable only for a single weapon attack (Haste)
+     * @param endsInLethargy when the buff ends, whatever ends it, its bearer is Incapacitated with a Speed of 0 until the end
+     *     of its next turn (Haste)
      */
     record Buff(
             String buffId,
@@ -148,6 +168,19 @@ public sealed interface SpellKind {
             Dice attackBonusDice,
             Dice saveBonusDice,
             int acBonus,
-            boolean extraAttackAction)
-            implements SpellKind {}
+            boolean extraAttackAction,
+            boolean endsInLethargy)
+            implements SpellKind {
+
+        /** A buff that is over when it ends. */
+        public Buff(
+                String buffId, int maxTargets, int rounds, Dice attackBonusDice, Dice saveBonusDice, int acBonus, boolean extraAttackAction) {
+            this(buffId, maxTargets, rounds, attackBonusDice, saveBonusDice, acBonus, extraAttackAction, false);
+        }
+
+        /** The same buff, whose end leaves its bearer Incapacitated with a Speed of 0 for a turn. */
+        public Buff endingInLethargy() {
+            return new Buff(buffId, maxTargets, rounds, attackBonusDice, saveBonusDice, acBonus, extraAttackAction, true);
+        }
+    }
 }

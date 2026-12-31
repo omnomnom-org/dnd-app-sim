@@ -118,7 +118,7 @@ final class EffectsReader {
     }
 
     /** What was not read, as labels: absent (none), or an array of different labels. */
-    static List<String> unread(String where, JsonNode labels) {
+    static List<String> unreadLabels(String where, JsonNode labels) {
         EffectsReader reader = new EffectsReader(where);
         List<String> out = new ArrayList<>();
         for (JsonNode label : reader.elements(labels, UNREAD)) {
@@ -139,7 +139,7 @@ final class EffectsReader {
                 throw wrong("a property the format does not know:", entry);
             }
         }
-        OnHit out = new OnHit(effects(entry.path(ON_HIT), ON_HIT), unread(where, entry.path(UNREAD)));
+        OnHit out = new OnHit(effects(entry.path(ON_HIT), ON_HIT), unreadLabels(where, entry.path(UNREAD)));
         if (out.effects().isEmpty() && out.unread().isEmpty()) {
             throw wrong("nothing in it:", entry);
         }

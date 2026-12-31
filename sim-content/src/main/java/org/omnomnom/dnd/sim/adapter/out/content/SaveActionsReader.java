@@ -94,7 +94,7 @@ final class SaveActionsReader {
                 oneOf(where, entry, ON_SUCCESS, List.of(HALF, NONE)::contains, HALF::equals),
                 positions(where, entry.path(CONDITIONAL_DAMAGE)),
                 flag(where, entry, ONCE_PER_ROUND), flag(where, entry, IMMUNE_ON_SUCCESS),
-                EffectsReader.onFail(where, entry.path(ON_FAIL)), EffectsReader.unread(where, entry.path(EffectsReader.UNREAD)), unsupported);
+                EffectsReader.onFail(where, entry.path(ON_FAIL)), EffectsReader.unreadLabels(where, entry.path(EffectsReader.UNREAD)), unsupported);
     }
 
     /** A property whose value must be one of a fixed set of words, as what that word means. */

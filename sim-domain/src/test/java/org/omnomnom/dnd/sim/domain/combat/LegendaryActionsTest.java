@@ -470,10 +470,10 @@ class LegendaryActionsTest {
         // The sentry acts second: by then the boss has tried its pounce after the target's turn. What the sentry did to
         // it is over as the sentry's turn starts, so the fight is looked at then.
         Encounter e = Encounter.builder(Grid.open(20, 12), List.of(target, sentry, b), new LabeledRandom(5))
-                .policyFor(c -> c != sentry ? TurnPolicy.IDLE : api -> {
+                .policyFor(c -> c == sentry ? api -> {
                     leftAfterTheWalk[0] = b.legendaryRemaining();
                     targetsHitPoints[0] = target.hp();
-                })
+                } : TurnPolicy.IDLE)
                 .sink(event -> {
                     if (leftAfterTheWalk[0] < 0) {
                         log.accept(event);

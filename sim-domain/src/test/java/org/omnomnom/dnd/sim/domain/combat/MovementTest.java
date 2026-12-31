@@ -16,6 +16,7 @@ import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
+import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.content.feature.DivineSmiteFeature;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
@@ -670,6 +671,7 @@ class MovementTest {
         Combatant mover = new Combatant(Skirmish.spec("mover", Side.PARTY, 20, at(6, 5))
                 .attacks(List.of(melee("Sword", 5, 5)))
                 .resources(List.of(ResourceSpec.longRest(ResourceIds.LAY_ON_HANDS, 10), ResourceSpec.longRest(ResourceIds.HUNTERS_MARK, 1)))
+                .spellcasting(new SpellcastingSpec(Ability.WIS, List.of(), List.of(), List.of(SpellCatalog.HUNTERS_MARK), false))
                 .build());
         Combatant ally = hero("ally", 20, at(6, 6));
         ally.takeDamage(5);
@@ -681,7 +683,8 @@ class MovementTest {
 
         assertThat(turn.attack(guard, mover.attacks().get(0))).isEmpty();
         assertThat(turn.layOnHands(ally)).isEmpty();
-        assertThat(turn.markTarget(guard)).isFalse();
+        assertThat(turn.castSpell(SpellCatalog.HUNTERS_MARK, guard)).isEmpty();
+        assertThat(turn.moveMark(guard)).isFalse();
 
         assertThat(guard.hp()).isEqualTo(100);
         assertThat(ally.hp()).isEqualTo(15);

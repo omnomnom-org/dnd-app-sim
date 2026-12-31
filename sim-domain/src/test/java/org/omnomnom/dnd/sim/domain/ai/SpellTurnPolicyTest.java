@@ -283,7 +283,8 @@ class SpellTurnPolicyTest {
             build.routines(List.of(new AttackRoutine(List.of(new AttackRoutine.Slot(List.of(blade))))));
         }
         if (marks) {
-            build.resources(List.of(ResourceSpec.longRest(ResourceIds.HUNTERS_MARK, 1)));
+            build.resources(List.of(ResourceSpec.longRest(ResourceIds.HUNTERS_MARK, 1)))
+                    .spellcasting(new SpellcastingSpec(Ability.WIS, List.of(), List.of(), List.of(SpellCatalog.HUNTERS_MARK), false));
         }
         Combatant attacker = new Combatant(build.build());
         Combatant held = patterned("held", at(6, 5), 200, sword(10));
@@ -639,6 +640,31 @@ class SpellTurnPolicyTest {
     }
 
     /**
+     * The sorcerer would hold the ogre 155 ft off, cannot, and falls back on a Quickened Fireball that drops everybody in
+     * range of its bolt. The bolt is not thrown and the action is left, but the fallback was the turn's deed: it walks on
+     * towards the ogre and does not spend the action on a Dash.
+     */
+    @Test
+    void aSorcererWhoseFallbackLeavesItsCantripNobodyDoesNotDash() {
+        Combatant sorcerer = sorcerer(at(1, 5), SpellCatalog.HOLD_PERSON, SpellCatalog.FIREBALL);
+        List<Combatant> goblins = List.of(target("one", at(6, 5), 8, 1), target("two", at(7, 5), 8, 1), target("three", at(6, 6), 8, 1));
+        List<Combatant> all = new ArrayList<>(goblins);
+        all.add(sorcerer);
+        all.add(target("ogre", at(32, 5), 200, 60));
+        EventLog log = new EventLog();
+        Encounter e = Encounter.builder(Grid.open(40, 12), all, new LabeledRandom(SEED))
+                .policyFor(c -> c == sorcerer ? POLICY : TurnPolicy.IDLE).sink(log).build();
+        e.rollInitiative();
+        e.runRound();
+
+        assertThat(castBy(log)).containsExactly(FIREBALL);
+        assertThat(goblins).hasSize(3).noneMatch(Combatant::isConscious);
+        assertThat(sorcerer.resourceCount(ResourceIds.SORCERY)).isEqualTo(POINTS - ResourceIds.QUICKENED_SPELL_COST);
+        assertThat(log.of(CombatEvent.Dash.class)).isEmpty();
+        assertThat(log.of(CombatEvent.Move.class)).extracting(CombatEvent.Move::costFt).containsExactly(30);
+    }
+
+    /**
      * The first spell drops the creature it was aimed at, and the bolt goes at the best of the others in its range:
      * the wounded one, not the one that is whole, and not the fallen one.
      */
@@ -724,15 +750,16 @@ class SpellTurnPolicyTest {
      * same order from the same streams, only the one that is Quickened changed. The digests are those of this same
      * fight on the engine before the rule (a sorcerer with Fireball, Scorching Ray and Fire Bolt against four
      * swordsmen, everybody played by the policy, to the end), so that this is held and not assumed. It is so of a fight
-     * in which no first spell drops the turn's damage target: where one does, the cantrip that was then thrown at the
-     * fallen goes at somebody else (above). And it is so of a fight in which no swordsman gets up from 0 Hit Points, who
-     * now lies Prone. Of the seeds 1 to 40 these are the three with neither.
+     * on which no later rule bears: the second spell that is aimed when it is cast, a swordsman that gets up and lies Prone,
+     * the rays that go on to the next, the Disadvantage beside an enemy. A digest that agrees by luck would not show that, so
+     * the seeds are those whose fight is the same on three engines: before the rule, of rules version 5, and this one. Of the
+     * seeds 1 to 600 there are seven, and these are the first three.
      */
     @ParameterizedTest
     @CsvSource({
-        "6, 222bb70b755cd0f2",
-        "19, 30d7d0eb8f2b48fc",
-        "38, b00aa93b3e3913f2"
+        "122, 13bdc803ef90ea63",
+        "223, ec4f3858c744602b",
+        "224, ece10a5f504111fc"
     })
     void aSorcerersFightIsTheFightItWasBeforeTheRuleOfQuickenedSpell(long seed, String digestBefore) {
         assertThat(digest(sorcerersFight(seed))).isEqualTo(digestBefore);

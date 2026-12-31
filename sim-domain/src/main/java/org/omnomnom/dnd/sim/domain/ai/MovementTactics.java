@@ -210,6 +210,22 @@ final class MovementTactics {
         return attacked;
     }
 
+    /**
+     * The creature attacked has dropped, attacks are left, and nobody else can be attacked from where the creature
+     * stands: close in on the best-scored of {@code others} in hand, and answer it. With nobody in hand the creature stays
+     * where it is and the answer is empty: it does not walk for an attack that it cannot make this turn. What was laid out
+     * before is dropped first, since a creature that lies where one stood can be walked over.
+     */
+    Optional<Combatant> closeInOnAnother(int rangeFt, List<Combatant> others) {
+        if (movementFt() < api.grid().cellFt()) {
+            return Optional.empty();
+        }
+        planAfresh();
+        Optional<Combatant> next = bestInHand(null, rangeFt, others);
+        next.ifPresent(target -> closeIn(target, rangeFt));
+        return next;
+    }
+
     /** The best-scored opponent in hand other than {@code preferred}. Opponents are asked about best first. */
     private Optional<Combatant> bestInHand(Combatant preferred, int rangeFt, List<Combatant> enemies) {
         int movementFt = movementFt();

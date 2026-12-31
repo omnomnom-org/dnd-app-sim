@@ -3,6 +3,7 @@ package org.omnomnom.dnd.sim.domain.content.build;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell.CastingTime;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
@@ -54,6 +55,15 @@ public final class SpellCatalog {
     public static final Spell STARRY_WISP = new Spell("starry-wisp", "Starry Wisp", 0, CastingTime.ACTION, 60, false,
             SpellKind.AttackDamage.of(Spell.cantripDice(1, 8), DamageType.RADIANT));
 
+    /**
+     * Vicious Mockery (Bard cantrip). The seed: "The target must succeed on a Wisdom saving throw or take 1d6 Psychic damage
+     * and have Disadvantage on the next attack roll it makes before the end of its next turn. Cantrip Upgrade. The damage
+     * increases by 1d6 when you reach levels 5 (2d6), 11 (3d6), and 17 (4d6)." Range 60 feet.
+     */
+    public static final Spell VICIOUS_MOCKERY = new Spell("vicious-mockery", "Vicious Mockery", 0, CastingTime.ACTION, 60, false,
+            SpellKind.SaveDamage.of(Ability.WIS, Spell.cantripDice(1, 6), DamageType.PSYCHIC, SpellKind.OnSuccess.NONE)
+                    .hinderingTheNextAttack());
+
     // ---- Level 1 -------------------------------------------------------------------------------
 
     public static final Spell GUIDING_BOLT = new Spell("guiding-bolt", "Guiding Bolt", 1, CastingTime.ACTION, 120, false,
@@ -62,6 +72,24 @@ public final class SpellCatalog {
     public static final Spell BURNING_HANDS = new Spell("burning-hands", "Burning Hands", 1, CastingTime.ACTION, 15, false,
             SpellKind.SaveDamage.of(Ability.DEX, Spell.upcastDice(1, 3, 6), DamageType.FIRE, SpellKind.OnSuccess.HALF)
                     .withAoe(15, true));
+
+    /**
+     * Hunter's Mark (Ranger). The seed: "Until the spell ends, you deal an extra 1d6 Force damage to the target whenever you
+     * hit it with an attack roll." and "If the target drops to 0 Hit Points before this spell ends, you can take a Bonus
+     * Action to move the mark to a new creature you can see within range." Bonus Action, 90 feet, concentration. The
+     * Advantage on checks to find the target has nothing to act on here.
+     */
+    public static final Spell HUNTERS_MARK = new Spell(ResourceIds.HUNTERS_MARK, "Hunter's Mark", 1, CastingTime.BONUS, 90, true,
+            new SpellKind.Mark(Dice.of(1, 6), DamageType.FORCE, false));
+
+    /**
+     * Hex (Warlock). The seed: "Until the spell ends, you deal an extra 1d6 Necrotic damage to the target whenever you hit it
+     * with an attack roll." and "If the target drops to 0 Hit Points before this spell ends, you can take a Bonus Action on a
+     * later turn to curse a new creature." Bonus Action, 90 feet, concentration. The Disadvantage on ability checks with a
+     * chosen ability is not played: the one check there is here is the escape from a grip.
+     */
+    public static final Spell HEX = new Spell("hex", "Hex", 1, CastingTime.BONUS, 90, true,
+            new SpellKind.Mark(Dice.of(1, 6), DamageType.NECROTIC, true));
 
     // ---- Level 2 -------------------------------------------------------------------------------
 
@@ -126,12 +154,12 @@ public final class SpellCatalog {
             new SpellKind.Buff("bless", 3, 10, Dice.of(1, 4), Dice.of(1, 4), 0, false));
 
     /**
-     * Haste: +2 AC and an extra attack action. Doubled speed and Dex-save advantage are omitted (little effect here), and
-     * so, until the engine is told of a buff's end, is what the end of it does to the target: "When the spell ends,
-     * the target is Incapacitated and has a Speed of 0 until the end of its next turn".
+     * Haste: +2 AC and an extra attack action, and at its end the lethargy of the seed: "When the spell ends, the target is
+     * Incapacitated and has a Speed of 0 until the end of its next turn". Doubled speed and Dex-save advantage are omitted
+     * (little effect here).
      */
     public static final Spell HASTE = new Spell("haste", "Haste", 3, CastingTime.ACTION, 30, true,
-            new SpellKind.Buff("haste", 1, 10, null, null, 2, true));
+            new SpellKind.Buff("haste", 1, 10, null, null, 2, true).endingInLethargy());
 
     // ---- Lookup and groupings ------------------------------------------------------------------
 
@@ -145,8 +173,8 @@ public final class SpellCatalog {
     private static final Map<String, Spell> BY_ID = new LinkedHashMap<>();
 
     static {
-        for (Spell s : List.of(FIRE_BOLT, RAY_OF_FROST, ELDRITCH_BLAST, SACRED_FLAME, PRODUCE_FLAME, STARRY_WISP, GUIDING_BOLT,
-                BURNING_HANDS, SCORCHING_RAY, MOONBEAM, MIND_SPIKE, FIREBALL, CURE_WOUNDS, HEALING_WORD, HOLD_PERSON,
+        for (Spell s : List.of(FIRE_BOLT, RAY_OF_FROST, ELDRITCH_BLAST, SACRED_FLAME, PRODUCE_FLAME, STARRY_WISP, VICIOUS_MOCKERY, GUIDING_BOLT,
+                BURNING_HANDS, HUNTERS_MARK, HEX, SCORCHING_RAY, MOONBEAM, MIND_SPIKE, FIREBALL, CURE_WOUNDS, HEALING_WORD, HOLD_PERSON,
                 HYPNOTIC_PATTERN, BLESS, HASTE)) {
             BY_ID.put(s.id(), s);
         }

@@ -66,7 +66,12 @@ Details that matter when reading results:
 
 - **Choosing a routine.** A monster closes in for the routine that deals the most if it can reach a target for it.
   It then plays whichever routine deals the most from where it stands, each attack with the strongest option it can
-  use. A turn stops early if the target drops, as before.
+  use. When the target drops, each attack that is left goes to another hero it reaches from where the monster stands
+  (since rules version 6; before, the turn stopped there): see [hero-play.md](hero-play.md#the-rest-of-the-attacks).
+- **Shooting beside a hero.** A monster's ranged attack has Disadvantage while a hero that can act stands within 5 ft of
+  it (since rules version 6), and counts for 0.6 of what it deals when the monster picks among its attacks. So the 20
+  monsters whose best turn is a volley all strike a hero beside them instead. A monster does not step back or
+  turn on another hero for that ([hero-play.md](hero-play.md#shooting-beside-an-enemy)).
 - **Swaps.** "It can replace one attack with a Tail attack" widens the weakest attack of the routine, or the attack
   the text names. The monster then takes the stronger of the two.
 - **Legendary actions.** After another creature's turn a boss that can act spends one legendary action on the option
@@ -529,7 +534,8 @@ These are choices, not facts from the SRD. Each is visible in the overrides file
   nothing for a dropped troll (`RegenerationFeature`). A monster at 0 Hit Points is not simply out of the fight,
   though. Like every creature in this engine it makes death saving throws on its turns while the fight goes on: it
   dies on three failures and gets up with 1 Hit Point on a natural 20. A boss that gets up has its legendary actions
-  again.
+  again. In the libraries' fights 9, 11, 11 and 13% of the monsters a party drops get up at levels 3, 5, 11 and 17, and 5 to 7%
+  of those a lone hero drops (rules version 6).
 - **Initiative.** The seed's initiative-bonus column is also empty; monsters roll with their Dexterity modifier.
 - **Averages.** The damage audit compares dice means (2d6+4 is 11.0), not the rounded-down integers the stat blocks
   print.
@@ -558,9 +564,10 @@ occupied cell but cannot end its turn while sharing its cell with another creatu
   roster. Before this change the attack was resolved after the move, out of reach, and never hit: of 1,852
   opportunity attacks in the scenario library's fights none dealt damage. They hit now, and carry the attacker's
   on-hit features (Rage damage, Sneak Attack, Stunning Strike and the rest), except Divine Smite, which cannot follow
-  an attack made as a reaction. Sneak Attack, Colossus Slayer and Stunning Strike reset on their owner's turn only,
-  so an opportunity attack carries them only if the owner's own turn did not: once a round where the rules say once
-  a turn. That understates rogues, rangers and monks a little and is left for the hero work.
+  an attack made as a reaction. Sneak Attack, Colossus Slayer and Stunning Strike are once a turn, on anybody's turn: an
+  opportunity attack carries them whether or not the owner's own turn did (since rules version 6; before, they came back on
+  the owner's turn only). A strike at a boss that moves for a legendary action falls between two turns and counts as the
+  turn before.
 - **A walk cut short.** A mover dropped by a strike lies where it was struck; one whose Speed is 0 after it stops
   there; one that is killed stays. A mover that is down or Incapacitated (Stunned, say) can then take no action for
   the rest of its turn. One that is merely held in place (Grappled or Restrained: Speed 0) has stopped walking and
@@ -595,7 +602,9 @@ How the shared policy moves a creature, heroes and monsters alike (`MovementTact
   when it can bring it into reach this turn; else the best-scored opponent it can, the first of equals in the order
   of the fight. With all eight cells round a hero taken, the ninth goblin attacks another hero it can get at this
   turn; with none it closes up behind the others and uses whichever of its routines works from there (its Shortbow).
-  Hunter's Mark goes on the creature attacked. Spells and save actions keep the targets they had: whom a weapon
+  Hunter's Mark goes on the creature attacked. When that one drops and a hero has attacks left, it goes on to another in
+  reach, or walks to one with the movement it has left; a monster playing a routine does not walk for the rest of it
+  ([hero-play.md](hero-play.md#the-rest-of-the-attacks), since rules version 6). Spells and save actions keep the targets they had: whom a weapon
   could get at does not change whom a spell is cast at.
 - **The Dash.** The plain move is asked first. A creature that no walk it accepts brings into range (the distance,
   a wall, a crowd, difficult ground or a strike it will not take keeps it), and that has nothing that works from
@@ -666,7 +675,8 @@ measured on the same sample under the first Dash rule, between a tenth and a hal
 
 What the policy does not do:
 
-- It does not retreat, keep its distance, kite, or step back after attacking. It does not spread out against a
+- It does not retreat, keep its distance, kite, or step back after attacking, nor step away from an enemy before it
+  shoots, though a ranged attack beside one has Disadvantage since rules version 6: that is its next item. It does not spread out against a
   breath, take cover, block a doorway on purpose, guard an ally or flank.
 - It does not weigh what a better target is worth against the attack that leaving costs: it only asks whether it
   can afford the attack.
@@ -782,8 +792,8 @@ opponents.
 
 ## What changed in the numbers
 
-**What conditions changed** (rules version 5) is in [scenarios.md](scenarios.md#what-conditions-changed), measured on the
-libraries of today. The tables of this section are older.
+**What conditions changed** (rules version 5) and **what the Attack action changed** (rules version 6) are in
+[scenarios.md](scenarios.md#what-conditions-changed), measured on the libraries of today. The tables of this section are older.
 
 **Stored reports from before phase 2 are not comparable with new ones**, as reports from before phase 1 were not
 comparable with those after it.

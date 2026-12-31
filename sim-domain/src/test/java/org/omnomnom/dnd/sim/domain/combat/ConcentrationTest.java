@@ -205,14 +205,14 @@ class ConcentrationTest {
     void placingAMarkEndsAnotherConcentrationAndTheMarkCountsAsSomethingSustained() {
         Combatant ranger = new Combatant(Skirmish.spec(WIZARD, Side.PARTY, 60, at(2, 5))
                 .resources(List.of(ResourceSpec.longRest(ResourceIds.HUNTERS_MARK, 2)))
-                .spellcasting(new SpellcastingSpec(Ability.WIS, List.of(new SpellcastingSpec.Slot(2, 4)), List.of(), List.of(SpellCatalog.HOLD_PERSON), false))
+                .spellcasting(new SpellcastingSpec(Ability.WIS, List.of(new SpellcastingSpec.Slot(2, 4)), List.of(), List.of(SpellCatalog.HOLD_PERSON, SpellCatalog.HUNTERS_MARK), false))
                 .build());
         Combatant held = creature("held", Side.ENEMY, at(8, 5), NEVER);
         Combatant prey = creature("prey", Side.ENEMY, at(8, 8), NEVER);
         Skirmish skirmish = Skirmish.on(OPEN, ranger, held, prey);
         skirmish.turnOf(ranger, SPEED).castSpell(SpellCatalog.HOLD_PERSON, held);
 
-        assertThat(skirmish.turnOf(ranger, SPEED).markTarget(prey)).isTrue();
+        assertThat(skirmish.turnOf(ranger, SPEED).castSpell(SpellCatalog.HUNTERS_MARK, prey)).isPresent();
 
         assertThat(Conditions.canAct(held)).isTrue();
         assertThat(broken(skirmish)).containsExactly(new CombatEvent.ConcentrationBroken(WIZARD));
@@ -318,7 +318,7 @@ class ConcentrationTest {
     void theCasterStopsConcentratingWhenTheRoundsOfItsBuffRunOut(int rounds) {
         Combatant bard = casterOf(WIZARD, Side.PARTY, at(2, 5), SpellCatalog.HASTE);
         Combatant hasted = creature("hasted", Side.PARTY, at(4, 5), NEVER);
-        hasted.applyBuff(new BuffSpec("haste", WIZARD, rounds, null, null, 2, true, WIZARD));
+        hasted.applyBuff(new BuffSpec("haste", WIZARD, rounds, null, null, 2, true, WIZARD, false));
 
         EventLog log = idleRound(Skirmish.SEED, bard, "haste", hasted, creature("foe", Side.ENEMY, at(20, 5), NEVER));
 
