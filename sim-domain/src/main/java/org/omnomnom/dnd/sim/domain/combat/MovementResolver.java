@@ -20,11 +20,13 @@ final class MovementResolver {
     private final FightContext ctx;
     private final WeaponAttackResolver weapons;
     private final Effects effects;
+    private final GroundDamage ground;
 
-    MovementResolver(FightContext ctx, WeaponAttackResolver weapons, Effects effects) {
+    MovementResolver(FightContext ctx, WeaponAttackResolver weapons, Effects effects, GroundDamage ground) {
         this.ctx = ctx;
         this.weapons = weapons;
         this.effects = effects;
+        this.ground = ground;
     }
 
     /** How {@code self} may cross the grid right now ({@link TurnApi#passage}). */
@@ -224,9 +226,9 @@ final class MovementResolver {
                     logStretch(at + 1); // so that the log says where the two were too far apart
                     effects.breakHolds();
                 }
-                // Entering: nothing happens yet. A reaction to a creature that comes into a reach is taken at this
-                // point, the mover standing on the cell it has just stepped onto, and is followed by the same check
-                // that the mover still moves.
+                if (!entered(at + 1)) {
+                    return MoveOutcome.STOPPED;
+                }
             }
             logStretch(cells.size() - 1);
             return MoveOutcome.ARRIVED;
@@ -272,6 +274,26 @@ final class MovementResolver {
                 endOn(at);
                 return false;
             }
+            return true;
+        }
+
+        /**
+         * The mover has stepped onto the cell at index {@code at}, and the ground there may hurt it. False when the walk
+         * ends here because of that.
+         */
+        private boolean entered(int at) {
+            if (!ground.waitsOn(cells.get(at))) {
+                return true;
+            }
+            logStretch(at);
+            ground.comesOnto(mover);
+            if (!canWalk(mover)) {
+                endOn(at);
+                return false;
+            }
+            // Damage can break a concentration, and with it lift ground or free somebody: what is ahead is looked at anew.
+            passage = MovementRules.passageAlong(ctx, mover, cells);
+            reaches = reaches();
             return true;
         }
 

@@ -85,7 +85,7 @@ final class FightContext {
     }
 
     /**
-     * Log what something that {@code source} did earlier costs {@code bearer} on its own turn, under the name of the attack, action or
+     * Log what something that {@code source} did earlier costs {@code bearer} now, at its turn or as it moves, under the name of the attack, action or
      * spell it came with. What it costs one of its own side, the source itself among them, is no success of the source's.
      *
      * @param up whether the bearer had Hit Points to lose; what one at 0 takes is a failed death save, and in no figure

@@ -17,11 +17,12 @@ record Resolvers(
         DamageApplier applier = new DamageApplier(ctx, rolls, concentration, effects);
         LaterDamage later = new LaterDamage(ctx, applier);
         effects.whenARepeatFails(later::failedRepeat);
-        Riders riders = new Riders(rolls, effects, concentration, new ForcedMovement(ctx, effects), later);
+        GroundDamage ground = new GroundDamage(ctx, applier);
+        Riders riders = new Riders(rolls, effects, concentration, new ForcedMovement(ctx, effects, ground), later);
         SaveActionResolver saveActions = new SaveActionResolver(ctx, new SaveActionStrike(ctx, rolls, applier, riders, later));
         applier.atDeath(saveActions::useAtDeath);
         WeaponAttackResolver weapons = new WeaponAttackResolver(ctx, rolls, applier, riders);
-        MovementResolver movement = new MovementResolver(ctx, weapons, effects);
+        MovementResolver movement = new MovementResolver(ctx, weapons, effects, ground);
         return new Resolvers(ctx, rolls, weapons, movement, new SpellResolver(ctx, rolls, applier, riders, effects, later),
                 saveActions, new SpecialMoves(ctx, movement, weapons, saveActions), effects, concentration,
                 new StartOfTurn(ctx, applier, saveActions), later, new MonsterSpells(ctx, weapons, saveActions, riders, concentration), new Compulsions(ctx, effects));

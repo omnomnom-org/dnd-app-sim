@@ -163,7 +163,7 @@ class ForcedMovementTest {
         Combatant hero = hero("hero", 100, at(4, 5));
         Skirmish fight = skirmish(ground(), monster, hero);
         hero.setPosition(monster.position());
-        new ForcedMovement(fight.ctx(), fight.effects()).move(hero, monster, PUSH);
+        fight.forcedMovement().move(hero, monster, PUSH);
         assertThat(hero.position()).isEqualTo(at(3, 5));
         assertThat(fight.of(CombatEvent.Move.class)).isEmpty();
     }

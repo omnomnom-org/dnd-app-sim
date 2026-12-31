@@ -551,7 +551,7 @@ class HoldsAndLimitsTest {
         fight.turnOf(mage, SPEED).castSpell(SpellCatalog.HOLD_PERSON, held);
         assertThat(held.hasCondition(Condition.PARALYZED)).isTrue();
 
-        new Riders(new Rolls(fight.ctx()), fight.effects(), fight.resolvers().concentration(), new ForcedMovement(fight.ctx(), fight.effects()), null)
+        new Riders(new Rolls(fight.ctx()), fight.effects(), fight.resolvers().concentration(), fight.forcedMovement(), null)
                 .impose(mage, EffectSpec.of(WORM, "Touch", Ending.startOfTurnOf(WORM), Condition.PARALYZED));
 
         assertThat(mage.concentratingOn()).isNull();
