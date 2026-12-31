@@ -315,7 +315,7 @@ unknown field, as this endpoint does outside its members.
 
 At most one of `difficulty`, `cr` and `xp`. `percent`, `xp` and `variant` are whole numbers (`25.0` is one) and `cr` is
 a number: a fraction where none belongs, or a text, is `400` with the field. The monsters are picked by the rule that builds the
-[scenario libraries](../scenarios.md), from every monster the simulator plays fairly (210 of 341) and not only from the
+[scenario libraries](../scenarios.md), from every monster the simulator plays fairly (210 of 342) and not only from the
 libraries' roster. They never have more XP than the budget with its `percent`, and often less: XP comes in steps, so a
 percentage may change nothing (`sameAsUnchanged`). Where nothing fits at all, or nothing of a named shape, the request is
 `422 no-fitting-monsters` and says the budget. More monsters than a named map holds are `422 over-capacity`.
