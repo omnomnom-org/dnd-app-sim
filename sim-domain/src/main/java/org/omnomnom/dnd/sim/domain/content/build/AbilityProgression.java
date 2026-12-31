@@ -221,7 +221,7 @@ public final class AbilityProgression {
      */
     private static List<Ability> raise(Map<Ability, Integer> scores, Ability ability, int by, int maximum) {
         int old = scores.get(ability);
-        int next = Math.max(old, Math.min(maximum, old + by));
+        int next = Math.clamp((long) old + by, old, Math.max(old, maximum));
         scores.put(ability, next);
         return Collections.nCopies(next - old, ability);
     }

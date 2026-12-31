@@ -261,11 +261,15 @@ final class PartyRequests {
             return level == null
                     ? new PartyMemberSpec.Build(id, genome.toInput())
                     : new PartyMemberSpec.Hero(id, name, WholeNumber.Check.intOf(level), role, scores, genome.toInput(), choices(),
-                            background == null ? null : background.toPick(), picks());
+                            backgroundPick(), picks());
         }
 
         boolean namesFeats() {
             return background != null || feats != null && !feats.isEmpty();
+        }
+
+        private PartyMemberSpec.BackgroundPick backgroundPick() {
+            return background == null ? null : background.toPick();
         }
 
         private List<PartyMemberSpec.FeatPick> picks() {

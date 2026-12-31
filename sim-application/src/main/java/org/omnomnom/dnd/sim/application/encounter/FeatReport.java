@@ -169,12 +169,12 @@ final class FeatReport {
         if (named.isEmpty()) {
             return;
         }
-        List<FeatChoice> had = new ArrayList<>(choices.feats());
-        had.removeAll(named);
-        Set<FightingStyle> before = stylesWith(had);
+        List<FeatChoice> kept = new ArrayList<>(choices.feats());
+        kept.removeAll(named);
+        Set<FightingStyle> before = stylesWith(kept);
         for (FeatChoice choice : named) {
-            had.add(choice);
-            Set<FightingStyle> after = stylesWith(had);
+            kept.add(choice);
+            Set<FightingStyle> after = stylesWith(kept);
             if (before.contains(choice.feat().style().orElseThrow())) {
                 notes.add(new HeroView.Note(FEATS, "style-already-held", choice.feat().title()
                         + ": the hero's class gives this Fighting Style already, so " + instead(before, after)));
