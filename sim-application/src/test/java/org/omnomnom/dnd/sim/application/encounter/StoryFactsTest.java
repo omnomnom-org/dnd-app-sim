@@ -38,6 +38,7 @@ import org.omnomnom.dnd.sim.domain.combat.LegendaryOption;
 import org.omnomnom.dnd.sim.domain.combat.Mastery;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
+import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventSink;
 import org.omnomnom.dnd.sim.domain.combat.event.FightWatch;
@@ -134,9 +135,11 @@ class StoryFactsTest {
 
     @Test
     void theOpeningOfAKindIsThatOfTheFirstOfItToAct() {
-        StoryBook book = book(HERO, "wolf-1", "wolf-2");
-        play(book, 1, Map.of("wolf-1", with(blow("Claw", 20), HERO)::accept, "wolf-2", with(blow("Bite", 20), HERO)::accept),
-                hero(HERO, 40, 0, LAST), foe("wolf-1", 10, 0, SECOND), foe("wolf-2", 10, 1, FIRST));
+        StoryBook book = book(HERO, "wolf-1", "wolf-2", "wolf-3", "wolf-4");
+        TurnPolicy claw = with(blow("Claw", 20), HERO)::accept;
+        play(book, 1, Map.of("wolf-1", claw, "wolf-2", with(blow("Bite", 20), HERO)::accept, "wolf-3", claw, "wolf-4", claw),
+                hero(HERO, 40, 0, LAST), foe("wolf-1", 10, 0, SECOND), foe("wolf-2", 10, 1, FIRST),
+                foe("wolf-3", 10, 2, THIRD), foe("wolf-4", 10, 3, THIRD));
         assertThat(facts(book, "open")).containsExactly(tuple("wolf", "Bite"));
     }
 
