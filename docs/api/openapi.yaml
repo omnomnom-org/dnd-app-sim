@@ -1953,8 +1953,9 @@ components:
           minimum: 0
           description: |
             Turns `to` lost to a condition or a command of `from`. A turn that several hold down is one lost turn and goes to
-            the one whose hold is the oldest. A hold of the creature's own side is on no link, so the links into a node add up
-            to at most its `lost`.
+            the foe whose hold is the oldest: a hold of the creature's own side is passed over, also when a foe holds it too,
+            and a hold that is renewed counts as new. A turn that only its own side holds down is on no link, so the links
+            into a node add up to at most its `lost`.
     StoryDeed:
       type: object
       additionalProperties: false

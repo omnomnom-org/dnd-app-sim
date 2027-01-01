@@ -464,10 +464,60 @@ class StoryDeedsTest {
     }
 
     @Test
+    void wildShapeCountsOnlyWhenItHappens() {
+        StoryBook book = book(HERO, FOE);
+        CombatantSpec beast = spec("wolf", Side.PARTY, 11, new Cell(0, 0), LAST).attacks(List.of(hit(2))).build();
+        Combatant druid = paladin(new WildShapeFeature(beast, 5), new ResourceSpec(ResourceIds.WILD_SHAPE, 1, null, null),
+                spec(HERO, Side.PARTY, 40, new Cell(0, 0), FIRST));
+        // Asked for in each of three turns, with one use to spend.
+        play(book, 3, Map.of(HERO, TurnApi::takeForm), druid, foe(FOE, 100, 0, LAST));
+        assertThat(book.story().deeds()).containsExactly(new Story.Deed(HERO, "Wild Shape", 1, 0, true));
+    }
+
+    @Test
     void aDashIsADeedAndNotABigOne() {
         StoryBook book = book(HERO, FOE);
         play(book, 1, Map.of(HERO, TurnApi::dash), hero(HERO, 40, 0, FIRST), foe(FOE, 100, 0, LAST));
         assertThat(book.story().deeds()).containsExactly(new Story.Deed(HERO, "Dash", 1, 0, false));
+    }
+
+    // ---- order ---------------------------------------------------------------------------------
+
+    /** The names of the nodes run against the alphabet here, and no deed is done in the order of its name. */
+    @Test
+    void linksGoInTheOrderOfTheNodesAndTheDeedsOfANodeThenByName() {
+        String zombie = "zombie";
+        String mage = "mage";
+        String ape = "ape";
+        StoryBook book = book(zombie, mage, ape);
+        StoryWatch watch = book.open(
+                List.of(hero(zombie, 40, 0, FIRST), foe(mage, 40, 0, SECOND), foe(ape, 40, 1, LAST)), EventSink.NOOP);
+        takes(watch, ape, zombie, "Rock");
+        takes(watch, mage, zombie, "Bolt");
+        takes(watch, zombie, ape, "Tail");
+        takes(watch, zombie, mage, "Claw");
+        takes(watch, zombie, ape, "Bite");
+        takes(watch, zombie, mage, "Slam");
+        takes(watch, zombie, ape, "Gore");
+        takes(watch, zombie, mage, "Rend");
+        takes(watch, zombie, ape, "Wing");
+        book.close(watch, List.of(), new Encounter.RunResult(1, null));
+        assertThat(book.story().links())
+                .extracting(Story.Link::from, Story.Link::to)
+                .containsExactly(tuple(zombie, mage), tuple(zombie, ape), tuple(mage, zombie), tuple(ape, zombie));
+        assertThat(book.story().deeds())
+                .extracting(Story.Deed::by, Story.Deed::name)
+                .containsExactly(
+                        tuple(zombie, "Bite"), tuple(zombie, "Claw"), tuple(zombie, "Gore"), tuple(zombie, "Rend"),
+                        tuple(zombie, "Slam"), tuple(zombie, "Tail"), tuple(zombie, "Wing"), tuple(mage, "Bolt"),
+                        tuple(ape, "Rock"));
+    }
+
+    /** The watch hears that {@code by} takes a Hit Point from {@code from} with this deed. */
+    private static void takes(StoryWatch watch, String by, String from, String deed) {
+        watch.deedBegins(by, deed, false);
+        watch.hurt(by, from, 1, false, false);
+        watch.deedEnds();
     }
 
     // ---- turns taken ---------------------------------------------------------------------------

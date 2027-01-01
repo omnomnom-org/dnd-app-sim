@@ -625,8 +625,9 @@ side is friendly fire or help.
   link.
 - `healing`, `raised`: Hit Points regained, and how often that brought one of `to` up from 0.
 - `turnsTaken`: turns `to` lost to a condition or a command of `from`. A turn that several hold down is one lost turn and
-  goes to the one whose hold is the oldest. A hold of the creature's own side is on no link, and the turn lost after Haste
-  is nobody's, so the links into a node add up to at most its `lost`.
+  goes to the foe whose hold is the oldest: a hold of the creature's own side is passed over, also when a foe holds it too,
+  and a hold that is renewed counts as new. A turn that only its own side holds down is on no link, and neither is the turn
+  lost after Haste, so the links into a node add up to at most its `lost`.
 
 **Deeds** say what a node used, under the name of the spell, the weapon or the action. The `damage` of a node's deeds
 adds up to that of its links.
