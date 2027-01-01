@@ -169,6 +169,7 @@ public final class ContentJson {
         t.attacks().forEach(a -> attacks.add(attack(a)));
         n.put("legendaryActions", t.legendaryActions());
         n.put("creatureType", t.creatureType());
+        n.put("size", t.size().code());
         ArrayNode immunities = n.putArray("conditionImmunities");
         for (Condition condition : Condition.values()) {
             if (t.conditionImmunities().contains(condition)) {
@@ -344,6 +345,7 @@ public final class ContentJson {
         putNullable(n, "versatileDiceSides", w.versatileDiceSides());
         putNullable(n, "rangeNormalFt", w.rangeNormalFt());
         putNullable(n, "rangeLongFt", w.rangeLongFt());
+        n.put("mastery", w.mastery() == null ? null : w.mastery().name().toLowerCase(Locale.ROOT));
         return n;
     }
 

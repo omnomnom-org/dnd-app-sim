@@ -27,6 +27,10 @@ import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageResponse;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
+import org.omnomnom.dnd.sim.domain.content.MonsterMechanics;
+import org.omnomnom.dnd.sim.domain.content.MonsterSource;
+import org.omnomnom.dnd.sim.domain.content.MonsterSource.MonsterRow;
+import org.omnomnom.dnd.sim.domain.content.monster.MonsterCompiler;
 import org.omnomnom.dnd.sim.domain.core.Size;
 import org.omnomnom.dnd.sim.domain.dice.Advantage;
 import org.omnomnom.dnd.sim.domain.dice.Circumstances;
@@ -386,6 +390,21 @@ class WeaponMasteriesTest {
     void pushMovesACreatureThatIsLargeOrSmallerTenFeetAway(Size size, int endsAt) {
         Combatant hero = wielder();
         Combatant foe = foe(FOE, at(6, 5), it -> it.size(size));
+
+        attack(fight(hero, foe), hero, foe, blade(Mastery.PUSH));
+
+        assertThat(foe.position()).isEqualTo(at(endsAt, 5));
+    }
+
+    /** The size is the one of the monster's stat block: a Large one is moved, a Huge one stands. */
+    @ParameterizedTest
+    @CsvSource({"LARGE, 8", "HUGE, 6"})
+    void aPushReadsTheSizeOfAMonstersStatBlock(Size size, int endsAt) {
+        MonsterSource brute = new MonsterSource(new MonsterRow("brute", "Brute", 12, 100, 8, 10, 10, 10, 10, 10, 1), List.of(),
+                List.of(), List.of(), List.of(), List.of(), List.of(size), MonsterMechanics.NONE);
+        Combatant hero = wielder();
+        Combatant foe = MonsterCompiler.spawn(MonsterCompiler.compile(brute),
+                new MonsterCompiler.Placement(FOE, Side.ENEMY, at(6, 5)));
 
         attack(fight(hero, foe), hero, foe, blade(Mastery.PUSH));
 
