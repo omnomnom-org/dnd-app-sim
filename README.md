@@ -91,6 +91,7 @@ and is strong enough for, the fighting styles and class numbers the seed states,
 from its class's list or its subclass's text. The optimizer's builds and the reference party's fillers are assembled
 the same way. See [docs/hero-builds.md](docs/hero-builds.md) for the rules, what makes a build legal and the known
 gaps (no feats beyond Ability Score Improvement unless a person picks them, no magic items unless a person names them,
+no weapon masteries unless a person names them in `masteries`,
 no fighting with two weapons, armor budgets that are the simulator's assumption). Stored reports made before that work are not comparable with those made after it.
 
 What a hero then does with its turn (whom it heals and how it gets there, when it heals or buffs itself, which spells a

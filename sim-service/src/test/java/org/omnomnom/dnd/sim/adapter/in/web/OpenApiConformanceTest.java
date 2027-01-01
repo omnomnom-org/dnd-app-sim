@@ -536,6 +536,24 @@ class OpenApiConformanceTest {
     }
 
     @Test
+    void namedMasteriesConform() throws Exception {
+        String party = """
+                {"party":[
+                  {"type":"build","level":5,"genome":{"classSlug":"fighter"},"masteries":["Longsword","Warhammer"]},
+                  {"type":"build","level":1,"genome":{"classSlug":"rogue"},"masteries":["Dagger"]}],
+                 "enemies":[{"monsterSlug":"troll","count":1}],"runs":2,"seed":7}""";
+
+        JsonNode answer = send("/api/v1/simulate/encounter", party, 200);
+
+        conforms(answer, "EncounterResponse");
+        for (int i = 0; i < 2; i++) {
+            JsonNode hero = answer.get("members").get(i).get("hero");
+            conforms(hero, "HeroView");
+            conformsEach(hero.get("masteries"), "HeroMastery");
+        }
+    }
+
+    @Test
     void problemResponses() throws Exception {
         conforms(send("/api/v1/simulate/encounter", "{\"level\":4}", 400), "Problem");
         conforms(send("/api/v1/simulate/encounter", "{oops", 400), "Problem");

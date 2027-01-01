@@ -124,6 +124,13 @@ class and level was probed. One `partial` or `not-played` is a small gap, `full`
 big thing played. So a species can turn `full` into `partial`, never into `minimal`. The feat of Versatile counts at
 its own entry, as [a chosen feat](#chosen-feats), not a second time at the trait's.
 
+### Named masteries
+
+For a member that sends `masteries` and has a property of the list played, the row of Weapon Mastery is `partial`: a small
+gap if the weapon the hero fights with is among them, else a big one. The row of Tactical Master, which otherwise leaves
+it to this one to say, then shows for a fighter from level 9. A list of which nothing is played leaves the rows as they
+are.
+
 ## What favours every hero
 
 These are in no hero's entries, and each gives a hero more than it has at the table:
