@@ -267,7 +267,7 @@ public final class SpellRules {
 
     /**
      * The chosen spells the engine has a slot for, and what is always prepared, which it keeps whatever the slots are: a
-     * ranger, whose slots are not modelled, casts Hunter's Mark with its free uses and nothing else.
+     * ranger whose habits give it no slots casts Hunter's Mark with its free uses and nothing else.
      */
     private Set<String> chosenAndAlways(List<String> prepared) {
         int highest = engineHighestSlot();
@@ -298,7 +298,7 @@ public final class SpellRules {
         return standardPackage != null && standardPackage.mageArmor();
     }
 
-    /** The highest slot the engine gives the hero: none for a ranger, whose slots are not modelled, or a class without spells. */
+    /** The highest slot the engine gives the hero: none for a class without spells, or a ranger whose habits give it no slots. */
     private int engineHighestSlot() {
         return engineSlots().stream().mapToInt(SpellcastingSpec.Slot::level).max().orElse(0);
     }
