@@ -28,9 +28,12 @@ import org.omnomnom.dnd.sim.domain.combat.SpecialMove;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
+import org.omnomnom.dnd.sim.domain.combat.spell.BuffSpec;
 import org.omnomnom.dnd.sim.domain.content.feature.AdrenalineRushFeature;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
+import org.omnomnom.dnd.sim.domain.core.Condition;
+import org.omnomnom.dnd.sim.domain.core.DamageResponse;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
@@ -81,6 +84,7 @@ class FighterUsesPolicyTest {
         Combatant brute = new Combatant(CombatantSpec
                 .builder(id, id, Side.ENEMY, 5, AbilityScores.allTens(), AC, 1000)
                 .saveBonuses(Map.of(Ability.DEX, -50))
+                .diesAtZero(true)
                 .position(new Cell(HERE.x() + cellsEast, HERE.y()))
                 .build());
         CombatantTestAccess.setHp(brute, hp);
@@ -99,11 +103,15 @@ class FighterUsesPolicyTest {
 
     /** What the hero did in each of so many rounds, in which the policy plays it. */
     private static List<List<String>> rounds(int count, Combatant hero, Combatant... others) {
+        return rounds(Grid.open(40, 30), count, hero, others);
+    }
+
+    private static List<List<String>> rounds(Grid grid, int count, Combatant hero, Combatant... others) {
         List<Combatant> all = new ArrayList<>(List.of(hero));
         all.addAll(List.of(others));
         EventLog log = new EventLog();
         TurnPolicy policy = HalfSaves.told(TacticalPolicy.DEFAULT);
-        Encounter encounter = Encounter.builder(Grid.open(40, 30), all, new LabeledRandom(7))
+        Encounter encounter = Encounter.builder(grid, all, new LabeledRandom(7))
                 .policyFor(c -> c == hero ? policy : TurnPolicy.IDLE)
                 .sink(log)
                 .build();
@@ -168,6 +176,15 @@ class FighterUsesPolicyTest {
         assertThat(turn(hero, brute(20))).containsExactly(WIND);
     }
 
+    @Test
+    void noSecondWindIsSpentByOneThatCanRegainNoHitPoints() {
+        Combatant hero = hurt(fighter(5, List.of(winds(2))), 100);
+        hero.applyEffect(EffectSpec.of("devil", "Sting", Ending.OPEN).limiting(Limits.NONE.withoutHealing()));
+
+        assertThat(turn(hero, brute(1))).containsExactly(SWORD_NAME, SWORD_NAME);
+        assertThat(hero.resourceCount(ResourceIds.SECOND_WIND)).isEqualTo(2);
+    }
+
     // ---- Action Surge --------------------------------------------------------------------------
 
     @Test
@@ -226,6 +243,72 @@ class FighterUsesPolicyTest {
 
         assertThat(turn(hero, brute("near", 1, 20))).containsExactly(SWORD_NAME, SWORD_NAME);
         assertThat(hero.resourceCount(ResourceIds.ACTION_SURGE)).isEqualTo(1);
+    }
+
+    @Test
+    void noSurgeIsSpentOnWhatTheMainWeaponCannotHurtWhileAnotherWeaponCan() {
+        AttackProfile club = SureBlow.even(AC, "Club", AttackKind.MELEE, 4, DamageType.BLUDGEONING).reachFt(5).build();
+        Combatant hero = new Combatant(fighter(5, List.of(surges(1))).attacks(List.of(SWORD, club)).build());
+        Combatant skeleton = new Combatant(CombatantSpec
+                .builder("skeleton", "skeleton", Side.ENEMY, 5, AbilityScores.allTens(), AC, 1000)
+                .damageResponses(Map.of(DamageType.SLASHING, DamageResponse.IMMUNE))
+                .position(new Cell(HERE.x() + 1, HERE.y()))
+                .build());
+
+        assertThat(turn(hero, skeleton)).containsExactly("Club", "Club");
+        assertThat(hero.resourceCount(ResourceIds.ACTION_SURGE)).isEqualTo(1);
+    }
+
+    /** The one beside it that is left sleeps, and another is up: too far off for this turn, but nobody wakes the sleeper. */
+    @Test
+    void noSurgeIsSpentOnASleeperWhileAnotherEnemyIsUp() {
+        Combatant hero = new Combatant(fighter(5, List.of(surges(1))).build());
+        Combatant sleeper = brute("sleeper", -1, 1000);
+        sleeper.applyEffect(EffectSpec.of("somebody", "Hypnotic Pattern", new Ending.Rounds(10), Condition.INCAPACITATED)
+                .limiting(Limits.NONE.withSpeed(Limits.Speed.ZERO).endingOnDamage())
+                .heldBy("somebody"));
+
+        assertThat(turn(hero, brute("near", 1, 20), sleeper, brute("far", 12, 1000))).containsExactly(SWORD_NAME, SWORD_NAME);
+        assertThat(hero.resourceCount(ResourceIds.ACTION_SURGE)).isEqualTo(1);
+    }
+
+    /**
+     * In a passage one cell wide the way to the second enemy leads over where the first stands. Whether it can be reached is
+     * asked anew for a surge: what was laid out while the first stood says that it cannot.
+     */
+    @Test
+    void whetherASurgeHasAUseIsAskedOfTheGroundAsItIsNow() {
+        Grid passage = Grid.builder(40, 30)
+                .fillRect(0, HERE.y() - 1, 40, 1, true, null)
+                .fillRect(0, HERE.y() + 1, 40, 1, true, null)
+                .build();
+        Combatant hero = new Combatant(fighter(5, List.of()).build());
+        Combatant first = brute("first", 1, 10);
+        List<Combatant> second = List.of(brute("second", 2, 1000));
+        List<Boolean> reached = new ArrayList<>();
+        TurnPolicy asking = api -> {
+            MovementTactics moves = new MovementTactics(api, TacticsWeights.DEFAULT);
+            reached.add(moves.canStillReach(5, second));
+            api.attack(first, SWORD);
+            reached.add(moves.canStillReach(5, second));
+        };
+
+        Encounter.builder(passage, List.of(hero, first, second.getFirst()), new LabeledRandom(7))
+                .policyFor(c -> c == hero ? asking : TurnPolicy.IDLE)
+                .build()
+                .runRound();
+
+        assertThat(reached).containsExactly(false, true);
+    }
+
+    /** The surge comes when no attack is left at all, the one that a Haste gives included. */
+    @Test
+    void theAttackOfAHasteIsMadeBeforeTheSurge() {
+        Combatant hero = new Combatant(fighter(5, List.of(surges(1))).build());
+        hero.applyBuff(new BuffSpec("haste", "bard", 10, null, null, 2, true, null, false));
+
+        assertThat(turn(hero, brute(1)))
+                .containsExactly(SWORD_NAME, SWORD_NAME, SWORD_NAME, SURGE, SWORD_NAME, SWORD_NAME);
     }
 
     @Test

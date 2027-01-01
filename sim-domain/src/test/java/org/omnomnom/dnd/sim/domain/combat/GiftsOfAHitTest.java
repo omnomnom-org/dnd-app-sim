@@ -237,6 +237,20 @@ class GiftsOfAHitTest {
     }
 
     @Test
+    void theLastAttackOfAnActionKnocksDownWithAnActionSurgeStillToCome() {
+        Combatant goliath = new Combatant(SpeciesSheets.of(
+                base().resources(List.of(new ResourceSpec(ResourceIds.ACTION_SURGE, 1, Recharge.FULL, Recharge.FULL))),
+                SpeciesOption.HILLS_TUMBLE));
+        Combatant foe = foe();
+
+        hit(goliath, foe, BLADE);
+
+        assertThat(goliath.resourceCount(ResourceIds.ACTION_SURGE)).isOne();
+        assertThat(foe.hasCondition(Condition.PRONE)).isTrue();
+        assertThat(uses(goliath)).isEqualTo(USES - 1);
+    }
+
+    @Test
     void anArrowKnocksNobodyDown() {
         Combatant goliath = twoAttacks(SpeciesOption.HILLS_TUMBLE);
         Combatant foe = foe();
