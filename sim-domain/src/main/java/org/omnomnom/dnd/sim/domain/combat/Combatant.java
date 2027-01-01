@@ -564,6 +564,12 @@ public final class Combatant {
         return casting != null && casting.marksByWeapons();
     }
 
+    /** Whether it keeps a word that kills for a creature that it can kill, which is not the ordinary way. */
+    public boolean keepsTheKillingWord() {
+        SpellcastingSpec casting = spec.spellcasting();
+        return casting != null && casting.keepsTheKillingWord();
+    }
+
     /** Whether it has not put its weapon away to have a hand free. */
     public boolean hasItsWeaponOut() {
         return !weaponStowed;

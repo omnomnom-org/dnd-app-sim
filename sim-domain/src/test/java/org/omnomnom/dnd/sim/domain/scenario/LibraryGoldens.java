@@ -74,7 +74,7 @@ public final class LibraryGoldens {
         for (int level : LEVELS) {
             solo.set(String.valueOf(level), scenarios(EncounterRule.soloLibrary(roster, level, ScenarioLibrary.difficulties(level))));
             ArrayNode fights = day.putArray(String.valueOf(level));
-            ScenarioLibrary.day(ScenarioLibrary.load(catalog, source.xpByChallengeRating(), level)).forEach(s -> fights.add(s.id()));
+            ScenarioLibrary.day(catalog, source.xpByChallengeRating(), level).forEach(s -> fights.add(s.id()));
             ObjectNode bySize = party.putObject(String.valueOf(level));
             for (int size : PARTY_SIZES) {
                 bySize.set(String.valueOf(size), scenarios(EncounterRule.partyLibrary(roster, level, size, PartyScenarios.difficulties(level))));

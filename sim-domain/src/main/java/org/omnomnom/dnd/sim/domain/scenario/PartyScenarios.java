@@ -26,40 +26,31 @@ public final class PartyScenarios {
     private PartyScenarios() {}
 
     private static final List<Difficulty> USUAL = List.of(Difficulty.MODERATE, Difficulty.HIGH);
+    private static final List<Difficulty> FURTHEST_UP = List.of(Difficulty.HIGH, Difficulty.ABOVE_HIGH);
 
     private static final MapLayout MAP = Maps.PARTY_FIELD;
 
     /**
-     * The difficulties of a party's library at a level: Moderate and High, at level 5 High only, at level 17 Moderate
-     * only. At Low the reference party wins nearly everything, which the rules intend and which tells no build from
-     * another.
+     * The difficulties of a party's library at a level: Moderate and High; at levels 5 and 11 High and the step above it
+     * ({@link Difficulty#ABOVE_HIGH}); at level 17 High only. At Low the reference party wins nearly everything, which the
+     * rules intend and which tells no build from another, and at levels 5, 11 and 17 the same is true of much of what is
+     * below these sets.
      *
-     * <p>The two exceptions are a correction by level. It names levels and difficulties, never a shape or a monster.
-     * The budget for each character at which parties won 60 of 100 fights, all shapes together, was, measured on a trial
-     * build that also had rules planned for later:
-     *
-     * <pre>
-     * level    Moderate     High    won 60 of 100 at
-     *   3           225      400      270   between the two
-     *   5           750    1,100    1,275   above High
-     *  11         2,900    4,100    3,810   between the two
-     *  17         7,200   11,700    6,500   below Moderate
-     * </pre>
-     *
-     * <p>So the pair brackets the heroes at levels 3 and 11 and misses them at 5 and 17. The set of a level is the one
-     * knob when a library stops telling builds apart; see docs/scenarios.md.
+     * <p>This is a correction by level. It names levels and difficulties, never a shape or a monster. The set of a level is
+     * the one knob when a library stops telling builds apart; see docs/scenarios.md.
      */
     public static List<Difficulty> difficulties(int level) {
         return switch (level) {
-            case 5 -> List.of(Difficulty.HIGH);
-            case 17 -> List.of(Difficulty.MODERATE);
+            case 5, 11 -> FURTHEST_UP;
+            case 17 -> List.of(Difficulty.HIGH);
             default -> USUAL;
         };
     }
 
     /**
      * The party scenarios of a level for a party of {@code partySize}, built for that level and that size and no
-     * other. A scenario the rule cannot make for a size is absent from its list (it happens for a party of one only).
+     * other. A scenario the rule cannot make for a size is absent from its list (it happens for a party of one, and at level 5 for
+     * the pack above High of a party of two or three).
      *
      * @param xpByCr XP by challenge rating value, from the content source
      */

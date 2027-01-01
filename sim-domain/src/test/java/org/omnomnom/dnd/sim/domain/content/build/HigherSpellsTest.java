@@ -127,6 +127,23 @@ class HigherSpellsTest {
         return kit(classSlug, level, habits).caster("c", classSlug, Side.PARTY, new Cell(0, 0), AbilityScores.allTens());
     }
 
+    /** The habit of keeping the word that kills goes with the word, and with the new habits only. */
+    @ParameterizedTest
+    @CsvSource({"bard, 20, true", "bard, 19, false", "sorcerer, 20, false"})
+    void whoHasPowerWordKillKeepsItForOneItKills(String classSlug, int level, boolean keeps) {
+        assertThat(caster(classSlug, level, HeroHabits.RULES_26).keepsTheKillingWord()).isEqualTo(keeps);
+        assertThat(caster(classSlug, level, HeroHabits.RULES_25).keepsTheKillingWord()).isFalse();
+    }
+
+    @Test
+    void aWizardWhoNamesPowerWordKillKeepsItToo() {
+        Combatant wizard = kit("wizard", 17, HeroHabits.RULES_26)
+                .with(new HeroChoices(null, new SpellPicks(null, List.of("power-word-kill", "fireball"), null)))
+                .caster("w", "Wizard", Side.PARTY, new Cell(0, 0), AbilityScores.allTens());
+
+        assertThat(wizard.keepsTheKillingWord()).isTrue();
+    }
+
     @Test
     void aClericOfFiveHasOneMassHealingWord() {
         assertThat(caster("cleric", 5, HeroHabits.RULES_26).spells()).extracting(Spell::id)

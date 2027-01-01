@@ -237,7 +237,7 @@ class HeroMasteriesTest {
         assertThat(row.grade()).isEqualTo("partial");
         assertThat(row.text())
                 .isEqualTo("The mastery property of a weapon they did not name is not played, and neither is Nick.");
-        assertThat(row(unnamed, "Weapon Mastery").text()).isNotEqualTo(row.text());
+        assertThat(row(unnamed, "Weapon Mastery")).isNull();
     }
 
     /** What is not played of it stays a big gap where the hero's own weapon is the one left out. */
@@ -251,22 +251,27 @@ class HeroMasteriesTest {
         assertThat(main.fidelity().text()).doesNotContain("Weapon Mastery").isNotEmpty();
     }
 
-    /** A list of which nothing is played leaves the rows as they are for a hero who names none. */
+    /** A hero with a list of its own has not the standard one: where nothing of the list is played, no mastery is. */
     @Test
-    void anIdleListLeavesTheRowsAsTheyAre() {
-        HeroView idle = view(hero(5, gear(BuildClass.FIGHTER, LONGSWORD, true, false), "Club"));
+    void anIdleListPlaysNoMasteryAtAll() {
+        HeroView idle = view(hero(9, gear(BuildClass.FIGHTER, LONGSWORD, true, false), "Club"));
 
-        assertThat(idle.fidelity()).isEqualTo(view(hero(5, gear(BuildClass.FIGHTER, LONGSWORD, true, false))).fidelity());
+        assertThat(row(idle, "Weapon Mastery"))
+                .extracting(HeroView.Graded::grade, HeroView.Graded::text)
+                .containsExactly("not-played", "They use none of the weapons named, so no weapon mastery property is played.");
+        assertThat(row(idle, "Tactical Master"))
+                .extracting(HeroView.Graded::grade, HeroView.Graded::text)
+                .containsExactly("not-played", "Tactical Master is not played: no weapon of theirs is mastered.");
     }
 
-    /** Tactical Master is not played for a list, so it is said on its own row once the hero's weapon is mastered. */
+    /** Tactical Master is played for a list as for the standard one: on its own row, with what it never does. */
     @Test
-    void tacticalMasterStaysNotPlayed() {
+    void tacticalMasterIsPartlyPlayedForAListToo() {
         HeroView view = view(hero(9, gear(BuildClass.FIGHTER, LONGSWORD, true, false), LONGSWORD));
 
         HeroView.Graded tactical = row(view, "Tactical Master");
         assertThat(tactical).isNotNull();
-        assertThat(tactical.grade()).isEqualTo("not-played");
+        assertThat(tactical.grade()).isEqualTo("partial");
     }
 
     // ---- what the fight is ---------------------------------------------------------------------
@@ -276,10 +281,10 @@ class HeroMasteriesTest {
     void anUncarriedNameChangesNoFight() {
         GenomeInput genome = gear(BuildClass.FIGHTER, LONGSWORD, true, false);
 
-        List<Double> without = numbers(hero(5, genome));
+        List<Double> idle = numbers(hero(5, genome, "Club"));
 
-        assertThat(numbers(hero(5, genome, "Club"))).isEqualTo(without);
-        assertThat(numbers(hero(5, genome, LONGSWORD))).isNotEqualTo(without);
+        assertThat(numbers(hero(5, genome, WARHAMMER))).isEqualTo(idle);
+        assertThat(numbers(hero(5, genome, LONGSWORD))).isNotEqualTo(idle);
     }
 
     @Test

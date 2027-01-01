@@ -17,6 +17,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
+import org.omnomnom.dnd.sim.domain.core.Size;
 import org.omnomnom.dnd.sim.domain.content.MonsterSource;
 import org.omnomnom.dnd.sim.domain.content.build.BeastForms.Limits;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCompiler;
@@ -103,6 +104,13 @@ class BeastFormsTest {
         assertThat(beast.name()).isEqualTo(name);
         assertThat(List.of(beast.ac(), beast.speedFt(), beast.extraAttacks())).containsExactly(ac, speedFt, extraAttacks);
         assertThat(beast.attacks()).extracting(AttackProfile::attackBonus).containsOnly(attackBonus);
+    }
+
+    /** The form keeps the size of the Beast's stat block, as every creature made from a monster does. */
+    @ParameterizedTest
+    @CsvSource({"3, MEDIUM", "11, LARGE"})
+    void theFormHasTheSizeOfTheBeast(int level, Size size) {
+        assertThat(BeastForms.bestFor(source, level).size()).isEqualTo(size);
     }
 
     /**

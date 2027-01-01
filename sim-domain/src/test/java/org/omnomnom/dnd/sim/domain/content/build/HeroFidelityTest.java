@@ -182,27 +182,27 @@ class HeroFidelityTest {
         List<FeatureFidelity> features = rows.stream().filter(row -> row.from() == row.level()).toList();
 
         assertThat(features.stream().collect(Collectors.groupingBy(FeatureFidelity::grade, Collectors.counting())))
-                .isEqualTo(Map.of(SpellGrade.FULL, 64L, SpellGrade.PARTIAL, 37L, SpellGrade.NOT_PLAYED, 93L,
+                .isEqualTo(Map.of(SpellGrade.FULL, 71L, SpellGrade.PARTIAL, 42L, SpellGrade.NOT_PLAYED, 81L,
                         SpellGrade.NO_EFFECT, 38L));
-        assertThat(rows).hasSize(features.size() + 14);
+        assertThat(rows).hasSize(features.size() + 5);
     }
 
     /** Of each class at levels 1, 5, 11, 17 and 20: the tier, the big gaps over the big things played, the small gaps. */
     @Test
     void eachClassIsGradedAsItStands() {
         Map<String, String> expected = Map.ofEntries(
-                Map.entry("barbarian", "partial 1/2,1 | partial 1/5,1 | partial 3/6,2 | partial 3/6,6 | partial 3/7,8"),
-                Map.entry("bard", "partial 1/1,1 | minimal 2/1,2 | minimal 3/0,3 | minimal 3/0,4 | minimal 3/0,7"),
-                Map.entry("cleric", "partial 0/1,2 | minimal 3/1,4 | minimal 5/0,5 | minimal 6/0,6 | minimal 6/0,8"),
-                Map.entry("druid", "partial 0/1,2 | minimal 2/1,5 | minimal 4/0,6 | minimal 4/0,8 | minimal 4/0,11"),
-                Map.entry(FIGHTER, "minimal 2/0,0 | minimal 3/1,3 | minimal 4/2,4 | minimal 4/2,4 | minimal 5/3,5"),
+                Map.entry("barbarian", "partial 0/2,1 | partial 0/5,1 | partial 2/6,2 | partial 2/6,6 | partial 2/7,8"),
+                Map.entry("bard", "partial 1/1,1 | minimal 2/1,2 | minimal 2/1,4 | minimal 2/1,5 | minimal 2/1,8"),
+                Map.entry("cleric", "partial 0/1,2 | minimal 3/1,4 | minimal 4/1,6 | minimal 5/1,7 | minimal 5/1,9"),
+                Map.entry("druid", "partial 0/1,2 | partial 1/2,6 | partial 2/2,8 | partial 2/2,10 | partial 2/2,13"),
+                Map.entry(FIGHTER, "full 0/2,0 | partial 0/4,3 | partial 1/5,4 | partial 1/5,4 | partial 2/6,5"),
                 Map.entry("monk", "full 0/2,0 | partial 1/6,2 | partial 1/6,5 | partial 2/6,5 | partial 3/7,6"),
-                Map.entry("paladin", "partial 1/2,2 | partial 2/4,4 | partial 3/5,4 | partial 3/5,6 | partial 4/5,8"),
-                Map.entry("ranger", "minimal 2/1,0 | partial 2/3,1 | minimal 4/3,2 | minimal 5/4,3 | minimal 5/4,6"),
-                Map.entry("rogue", "partial 1/1,0 | partial 2/3,1 | partial 2/3,3 | partial 3/3,4 | minimal 4/3,6"),
-                Map.entry("sorcerer", "partial 1/1,1 | partial 1/3,4 | minimal 3/2,4 | minimal 3/2,5 | minimal 3/2,8"),
-                Map.entry("warlock", "partial 0/1,2 | partial 0/4,4 | partial 3/4,4 | partial 4/4,4 | partial 4/4,5"),
-                Map.entry("wizard", "partial 0/1,1 | partial 0/1,2 | minimal 1/0,3 | minimal 2/0,3 | minimal 3/0,5"));
+                Map.entry("paladin", "partial 0/3,2 | partial 1/5,4 | partial 2/6,4 | partial 2/6,6 | partial 3/6,8"),
+                Map.entry("ranger", "partial 0/2,1 | partial 0/4,2 | partial 2/4,3 | partial 3/5,4 | partial 3/5,7"),
+                Map.entry("rogue", "partial 0/1,1 | partial 1/3,2 | partial 1/3,4 | partial 2/3,5 | partial 3/3,7"),
+                Map.entry("sorcerer", "partial 1/1,1 | partial 1/3,4 | partial 2/3,5 | partial 2/3,6 | partial 2/3,9"),
+                Map.entry("warlock", "partial 0/1,2 | partial 0/4,4 | partial 1/5,5 | partial 2/5,5 | partial 2/5,6"),
+                Map.entry("wizard", "partial 0/1,1 | partial 0/1,2 | partial 0/1,4 | partial 1/1,4 | minimal 2/1,6"));
 
         List<FeatureFidelity> rows = table();
         try (SqliteContentSource source = SqliteContentSource.open()) {

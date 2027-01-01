@@ -99,12 +99,11 @@ class ScenarioBandsTest {
     private record PartyLibrary(int level, int partySize) {}
 
     /**
-     * The party libraries without a monster that attacks an area, written down so that they are seen. Four characters of
-     * level 5 have a budget at High, and of level 17 at Moderate, that buys no monster with an area from the roster
-     * (docs/scenarios.md, "What stays weak"). The parties of one and two are in no evaluation.
+     * The party libraries without a monster that attacks an area, written down so that they are seen: no budget of theirs buys
+     * one from the roster (docs/scenarios.md, "What stays weak"). The parties of one and two are in no evaluation.
      */
-    private static final Set<PartyLibrary> WITHOUT_AN_AREA = Set.of(new PartyLibrary(5, 4), new PartyLibrary(17, 4),
-            new PartyLibrary(3, 1), new PartyLibrary(5, 1), new PartyLibrary(11, 1), new PartyLibrary(3, 2), new PartyLibrary(17, 2));
+    private static final Set<PartyLibrary> WITHOUT_AN_AREA = Set.of(new PartyLibrary(17, 4),
+            new PartyLibrary(3, 1), new PartyLibrary(5, 1), new PartyLibrary(11, 1), new PartyLibrary(3, 2));
 
     @Test
     void thePartyLibrariesWithoutAnAreaAreTheseAndNoOthers() {

@@ -332,6 +332,7 @@ public final class MonsterCompiler {
                         placement.id(), template.name(), placement.side(),
                         1, // monsters have no character level; proficiency comes from save overrides
                         template.abilities(), template.ac(), template.maxHp())
+                .size(template.size())
                 .speedFt(template.speedFt())
                 .saveBonuses(template.saveBonuses())
                 .damageResponses(template.damageResponses())

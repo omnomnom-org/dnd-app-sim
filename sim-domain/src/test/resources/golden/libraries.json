@@ -1,27 +1,27 @@
 {
  "about": "Recorded from this engine by ./gradlew recordGoldenFiles. Do not edit. Record it again only when the engine is meant to behave differently: that is a behaviour change that must be explained in the pull request.",
- "stamp": {"rulesVersion":25,"libraryVersion":3},
+ "stamp": {"rulesVersion":26,"libraryVersion":4},
  "budget": {
-  "1": {"easy":25,"low":50,"moderate":75,"high":100},
-  "2": {"easy":50,"low":100,"moderate":150,"high":200},
-  "3": {"easy":75,"low":150,"moderate":225,"high":400},
-  "4": {"easy":125,"low":250,"moderate":375,"high":500},
-  "5": {"easy":250,"low":500,"moderate":750,"high":1100},
-  "6": {"easy":300,"low":600,"moderate":1000,"high":1400},
-  "7": {"easy":375,"low":750,"moderate":1300,"high":1700},
-  "8": {"easy":500,"low":1000,"moderate":1700,"high":2100},
-  "9": {"easy":650,"low":1300,"moderate":2000,"high":2600},
-  "10": {"easy":800,"low":1600,"moderate":2300,"high":3100},
-  "11": {"easy":950,"low":1900,"moderate":2900,"high":4100},
-  "12": {"easy":1100,"low":2200,"moderate":3700,"high":4700},
-  "13": {"easy":1300,"low":2600,"moderate":4200,"high":5400},
-  "14": {"easy":1450,"low":2900,"moderate":4900,"high":6200},
-  "15": {"easy":1650,"low":3300,"moderate":5400,"high":7800},
-  "16": {"easy":1900,"low":3800,"moderate":6100,"high":9800},
-  "17": {"easy":2250,"low":4500,"moderate":7200,"high":11700},
-  "18": {"easy":2500,"low":5000,"moderate":8700,"high":14200},
-  "19": {"easy":2750,"low":5500,"moderate":10700,"high":17200},
-  "20": {"easy":3200,"low":6400,"moderate":13200,"high":22000}
+  "1": {"easy":25,"low":50,"moderate":75,"high":100,"above-high":125},
+  "2": {"easy":50,"low":100,"moderate":150,"high":200,"above-high":250},
+  "3": {"easy":75,"low":150,"moderate":225,"high":400,"above-high":500},
+  "4": {"easy":125,"low":250,"moderate":375,"high":500,"above-high":625},
+  "5": {"easy":250,"low":500,"moderate":750,"high":1100,"above-high":1375},
+  "6": {"easy":300,"low":600,"moderate":1000,"high":1400,"above-high":1750},
+  "7": {"easy":375,"low":750,"moderate":1300,"high":1700,"above-high":2125},
+  "8": {"easy":500,"low":1000,"moderate":1700,"high":2100,"above-high":2625},
+  "9": {"easy":650,"low":1300,"moderate":2000,"high":2600,"above-high":3250},
+  "10": {"easy":800,"low":1600,"moderate":2300,"high":3100,"above-high":3875},
+  "11": {"easy":950,"low":1900,"moderate":2900,"high":4100,"above-high":5125},
+  "12": {"easy":1100,"low":2200,"moderate":3700,"high":4700,"above-high":5875},
+  "13": {"easy":1300,"low":2600,"moderate":4200,"high":5400,"above-high":6750},
+  "14": {"easy":1450,"low":2900,"moderate":4900,"high":6200,"above-high":7750},
+  "15": {"easy":1650,"low":3300,"moderate":5400,"high":7800,"above-high":9750},
+  "16": {"easy":1900,"low":3800,"moderate":6100,"high":9800,"above-high":12250},
+  "17": {"easy":2250,"low":4500,"moderate":7200,"high":11700,"above-high":14625},
+  "18": {"easy":2500,"low":5000,"moderate":8700,"high":14200,"above-high":17750},
+  "19": {"easy":2750,"low":5500,"moderate":10700,"high":17200,"above-high":21500},
+  "20": {"easy":3200,"low":6400,"moderate":13200,"high":22000,"above-high":27500}
  },
  "roster": [
   {"slug":"goblin-minion","cr":0.125,"xp":25,"kind":"ranged","legendary":false,"fidelity":"partial"},
@@ -346,6 +346,7 @@
     "xp": 2900,
     "enemies": [{"monster":"shield-guardian","count":1}]
    },
+   {"id":"solo-l11-single-high","shape":"single","difficulty":"high","map":"open-field","budget":4100,"xp":3900,"enemies":[{"monster":"hydra","count":1}]},
    {
     "id": "solo-l11-pack-easy",
     "shape": "pack",
@@ -365,6 +366,15 @@
     "xp": 2200,
     "enemies": [{"monster":"wereboar-human","count":2}]
    },
+   {
+    "id": "solo-l11-pack-high",
+    "shape": "pack",
+    "difficulty": "high",
+    "map": "corridor-chokepoint",
+    "budget": 4100,
+    "xp": 3600,
+    "enemies": [{"monster":"earth-elemental","count":2}]
+   },
    {"id":"solo-l11-swarm-easy","shape":"swarm","difficulty":"easy","map":"open-field","budget":950,"xp":800,"enemies":[{"monster":"dire-wolf","count":4}]},
    {"id":"solo-l11-swarm-low","shape":"swarm","difficulty":"low","map":"open-field","budget":1900,"xp":1800,"enemies":[{"monster":"berserker","count":4}]},
    {
@@ -376,6 +386,7 @@
     "xp": 2800,
     "enemies": [{"monster":"owlbear","count":4}]
    },
+   {"id":"solo-l11-swarm-high","shape":"swarm","difficulty":"high","map":"open-field","budget":4100,"xp":3500,"enemies":[{"monster":"owlbear","count":5}]},
    {
     "id": "solo-l11-mixed-easy",
     "shape": "mixed",
@@ -402,10 +413,18 @@
     "budget": 2900,
     "xp": 2500,
     "enemies": [{"monster":"red-dragon-wyrmling","count":1},{"monster":"manticore","count":2}]
+   },
+   {
+    "id": "solo-l11-mixed-high",
+    "shape": "mixed",
+    "difficulty": "high",
+    "map": "corridor-chokepoint",
+    "budget": 4100,
+    "xp": 4000,
+    "enemies": [{"monster":"earth-elemental","count":1},{"monster":"guard-captain","count":2}]
    }
   ],
   "17": [
-   {"id":"solo-l17-single-easy","shape":"single","difficulty":"easy","map":"open-field","budget":2250,"xp":1800,"enemies":[{"monster":"triceratops","count":1}]},
    {"id":"solo-l17-single-low","shape":"single","difficulty":"low","map":"open-field","budget":4500,"xp":3900,"enemies":[{"monster":"hezrou","count":1}]},
    {
     "id": "solo-l17-single-moderate",
@@ -417,13 +436,13 @@
     "enemies": [{"monster":"remorhaz","count":1}]
    },
    {
-    "id": "solo-l17-pack-easy",
-    "shape": "pack",
-    "difficulty": "easy",
-    "map": "corridor-chokepoint",
-    "budget": 2250,
-    "xp": 2200,
-    "enemies": [{"monster":"wereboar-human","count":2}]
+    "id": "solo-l17-single-high",
+    "shape": "single",
+    "difficulty": "high",
+    "map": "open-field",
+    "budget": 11700,
+    "xp": 10000,
+    "enemies": [{"monster":"adult-white-dragon","count":1}]
    },
    {
     "id": "solo-l17-pack-low",
@@ -443,7 +462,15 @@
     "xp": 6900,
     "enemies": [{"monster":"medusa","count":3}]
    },
-   {"id":"solo-l17-swarm-easy","shape":"swarm","difficulty":"easy","map":"open-field","budget":2250,"xp":2250,"enemies":[{"monster":"polar-bear","count":5}]},
+   {
+    "id": "solo-l17-pack-high",
+    "shape": "pack",
+    "difficulty": "high",
+    "map": "corridor-chokepoint",
+    "budget": 11700,
+    "xp": 11700,
+    "enemies": [{"monster":"frost-giant","count":3}]
+   },
    {"id":"solo-l17-swarm-low","shape":"swarm","difficulty":"low","map":"open-field","budget":4500,"xp":4400,"enemies":[{"monster":"ettin","count":4}]},
    {
     "id": "solo-l17-swarm-moderate",
@@ -455,13 +482,13 @@
     "enemies": [{"monster":"triceratops","count":4}]
    },
    {
-    "id": "solo-l17-mixed-easy",
-    "shape": "mixed",
-    "difficulty": "easy",
-    "map": "corridor-chokepoint",
-    "budget": 2250,
-    "xp": 2000,
-    "enemies": [{"monster":"red-dragon-wyrmling","count":1},{"monster":"bandit-captain","count":2}]
+    "id": "solo-l17-swarm-high",
+    "shape": "swarm",
+    "difficulty": "high",
+    "map": "open-field",
+    "budget": 11700,
+    "xp": 11600,
+    "enemies": [{"monster":"shield-guardian","count":4}]
    },
    {
     "id": "solo-l17-mixed-low",
@@ -480,6 +507,15 @@
     "budget": 7200,
     "xp": 6500,
     "enemies": [{"monster":"giant-ape","count":1},{"monster":"werebear-human","count":2}]
+   },
+   {
+    "id": "solo-l17-mixed-high",
+    "shape": "mixed",
+    "difficulty": "high",
+    "map": "corridor-chokepoint",
+    "budget": 11700,
+    "xp": 10800,
+    "enemies": [{"monster":"young-blue-dragon","count":1},{"monster":"stone-giant","count":2}]
    }
   ]
  },
@@ -773,11 +809,29 @@
   "5": {
    "1": [
     {"id":"party-l5-pack-high","shape":"pack","difficulty":"high","map":"party-field","budget":1100,"xp":1100,"enemies":[{"monster":"ettin","count":1}]},
-    {"id":"party-l5-swarm-high","shape":"swarm","difficulty":"high","map":"party-field","budget":1100,"xp":900,"enemies":[{"monster":"ogre","count":2}]}
+    {"id":"party-l5-swarm-high","shape":"swarm","difficulty":"high","map":"party-field","budget":1100,"xp":900,"enemies":[{"monster":"ogre","count":2}]},
+    {
+     "id": "party-l5-swarm-above-high",
+     "shape": "swarm",
+     "difficulty": "above-high",
+     "map": "party-field",
+     "budget": 1375,
+     "xp": 1350,
+     "enemies": [{"monster":"ogre","count":3}]
+    }
    ],
    "2": [
     {"id":"party-l5-pack-high","shape":"pack","difficulty":"high","map":"party-field","budget":2200,"xp":2200,"enemies":[{"monster":"ettin","count":2}]},
     {"id":"party-l5-swarm-high","shape":"swarm","difficulty":"high","map":"party-field","budget":2200,"xp":1800,"enemies":[{"monster":"ogre","count":4}]},
+    {
+     "id": "party-l5-swarm-above-high",
+     "shape": "swarm",
+     "difficulty": "above-high",
+     "map": "party-field",
+     "budget": 2750,
+     "xp": 2700,
+     "enemies": [{"monster":"ogre","count":6}]
+    },
     {
      "id": "party-l5-mixed-high",
      "shape": "mixed",
@@ -786,11 +840,29 @@
      "budget": 2200,
      "xp": 2000,
      "enemies": [{"monster":"red-dragon-wyrmling","count":1},{"monster":"berserker","count":2}]
+    },
+    {
+     "id": "party-l5-mixed-above-high",
+     "shape": "mixed",
+     "difficulty": "above-high",
+     "map": "party-field",
+     "budget": 2750,
+     "xp": 2500,
+     "enemies": [{"monster":"red-dragon-wyrmling","count":1},{"monster":"owlbear","count":2}]
     }
    ],
    "3": [
     {"id":"party-l5-pack-high","shape":"pack","difficulty":"high","map":"party-field","budget":3300,"xp":3300,"enemies":[{"monster":"ettin","count":3}]},
     {"id":"party-l5-swarm-high","shape":"swarm","difficulty":"high","map":"party-field","budget":3300,"xp":3150,"enemies":[{"monster":"ogre","count":7}]},
+    {
+     "id": "party-l5-swarm-above-high",
+     "shape": "swarm",
+     "difficulty": "above-high",
+     "map": "party-field",
+     "budget": 4125,
+     "xp": 4050,
+     "enemies": [{"monster":"ogre","count":9}]
+    },
     {
      "id": "party-l5-mixed-high",
      "shape": "mixed",
@@ -799,11 +871,38 @@
      "budget": 3300,
      "xp": 3200,
      "enemies": [{"monster":"red-dragon-wyrmling","count":1},{"monster":"owlbear","count":3}]
+    },
+    {
+     "id": "party-l5-mixed-above-high",
+     "shape": "mixed",
+     "difficulty": "above-high",
+     "map": "party-field",
+     "budget": 4125,
+     "xp": 3900,
+     "enemies": [{"monster":"werebear-human","count":1},{"monster":"owlbear","count":3}]
     }
    ],
    "4": [
     {"id":"party-l5-pack-high","shape":"pack","difficulty":"high","map":"party-field","budget":4400,"xp":4400,"enemies":[{"monster":"ettin","count":4}]},
+    {
+     "id": "party-l5-pack-above-high",
+     "shape": "pack",
+     "difficulty": "above-high",
+     "map": "party-field",
+     "budget": 5500,
+     "xp": 5500,
+     "enemies": [{"monster":"ettin","count":5}]
+    },
     {"id":"party-l5-swarm-high","shape":"swarm","difficulty":"high","map":"party-field","budget":4400,"xp":4050,"enemies":[{"monster":"ogre","count":9}]},
+    {
+     "id": "party-l5-swarm-above-high",
+     "shape": "swarm",
+     "difficulty": "above-high",
+     "map": "party-field",
+     "budget": 5500,
+     "xp": 5400,
+     "enemies": [{"monster":"ogre","count":12}]
+    },
     {
      "id": "party-l5-mixed-high",
      "shape": "mixed",
@@ -812,11 +911,38 @@
      "budget": 4400,
      "xp": 4050,
      "enemies": [{"monster":"earth-elemental","count":1},{"monster":"berserker","count":5}]
+    },
+    {
+     "id": "party-l5-mixed-above-high",
+     "shape": "mixed",
+     "difficulty": "above-high",
+     "map": "party-field",
+     "budget": 5500,
+     "xp": 5100,
+     "enemies": [{"monster":"young-white-dragon","count":1},{"monster":"owlbear","count":4}]
     }
    ],
    "5": [
     {"id":"party-l5-pack-high","shape":"pack","difficulty":"high","map":"party-field","budget":5500,"xp":5500,"enemies":[{"monster":"ettin","count":5}]},
+    {
+     "id": "party-l5-pack-above-high",
+     "shape": "pack",
+     "difficulty": "above-high",
+     "map": "party-field",
+     "budget": 6875,
+     "xp": 6600,
+     "enemies": [{"monster":"ettin","count":6}]
+    },
     {"id":"party-l5-swarm-high","shape":"swarm","difficulty":"high","map":"party-field","budget":5500,"xp":5400,"enemies":[{"monster":"ogre","count":12}]},
+    {
+     "id": "party-l5-swarm-above-high",
+     "shape": "swarm",
+     "difficulty": "above-high",
+     "map": "party-field",
+     "budget": 6875,
+     "xp": 6750,
+     "enemies": [{"monster":"ogre","count":15}]
+    },
     {
      "id": "party-l5-mixed-high",
      "shape": "mixed",
@@ -825,11 +951,38 @@
      "budget": 5500,
      "xp": 5450,
      "enemies": [{"monster":"young-white-dragon","count":1},{"monster":"berserker","count":7}]
+    },
+    {
+     "id": "party-l5-mixed-above-high",
+     "shape": "mixed",
+     "difficulty": "above-high",
+     "map": "party-field",
+     "budget": 6875,
+     "xp": 6400,
+     "enemies": [{"monster":"young-black-dragon","count":1},{"monster":"owlbear","count":5}]
     }
    ],
    "6": [
     {"id":"party-l5-pack-high","shape":"pack","difficulty":"high","map":"party-field","budget":6600,"xp":6600,"enemies":[{"monster":"ettin","count":6}]},
+    {
+     "id": "party-l5-pack-above-high",
+     "shape": "pack",
+     "difficulty": "above-high",
+     "map": "party-field",
+     "budget": 8250,
+     "xp": 7700,
+     "enemies": [{"monster":"ettin","count":7}]
+    },
     {"id":"party-l5-swarm-high","shape":"swarm","difficulty":"high","map":"party-field","budget":6600,"xp":6300,"enemies":[{"monster":"ogre","count":14}]},
+    {
+     "id": "party-l5-swarm-above-high",
+     "shape": "swarm",
+     "difficulty": "above-high",
+     "map": "party-field",
+     "budget": 8250,
+     "xp": 8100,
+     "enemies": [{"monster":"ogre","count":18}]
+    },
     {
      "id": "party-l5-mixed-high",
      "shape": "mixed",
@@ -838,29 +991,29 @@
      "budget": 6600,
      "xp": 6500,
      "enemies": [{"monster":"young-black-dragon","count":1},{"monster":"berserker","count":8}]
+    },
+    {
+     "id": "party-l5-mixed-above-high",
+     "shape": "mixed",
+     "difficulty": "above-high",
+     "map": "party-field",
+     "budget": 8250,
+     "xp": 8100,
+     "enemies": [{"monster":"young-green-dragon","count":1},{"monster":"owlbear","count":6}]
     }
    ]
   },
   "11": {
    "1": [
-    {
-     "id": "party-l11-pack-moderate",
-     "shape": "pack",
-     "difficulty": "moderate",
-     "map": "party-field",
-     "budget": 2900,
-     "xp": 2900,
-     "enemies": [{"monster":"shield-guardian","count":1}]
-    },
     {"id":"party-l11-pack-high","shape":"pack","difficulty":"high","map":"party-field","budget":4100,"xp":3900,"enemies":[{"monster":"hydra","count":1}]},
     {
-     "id": "party-l11-swarm-moderate",
-     "shape": "swarm",
-     "difficulty": "moderate",
+     "id": "party-l11-pack-above-high",
+     "shape": "pack",
+     "difficulty": "above-high",
      "map": "party-field",
-     "budget": 2900,
-     "xp": 2200,
-     "enemies": [{"monster":"wereboar-human","count":2}]
+     "budget": 5125,
+     "xp": 5000,
+     "enemies": [{"monster":"bone-devil","count":1}]
     },
     {
      "id": "party-l11-swarm-high",
@@ -870,27 +1023,27 @@
      "budget": 4100,
      "xp": 3600,
      "enemies": [{"monster":"earth-elemental","count":2}]
+    },
+    {
+     "id": "party-l11-swarm-above-high",
+     "shape": "swarm",
+     "difficulty": "above-high",
+     "map": "party-field",
+     "budget": 5125,
+     "xp": 4600,
+     "enemies": [{"monster":"medusa","count":2}]
     }
    ],
    "2": [
-    {
-     "id": "party-l11-pack-moderate",
-     "shape": "pack",
-     "difficulty": "moderate",
-     "map": "party-field",
-     "budget": 5800,
-     "xp": 5800,
-     "enemies": [{"monster":"shield-guardian","count":2}]
-    },
     {"id":"party-l11-pack-high","shape":"pack","difficulty":"high","map":"party-field","budget":8200,"xp":7800,"enemies":[{"monster":"hydra","count":2}]},
     {
-     "id": "party-l11-swarm-moderate",
-     "shape": "swarm",
-     "difficulty": "moderate",
+     "id": "party-l11-pack-above-high",
+     "shape": "pack",
+     "difficulty": "above-high",
      "map": "party-field",
-     "budget": 5800,
-     "xp": 5500,
-     "enemies": [{"monster":"wereboar-human","count":5}]
+     "budget": 10250,
+     "xp": 10000,
+     "enemies": [{"monster":"bone-devil","count":2}]
     },
     {
      "id": "party-l11-swarm-high",
@@ -902,13 +1055,13 @@
      "enemies": [{"monster":"earth-elemental","count":4}]
     },
     {
-     "id": "party-l11-mixed-moderate",
-     "shape": "mixed",
-     "difficulty": "moderate",
+     "id": "party-l11-swarm-above-high",
+     "shape": "swarm",
+     "difficulty": "above-high",
      "map": "party-field",
-     "budget": 5800,
-     "xp": 5100,
-     "enemies": [{"monster":"giant-ape","count":1},{"monster":"ettin","count":2}]
+     "budget": 10250,
+     "xp": 9200,
+     "enemies": [{"monster":"medusa","count":4}]
     },
     {
      "id": "party-l11-mixed-high",
@@ -918,27 +1071,27 @@
      "budget": 8200,
      "xp": 7500,
      "enemies": [{"monster":"young-green-dragon","count":1},{"monster":"troll","count":2}]
+    },
+    {
+     "id": "party-l11-mixed-above-high",
+     "shape": "mixed",
+     "difficulty": "above-high",
+     "map": "party-field",
+     "budget": 10250,
+     "xp": 9600,
+     "enemies": [{"monster":"young-blue-dragon","count":1},{"monster":"wyvern","count":2}]
     }
    ],
    "3": [
-    {
-     "id": "party-l11-pack-moderate",
-     "shape": "pack",
-     "difficulty": "moderate",
-     "map": "party-field",
-     "budget": 8700,
-     "xp": 8700,
-     "enemies": [{"monster":"shield-guardian","count":3}]
-    },
     {"id":"party-l11-pack-high","shape":"pack","difficulty":"high","map":"party-field","budget":12300,"xp":11700,"enemies":[{"monster":"hydra","count":3}]},
     {
-     "id": "party-l11-swarm-moderate",
-     "shape": "swarm",
-     "difficulty": "moderate",
+     "id": "party-l11-pack-above-high",
+     "shape": "pack",
+     "difficulty": "above-high",
      "map": "party-field",
-     "budget": 8700,
-     "xp": 7700,
-     "enemies": [{"monster":"wereboar-human","count":7}]
+     "budget": 15375,
+     "xp": 15000,
+     "enemies": [{"monster":"bone-devil","count":3}]
     },
     {
      "id": "party-l11-swarm-high",
@@ -950,13 +1103,13 @@
      "enemies": [{"monster":"earth-elemental","count":6}]
     },
     {
-     "id": "party-l11-mixed-moderate",
-     "shape": "mixed",
-     "difficulty": "moderate",
+     "id": "party-l11-swarm-above-high",
+     "shape": "swarm",
+     "difficulty": "above-high",
      "map": "party-field",
-     "budget": 8700,
-     "xp": 8300,
-     "enemies": [{"monster":"young-green-dragon","count":1},{"monster":"ettin","count":4}]
+     "budget": 15375,
+     "xp": 14400,
+     "enemies": [{"monster":"werebear-human","count":8}]
     },
     {
      "id": "party-l11-mixed-high",
@@ -966,27 +1119,27 @@
      "budget": 12300,
      "xp": 11300,
      "enemies": [{"monster":"young-red-dragon","count":1},{"monster":"troll","count":3}]
+    },
+    {
+     "id": "party-l11-mixed-above-high",
+     "shape": "mixed",
+     "difficulty": "above-high",
+     "map": "party-field",
+     "budget": 15375,
+     "xp": 14400,
+     "enemies": [{"monster":"remorhaz","count":1},{"monster":"troll","count":4}]
     }
    ],
    "4": [
-    {
-     "id": "party-l11-pack-moderate",
-     "shape": "pack",
-     "difficulty": "moderate",
-     "map": "party-field",
-     "budget": 11600,
-     "xp": 11600,
-     "enemies": [{"monster":"shield-guardian","count":4}]
-    },
     {"id":"party-l11-pack-high","shape":"pack","difficulty":"high","map":"party-field","budget":16400,"xp":15600,"enemies":[{"monster":"hydra","count":4}]},
     {
-     "id": "party-l11-swarm-moderate",
-     "shape": "swarm",
-     "difficulty": "moderate",
+     "id": "party-l11-pack-above-high",
+     "shape": "pack",
+     "difficulty": "above-high",
      "map": "party-field",
-     "budget": 11600,
-     "xp": 11000,
-     "enemies": [{"monster":"wereboar-human","count":10}]
+     "budget": 20500,
+     "xp": 20000,
+     "enemies": [{"monster":"bone-devil","count":4}]
     },
     {
      "id": "party-l11-swarm-high",
@@ -998,13 +1151,13 @@
      "enemies": [{"monster":"earth-elemental","count":9}]
     },
     {
-     "id": "party-l11-mixed-moderate",
-     "shape": "mixed",
-     "difficulty": "moderate",
+     "id": "party-l11-swarm-above-high",
+     "shape": "swarm",
+     "difficulty": "above-high",
      "map": "party-field",
-     "budget": 11600,
-     "xp": 11600,
-     "enemies": [{"monster":"young-blue-dragon","count":1},{"monster":"ettin","count":6}]
+     "budget": 20500,
+     "xp": 19800,
+     "enemies": [{"monster":"werebear-human","count":11}]
     },
     {
      "id": "party-l11-mixed-high",
@@ -1014,18 +1167,18 @@
      "budget": 16400,
      "xp": 16400,
      "enemies": [{"monster":"remorhaz","count":1},{"monster":"wyvern","count":4}]
+    },
+    {
+     "id": "party-l11-mixed-above-high",
+     "shape": "mixed",
+     "difficulty": "above-high",
+     "map": "party-field",
+     "budget": 20500,
+     "xp": 19200,
+     "enemies": [{"monster":"adult-white-dragon","count":1},{"monster":"wyvern","count":4}]
     }
    ],
    "5": [
-    {
-     "id": "party-l11-pack-moderate",
-     "shape": "pack",
-     "difficulty": "moderate",
-     "map": "party-field",
-     "budget": 14500,
-     "xp": 14500,
-     "enemies": [{"monster":"shield-guardian","count":5}]
-    },
     {
      "id": "party-l11-pack-high",
      "shape": "pack",
@@ -1036,13 +1189,13 @@
      "enemies": [{"monster":"shield-guardian","count":7}]
     },
     {
-     "id": "party-l11-swarm-moderate",
-     "shape": "swarm",
-     "difficulty": "moderate",
+     "id": "party-l11-pack-above-high",
+     "shape": "pack",
+     "difficulty": "above-high",
      "map": "party-field",
-     "budget": 14500,
-     "xp": 14300,
-     "enemies": [{"monster":"wereboar-human","count":13}]
+     "budget": 25625,
+     "xp": 25000,
+     "enemies": [{"monster":"bone-devil","count":5}]
     },
     {
      "id": "party-l11-swarm-high",
@@ -1054,13 +1207,13 @@
      "enemies": [{"monster":"earth-elemental","count":11}]
     },
     {
-     "id": "party-l11-mixed-moderate",
-     "shape": "mixed",
-     "difficulty": "moderate",
+     "id": "party-l11-swarm-above-high",
+     "shape": "swarm",
+     "difficulty": "above-high",
      "map": "party-field",
-     "budget": 14500,
-     "xp": 13800,
-     "enemies": [{"monster":"remorhaz","count":1},{"monster":"ettin","count":6}]
+     "budget": 25625,
+     "xp": 25300,
+     "enemies": [{"monster":"medusa","count":11}]
     },
     {
      "id": "party-l11-mixed-high",
@@ -1070,27 +1223,27 @@
      "budget": 20500,
      "xp": 19000,
      "enemies": [{"monster":"adult-white-dragon","count":1},{"monster":"troll","count":5}]
+    },
+    {
+     "id": "party-l11-mixed-above-high",
+     "shape": "mixed",
+     "difficulty": "above-high",
+     "map": "party-field",
+     "budget": 25625,
+     "xp": 24500,
+     "enemies": [{"monster":"adult-white-dragon","count":1},{"monster":"shield-guardian","count":5}]
     }
    ],
    "6": [
-    {
-     "id": "party-l11-pack-moderate",
-     "shape": "pack",
-     "difficulty": "moderate",
-     "map": "party-field",
-     "budget": 17400,
-     "xp": 17400,
-     "enemies": [{"monster":"shield-guardian","count":6}]
-    },
     {"id":"party-l11-pack-high","shape":"pack","difficulty":"high","map":"party-field","budget":24600,"xp":23400,"enemies":[{"monster":"hydra","count":6}]},
     {
-     "id": "party-l11-swarm-moderate",
-     "shape": "swarm",
-     "difficulty": "moderate",
+     "id": "party-l11-pack-above-high",
+     "shape": "pack",
+     "difficulty": "above-high",
      "map": "party-field",
-     "budget": 17400,
-     "xp": 16500,
-     "enemies": [{"monster":"wereboar-human","count":15}]
+     "budget": 30750,
+     "xp": 30000,
+     "enemies": [{"monster":"bone-devil","count":6}]
     },
     {
      "id": "party-l11-swarm-high",
@@ -1102,13 +1255,13 @@
      "enemies": [{"monster":"earth-elemental","count":13}]
     },
     {
-     "id": "party-l11-mixed-moderate",
-     "shape": "mixed",
-     "difficulty": "moderate",
+     "id": "party-l11-swarm-above-high",
+     "shape": "swarm",
+     "difficulty": "above-high",
      "map": "party-field",
-     "budget": 17400,
-     "xp": 17100,
-     "enemies": [{"monster":"remorhaz","count":1},{"monster":"ettin","count":9}]
+     "budget": 30750,
+     "xp": 30600,
+     "enemies": [{"monster":"werebear-human","count":17}]
     },
     {
      "id": "party-l11-mixed-high",
@@ -1118,182 +1271,142 @@
      "budget": 24600,
      "xp": 24400,
      "enemies": [{"monster":"adult-white-dragon","count":1},{"monster":"troll","count":8}]
+    },
+    {
+     "id": "party-l11-mixed-above-high",
+     "shape": "mixed",
+     "difficulty": "above-high",
+     "map": "party-field",
+     "budget": 30750,
+     "xp": 29400,
+     "enemies": [{"monster":"iron-golem","count":1},{"monster":"troll","count":8}]
     }
    ]
   },
   "17": {
    "1": [
     {
-     "id": "party-l17-pack-moderate",
-     "shape": "pack",
-     "difficulty": "moderate",
-     "map": "party-field",
-     "budget": 7200,
-     "xp": 7200,
-     "enemies": [{"monster":"remorhaz","count":1}]
-    },
-    {
-     "id": "party-l17-swarm-moderate",
+     "id": "party-l17-swarm-high",
      "shape": "swarm",
-     "difficulty": "moderate",
+     "difficulty": "high",
      "map": "party-field",
-     "budget": 7200,
-     "xp": 6900,
-     "enemies": [{"monster":"medusa","count":3}]
+     "budget": 11700,
+     "xp": 11700,
+     "enemies": [{"monster":"frost-giant","count":3}]
     },
     {
-     "id": "party-l17-mixed-moderate",
+     "id": "party-l17-mixed-high",
      "shape": "mixed",
-     "difficulty": "moderate",
+     "difficulty": "high",
      "map": "party-field",
-     "budget": 7200,
-     "xp": 5200,
-     "enemies": [{"monster":"giant-ape","count":1},{"monster":"mammoth","count":1}]
+     "budget": 11700,
+     "xp": 8900,
+     "enemies": [{"monster":"young-blue-dragon","count":1},{"monster":"hydra","count":1}]
     }
    ],
    "2": [
+    {"id":"party-l17-pack-high","shape":"pack","difficulty":"high","map":"party-field","budget":23400,"xp":21600,"enemies":[{"monster":"remorhaz","count":3}]},
     {
-     "id": "party-l17-pack-moderate",
-     "shape": "pack",
-     "difficulty": "moderate",
-     "map": "party-field",
-     "budget": 14400,
-     "xp": 14400,
-     "enemies": [{"monster":"remorhaz","count":2}]
-    },
-    {
-     "id": "party-l17-swarm-moderate",
+     "id": "party-l17-swarm-high",
      "shape": "swarm",
-     "difficulty": "moderate",
+     "difficulty": "high",
      "map": "party-field",
-     "budget": 14400,
-     "xp": 13800,
-     "enemies": [{"monster":"medusa","count":6}]
+     "budget": 23400,
+     "xp": 23400,
+     "enemies": [{"monster":"frost-giant","count":6}]
     },
     {
-     "id": "party-l17-mixed-moderate",
+     "id": "party-l17-mixed-high",
      "shape": "mixed",
-     "difficulty": "moderate",
+     "difficulty": "high",
      "map": "party-field",
-     "budget": 14400,
-     "xp": 14100,
-     "enemies": [{"monster":"remorhaz","count":1},{"monster":"mammoth","count":3}]
+     "budget": 23400,
+     "xp": 21800,
+     "enemies": [{"monster":"adult-white-dragon","count":1},{"monster":"stone-golem","count":2}]
     }
    ],
    "3": [
+    {"id":"party-l17-pack-high","shape":"pack","difficulty":"high","map":"party-field","budget":35100,"xp":28800,"enemies":[{"monster":"remorhaz","count":4}]},
     {
-     "id": "party-l17-pack-moderate",
-     "shape": "pack",
-     "difficulty": "moderate",
-     "map": "party-field",
-     "budget": 21600,
-     "xp": 21600,
-     "enemies": [{"monster":"remorhaz","count":3}]
-    },
-    {
-     "id": "party-l17-swarm-moderate",
+     "id": "party-l17-swarm-high",
      "shape": "swarm",
-     "difficulty": "moderate",
+     "difficulty": "high",
      "map": "party-field",
-     "budget": 21600,
-     "xp": 20700,
-     "enemies": [{"monster":"medusa","count":9}]
+     "budget": 35100,
+     "xp": 35100,
+     "enemies": [{"monster":"frost-giant","count":9}]
     },
     {
-     "id": "party-l17-mixed-moderate",
+     "id": "party-l17-mixed-high",
      "shape": "mixed",
-     "difficulty": "moderate",
+     "difficulty": "high",
      "map": "party-field",
-     "budget": 21600,
-     "xp": 21600,
-     "enemies": [{"monster":"adult-white-dragon","count":1},{"monster":"shield-guardian","count":4}]
+     "budget": 35100,
+     "xp": 35000,
+     "enemies": [{"monster":"iron-golem","count":1},{"monster":"bone-devil","count":4}]
     }
    ],
    "4": [
+    {"id":"party-l17-pack-high","shape":"pack","difficulty":"high","map":"party-field","budget":46800,"xp":43200,"enemies":[{"monster":"remorhaz","count":6}]},
     {
-     "id": "party-l17-pack-moderate",
-     "shape": "pack",
-     "difficulty": "moderate",
-     "map": "party-field",
-     "budget": 28800,
-     "xp": 28800,
-     "enemies": [{"monster":"remorhaz","count":4}]
-    },
-    {
-     "id": "party-l17-swarm-moderate",
+     "id": "party-l17-swarm-high",
      "shape": "swarm",
-     "difficulty": "moderate",
+     "difficulty": "high",
      "map": "party-field",
-     "budget": 28800,
-     "xp": 27600,
-     "enemies": [{"monster":"medusa","count":12}]
+     "budget": 46800,
+     "xp": 46800,
+     "enemies": [{"monster":"frost-giant","count":12}]
     },
     {
-     "id": "party-l17-mixed-moderate",
+     "id": "party-l17-mixed-high",
      "shape": "mixed",
-     "difficulty": "moderate",
+     "difficulty": "high",
      "map": "party-field",
-     "budget": 28800,
-     "xp": 28600,
-     "enemies": [{"monster":"purple-worm","count":1},{"monster":"tyrannosaurus-rex","count":4}]
+     "budget": 46800,
+     "xp": 45600,
+     "enemies": [{"monster":"balor","count":1},{"monster":"stone-golem","count":4}]
     }
    ],
    "5": [
+    {"id":"party-l17-pack-high","shape":"pack","difficulty":"high","map":"party-field","budget":58500,"xp":50400,"enemies":[{"monster":"remorhaz","count":7}]},
     {
-     "id": "party-l17-pack-moderate",
-     "shape": "pack",
-     "difficulty": "moderate",
-     "map": "party-field",
-     "budget": 36000,
-     "xp": 36000,
-     "enemies": [{"monster":"remorhaz","count":5}]
-    },
-    {
-     "id": "party-l17-swarm-moderate",
+     "id": "party-l17-swarm-high",
      "shape": "swarm",
-     "difficulty": "moderate",
+     "difficulty": "high",
      "map": "party-field",
-     "budget": 36000,
-     "xp": 34800,
-     "enemies": [{"monster":"stone-giant","count":12}]
+     "budget": 58500,
+     "xp": 58500,
+     "enemies": [{"monster":"frost-giant","count":15}]
     },
     {
-     "id": "party-l17-mixed-moderate",
+     "id": "party-l17-mixed-high",
      "shape": "mixed",
-     "difficulty": "moderate",
+     "difficulty": "high",
      "map": "party-field",
-     "budget": 36000,
-     "xp": 35300,
-     "enemies": [{"monster":"iron-golem","count":1},{"monster":"shield-guardian","count":7}]
+     "budget": 58500,
+     "xp": 55000,
+     "enemies": [{"monster":"ancient-white-dragon","count":1},{"monster":"bone-devil","count":6}]
     }
    ],
    "6": [
+    {"id":"party-l17-pack-high","shape":"pack","difficulty":"high","map":"party-field","budget":70200,"xp":64800,"enemies":[{"monster":"remorhaz","count":9}]},
     {
-     "id": "party-l17-pack-moderate",
-     "shape": "pack",
-     "difficulty": "moderate",
-     "map": "party-field",
-     "budget": 43200,
-     "xp": 43200,
-     "enemies": [{"monster":"remorhaz","count":6}]
-    },
-    {
-     "id": "party-l17-swarm-moderate",
+     "id": "party-l17-swarm-high",
      "shape": "swarm",
-     "difficulty": "moderate",
+     "difficulty": "high",
      "map": "party-field",
-     "budget": 43200,
-     "xp": 41400,
-     "enemies": [{"monster":"medusa","count":18}]
+     "budget": 70200,
+     "xp": 70200,
+     "enemies": [{"monster":"frost-giant","count":18}]
     },
     {
-     "id": "party-l17-mixed-moderate",
+     "id": "party-l17-mixed-high",
      "shape": "mixed",
-     "difficulty": "moderate",
+     "difficulty": "high",
      "map": "party-field",
-     "budget": 43200,
-     "xp": 42300,
-     "enemies": [{"monster":"iron-golem","count":1},{"monster":"tyrannosaurus-rex","count":7}]
+     "budget": 70200,
+     "xp": 70000,
+     "enemies": [{"monster":"ancient-white-dragon","count":1},{"monster":"bone-devil","count":9}]
     }
    ]
   }

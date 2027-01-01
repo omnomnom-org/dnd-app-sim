@@ -149,11 +149,12 @@ public record HeroView(
     public record ClassEntry(BuildClass ofClass, int level, String subclass) {}
 
     /**
-     * The spells a class gives the hero, by their ids; {@code ofClass} travels as {@code class}. The last four are there
-     * only for a hero whose spells a person chose, and hold everything named, played or not.
+     * The spells a class gives the hero, by their ids; {@code ofClass} travels as {@code class}. For a hero whose spells a
+     * person chose the lists hold everything named, played or not; the Magical Discoveries, what is allowed and who each
+     * list came from are there only for such a hero.
      *
      * @param magicalDiscoveries null unless the hero has Magical Discoveries
-     * @param mysticArcanum null unless the hero has Mystic Arcanum and the person named it
+     * @param mysticArcanum null unless the hero has Mystic Arcanum: the spells the person named, else the standard ones
      */
     public record SpellEntry(BuildClass ofClass, List<String> cantrips, List<String> prepared, List<String> alwaysPrepared,
             List<String> magicalDiscoveries, List<String> mysticArcanum, SpellAllowed allowed, SpellFrom from) {

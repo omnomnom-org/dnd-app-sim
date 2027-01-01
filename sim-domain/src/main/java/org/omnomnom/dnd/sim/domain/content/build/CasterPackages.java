@@ -37,6 +37,8 @@ final class CasterPackages {
 
     /** The seed's feature that holds the Fiend patron's table of always-prepared spells. */
     private static final String FIEND_SPELLS = "fiend-patron-fiend-spells";
+    private static final String CIRCLE_SPELLS = "land-circle-of-the-land-spells";
+    private static final String OATH_SPELLS = "devotion-oath-of-devotion-spells";
     private static final String LIFE_DOMAIN = "life-domain";
     private static final String LIFE_DOMAIN_SPELLS = "life-domain-spells";
     /** The spells of that table the engine plays (for the sorcerer and the wizard). */
@@ -116,7 +118,7 @@ final class CasterPackages {
                             source.progression(classSlug, of.level()).wildShapeUses());
                 }
                 circleOfTheLand(d, of);
-                if (habits.circleSpells()) {
+                if (habits.circleSpells() && of.has(CIRCLE_SPELLS)) {
                     landSpells(d, of);
                 }
             }
@@ -151,7 +153,7 @@ final class CasterPackages {
             case DRUID -> List.of(SpellCatalog.ICE_STORM, SpellCatalog.CONE_OF_COLD, SpellCatalog.MASS_CURE_WOUNDS,
                     SpellCatalog.HEAL, SpellCatalog.FIRE_STORM, SpellCatalog.SUNBURST);
             case WARLOCK -> List.of(SpellCatalog.HOLD_MONSTER);
-            case "paladin" -> List.of(SpellCatalog.FLAME_STRIKE);
+            case "paladin" -> of.has(OATH_SPELLS) ? List.of(SpellCatalog.FLAME_STRIKE) : List.of();
             case "ranger" -> List.of(SpellCatalog.CURE_WOUNDS, SpellCatalog.ENSNARING_STRIKE);
             default -> List.of();
         };
@@ -191,7 +193,7 @@ final class CasterPackages {
             case WARLOCK -> fiendSpellsAt(alwaysPrepared(source.featureText(FIEND_SPELLS)), of.level());
             case "bard" -> of.has(COLLEGE_OF_LORE, MAGICAL_DISCOVERIES) ? MAGICAL_DISCOVERIES_TAKEN : List.of();
             case "ranger" -> List.of(SpellCatalog.HUNTERS_MARK);
-            case DRUID -> habits.circleSpells() ? aridLand(of) : List.of();
+            case DRUID -> habits.circleSpells() && of.has(CIRCLE_SPELLS) ? aridLand(of) : List.of();
             default -> List.of();
         };
         List<String> prepared = AlwaysPrepared.of(of.classInfo().slug(), of.level());

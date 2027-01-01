@@ -11,7 +11,8 @@ import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
 import org.omnomnom.dnd.sim.application.content.ContentCatalogs;
 import org.omnomnom.dnd.sim.application.evaluation.GenomeInput;
 import org.omnomnom.dnd.sim.application.execution.SimulationExecutor;
-import org.omnomnom.dnd.sim.domain.combat.HeroHabits;
+import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
+import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.content.build.SpellPicks;
 import org.omnomnom.dnd.sim.domain.opt.genome.BuildClass;
@@ -26,15 +27,12 @@ class HeroArcanumTest {
             List.of("circle-of-death", FINGER, "befuddlement", "weird");
 
     private static ContentCatalogs catalogs;
-    /** Of the longer standard lists, which nobody plays yet: a standard warlock has Arcana in them. */
-    private static ContentCatalogs longer;
     private static SimulationExecutor executor;
 
     @BeforeAll
     static void load() {
         try (SqliteContentSource source = SqliteContentSource.open()) {
-            catalogs = ContentCatalogs.load(source, HeroHabits.RULES_25);
-            longer = ContentCatalogs.load(source, HeroHabits.RULES_26);
+            catalogs = ContentCatalogs.load(source);
         }
         executor = new SimulationExecutor(1, 4);
     }
@@ -54,11 +52,13 @@ class HeroArcanumTest {
     }
 
     private static HeroView view(PartyMemberSpec.Hero spec) {
-        return view(catalogs, spec);
+        return HeroResolver.resolve(spec, "hero", "party[0]", catalogs.heroes(spec.level()).martial()).view();
     }
 
-    private static HeroView view(ContentCatalogs own, PartyMemberSpec.Hero spec) {
-        return HeroResolver.resolve(spec, "hero", "party[0]", own.heroes(spec.level()).martial()).view();
+    /** The levels of the spells that the hero, as it is built, can cast. */
+    private static List<Integer> spellLevels(PartyMemberSpec.Hero spec) {
+        return HeroResolver.resolve(spec, "hero", "party[0]", catalogs.heroes(spec.level()).martial())
+                .make().apply(Cell.of(0, 0)).spells().stream().map(Spell::level).toList();
     }
 
     private static HeroView.SpellEntry entry(PartyMemberSpec.Hero spec) {
@@ -94,18 +94,18 @@ class HeroArcanumTest {
     }
 
     @Test
-    void aWarlockWhoNamesNoArcanumIsToldSoAndHasNoListOfIt() {
+    void aWarlockWhoNamesNoArcanumHasTheStandardOnesAndIsShownThem() {
         PartyMemberSpec.Hero silent = hero(13, BuildClass.WARLOCK, null);
         PartyMemberSpec.Hero other = hero(13, BuildClass.WARLOCK, new SpellPicks(null, List.of("hex"), null));
 
         for (PartyMemberSpec.Hero warlock : List.of(silent, other)) {
-            assertThat(entry(warlock).mysticArcanum()).isNull();
-            assertThat(graded(warlock, ARCANUM_ROW))
-                    .extracting(HeroView.Graded::grade, HeroView.Graded::text)
-                    .containsExactly("not-played", "Without a spell named for Mystic Arcanum, they have none of level 6 or higher.");
+            assertThat(entry(warlock).mysticArcanum()).containsExactly("circle-of-death", FINGER);
+            assertThat(names(warlock)).isNotEmpty().doesNotContain(ARCANUM_ROW);
+            assertThat(spellLevels(warlock)).contains(6, 7);
         }
-        assertThat(entry(other).from().mysticArcanum()).isNull();
-        assertThat(graded(other, "spells").text()).doesNotContain("Arcanum");
+        assertThat(entry(silent).from()).isNull();
+        assertThat(entry(other).from().mysticArcanum()).isEqualTo(HeroView.Source.STANDARD);
+        assertThat(graded(other, "spells").text()).contains("2 of 2 Mystic Arcanum");
     }
 
     @Test
@@ -114,7 +114,7 @@ class HeroArcanumTest {
 
         assertThat(entry(warlock).mysticArcanum()).isEmpty();
         assertThat(graded(warlock, "spells").text()).contains("0 of 2 Mystic Arcanum");
-        assertThat(names(warlock)).contains(ARCANUM_ROW);
+        assertThat(spellLevels(warlock)).isNotEmpty().allMatch(level -> level <= 5);
     }
 
     /** The arcanum takes no slot, so it says nothing of where the slots go. */
@@ -138,10 +138,10 @@ class HeroArcanumTest {
     }
 
     @Test
-    void theStandardArcanaOfTheLongerListsStandApartFromThePreparedSpells() {
+    void theStandardArcanaStandApartFromThePreparedSpells() {
         PartyMemberSpec.Hero silent = hero(17, BuildClass.WARLOCK, null);
 
-        HeroView.SpellEntry entry = view(longer, silent).spells().getFirst();
+        HeroView.SpellEntry entry = entry(silent);
 
         assertThat(entry.mysticArcanum()).containsExactlyElementsOf(STANDARD_ARCANA);
         assertThat(entry.prepared()).isNotEmpty().doesNotContainAnyElementsOf(STANDARD_ARCANA);
@@ -150,10 +150,10 @@ class HeroArcanumTest {
 
     /** A warlock who names its other spells keeps the standard Arcana, and is told that it has and casts them. */
     @Test
-    void theStandardArcanaOfTheLongerListsCountAsHeldSpells() {
+    void theStandardArcanaCountAsHeldSpells() {
         PartyMemberSpec.Hero warlock = hero(17, BuildClass.WARLOCK, new SpellPicks(null, List.of("hex"), null));
 
-        HeroView view = view(longer, warlock);
+        HeroView view = view(warlock);
 
         assertThat(view.spells().getFirst().mysticArcanum()).containsExactlyElementsOf(STANDARD_ARCANA);
         assertThat(view.fidelity().entries())
@@ -165,8 +165,8 @@ class HeroArcanumTest {
     }
 
     @Test
-    void theStandardArcanaOfTheLongerListsAreEachCastOnceInAFight() {
-        EncounterResult result = new EncounterService(longer, executor).simulate(new EncounterCommand(null,
+    void theStandardArcanaAreEachCastOnceInAFight() {
+        EncounterResult result = new EncounterService(catalogs, executor).simulate(new EncounterCommand(null,
                 List.of(hero(17, BuildClass.WARLOCK, null)),
                 List.of(new EncounterCommand.EnemyGroup("troll", 6)), null, null, 4, 11L, 30, true, 0));
 

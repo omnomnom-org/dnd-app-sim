@@ -54,12 +54,12 @@ public final class MartialCatalog {
     private final ItemShelf items;
 
     private MartialCatalog(int level, Armory armory, Map<BuildClass, ClassKit> kits, List<Scenario> scenarios,
-            List<FeatureFidelity> featureFidelity, ItemShelf items) {
+            List<Scenario> dayScenarios, List<FeatureFidelity> featureFidelity, ItemShelf items) {
         this.level = level;
         this.armory = armory;
         this.kits = Map.copyOf(kits);
         this.scenarios = List.copyOf(scenarios);
-        this.dayScenarios = ScenarioLibrary.day(scenarios);
+        this.dayScenarios = List.copyOf(dayScenarios);
         this.featureFidelity = List.copyOf(featureFidelity);
         this.items = items;
     }
@@ -85,16 +85,17 @@ public final class MartialCatalog {
             kits.put(c, kit);
         }
         List<Scenario> scenarios = ScenarioLibrary.load(monsters, source.xpByChallengeRating(), level);
+        List<Scenario> day = ScenarioLibrary.day(monsters, source.xpByChallengeRating(), level);
         Armory armory = new Armory(weapons, armors,
                 source.weapons().stream().collect(Collectors.toMap(WeaponInfo::name, weapon -> weapon)));
-        return new MartialCatalog(level, armory, kits, scenarios, source.featureFidelity(), new ItemShelf(source.items()));
+        return new MartialCatalog(level, armory, kits, scenarios, day, source.featureFidelity(), new ItemShelf(source.items()));
     }
 
     /** This catalog with the kit of one class exchanged: what a hero a person put together is built from. */
     public MartialCatalog with(BuildClass c, ClassKit kit) {
         Map<BuildClass, ClassKit> own = new EnumMap<>(kits);
         own.put(c, kit);
-        return new MartialCatalog(level, armory, own, scenarios, featureFidelity, items);
+        return new MartialCatalog(level, armory, own, scenarios, dayScenarios, featureFidelity, items);
     }
 
     public int level() {
@@ -170,7 +171,7 @@ public final class MartialCatalog {
         return scenarios;
     }
 
-    /** The fights of an adventuring day at the catalog's level: one of each shape of the library, at its lowest difficulty. */
+    /** The fights of an adventuring day at the catalog's level: one of each shape, at Easy where the rule can make it there. */
     public List<Scenario> dayScenarios() {
         return dayScenarios;
     }

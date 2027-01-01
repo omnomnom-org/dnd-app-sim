@@ -22,19 +22,23 @@ public final class ScenarioLibrary {
 
     private static final List<Difficulty> USUAL = List.of(Difficulty.EASY, Difficulty.LOW, Difficulty.MODERATE);
     private static final List<Difficulty> WITH_HIGH = List.of(Difficulty.EASY, Difficulty.LOW, Difficulty.MODERATE, Difficulty.HIGH);
+    private static final List<Difficulty> WITHOUT_EASY = List.of(Difficulty.LOW, Difficulty.MODERATE, Difficulty.HIGH);
 
     /**
-     * The difficulties of a lone hero's library at a level: Easy, Low and Moderate, and at levels 3 and 5 High as well.
-     * A lone hero is one character with one turn a round: at High most fights are lost, and without Easy two builds in
-     * five never win one at the high levels. At levels 3 and 5 the lone hero is strong for the book's budgets: without
-     * High the twelve class builds win about two fights in three there, close to the most that the library may be won
-     * before it stops telling them apart, and the rules that are still to be played make heroes stronger.
+     * The difficulties of a lone hero's library at a level: Easy, Low and Moderate; at levels 3, 5 and 11 High as well; at
+     * level 17 Low, Moderate and High. A lone hero is one character with one turn a round: at High many fights are lost, and
+     * without Easy some builds never win one at the high levels. Where the hero is strong for the book's budgets the library
+     * reaches further up, or the builds win so much of it that it stops telling them apart.
      *
      * <p>This is a correction by level, never by shape or by monster, and by whole difficulties. The set of a level is
      * the one knob when a library stops telling builds apart; see docs/scenarios.md.
      */
     public static List<Difficulty> difficulties(int level) {
-        return level == 3 || level == 5 ? WITH_HIGH : USUAL;
+        return switch (level) {
+            case 3, 5, 11 -> WITH_HIGH;
+            case 17 -> WITHOUT_EASY;
+            default -> USUAL;
+        };
     }
 
     /**
@@ -43,9 +47,13 @@ public final class ScenarioLibrary {
      * @param xpByCr XP by challenge rating value, from the content source
      */
     public static List<Scenario> load(MonsterCatalog monsters, Map<Double, Integer> xpByCr, int level) {
+        return load(monsters, xpByCr, level, difficulties(level));
+    }
+
+    private static List<Scenario> load(MonsterCatalog monsters, Map<Double, Integer> xpByCr, int level, List<Difficulty> difficulties) {
         MonsterRoster roster = MonsterRoster.load(monsters, xpByCr);
         List<Scenario> out = new ArrayList<>();
-        for (EncounterRule.Plan plan : EncounterRule.soloLibrary(roster, level, difficulties(level))) {
+        for (EncounterRule.Plan plan : EncounterRule.soloLibrary(roster, level, difficulties)) {
             MapLayout layout = Maps.byId(plan.mapId());
             List<MonsterTemplate> enemies = plan.monsters();
             if (enemies.size() > layout.enemyStarts().size()) {
@@ -59,14 +67,20 @@ public final class ScenarioLibrary {
     }
 
     /**
-     * The fights of an adventuring day, taken from a level's library: one of each shape, in the order one monster,
-     * pack, swarm, mixed, each at the lowest difficulty at which the library has that shape. The whole library in a
-     * row is no day: nobody clears twelve to fourteen fights on short rests.
+     * The fights of an adventuring day at a level: one of each shape, in the order one monster, pack, swarm, mixed, each
+     * at Easy, or at the lowest difficulty above it at which the rule can make that shape. A day does not go by the set
+     * of the level's library: where that starts above Easy, the day keeps its Easy fights, which the library has not.
+     * The whole library in a row is no day: nobody clears twelve to fourteen fights on short rests.
      */
-    public static List<Scenario> day(List<Scenario> library) {
+    public static List<Scenario> day(MonsterCatalog monsters, Map<Double, Integer> xpByCr, int level) {
+        return lowestOfEachShape(load(monsters, xpByCr, level, USUAL));
+    }
+
+    /** One scenario of each shape that there is one of, the one of the lowest difficulty. */
+    static List<Scenario> lowestOfEachShape(List<Scenario> scenarios) {
         List<Scenario> out = new ArrayList<>();
         for (Shape shape : EncounterRule.SOLO_SHAPES) {
-            library.stream().filter(s -> s.shape() == shape).min(Comparator.comparing(Scenario::difficulty)).ifPresent(out::add);
+            scenarios.stream().filter(s -> s.shape() == shape).min(Comparator.comparing(Scenario::difficulty)).ifPresent(out::add);
         }
         return List.copyOf(out);
     }

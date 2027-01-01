@@ -7,8 +7,8 @@ import org.omnomnom.dnd.sim.domain.core.Coded;
  * How hard an encounter is meant to be, in ascending order. Low, Moderate and High are the three difficulties of the
  * 2024 rules, each with an XP budget per character ({@link XpBudget}). {@link #EASY} and {@link #ABOVE_HIGH} are not
  * among them: they are the simulator's own steps, for its own test fights. Easy is half the Low budget and exists for
- * the lone hero, who is one character with one turn a round. Above High is a quarter more than the High budget; no
- * library uses it yet, and a challenge cannot name it.
+ * the lone hero, who is one character with one turn a round. Above High is a quarter more than the High budget; the
+ * party library has it at levels 5 and 11, and a challenge cannot name it.
  */
 public enum Difficulty implements Coded {
     EASY("easy", 3),

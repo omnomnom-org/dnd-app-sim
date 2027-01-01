@@ -36,10 +36,10 @@ class StandardBuildsTest {
             ObjectNode warlock = casts(source, "warlock", HeroHabits.RULES_26);
             ObjectNode bard = casts(source, "bard", HeroHabits.RULES_26);
 
-            assertThat(warlock.get("mysticArcanum").toString())
-                    .isEqualTo("[\"circle-of-death\",\"finger-of-death\",\"befuddlement\",\"weird\"]");
+            assertThat(warlock.get("mysticArcanum"))
+                    .hasToString("[\"circle-of-death\",\"finger-of-death\",\"befuddlement\",\"weird\"]");
             assertThat(warlock.get("spells").toString()).contains("hex").doesNotContain("finger-of-death");
-            assertThat(bard.get("discoveries").toString()).isEqualTo("[\"bless\",\"haste\"]");
+            assertThat(bard.get("discoveries")).hasToString("[\"bless\",\"haste\"]");
             assertThat(bard.get("spells").toString()).contains("power-word-heal", "power-word-kill");
             assertThat(casts(source, "warlock", HeroHabits.RULES_25).has("mysticArcanum")).isFalse();
         }

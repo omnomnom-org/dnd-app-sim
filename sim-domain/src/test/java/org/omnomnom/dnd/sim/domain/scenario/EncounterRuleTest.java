@@ -166,15 +166,24 @@ class EncounterRuleTest {
     }
 
     @Test
-    void aLoneHeroOfLevelThreeAndFiveMeetsHighAsWell() {
+    void aLoneHeroOfLevelsThreeFiveAndElevenMeetsHighAsWell() {
         // The library as it is built: what High adds comes on top of the fights of the lower difficulties, and takes none away.
-        for (int level : new int[] {3, 5}) {
+        for (int level : new int[] {3, 5, 11}) {
             List<String> without = ids(EncounterRule.soloLibrary(full, level, EASY_TO_MODERATE));
             List<String> with = ids(EncounterRule.soloLibrary(full, level, ScenarioLibrary.difficulties(level)));
             assertThat(with).containsAll(without).contains("solo-l" + level + "-pack-high", "solo-l" + level + "-swarm-high",
                     "solo-l" + level + "-mixed-high");
         }
-        assertThat(ids(EncounterRule.soloLibrary(full, 11, ScenarioLibrary.difficulties(11)))).isNotEmpty().noneMatch(id -> id.endsWith("-high"));
+        assertThat(ids(EncounterRule.soloLibrary(full, 13, ScenarioLibrary.difficulties(13)))).isNotEmpty()
+                .noneMatch(id -> id.endsWith("-high"));
+    }
+
+    @Test
+    void aLoneHeroOfLevelSeventeenMeetsHighInThePlaceOfEasy() {
+        List<String> with = ids(EncounterRule.soloLibrary(full, 17, ScenarioLibrary.difficulties(17)));
+        assertThat(with).isNotEmpty()
+                .contains("solo-l17-single-low", "solo-l17-pack-high", "solo-l17-swarm-high", "solo-l17-mixed-high")
+                .noneMatch(id -> id.endsWith("-easy"));
     }
 
     private static List<List<Difficulty>> everySetOfDifficulties() {

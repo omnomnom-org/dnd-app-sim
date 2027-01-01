@@ -33,7 +33,6 @@ final class FidelityReport {
     private static final String EPIC_BOON = "-epic-boon";
     private static final String SPELLCASTING = "-spellcasting";
     private static final String PACT_MAGIC = "warlock-pact-magic";
-    private static final String RANGER_SPELLCASTING = "ranger-spellcasting";
     private static final String MAGICAL_SECRETS = "bard-magical-secrets";
     private static final String MAGICAL_DISCOVERIES = "lore-magical-discoveries";
     private static final String WORDS_OF_CREATION = "bard-words-of-creation";
@@ -150,12 +149,11 @@ final class FidelityReport {
     }
 
     /**
-     * What the chosen spells add to the line and the tier. They add no big gap to a Ranger, whose row about the slots
-     * says it. The row about the prepared spells, once aside, still counts as played if a chosen spell is played.
+     * What the chosen spells add to the line and the tier. The row about the prepared spells, once aside, still counts as
+     * played if a chosen spell is played.
      */
     private static HeroFidelity.Instead instead(HeroFidelity features, Predicate<FeatureFidelity> aside, Chosen chosen) {
-        boolean slotsMissing = features.held().stream().anyMatch(row -> RANGER_SPELLCASTING.equals(row.slug()));
-        String missedMost = slotsMissing ? null : missedMost(chosen.unplayed(), chosen.counted(), "spell");
+        String missedMost = missedMost(chosen.unplayed(), chosen.counted(), "spell");
         boolean missedLess = chosen.entries().stream().anyMatch(FidelityReport::misses);
         boolean preparedAside = features.held().stream().anyMatch(row -> aboutPrepared(row) && aside.test(row));
         int played = preparedAside && chosen.counted() > chosen.unplayed() ? 1 : 0;
@@ -195,7 +193,7 @@ final class FidelityReport {
 
     private static boolean aboutPrepared(FeatureFidelity row) {
         String slug = row.slug();
-        return PACT_MAGIC.equals(slug) || slug.endsWith(SPELLCASTING) && !RANGER_SPELLCASTING.equals(slug);
+        return PACT_MAGIC.equals(slug) || slug.endsWith(SPELLCASTING);
     }
 
     private static List<HeroView.Graded> entries(HeroFidelity features) {

@@ -48,8 +48,8 @@ public final class Campaign {
     }
 
     /**
-     * Run the catalog's day ({@code MartialCatalog.dayScenarios}: one fight of each shape of the level's library, at its
-     * lowest difficulty), in order, on one persisted hero per day with a short rest between encounters.
+     * Run the catalog's day ({@code MartialCatalog.dayScenarios}: one fight of each shape, at Easy where the rule can make
+     * it there), in order, on one persisted hero per day with a short rest between encounters.
      *
      * @param days simulated days, each a fresh hero running the sequence
      */

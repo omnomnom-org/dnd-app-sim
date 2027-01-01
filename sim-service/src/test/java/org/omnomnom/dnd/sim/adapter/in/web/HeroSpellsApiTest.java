@@ -76,7 +76,7 @@ class HeroSpellsApiTest {
         member.get("hero").get("fidelity").get("entries")
                 .forEach(e -> entries.add(e.get("name").asString() + " " + e.get("grade").asString()));
         assertThat(entries).containsExactly(
-                "Potent Cantrip not-played", "spells partial", "fire-bolt full", "shield partial", "magic-missile not-played");
+                "Potent Cantrip not-played", "spells partial", "fire-bolt full", "shield full", "magic-missile not-played");
     }
 
     @Test
@@ -198,7 +198,7 @@ class HeroSpellsApiTest {
         JsonNode ten = call(get("/api/v1/content/spells?class=warlock&level=10"), 200);
 
         assertThat(texts(eleven.get("allowed").get("mysticArcanum"))).containsExactly("6");
-        assertThat(eleven.get("standard").get("mysticArcanum").size()).isZero();
+        assertThat(texts(eleven.get("standard").get("mysticArcanum"))).containsExactly("circle-of-death");
         assertThat(ten.get("allowed").has("mysticArcanum") || ten.get("standard").has("mysticArcanum")).isFalse();
         List<String> arcanum = new ArrayList<>();
         eleven.get("spells").forEach(spell -> {

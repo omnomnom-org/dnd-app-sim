@@ -248,7 +248,8 @@ class SimulateApiTest {
     /** An id that a library had and has no longer is said to be retired; any other unknown id is just unknown. */
     @Test
     void aRetiredScenarioIdIsToldApartFromAnUnknownOne() throws Exception {
-        for (String retired : new String[] {"horde", "l3-choke-gnolls", "boss-adult-dragon", "party-l5-swarm-moderate", "party-l17-mixed-high"}) {
+        for (String retired : new String[] {"horde", "l3-choke-gnolls", "boss-adult-dragon", "party-l5-swarm-moderate", "party-l17-mixed-moderate",
+                "solo-l17-pack-easy"}) {
             send("/api/v1/simulate/encounter", "{\"level\":3,\"party\":[" + FIGHTER + "],\"scenarioId\":\"" + retired + "\"}")
                     .andExpect(status().isUnprocessableContent())
                     .andExpect(jsonPath("$.code").value("retired-scenario"))
@@ -411,7 +412,8 @@ class SimulateApiTest {
                 "{\"level\":5,\"genome\":{\"classSlug\":\"cleric\"},\"context\":\"party\",\"role\":\"healer\",\"runs\":3,\"seed\":5}")
                 .andExpect(status().isOk()));
         assertThat(r.get("context").asString()).isEqualTo("party");
-        assertThat(r.get("runs").asInt()).isEqualTo(3 * 3 * 3); // three templates, three scenarios at level 5, three runs
+        // Parties of six, four and three meet six, six and five scenarios of level 5 (no pack above High for three), 3 runs each.
+        assertThat(r.get("runs").asInt()).isEqualTo((6 + 6 + 5) * 3);
         assertThat(r.get("objectives").get("support").asDouble()).isPositive();
         assertThat(r.has("ci")).isFalse();
         JsonNode metrics = r.get("metrics");

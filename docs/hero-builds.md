@@ -63,8 +63,6 @@ against 50.9 %, 49.0 % against 46.9 % and 37.3 % against 35.5 % (1,000 fights an
 
 What is not there:
 
-- **Casters above level 5 have no spell above level 3.** Their slots are those of the class table; the packages below
-  hold nothing to fill a slot of level 4 or higher with but the spells of lower levels.
 - **The scenario libraries are tuned at levels 3, 5, 11 and 17 only**, and `eval`, `campaign`, `optimize` and the
   content endpoints take only those, as does an encounter with a `scenarioId`. An encounter with chosen enemies takes
   any level from 1 to 20, for the request (such as 4) and for a member that [names its
@@ -311,12 +309,13 @@ for at the level.
 | Warlock | Eldritch Blast (with Agonizing Blast from level 2) | Hex, Hold Person, Mind Spike, Hypnotic Pattern; Burning Hands, Scorching Ray, Fireball | dagger | no |
 
 The paladin carries Bless and Cure Wounds, and from level 2 Divine Smite, which is a feature and not in the package.
-The ranger always has Hunter's Mark and casts it with the free uses of Favored Enemy; its spell slots are not
-modelled. Armor is not in the package: see [the armor a hero wears](#the-armor-a-hero-wears) (a wizard and a sorcerer
+The ranger always has Hunter's Mark and casts it with the free uses of Favored Enemy and, once they are gone, with its
+own slots. Armor is not in the package: see [the armor a hero wears](#the-armor-a-hero-wears) (a wizard and a sorcerer
 wear none and have Mage Armor or Draconic Resilience).
 
-Longer lists, up to spells of level 9, and a standard Mystic Arcanum for the warlock are built and not in use: see
-[habits that lie idle](hero-play.md#longer-spell-lists). No request reaches them.
+The table is the core of each list. Since rules version 26 each list also holds spells up to level 9, from the class level
+that gives a slot for them, the warlock has a standard Mystic Arcanum, and a druid has the spells of the Arid land: see
+[longer spell lists](hero-play.md#longer-spell-lists).
 
 What a package's features bring comes at its level: Wild Shape at 2, Sorcery Points at 2, Draconic Resilience and Dark
 One's Blessing with the subclass at 3. At level 2 the sorcerer has Mage Armor. The seed has no invocations; Agonizing
@@ -476,17 +475,19 @@ better in a later version of the simulator, when one more spell that the class a
 - **Mystic Arcanum** (warlock 11): from level 11 a warlock may name one spell of level 6 from the warlock list under
   `mysticArcanum`, at 13 one of level 7 beside it, at 15 one of level 8 and at 17 one of level 9. Each is cast once
   without a slot, at its own level and with the warlock's save DC, comes back after a Long Rest, and takes no place
-  among the prepared spells. The standard warlock names none.
+  among the prepared spells. A warlock that names nothing under `mysticArcanum`, one that names its prepared spells
+  too, has the standard ones (since rules version 26): Circle of Death, Finger of Death, Befuddlement and Weird, each
+  from its level.
 - **Magical Secrets** (bard 10): spells of the cleric, druid and wizard lists among the prepared ones, at level *n* at
   most prepared(*n*) - prepared(9) + *n* - 9 of them. **Magical Discoveries** (Lore bard 6): two of those lists,
   cantrips or spells with a slot, which take no place; left out, they are Bless and Haste.
 - **Mage Armor** is cast only if it is among the named prepared spells and helps, and then takes a place.
 - **What is played** is read from the hero that is built. A spell the engine does not play may be named; the answer
-  says so, and the hero does without it. **For a paladin and a ranger, picking changes little yet**: few of their
-  spells are played, and the ranger's spell slots are not, so of a ranger's picks nothing is cast. Today's picks
-  make a difference for wizard (25 spells and cantrips played, and Mage Armor), sorcerer (24, and Mage Armor), druid
-  (16), cleric (15), bard and warlock (13 each). The bard casts most damage spells of level 4 and higher only through
-  Magical Secrets and Magical Discoveries.
+  says so, and the hero does without it. **For a paladin and a ranger, picking changes little**: few of their spells are
+  played (three of a paladin's; five of a ranger's: Hunter's Mark, Cure Wounds, Ensnaring Strike, Entangle and Spike
+  Growth; of those, Ensnaring Strike is next to never cast, as Hunter's Mark holds the Concentration). Picks make a difference for wizard (25 spells and cantrips played, and Mage Armor), sorcerer (24, and Mage
+  Armor), druid (16), cleric (15), bard and warlock (13 each). The bard casts most damage spells of level 4 and higher
+  only through Magical Secrets and Magical Discoveries.
 
 **What the choice does to fights**, measured on a prototype of the feature over the solo and party scenarios (changes
 in win rate; it was not measured again on the code as built, and the ranger was not measured):
@@ -502,10 +503,10 @@ in win rate; it was not measured again on the code as built, and the ranger was 
 | Neither spells nor cantrips | wizard solo from .74 to .00, sorcerer from .89 to .01, both at level 5 |
 | Bard with Fireball and Shield as discoveries | solo .24 to .83 at level 7, .18 to .66 at 11, .10 to .51 at 17; party +.03, -.06, +.02 |
 
-Haste is seldom worth its slot here, and Shield is cast only from a level 1 slot.
+Haste is seldom worth its slot here, and Shield was then cast only from a level 1 slot. The figures were measured
+before rules version 26, on the standard lists of that time.
 
-**Not in this step:** spells the engine does not play yet; the ranger's spell slots; higher slots for Healing Word,
-Bless and Hold Person; the Circle Spells of a druid; the extra cantrip of Thaumaturge and Magician;
+**Not in this step:** spells the engine does not play yet; the extra cantrip of Thaumaturge and Magician;
 Spell Mastery (18) and Signature Spells (20), so the wizard's extra always-prepared spells are left out and take a
 place when named as prepared. The wizard's spellbook is not asked for.
 

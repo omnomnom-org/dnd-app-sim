@@ -129,7 +129,7 @@
      "fightingStyle": "archery"
     }
    },
-   "casts": {"ability":"wis","cantrips":[],"spells":["hunters-mark"]}
+   "casts": {"ability":"wis","cantrips":[],"spells":["hunters-mark","cure-wounds","ensnaring-strike"]}
   },
   "paladin": {
    "referenceRole": "tank",
@@ -171,7 +171,7 @@
      "fightingStyle": "defense"
     }
    },
-   "casts": {"ability":"cha","cantrips":[],"spells":["bless","cure-wounds"]}
+   "casts": {"ability":"cha","cantrips":[],"spells":["bless","cure-wounds","flame-strike"]}
   },
   "monk": {
    "referenceRole": "burst",
@@ -212,7 +212,24 @@
     "burst": {"abilityAssignment":[5,2,1,0,3,4],"weaponName":"Dagger","secondWeaponName":null,"twoHanded":false,"shield":false,"armorName":null,"fightingStyle":null},
     "controller": {"abilityAssignment":[5,2,1,0,3,4],"weaponName":"Dagger","secondWeaponName":null,"twoHanded":false,"shield":false,"armorName":null,"fightingStyle":null}
    },
-   "casts": {"ability":"int","cantrips":["fire-bolt","ray-of-frost"],"spells":["burning-hands","scorching-ray","fireball","hold-person","hypnotic-pattern","shield"]}
+   "casts": {
+    "ability": "int",
+    "cantrips": ["fire-bolt","ray-of-frost"],
+    "spells": [
+     "burning-hands",
+     "scorching-ray",
+     "fireball",
+     "hold-person",
+     "hypnotic-pattern",
+     "shield",
+     "vitriolic-sphere",
+     "cone-of-cold",
+     "disintegrate",
+     "sunburst",
+     "meteor-swarm",
+     "mind-spike"
+    ]
+   }
   },
   "cleric": {
    "referenceRole": "healer",
@@ -236,7 +253,11 @@
      "fightingStyle": null
     }
    },
-   "casts": {"ability":"wis","cantrips":["sacred-flame"],"spells":["cure-wounds","healing-word","guiding-bolt"]}
+   "casts": {
+    "ability": "wis",
+    "cantrips": ["sacred-flame"],
+    "spells": ["cure-wounds","healing-word","guiding-bolt","mass-healing-word","flame-strike","mass-cure-wounds","heal","fire-storm","sunburst","mass-heal"]
+   }
   },
   "bard": {
    "referenceRole": "buffer",
@@ -281,7 +302,18 @@
    "casts": {
     "ability": "cha",
     "cantrips": ["starry-wisp","vicious-mockery"],
-    "spells": ["cure-wounds","healing-word","hold-person","hypnotic-pattern"],
+    "spells": [
+     "cure-wounds",
+     "healing-word",
+     "hold-person",
+     "hypnotic-pattern",
+     "mass-healing-word",
+     "mass-cure-wounds",
+     "hold-monster",
+     "befuddlement",
+     "power-word-heal",
+     "power-word-kill"
+    ],
     "discoveries": ["bless","haste"]
    }
   },
@@ -292,7 +324,11 @@
     "burst": {"abilityAssignment":[5,1,2,4,3,0],"weaponName":"Dagger","secondWeaponName":null,"twoHanded":false,"shield":false,"armorName":null,"fightingStyle":null},
     "controller": {"abilityAssignment":[5,1,2,4,3,0],"weaponName":"Dagger","secondWeaponName":null,"twoHanded":false,"shield":false,"armorName":null,"fightingStyle":null}
    },
-   "casts": {"ability":"cha","cantrips":["fire-bolt"],"spells":["burning-hands","scorching-ray","fireball","hold-person","shield"]}
+   "casts": {
+    "ability": "cha",
+    "cantrips": ["fire-bolt"],
+    "spells": ["burning-hands","scorching-ray","fireball","hold-person","shield","vitriolic-sphere","cone-of-cold","disintegrate","fire-storm","sunburst","meteor-swarm"]
+   }
   },
   "warlock": {
    "referenceRole": "sustained-dps",
@@ -325,7 +361,12 @@
      "fightingStyle": null
     }
    },
-   "casts": {"ability":"cha","cantrips":["eldritch-blast"],"spells":["hold-person","mind-spike","hypnotic-pattern","hex","burning-hands","scorching-ray","fireball"]}
+   "casts": {
+    "ability": "cha",
+    "cantrips": ["eldritch-blast"],
+    "spells": ["hold-person","mind-spike","hypnotic-pattern","hex","burning-hands","scorching-ray","fireball","hold-monster"],
+    "mysticArcanum": ["circle-of-death","finger-of-death","befuddlement","weird"]
+   }
   },
   "druid": {
    "referenceRole": "healer",
@@ -349,7 +390,11 @@
      "fightingStyle": null
     }
    },
-   "casts": {"ability":"wis","cantrips":["produce-flame"],"spells":["cure-wounds","moonbeam"]}
+   "casts": {
+    "ability": "wis",
+    "cantrips": ["produce-flame","fire-bolt"],
+    "spells": ["cure-wounds","moonbeam","burning-hands","fireball","blight","ice-storm","cone-of-cold","mass-cure-wounds","heal","fire-storm","sunburst"]
+   }
   }
  }
 }

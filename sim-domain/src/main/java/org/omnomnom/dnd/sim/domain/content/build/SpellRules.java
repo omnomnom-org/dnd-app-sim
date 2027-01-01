@@ -155,9 +155,12 @@ public final class SpellRules {
         return allowed;
     }
 
-    /** The spells the hero always has prepared, whether or not the simulator plays them, by level and id. */
+    /**
+     * The spells the hero always has prepared, whether or not the simulator plays them, by level and id, and before them
+     * the cantrips a druid's land brings.
+     */
     public List<String> alwaysPrepared() {
-        return alwaysPrepared;
+        return Stream.concat(alwaysCantrips.stream(), alwaysPrepared.stream()).toList();
     }
 
     /** The cantrips of the Wizard spell list, whatever the class that asks, by id. */
@@ -264,7 +267,7 @@ public final class SpellRules {
 
     /**
      * The chosen spells the engine has a slot for, and what is always prepared, which it keeps whatever the slots are: a
-     * ranger, whose slots are not modelled, casts Hunter's Mark with its free uses and nothing else.
+     * ranger whose habits give it no slots casts Hunter's Mark with its free uses and nothing else.
      */
     private Set<String> chosenAndAlways(List<String> prepared) {
         int highest = engineHighestSlot();
@@ -295,7 +298,7 @@ public final class SpellRules {
         return standardPackage != null && standardPackage.mageArmor();
     }
 
-    /** The highest slot the engine gives the hero: none for a ranger, whose slots are not modelled, or a class without spells. */
+    /** The highest slot the engine gives the hero: none for a class without spells, or a ranger whose habits give it no slots. */
     private int engineHighestSlot() {
         return engineSlots().stream().mapToInt(SpellcastingSpec.Slot::level).max().orElse(0);
     }

@@ -150,8 +150,7 @@ class WhomAnAreaSparesTest {
         assertThat(withAnArea).containsExactlyInAnyOrder("Burning Hands", "Entangle", "Fireball", "Hypnotic Pattern", "Moonbeam",
                 "Vitriolic Sphere", "Ice Storm", "Cone of Cold", "Flame Strike", "Circle of Death", "Fire Storm", "Sunburst", "Meteor Swarm",
                 "Weird", "Spike Growth");
-        assertThat(evocations).containsExactlyInAnyOrderElementsOf(Stream
-                .concat(SpellCatalog.EVOCATIONS_WITH_AN_AREA.stream(), SpellCatalog.HIGHER_EVOCATIONS_WITH_AN_AREA.stream()).toList());
+        assertThat(evocations).containsExactlyInAnyOrderElementsOf(SpellCatalog.EVOCATIONS_WITH_AN_AREA);
     }
 
     // ---- in a fight ------------------------------------------------------------------------------

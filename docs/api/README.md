@@ -79,7 +79,8 @@ until the D1 report store lands.
   `<solo|party>-l<level>-<shape>-<difficulty>`, and which difficulties there are
   [goes by the level](../scenarios.md#which-difficulties-make-a-library). An id that a library had and has no longer
   is `422 retired-scenario`: those of the hand-written libraries (`horde`, `boss-young-dragon`, `l3-pair-goblins`,
-  ...) and the six party ids of levels 5 and 17 that went with library version 3.
+  ...), the party ids of level 5 at Moderate that went with library version 3, and those that went with version 4: the
+  party ids of levels 11 and 17 at Moderate and the solo ids of level 17 at Easy.
   [../scenarios.md](../scenarios.md#the-retired-scenarios-for-a-client-that-wants-one-back) lists their
   monsters for a client that wants to send them as `enemies`.
 - `MemberStats.survivalRate` counts a member that is not dead, so one at 0 Hit Points survived;
@@ -142,7 +143,8 @@ until the D1 report store lands.
 - **What a hero does about a hit** (since rules version 15, as the next two) comes before the event of the attack, like a parry. `Uncanny Dodge` and `Deflect Attacks` are `ability` events
   of the creature that was hit, at the cost `reaction`, with 0 `targets` and 0 `damage`; the `damage` of the attack that follows is what was left of
   it, and may be 0 though it hit (`hit` says so for an `attack` and an `opportunity`; a `legendary` event has no `hit`, so that a hit for 0 and a miss
-  look alike there). **Shield is a `spell` event** (slot level 1, 1 in `targets`, no damage) **that comes on another creature's turn, or on the caster's
+  look alike there). **Shield is a `spell` event** (the level of its slot, 1 unless a higher one is used since rules version 26,
+  1 in `targets`, no damage) **that comes on another creature's turn, or on the caster's
   own when it walks out of a reach**, and the attack after it is a miss. The five points of Armor Class it goes on having until its next turn have no event of their own.
 - **A failed save that is rolled again** logs an `ability` event named `Indomitable` or `Disciplined Survivor` at the
   cost `none`, 0 and 0. What came of it is in what follows, as for every save. Since rules version 20 that may be a death
@@ -365,11 +367,10 @@ A build with `level` may carry `spells`, one entry a class (`class` may be left 
 - `cantrips`, `prepared` (level 1 and higher), for a College of Lore bard from level 6 `magicalDiscoveries` and for a
   warlock from level 11 `mysticArcanum` (at most one spell of each level from 6 to 9 that the warlock has, each cast once
   without a slot) each stand by itself. A named list is the whole list and is not topped up, `[]` means none, a list left out is the
-  standard one. A request without `spells` is answered as it was.
+  standard one (a warlock's standard arcana too, beside other named lists).
 - `GET /api/v1/content/spells?class=wizard&level=5` lists what a request may name (slug, level, class lists, which of
   the four lists it may stand in, grade and text), how many, and the standard lists. The grade is that of a hero of this
-  class and level: a ranger's Cure Wounds is `not-played`, because the ranger's spell slots are not, and a bard's Mage
-  Armor is `no-effect`, because a bard wears armor.
+  class and level: a bard's Mage Armor is `no-effect`, because a bard wears armor.
 - The answer's `hero.spells` holds the lists as they stand, `alwaysPrepared`, `allowed` and `from`, and
   `hero.fidelity` says of the whole and of each spell how much is played (`full`, `partial`, `not-played`,
   `no-effect`). A spell the simulator does not play may be named; it takes its place and is not cast.
@@ -510,69 +511,71 @@ nothing else of the answer and nothing of the fights.
  "enemies": [{"monsterSlug": "ogre", "count": 2}], "runs": 50, "seed": 1, "story": true}
 ```
 
-answers, among the rest, `"winRate": {"point": 0.22, ...}`, `"avgRounds": 7.8` and
+answers, among the rest, `"winRate": {"point": 0.4, ...}`, `"avgRounds": 7.96` and
 
 ```json
 "story": {
-  "ladder": [4, 7, 0, 0, 39, 0],
-  "rounds": {"sum": 390, "min": 2, "max": 16},
-  "endedIn": {"won": {"7": 2, "9": 2, "10": 3, "12": 1, "13": 1, "14": 1, "16": 1},
-              "lost": {"2": 1, "3": 4, "4": 6, "5": 5, "6": 5, "7": 2, "8": 4, "9": 4, "10": 1, "11": 2, "12": 1,
-                       "13": 2, "14": 2},
+  "ladder": [9, 9, 2, 0, 30, 0],
+  "rounds": {"sum": 398, "min": 2, "max": 18},
+  "endedIn": {"won": {"6": 1, "7": 6, "8": 5, "9": 3, "10": 3, "11": 1, "12": 1},
+              "lost": {"2": 1, "3": 3, "4": 1, "5": 3, "6": 4, "7": 4, "8": 6, "10": 3, "11": 2, "14": 1, "16": 1,
+                       "18": 1},
               "undecided": {}},
   "nodes": {
-    "hero": {"came": 373, "acted": 304, "attacked": 272, "helpedOnly": 0, "helped": 0, "other": 32, "lost": 0,
-             "down": 61, "dead": 8, "struckBack": 40, "wentDownFights": 48, "firstDownRoundSum": 235,
-             "downBeforeFirstTurnFights": 0, "broughtDown": 23, "fallen": 85, "hpLost": 1839,
-             "firstTurn": [4, 7, 0, 0, 39, 0]},
-    "hero-2": {"came": 375, "acted": 280, "attacked": 274, "helpedOnly": 6, "helped": 59, "other": 0, "lost": 0,
-               "down": 82, "dead": 13, "struckBack": 28, "wentDownFights": 41, "firstDownRoundSum": 192,
-               "downBeforeFirstTurnFights": 0, "broughtDown": 17, "fallen": 48, "hpLost": 1167,
-               "firstTurn": [4, 7, 0, 0, 39, 0]},
-    "ogre": {"came": 751, "acted": 597, "attacked": 597, "helpedOnly": 0, "helped": 0, "other": 0, "lost": 0,
-             "down": 0, "dead": 154, "struckBack": 105, "wentDownFights": 29, "firstDownRoundSum": 132,
-             "downBeforeFirstTurnFights": 0, "broughtDown": 133, "fallen": 40, "hpLost": 4117,
-             "firstTurn": [4, 7, 0, 0, 39, 0]}
+    "hero": {"came": 387, "acted": 335, "attacked": 303, "helpedOnly": 0, "helped": 0, "other": 32, "lost": 0,
+             "down": 39, "dead": 13, "struckBack": 87, "wentDownFights": 37, "firstDownRoundSum": 204,
+             "downBeforeFirstTurnFights": 0, "broughtDown": 39, "fallen": 59, "hpLost": 2181,
+             "firstTurn": [9, 9, 2, 0, 30, 0]},
+    "hero-2": {"came": 383, "acted": 277, "attacked": 275, "helpedOnly": 2, "helped": 40, "other": 0, "lost": 0,
+               "down": 92, "dead": 14, "struckBack": 24, "wentDownFights": 36, "firstDownRoundSum": 175,
+               "downBeforeFirstTurnFights": 0, "broughtDown": 17, "fallen": 40, "hpLost": 1063,
+               "firstTurn": [9, 9, 2, 0, 30, 0]},
+    "ogre": {"came": 761, "acted": 563, "attacked": 563, "helpedOnly": 0, "helped": 0, "other": 0, "lost": 0,
+             "down": 0, "dead": 198, "struckBack": 145, "wentDownFights": 36, "firstDownRoundSum": 139,
+             "downBeforeFirstTurnFights": 0, "broughtDown": 99, "fallen": 56, "hpLost": 5172,
+             "firstTurn": [9, 9, 2, 0, 30, 0]}
   },
   "links": [
-    {"from": "hero", "to": "hero", "damage": 0, "toZero": 0, "kills": 0, "healing": 1, "raised": 1, "turnsTaken": 0},
-    {"from": "hero", "to": "ogre", "damage": 2284, "toZero": 23, "kills": 23, "healing": 0, "raised": 0, "turnsTaken": 0},
-    {"from": "hero-2", "to": "hero", "damage": 0, "toZero": 0, "kills": 0, "healing": 485, "raised": 39, "turnsTaken": 0},
-    {"from": "hero-2", "to": "hero-2", "damage": 0, "toZero": 0, "kills": 0, "healing": 110, "raised": 8, "turnsTaken": 0},
-    {"from": "hero-2", "to": "ogre", "damage": 1833, "toZero": 17, "kills": 17, "healing": 0, "raised": 0, "turnsTaken": 0},
-    {"from": "ogre", "to": "hero", "damage": 1839, "toZero": 85, "kills": 0, "healing": 0, "raised": 0, "turnsTaken": 0},
-    {"from": "ogre", "to": "hero-2", "damage": 1167, "toZero": 48, "kills": 0, "healing": 0, "raised": 0, "turnsTaken": 0}
+    {"from": "hero", "to": "hero", "damage": 0, "toZero": 0, "kills": 0, "healing": 666, "raised": 1, "turnsTaken": 0},
+    {"from": "hero", "to": "ogre", "damage": 3110, "toZero": 39, "kills": 39, "healing": 0, "raised": 0, "turnsTaken": 0},
+    {"from": "hero-2", "to": "hero", "damage": 0, "toZero": 0, "kills": 0, "healing": 346, "raised": 23, "turnsTaken": 0},
+    {"from": "hero-2", "to": "hero-2", "damage": 0, "toZero": 0, "kills": 0, "healing": 159, "raised": 4, "turnsTaken": 0},
+    {"from": "hero-2", "to": "ogre", "damage": 2062, "toZero": 17, "kills": 17, "healing": 0, "raised": 0, "turnsTaken": 0},
+    {"from": "ogre", "to": "hero", "damage": 2181, "toZero": 59, "kills": 0, "healing": 0, "raised": 0, "turnsTaken": 0},
+    {"from": "ogre", "to": "hero-2", "damage": 1063, "toZero": 40, "kills": 0, "healing": 0, "raised": 0, "turnsTaken": 0}
   ],
   "deeds": [
-    {"by": "hero", "name": "Greatsword", "uses": 265, "damage": 2203, "big": false},
+    {"by": "hero", "name": "Action Surge", "uses": 50, "damage": 0, "big": true},
+    {"by": "hero", "name": "Greatsword", "uses": 347, "damage": 3029, "big": false},
     {"by": "hero", "name": "Javelin", "uses": 18, "damage": 81, "big": false},
-    {"by": "hero-2", "name": "Cure Wounds", "uses": 6, "damage": 0, "big": true},
-    {"by": "hero-2", "name": "Guiding Bolt", "uses": 123, "damage": 1438, "big": true},
-    {"by": "hero-2", "name": "Healing Word", "uses": 65, "damage": 0, "big": true},
-    {"by": "hero-2", "name": "Mace", "uses": 130, "damage": 348, "big": false},
-    {"by": "hero-2", "name": "Sacred Flame", "uses": 21, "damage": 47, "big": false},
-    {"by": "ogre", "name": "Greatclub", "uses": 497, "damage": 2657, "big": false},
+    {"by": "hero", "name": "Second Wind", "uses": 83, "damage": 0, "big": true},
+    {"by": "hero-2", "name": "Cure Wounds", "uses": 2, "damage": 0, "big": true},
+    {"by": "hero-2", "name": "Guiding Bolt", "uses": 153, "damage": 1718, "big": true},
+    {"by": "hero-2", "name": "Healing Word", "uses": 54, "damage": 0, "big": true},
+    {"by": "hero-2", "name": "Mace", "uses": 102, "damage": 284, "big": false},
+    {"by": "hero-2", "name": "Sacred Flame", "uses": 20, "damage": 60, "big": false},
+    {"by": "ogre", "name": "Greatclub", "uses": 463, "damage": 2895, "big": false},
     {"by": "ogre", "name": "Javelin", "uses": 100, "damage": 349, "big": false}
   ],
   "hp": {
     "hpMax": {"party": 52, "monsters": 136},
-    "won": {"fights": 11,
-            "party": [572, 572, 433, 381, 387, 362, 336, 307, 288, 249, 224, 215, 203],
-            "monsters": [1496, 1330, 1037, 829, 687, 523, 400, 268, 161, 88, 36, 32, 23]},
-    "lost": {"fights": 39,
-             "party": [2028, 1685, 1352, 812, 541, 424, 372, 282, 130, 83, 68, 38, 20],
-             "monsters": [5304, 4816, 4008, 3597, 3343, 3200, 3041, 2927, 2848, 2805, 2748, 2730, 2695]},
+    "won": {"fights": 20,
+            "party": [1040, 980, 811, 711, 778, 748, 657, 600, 579, 560, 527, 527, 527],
+            "monsters": [2720, 2419, 1671, 1329, 1013, 704, 419, 232, 107, 57, 25, 2, 0]},
+    "lost": {"fights": 30,
+             "party": [1560, 1280, 1031, 712, 524, 434, 332, 239, 158, 102, 89, 39, 34],
+             "monsters": [4080, 3727, 2848, 2517, 2329, 2176, 2001, 1882, 1775, 1726, 1691, 1676, 1666]},
     "undecided": {"fights": 0, "party": [], "monsters": []}
   },
   "facts": [
-    {"kind": "open", "a": "ogre", "b": "Javelin", "n": [4, 7, 0, 0, 39, 0]},
-    {"kind": "open", "a": "hero-2", "b": "Guiding Bolt", "n": [4, 7, 0, 0, 38, 0]},
-    {"kind": "landed", "a": "hero-2", "b": "Guiding Bolt", "n": [4, 5, 0, 0, 24, 0]},
-    {"kind": "before", "a": "hero", "b": "ogre", "n": [3, 7, 0, 0, 22, 0]},
-    {"kind": "before", "a": "hero-2", "b": "ogre", "n": [1, 5, 0, 0, 17, 0]},
-    {"kind": "open", "a": "hero", "b": "Javelin", "n": [1, 0, 0, 0, 17, 0]},
-    {"kind": "landed", "a": "ogre", "b": "Javelin", "n": [0, 0, 0, 0, 17, 0]},
-    {"kind": "landed", "a": "hero", "b": "Javelin", "n": [1, 0, 0, 0, 12, 0]},
+    {"kind": "open", "a": "ogre", "b": "Javelin", "n": [9, 9, 2, 0, 30, 0]},
+    {"kind": "open", "a": "hero-2", "b": "Guiding Bolt", "n": [9, 9, 2, 0, 29, 0]},
+    {"kind": "landed", "a": "hero-2", "b": "Guiding Bolt", "n": [8, 6, 2, 0, 17, 0]},
+    {"kind": "before", "a": "hero", "b": "ogre", "n": [8, 6, 1, 0, 17, 0]},
+    {"kind": "before", "a": "hero-2", "b": "ogre", "n": [5, 5, 1, 0, 12, 0]},
+    {"kind": "open", "a": "hero", "b": "Javelin", "n": [1, 3, 1, 0, 13, 0]},
+    {"kind": "landed", "a": "ogre", "b": "Javelin", "n": [0, 1, 2, 0, 14, 0]},
+    {"kind": "landed", "a": "hero", "b": "Javelin", "n": [1, 3, 1, 0, 8, 0]},
     {"kind": "open", "a": "hero-2", "b": "Sacred Flame", "n": [0, 0, 0, 0, 1, 0]},
     {"kind": "landed", "a": "hero-2", "b": "Sacred Flame", "n": [0, 0, 0, 0, 1, 0]}
   ],
@@ -585,14 +588,15 @@ answers, among the rest, `"winRate": {"point": 0.22, ...}`, `"avgRounds": 7.8` a
     ...
   ],
   "examples": [
-    {"step": 0, "seed": 1, "run": 23, "rounds": 10},
-    {"step": 1, "seed": 1, "run": 5, "rounds": 10},
-    {"step": 4, "seed": 1, "run": 41, "rounds": 6}
+    {"step": 0, "seed": 1, "run": 40, "rounds": 7},
+    {"step": 1, "seed": 1, "run": 16, "rounds": 9},
+    {"step": 2, "seed": 1, "run": 14, "rounds": 12},
+    {"step": 4, "seed": 1, "run": 18, "rounds": 7}
   ]
 }
 ```
 
-(`course` has 62 rows here; the first five are shown.)
+(`course` has 70 rows here; the first five are shown.)
 
 **Nodes.** Every member of the party has a node under its `id`; the monsters of one kind share a node under their slug.
 So with `story` a member's `id` may not be the slug of a monster in the fight (`422 duplicate-id`).
@@ -746,41 +750,42 @@ enemies again with
 ```json
 {"party": [{"type": "build", "level": 3, "genome": {"classSlug": "fighter"}},
            {"type": "build", "level": 3, "genome": {"classSlug": "cleric"}}],
- "enemies": [{"monsterSlug": "ogre", "count": 2}], "runs": 1, "storyFights": [{"seed": 1, "run": 41}]}
+ "enemies": [{"monsterSlug": "ogre", "count": 2}], "runs": 1, "storyFights": [{"seed": 1, "run": 18}]}
 ```
 
-which answers, among the rest (the first round; five more follow),
+which answers, among the rest (the first round; six more follow),
 
 ```json
 "storyFights": [{
-  "seed": 1, "run": 41, "winner": "enemy", "roundCount": 6, "ending": 4,
-  "order": ["hero", "hero-2", "enemy-0", "enemy-1"],
+  "seed": 1, "run": 18, "winner": "enemy", "roundCount": 7, "ending": 4,
+  "order": ["enemy-1", "hero", "hero-2", "enemy-0"],
   "creatures": {
+    "enemy-1": {"name": "Ogre", "node": "ogre", "side": "enemy"},
     "hero": {"name": "fighter hero", "node": "hero", "side": "party"},
     "hero-2": {"name": "cleric hero", "node": "hero-2", "side": "party"},
-    "enemy-0": {"name": "Ogre", "node": "ogre", "side": "enemy"},
-    "enemy-1": {"name": "Ogre", "node": "ogre", "side": "enemy"}
+    "enemy-0": {"name": "Ogre", "node": "ogre", "side": "enemy"}
   },
-  "maxHp": {"hero": 28, "hero-2": 24, "enemy-0": 68, "enemy-1": 68},
+  "maxHp": {"enemy-1": 68, "hero": 28, "hero-2": 24, "enemy-0": 68},
   "rounds": [
     {"round": 1,
      "turns": [
-       {"id": "hero", "kind": "other", "deeds": []},
-       {"id": "hero-2", "kind": "attacked", "deeds": [
-         {"by": "hero-2", "name": "Guiding Bolt", "used": true, "outOfTurn": false, "hits": [{"on": "enemy-0", "taken": 14, "toZero": false, "kill": false}], "healed": [], "conditions": []}]},
-       {"id": "enemy-0", "kind": "attacked", "deeds": [
-         {"by": "enemy-0", "name": "Javelin", "used": true, "outOfTurn": false, "hits": [{"on": "hero-2", "taken": 0, "toZero": false, "kill": false, "missed": true}], "healed": [], "conditions": []}]},
        {"id": "enemy-1", "kind": "attacked", "deeds": [
-         {"by": "enemy-1", "name": "Javelin", "used": true, "outOfTurn": false, "hits": [{"on": "hero-2", "taken": 15, "toZero": false, "kill": false}], "healed": [], "conditions": []}]}
+         {"by": "enemy-1", "name": "Javelin", "used": true, "outOfTurn": false, "hits": [{"on": "hero-2", "taken": 12, "toZero": false, "kill": false}], "healed": [], "conditions": []}]},
+       {"id": "hero", "kind": "attacked", "deeds": [
+         {"by": "hero", "name": "Javelin", "used": true, "outOfTurn": false, "hits": [{"on": "enemy-1", "taken": 6, "toZero": false, "kill": false}], "healed": [], "conditions": []}]},
+       {"id": "hero-2", "kind": "attacked", "deeds": [
+         {"by": "hero-2", "name": "Guiding Bolt", "used": true, "outOfTurn": false, "hits": [{"on": "enemy-1", "taken": 20, "toZero": false, "kill": false}], "healed": [], "conditions": []}]},
+       {"id": "enemy-0", "kind": "attacked", "deeds": [
+         {"by": "enemy-0", "name": "Javelin", "used": true, "outOfTurn": false, "hits": [{"on": "hero-2", "taken": 0, "toZero": false, "kill": false, "missed": true}], "healed": [], "conditions": []}]}
      ],
-     "hpAtEnd": {"hero": 28, "hero-2": 9, "enemy-0": 54, "enemy-1": 68},
-     "stateAtEnd": {"hero": "up", "hero-2": "up", "enemy-0": "up", "enemy-1": "up"}},
+     "hpAtEnd": {"enemy-1": 42, "hero": 28, "hero-2": 12, "enemy-0": 68},
+     "stateAtEnd": {"enemy-1": "up", "hero": "up", "hero-2": "up", "enemy-0": "up"}},
     ...
   ]
 }]
 ```
 
-and in round 4 the turn in which the cleric goes down:
+and in round 3 the turn in which the cleric goes down:
 
 ```json
 {"id": "enemy-0", "kind": "attacked", "deeds": [
@@ -860,8 +865,8 @@ answers `409 report-outdated` for a report whose `engine` is absent or differs f
 would play the report's builds under today's rules against today's library and write those days beside
 metrics from other rules. Run the optimization again; the same request gives the same report id.
 
-`ScenarioInfo.difficulty` has a fourth value, `easy`: the simulator's own step for a lone hero, half the
-XP of Low. It is not a difficulty of the 2024 rules. See [../scenarios.md](../scenarios.md).
+`ScenarioInfo.difficulty` has two values beside the three of the 2024 rules, both the simulator's own: `easy`, the step
+for a lone hero, half the XP of Low, and `above-high`, 1.25 x the XP of High, for parties of one to five at levels 5 and 11. See [../scenarios.md](../scenarios.md).
 
 ## Limits (proposed, `sim.limits.*`)
 
@@ -919,7 +924,7 @@ The service is **closed by default**.
   Besides the per-field ceilings (runs, days, population, generations, evaluation runs) an optimization is bounded by
   `optimize-max-fights`, an upper bound on the fights it can simulate (population x (generations + 1) x evaluation runs x
   scenarios; repeated genomes are cached, so real work is usually far less). Defaulted values count: an `eval` without
-  `runs` is checked at its default runs per scenario (16 solo; 12 party, and 24 at levels 5 and 17, whose party
+  `runs` is checked at its default runs per scenario (16 solo; 12 party, and 24 at level 17, whose party
   libraries have half the scenarios).
 - **Not provided**: per-key authorization (all keys are equal), user identity, TLS (terminate it at the proxy) and
   request signing. Swagger UI is off outside the `local` profile because a browser cannot send the key header; the
