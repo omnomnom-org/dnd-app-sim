@@ -14,10 +14,12 @@ import org.omnomnom.dnd.sim.domain.ai.TacticalPolicy;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
+import org.omnomnom.dnd.sim.domain.combat.HeroHabits;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
+import org.omnomnom.dnd.sim.domain.content.build.ClassKit;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
@@ -54,9 +56,19 @@ class DruidsDayTest {
         source.close();
     }
 
+    /**
+     * The druid of the old rules. The one of the new rules has Fire Bolt from its land and casts it here in place of a Beast's
+     * attack, so what a form and a rest have to do with each other is shown with the old one.
+     */
     private static Combatant druid(int level) {
+        return druid(level, HeroHabits.RULES_25);
+    }
+
+    private static Combatant druid(int level, HeroHabits habits) {
         Genome genome = ReferenceBuilds.ALL.stream().filter(b -> b.name().equals("druid")).findFirst().orElseThrow().genome();
-        return Genomes.build(genome, MartialCatalog.load(source, monsters, level), "hero");
+        MartialCatalog catalog = MartialCatalog.load(source, monsters, level)
+                .with(genome.classSlug(), ClassKit.load(source, genome.classSlug().code(), level, habits));
+        return Genomes.build(genome, catalog, "hero");
     }
 
     private static void spendEverySlot(Combatant druid) {
@@ -121,17 +133,19 @@ class DruidsDayTest {
     @ParameterizedTest
     @CsvSource({"3, 1, 2, 2", "5, 2, 1, 2", "11, 3, 1, 2", "17, 4, 1, 2"})
     void oneUseOfWildShapeComesBackAtEachRestOfTheDay(int level, int used, int afterOneRest, int afterTwo) {
-        Combatant druid = druid(level);
-        for (int use = 0; use < used; use++) {
-            assertThat(druid.features().stream().anyMatch(f -> f.takeForm(druid))).isTrue();
+        for (HeroHabits habits : List.of(HeroHabits.RULES_25, HeroHabits.RULES_26)) {
+            Combatant druid = druid(level, habits);
+            for (int use = 0; use < used; use++) {
+                assertThat(druid.features().stream().anyMatch(f -> f.takeForm(druid))).isTrue();
+            }
+
+            Campaign.rest(druid, ones(0), false);
+            assertThat(druid.activeForm()).isNull();
+            assertThat(druid.resourceCount(ResourceIds.WILD_SHAPE)).isEqualTo(afterOneRest);
+
+            Campaign.rest(druid, ones(0), true);
+            assertThat(druid.resourceCount(ResourceIds.WILD_SHAPE)).isEqualTo(afterTwo);
         }
-
-        Campaign.rest(druid, ones(0), false);
-        assertThat(druid.activeForm()).isNull();
-        assertThat(druid.resourceCount(ResourceIds.WILD_SHAPE)).isEqualTo(afterOneRest);
-
-        Campaign.rest(druid, ones(0), true);
-        assertThat(druid.resourceCount(ResourceIds.WILD_SHAPE)).isEqualTo(afterTwo);
     }
 
     /**
@@ -164,9 +178,12 @@ class DruidsDayTest {
      * back all the same.
      */
     @ParameterizedTest
-    @CsvSource({"2, false, 0", "2, true, 2", "3, false, 3"})
-    void aDruidThatKeepsItsSlotsKeepsItsRecoveryAndItsOwnForm(int secondLevelSlotsSpent, boolean lastOfTheDay, int back) {
-        Combatant druid = druid(11);
+    @CsvSource({
+        "false, 2, false, 0, Moonbeam", "false, 2, true, 2, Moonbeam", "false, 3, false, 3, Moonbeam",
+        "true, 2, false, 0, Blight", "true, 2, true, 2, Blight", "true, 3, false, 3, Blight"})
+    void aDruidThatKeepsItsSlotsKeepsItsRecoveryAndItsOwnForm(boolean newRules, int secondLevelSlotsSpent, boolean lastOfTheDay,
+            int back, String cast) {
+        Combatant druid = druid(11, newRules ? HeroHabits.RULES_26 : HeroHabits.RULES_25);
         druid.spendResource(ResourceIds.WILD_SHAPE);
         for (int slot = 0; slot < secondLevelSlotsSpent; slot++) {
             assertThat(druid.spendSlot(2)).isTrue();
@@ -177,7 +194,7 @@ class DruidsDayTest {
         assertThat(druid.slotsExpended(2)).isEqualTo(secondLevelSlotsSpent - back);
         assertThat(druid.resourceCount(ResourceIds.SLOT_RECOVERY)).isEqualTo(back == 0 ? 1 : 0);
         assertThat(druid.resourceCount(ResourceIds.WILD_SHAPE)).isEqualTo(3);
-        assertThat(deeds(druid)).containsExactly(MOONBEAM);
+        assertThat(deeds(druid)).containsExactly(cast);
         assertThat(druid.activeForm()).isNull();
     }
 }

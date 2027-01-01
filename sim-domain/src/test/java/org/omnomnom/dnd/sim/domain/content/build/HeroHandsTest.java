@@ -168,9 +168,11 @@ class HeroHandsTest {
     }
 
     @Test
-    void theHeroEverybodyGetsHasNoHandsToCount() {
-        Combatant paladin = martial("paladin", source.weapon("Longsword"), true, HeroHabits.STANDARD);
+    void onlyTheHeroOfTheNewRulesHasHandsToCount() {
+        Combatant old = martial("paladin", source.weapon("Longsword"), true, HeroHabits.RULES_25);
+        Combatant paladin = martial("paladin", source.weapon("Longsword"), true, HeroHabits.RULES_26);
 
-        assertThat(paladin.spec().spellcasting().ways()).isNull();
+        assertThat(old.spec().spellcasting().ways()).isNull();
+        assertThat(paladin.spec().spellcasting().ways()).isNotNull();
     }
 }

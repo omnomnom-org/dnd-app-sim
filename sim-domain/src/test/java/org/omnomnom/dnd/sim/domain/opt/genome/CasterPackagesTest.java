@@ -23,6 +23,7 @@ import org.omnomnom.dnd.sim.domain.ai.TacticalPolicy;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Conditions;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
+import org.omnomnom.dnd.sim.domain.combat.HeroHabits;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
@@ -59,7 +60,13 @@ class CasterPackagesTest {
     private static final List<Integer> CASTING_STAT_FIRST = List.of(5, 2, 1, 0, 3, 4);
     private static final List<Integer> WISDOM_FIRST = List.of(5, 1, 2, 3, 0, 4);
 
+    /** The Circle Spells of the Arid land that the engine plays, which the druid of the longer lists has too. */
+    private static final Set<String> ARID_LAND = Set.of("fire-bolt", "burning-hands", "fireball", "blight");
+
+    /** The heroes of today: the lists the tests below name are theirs. */
     static final Map<Integer, MartialCatalog> CATALOGS = new LinkedHashMap<>();
+    /** The heroes of the longer standard lists, which nobody plays yet. */
+    static final Map<Integer, MartialCatalog> LONGER = new LinkedHashMap<>();
     static final Map<Integer, Map<Role, Fillers.Filler>> FILLERS = new LinkedHashMap<>();
     static final Map<String, Set<String>> SPELL_LISTS = new HashMap<>();
     static MonsterCatalog MONSTERS;
@@ -77,15 +84,18 @@ class CasterPackagesTest {
             MONSTERS = monsters;
             XP_BY_CR = source.xpByChallengeRating();
             for (int level : LEVELS) {
-                CATALOGS.put(level, MartialCatalog.load(source, monsters, level));
-                FILLERS.put(level, Fillers.load(source, level));
+                CATALOGS.put(level, MartialCatalog.load(source, monsters, level, HeroHabits.RULES_25));
+                LONGER.put(level, MartialCatalog.load(source, monsters, level, HeroHabits.RULES_26));
+                FILLERS.put(level, Fillers.load(source, level, HeroHabits.RULES_25));
             }
             for (BuildClass c : BuildClass.ALL_CLASSES) {
                 SPELL_LISTS.put(c.code(), source.spellList(c.code()));
             }
             for (int level : new int[] {2, 4, 5, 6}) {
-                BETWEEN_CHECKPOINTS.put("warlock " + level, ClassKit.load(source, "warlock", level).casterPackage());
-                BETWEEN_CHECKPOINTS.put("bard " + level, ClassKit.load(source, "bard", level).casterPackage());
+                for (String caster : List.of("warlock", "bard")) {
+                    BETWEEN_CHECKPOINTS.put(caster + " " + level,
+                            ClassKit.load(source, caster, level, HeroHabits.RULES_25).casterPackage());
+                }
             }
             FIEND_SPELLS_TEXT = source.featureText("fiend-patron-fiend-spells");
             MAGICAL_DISCOVERIES_TEXT = source.featureText("lore-magical-discoveries");
@@ -94,7 +104,10 @@ class CasterPackagesTest {
     }
 
     private static Combatant hero(BuildClass c, List<Integer> assignment, int level) {
-        MartialCatalog catalog = CATALOGS.get(level);
+        return hero(CATALOGS.get(level), c, assignment);
+    }
+
+    private static Combatant hero(MartialCatalog catalog, BuildClass c, List<Integer> assignment) {
         return Genomes.build(new Genome(c, assignment, "Rapier", null, false, false, null), catalog, "hero");
     }
 
@@ -437,6 +450,17 @@ class CasterPackagesTest {
         }
     }
 
+    /** What a package of the longer lists holds, its Arcana among it and a druid's Circle Spells left out. */
+    private static List<String> everythingOfTheLongerLists(BuildClass c, CasterPackage pkg) {
+        List<String> held = new ArrayList<>(ids(pkg.cantrips()));
+        held.addAll(ids(pkg.spells()));
+        pkg.freeCasts().forEach(cast -> held.add(cast.spell().id()));
+        if (c == BuildClass.DRUID) {
+            held.removeAll(ARID_LAND);
+        }
+        return held;
+    }
+
     /**
      * No package holds a spell its class may not have: every spell is on the class's list in the seed or is one the
      * seed's text gives the subclass built here (the Fiend patron's always-prepared spells, the Lore bard's two
@@ -452,6 +476,7 @@ class CasterPackagesTest {
                 List<String> held = new ArrayList<>(ids(pkg.cantrips()));
                 held.addAll(ids(pkg.spells()));
                 assertLegalSpells(c, level, held);
+                assertLegalSpells(c, level, everythingOfTheLongerLists(c, LONGER.get(level).casterPackageFor(c)));
                 checked += held.size();
             }
             SpellcastingSpec paladin = catalog.gishSpellcastingFor(BuildClass.PALADIN);
@@ -468,10 +493,21 @@ class CasterPackagesTest {
     void everyCompiledHeroCastsOnlySpellsTheSeedGivesItsClass() {
         for (int level : LEVELS) {
             for (BuildClass c : BuildClass.ALL_CLASSES) {
-                Combatant hero = hero(c, CASTING_STAT_FIRST, level);
-                List<String> held = new ArrayList<>(ids(hero.cantrips()));
-                held.addAll(ids(hero.spells()));
-                assertLegalSpells(c, level, held);
+                for (MartialCatalog catalog : List.of(CATALOGS.get(level), LONGER.get(level))) {
+                    Combatant hero = hero(catalog, c, CASTING_STAT_FIRST);
+                    List<String> held = new ArrayList<>(ids(hero.cantrips()));
+                    held.addAll(ids(hero.spells()));
+                    // What the longer lists hold from beyond the class's list: the Circle Spells of the druid's land,
+                    // and the Flame Strike of the Oath of Devotion.
+                    if (catalog == LONGER.get(level) && c == BuildClass.DRUID) {
+                        held.removeAll(ARID_LAND);
+                    }
+                    if (catalog == LONGER.get(level) && c == BuildClass.PALADIN && level >= 17) {
+                        assertThat(held).contains("flame-strike");
+                        held.remove("flame-strike");
+                    }
+                    assertLegalSpells(c, level, held);
+                }
             }
         }
         assertThat(hero(BuildClass.WIZARD, CASTING_STAT_FIRST, 5).spells()).isNotEmpty();
@@ -515,9 +551,12 @@ class CasterPackagesTest {
     void everySpellOfAPackageHasASlotAtItsLevel() {
         for (int level : LEVELS) {
             for (BuildClass c : BuildClass.CASTER_CLASSES) {
-                CasterPackage pkg = CATALOGS.get(level).casterPackageFor(c);
-                int highest = pkg.slots().stream().mapToInt(SpellcastingSpec.Slot::level).max().orElseThrow();
-                assertThat(pkg.spells()).as("%s at level %d", c.code(), level).isNotEmpty().allMatch(spell -> spell.level() <= highest);
+                for (MartialCatalog catalog : List.of(CATALOGS.get(level), LONGER.get(level))) {
+                    CasterPackage pkg = catalog.casterPackageFor(c);
+                    int highest = pkg.slots().stream().mapToInt(SpellcastingSpec.Slot::level).max().orElseThrow();
+                    assertThat(pkg.spells()).as("%s at level %d", c.code(), level).isNotEmpty()
+                            .allMatch(spell -> spell.level() <= highest);
+                }
             }
         }
         // A level 3 wizard has slots of levels 1 and 2: no Fireball and no Hypnotic Pattern yet.
@@ -542,6 +581,17 @@ class CasterPackagesTest {
                     .containsExactly("cure-wounds", "healing-word", "hold-person", "hypnotic-pattern", "bless", "haste");
         }
         assertThat(SPELL_LISTS.get("bard")).contains("cure-wounds", "healing-word", "starry-wisp").doesNotContain("bless", "haste");
+    }
+
+    /** The order is the one the engine gets them in, and so the one that decides between spells that are worth the same. */
+    @Test
+    void theLongerListsOfTheBardAndTheWarlockAddToTodaysInThisOrder() {
+        assertThat(ids(LONGER.get(17).casterPackageFor(BuildClass.BARD).spells()))
+                .containsExactly("cure-wounds", "healing-word", "hold-person", "hypnotic-pattern", "bless", "haste",
+                        "mass-healing-word", "mass-cure-wounds", "hold-monster", "befuddlement", "power-word-heal");
+        assertThat(ids(LONGER.get(17).casterPackageFor(BuildClass.WARLOCK).spells()))
+                .containsExactly("hold-person", "mind-spike", "hypnotic-pattern", "hex", "burning-hands", "scorching-ray",
+                        "fireball", "hold-monster");
     }
 
     /**
@@ -572,6 +622,7 @@ class CasterPackagesTest {
         for (int level : LEVELS) {
             MartialCatalog catalog = CATALOGS.get(level);
             CasterPackage pkg = catalog.casterPackageFor(BuildClass.WARLOCK);
+            CasterPackage longer = LONGER.get(level).casterPackageFor(BuildClass.WARLOCK);
             List<MonsterTemplate> library = new ArrayList<>();
             catalog.scenarios().forEach(scenario -> library.addAll(scenario.plan()));
             for (PartyTemplate party : PartyTemplate.ALL) {
@@ -579,7 +630,8 @@ class CasterPackagesTest {
             }
             for (MonsterTemplate monster : library) {
                 Combatant spawned = MonsterCompiler.spawn(monster, new MonsterCompiler.Placement("m", Side.ENEMY, new Cell(0, 0)));
-                if (pkg.spells().stream().noneMatch(spell -> canAffect(spell, spawned))) {
+                if (Stream.of(pkg, longer).anyMatch(
+                        held -> held.spells().stream().noneMatch(spell -> canAffect(spell, spawned)))) {
                     without.computeIfAbsent(level, l -> new TreeSet<>()).add(monster.slug());
                 }
                 monstersChecked++;
@@ -589,8 +641,11 @@ class CasterPackagesTest {
         assertThat(without).as("monsters of the libraries the warlock has no slot spell for, by level").isEmpty();
         assertThat(PartyTemplate.ALL).extracting(party -> party.roles().size()).containsExactly(6, 4, 3);
         Combatant ironGolem = MonsterCompiler.spawn(MONSTERS.find("iron-golem"), new MonsterCompiler.Placement("m", Side.ENEMY, new Cell(0, 0)));
-        assertThat(CATALOGS.get(17).casterPackageFor(BuildClass.WARLOCK).spells()).filteredOn(spell -> canAffect(spell, ironGolem))
-                .containsExactly(SpellCatalog.HEX);
+        for (Map<Integer, MartialCatalog> catalogs : List.of(CATALOGS, LONGER)) {
+            assertThat(catalogs.get(17).casterPackageFor(BuildClass.WARLOCK).spells())
+                    .filteredOn(spell -> canAffect(spell, ironGolem))
+                    .containsExactly(SpellCatalog.HEX);
+        }
         // Hold Person alone, the package of old, affects none of them: no monster of the libraries is a Humanoid.
         Combatant goblin = MonsterCompiler.spawn(MONSTERS.find("goblin-warrior"), new MonsterCompiler.Placement("m", Side.ENEMY, new Cell(0, 0)));
         assertThat(canAffect(SpellCatalog.HOLD_PERSON, goblin)).isFalse();

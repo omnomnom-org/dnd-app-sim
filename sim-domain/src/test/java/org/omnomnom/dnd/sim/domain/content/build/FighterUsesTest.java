@@ -105,8 +105,8 @@ class FighterUsesTest {
 
     @ParameterizedTest
     @ValueSource(ints = {1, 5, 11, 17})
-    void underTheRulesInForceNoReferenceBuildHasEitherPool(int level) {
-        MartialCatalog catalog = catalog(HeroHabits.STANDARD, level);
+    void underTheOldRulesNoReferenceBuildHasEitherPool(int level) {
+        MartialCatalog catalog = catalog(HeroHabits.RULES_25, level);
 
         for (ReferenceBuilds.Build build : ReferenceBuilds.ALL) {
             Combatant hero = Genomes.build(build.genome(), catalog, "hero");

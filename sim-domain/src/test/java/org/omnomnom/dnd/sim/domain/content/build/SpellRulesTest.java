@@ -36,8 +36,13 @@ class SpellRulesTest {
         source.close();
     }
 
+    /** Of the standard lists as they are today. */
     private static SpellRules rules(String classSlug, int level) {
-        return ClassKit.load(source, classSlug, level).spellRules();
+        return rules(classSlug, level, HeroHabits.RULES_25);
+    }
+
+    private static SpellRules rules(String classSlug, int level, HeroHabits habits) {
+        return ClassKit.load(source, classSlug, level, habits).spellRules();
     }
 
     private static SpellPicks cantrips(String... ids) {
@@ -72,11 +77,13 @@ class SpellRulesTest {
 
     @Test
     void asManySpellsAsTheCountAreAcceptedAndOneMoreIsRefusedAtEveryLevel() {
-        for (String classSlug : CLASSES) {
-            for (int level = 1; level <= 20; level++) {
-                SpellRules rules = rules(classSlug, level);
-                assertAtTheEdge(rules, SpellList.CANTRIPS, rules.allowed().cantrips());
-                assertAtTheEdge(rules, SpellList.PREPARED, rules.allowed().prepared());
+        for (HeroHabits habits : List.of(HeroHabits.RULES_25, HeroHabits.RULES_26)) {
+            for (String classSlug : CLASSES) {
+                for (int level = 1; level <= 20; level++) {
+                    SpellRules rules = rules(classSlug, level, habits);
+                    assertAtTheEdge(rules, SpellList.CANTRIPS, rules.allowed().cantrips());
+                    assertAtTheEdge(rules, SpellList.PREPARED, rules.allowed().prepared());
+                }
             }
         }
     }
@@ -321,6 +328,15 @@ class SpellRulesTest {
         assertThat(warlock.lists(prepared("hex")).mysticArcanum()).isEmpty();
         assertThat(rules("warlock", 10).standard().mysticArcanum()).isNull();
         assertThat(rules("wizard", 17).standard().mysticArcanum()).isNull();
+    }
+
+    @Test
+    void theStandardArcanaOfTheLongerListsStayWhereNoneIsNamed() {
+        SpellRules warlock = rules("warlock", 17, HeroHabits.RULES_26);
+        List<String> arcana = List.of("circle-of-death", "finger-of-death", "befuddlement", "weird");
+
+        assertThat(warlock.standard().mysticArcanum()).containsExactlyElementsOf(arcana);
+        assertThat(warlock.lists(prepared("hex")).mysticArcanum()).containsExactlyElementsOf(arcana);
     }
 
     @Test

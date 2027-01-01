@@ -35,8 +35,13 @@ class ClassKitSpellsTest {
         source.close();
     }
 
+    /** Of the standard lists as they are today. */
     private static ClassKit kit(String classSlug, int level) {
-        return ClassKit.load(source, classSlug, level);
+        return kit(classSlug, level, HeroHabits.RULES_25);
+    }
+
+    private static ClassKit kit(String classSlug, int level, HeroHabits habits) {
+        return ClassKit.load(source, classSlug, level, habits);
     }
 
     private static ClassKit choosing(ClassKit kit, List<String> cantrips, List<String> prepared, List<String> discoveries) {
@@ -71,11 +76,13 @@ class ClassKitSpellsTest {
 
     @Test
     void theStandardListsAreAcceptedAndGiveTheStandardSpells() {
-        for (String classSlug : CLASSES) {
-            for (int level = 1; level <= 20; level++) {
-                ClassKit kit = kit(classSlug, level);
-                if (kit.spellRules().casts()) {
-                    assertStandard(kit, classSlug + " " + level);
+        for (HeroHabits habits : List.of(HeroHabits.RULES_25, HeroHabits.RULES_26)) {
+            for (String classSlug : CLASSES) {
+                for (int level = 1; level <= 20; level++) {
+                    ClassKit kit = kit(classSlug, level, habits);
+                    if (kit.spellRules().casts()) {
+                        assertStandard(kit, classSlug + " " + level + (habits.higherSpells() ? " longer lists" : ""));
+                    }
                 }
             }
         }
@@ -103,9 +110,15 @@ class ClassKitSpellsTest {
         return spells.stream().filter(spell -> !beside.contains(spell.id())).toList();
     }
 
-    /** The always prepared spells that today's standard list leaves out: whoever names spells has them, whoever names none does not. */
+    /**
+     * The always prepared spells that the standard list leaves out: whoever names spells has them, whoever names none does
+     * not. The longer lists leave out only the Life domain's Bless.
+     */
     private static Set<String> onlyBesideNamedSpells(ClassKit kit) {
         int level = kit.spellRules().level();
+        if (kit.habits().higherSpells()) {
+            return kit.spellRules().classSlug().equals("cleric") && level >= 3 ? Set.of("bless") : Set.of();
+        }
         return switch (kit.spellRules().classSlug()) {
             case "cleric" -> preparedForTheLifeDomain(level);
             case "paladin" -> level >= 17 ? Set.of("flame-strike") : Set.of();
@@ -152,6 +165,9 @@ class ClassKitSpellsTest {
         assertThat(gishSpells(choosing(kit("paladin", 17), null, List.of("bless"), null))).containsExactlyInAnyOrder("bless", "flame-strike");
         assertThat(gishSpells(choosing(kit("paladin", 16), null, List.of("bless"), null))).containsExactly("bless");
         assertThat(gishSpells(kit("paladin", 17))).containsExactly("bless", "cure-wounds");
+        ClassKit longer = kit("paladin", 17, HeroHabits.RULES_26);
+        assertThat(gishSpells(longer)).containsExactly("bless", "cure-wounds", "flame-strike");
+        assertThat(gishSpells(choosing(longer, null, List.of("bless"), null))).containsExactly("bless", "flame-strike");
     }
 
     @Test
@@ -163,15 +179,16 @@ class ClassKitSpellsTest {
         assertThat(spells(choosing(cleric, List.of(), null, null))).isEqualTo(spells(cleric)).doesNotContain("bless");
     }
 
-    @Test
-    void aNamedListIsTheWholeListAndIsNotToppedUp() {
-        ClassKit wizard = kit("wizard", 5);
+    @ParameterizedTest
+    @CsvSource({"false, 6", "true, 7"})
+    void aNamedListIsTheWholeListAndIsNotToppedUp(boolean longLists, int standardSpells) {
+        ClassKit wizard = kit("wizard", 5, longLists ? HeroHabits.RULES_26 : HeroHabits.RULES_25);
         ClassKit own = choosing(wizard, null, List.of("shield"), null);
 
         assertThat(spells(own)).containsExactly("shield");
         assertThat(own.casterPackage().mageArmor()).isFalse();
         assertThat(cantrips(own)).isEqualTo(cantrips(wizard)).isNotEmpty();
-        assertThat(spells(wizard)).hasSize(6);
+        assertThat(spells(wizard)).hasSize(standardSpells);
         assertThat(wizard.casterPackage().mageArmor()).isTrue();
     }
 
@@ -220,6 +237,10 @@ class ClassKitSpellsTest {
 
         assertThat(own).isEqualTo(ranger.gishSpellcasting());
         assertThat(own.spells()).extracting(Spell::id).containsExactly("hunters-mark");
+        // With its slots, which come with the longer lists, it casts what it is given.
+        ClassKit slots = kit("ranger", 5, HeroHabits.RULES_26);
+        assertThat(gishSpells(choosing(slots, null, List.of("cure-wounds"), null)))
+                .containsExactly("hunters-mark", "cure-wounds");
     }
 
     /** What the package that gives the ranger its slots will find: nothing here names the ranger. */
