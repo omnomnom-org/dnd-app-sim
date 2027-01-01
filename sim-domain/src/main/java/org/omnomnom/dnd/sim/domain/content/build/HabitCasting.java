@@ -38,7 +38,8 @@ final class HabitCasting {
     static SpellcastingSpec of(SpellcastingSpec casting, HeroHabits habits, Carried carried) {
         CastingWays ways = new CastingWays(habits.higherSlots(),
                 habits.rangerSlots() && casting.spells().contains(SpellCatalog.HUNTERS_MARK),
-                habits.freeHands() ? fullHands(casting, carried) : null);
+                habits.freeHands() ? fullHands(casting, carried) : null,
+                habits.higherSpells() && casting.spells().contains(SpellCatalog.POWER_WORD_KILL));
         if (ways.equals(CastingWays.NONE)) {
             return casting;
         }

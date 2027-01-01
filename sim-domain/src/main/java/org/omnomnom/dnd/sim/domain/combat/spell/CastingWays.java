@@ -11,8 +11,15 @@ import java.util.Set;
  * @param marksByWeapons what a mark is worth a slot is reckoned by the caster's weapon attacks as well, not by its
  *     attack cantrips alone
  * @param fullHands for a caster whose weapon and Shield fill both its hands; null where no hand is counted or one is free
+ * @param keepsTheKillingWord a word that kills at so many Hit Points is spoken only at a creature it kills, while another
+ *     spell of a level is worth casting
  */
-public record CastingWays(boolean slotsByNeed, boolean marksByWeapons, FullHands fullHands) {
+public record CastingWays(boolean slotsByNeed, boolean marksByWeapons, FullHands fullHands, boolean keepsTheKillingWord) {
+
+    /** The ways of a caster that keeps no word back. */
+    public CastingWays(boolean slotsByNeed, boolean marksByWeapons, FullHands fullHands) {
+        this(slotsByNeed, marksByWeapons, fullHands, false);
+    }
 
     /** The ordinary way of every creature that has none of its own. */
     public static final CastingWays NONE = new CastingWays(false, false, null);

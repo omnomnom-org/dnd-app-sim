@@ -20,6 +20,7 @@ import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
+import org.omnomnom.dnd.sim.domain.combat.spell.CastingWays;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
@@ -76,6 +77,15 @@ class WordsAndHoldsChoiceTest {
                 .build());
     }
 
+    /** The same mage with one slot of the ninth level, which keeps the word that kills if {@code keeps}. */
+    private static Combatant keeper(boolean keeps, List<Spell> spells) {
+        return new Combatant(CombatantSpec.builder(MAGE, MAGE, Side.PARTY, 17, AbilityScores.allTens(), 15, STURDY)
+                .position(CASTER)
+                .spellcasting(new SpellcastingSpec(Ability.INT, List.of(new SpellcastingSpec.Slot(9, 1)), List.of(), spells, false,
+                        new CastingWays(false, false, null, keeps)))
+                .build());
+    }
+
     private static Turn casts(int slot, List<Spell> spells, CombatantSpec.Builder... others) {
         return casts(mage(slot, spells), others);
     }
@@ -107,6 +117,29 @@ class WordsAndHoldsChoiceTest {
     @CsvSource({"90, weak", "60, sturdy"})
     void theWordGoesToWhomItIsWorthTheMost(int left, String struck) {
         Turn turn = casts(9, List.of(SpellCatalog.POWER_WORD_KILL), foe("sturdy", AHEAD, 200), foe("weak", new Cell(16, 9), left));
+        assertThat(turn.foes().stream().filter(c -> c.hp() < c.maxHp()).map(Combatant::id).toList()).containsExactly(struck);
+    }
+
+    /**
+     * Who keeps the word casts the spell of 40 (worth 16.5 above its slot) at one the word cannot kill, and the word at one it can.
+     * With a spell of 10, which is not worth its slot, there is nothing better, and the word is spoken for its damage.
+     */
+    @ParameterizedTest
+    @CsvSource({"false, 40, 101, Power Word Kill", "true, 40, 101, flat", "true, 40, 100, Power Word Kill",
+            "true, 10, 101, Power Word Kill"})
+    void theWordThatKillsIsKeptForOneItKillsWhileAnotherSpellIsWorthCasting(boolean keeps, int other, int hp, String expected) {
+        Turn turn = casts(keeper(keeps, List.of(flat(other), SpellCatalog.POWER_WORD_KILL)), foe("ogre", AHEAD, hp));
+
+        assertThat(turn.spell()).isEqualTo(expected);
+    }
+
+    /** The word's 78 damage are worth more than a death of 70; who keeps it takes the death. */
+    @ParameterizedTest
+    @CsvSource({"false, sturdy", "true, weak"})
+    void aKeptWordGoesToOneItKillsEvenWhereItsDamageIsMore(boolean keeps, String struck) {
+        Turn turn = casts(keeper(keeps, List.of(flat(40), SpellCatalog.POWER_WORD_KILL)),
+                foe("sturdy", AHEAD, 200), foe("weak", new Cell(16, 9), 70));
+
         assertThat(turn.foes().stream().filter(c -> c.hp() < c.maxHp()).map(Combatant::id).toList()).containsExactly(struck);
     }
 

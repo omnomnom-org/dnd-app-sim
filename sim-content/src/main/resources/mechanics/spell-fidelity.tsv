@@ -43,7 +43,7 @@ sunburst	full	Played by its rules.
 befuddlement	partial	Deals its damage and stops spells, but not the other uses of the Magic action. Of the three spells that end it early, only Heal is played.
 weird	full	Played by its rules.
 power-word-stun	full	Played by its rules.
-power-word-kill	full	Played by its rules. It is also cast at more than 100 Hit Points, for its 12d12 damage.
+power-word-kill	full	Played by its rules. A hero speaks it at more than 100 Hit Points, for its 12d12 damage, only when no other spell of a level is worth casting.
 mass-healing-word	full	Played by its rules.
 mass-cure-wounds	full	Played by its rules.
 heal	full	Played by its rules.

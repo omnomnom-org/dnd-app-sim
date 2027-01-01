@@ -34,6 +34,11 @@ public record SpellcastingSpec(
         return ways != null && ways.marksByWeapons();
     }
 
+    /** See {@link CastingWays#keepsTheKillingWord}. */
+    public boolean keepsTheKillingWord() {
+        return ways != null && ways.keepsTheKillingWord();
+    }
+
     /** Whether the caster needs a free hand for the spell and has none while its weapon is out ({@link CastingWays.FullHands}). */
     public boolean needsAHandFor(Spell spell) {
         return ways != null && ways.fullHands() != null && ways.fullHands().spellsNeedingAHand().contains(spell.id());

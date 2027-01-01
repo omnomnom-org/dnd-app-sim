@@ -1010,7 +1010,39 @@ public final class TacticalPolicy {
      */
     private static SpellChoice bestSpell(Outlook outlook, Targets targets, Footing here, boolean slotSpent) {
         List<SpellChoice> choices = castable(outlook, targets.enemies(), slotSpent).stream().map(c -> choice(outlook, c, targets, here)).toList();
+        if (outlook.self().keepsTheKillingWord()) {
+            choices = keptToKill(outlook, choices, targets.enemies(), here);
+        }
         return Picks.firstMax(choices, SpellChoice::ev).orElse(null);
+    }
+
+    /**
+     * For a caster that keeps the word that kills ({@link org.omnomnom.dnd.sim.domain.combat.spell.CastingWays#keepsTheKillingWord}):
+     * while another spell of a level is worth casting, the word is aimed only at a creature that it kills, and left out when there
+     * is none. Spent as damage alone it takes the turn and the slot from a spell that can end the fight.
+     */
+    private static List<SpellChoice> keptToKill(Outlook outlook, List<SpellChoice> choices, List<Combatant> enemies, Footing here) {
+        boolean somethingBetter = choices.stream().anyMatch(c -> !kills(c.spell()) && c.slotLevel() > 0 && c.ev() > 0);
+        if (!somethingBetter) {
+            return choices;
+        }
+        return choices.stream()
+                .flatMap(c -> kills(c.spell()) ? atOneItKills(outlook, c, enemies, here).stream() : Stream.of(c))
+                .toList();
+    }
+
+    private static boolean kills(Spell spell) {
+        return spell.kind() instanceof SpellKind.PowerWord word && word.atOrBelow() instanceof SpellKind.Word.Kills;
+    }
+
+    /** The same cast at the enemy it kills on whom it is worth the most; empty when it kills none. */
+    private static Optional<SpellChoice> atOneItKills(Outlook outlook, SpellChoice choice, List<Combatant> enemies, Footing here) {
+        SpellKind.PowerWord word = (SpellKind.PowerWord) choice.spell().kind();
+        List<Combatant> mortal = enemies.stream()
+                .filter(e -> e.isInTheFight() && word.on(e.hp()) instanceof SpellKind.Word.Kills)
+                .toList();
+        return Picks.firstMax(mortal, e -> wordValue(outlook, word, e))
+                .map(e -> aimedAt(outlook, new Castable(choice.spell(), choice.slotLevel(), null), e, enemies, here));
     }
 
     /**

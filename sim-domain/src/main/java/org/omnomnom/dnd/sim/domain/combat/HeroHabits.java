@@ -15,7 +15,8 @@ package org.omnomnom.dnd.sim.domain.combat;
  * @param secondWind a fighter has the uses of its Second Wind
  * @param actionSurge a fighter has the uses of its Action Surge
  * @param higherSpells the standard lists hold the spells beyond the few short ones, up to level 9, each from the level that
- *     gives a slot for it, and a warlock has a standard Mystic Arcanum
+ *     gives a slot for it, and a warlock has a standard Mystic Arcanum; whoever has Power Word Kill speaks it at a creature
+ *     that it cannot kill only when no other spell of a level is worth casting
  */
 public record HeroHabits(
         boolean higherSlots,
