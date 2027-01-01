@@ -3,6 +3,7 @@ package org.omnomnom.dnd.sim.application.encounter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
@@ -21,6 +22,9 @@ final class MasteryReport {
     private static final String FEATURE = "-weapon-mastery";
     private static final String NOT_NAMED =
             "The mastery property of a weapon they did not name is not played, and neither is Nick.";
+    private static final String NONE_PLAYED = "They use none of the weapons named, so no weapon mastery property is played.";
+    private static final String TACTICAL_MASTER = "fighter-tactical-master";
+    private static final String NOTHING_TO_REPLACE = "Tactical Master is not played: no weapon of theirs is mastered.";
 
     private MasteryReport() {}
 
@@ -68,22 +72,34 @@ final class MasteryReport {
     }
 
     /**
-     * The features with Weapon Mastery as partly played, once any property of the list is; else as they were, since the
-     * mastery of the hero's weapon is then not played. With the main weapon's property missing it stays a big gap.
+     * The features with Weapon Mastery as partly played, since a hero with a list of its own has not the standard one. With
+     * the main weapon's property missing it stays a big gap. Where no property of the list is played it is not played at
+     * all, and neither is Tactical Master, which then has nothing to replace.
      */
     private static HeroFidelity graded(HeroFidelity features, String classSlug, String main, Set<String> played) {
+        FeatureFidelity row = held(features, classSlug + FEATURE).orElseThrow();
         if (played.isEmpty()) {
-            return features;
+            HeroFidelity none = features.regraded(notPlayed(row, NONE_PLAYED));
+            return held(none, TACTICAL_MASTER)
+                    .map(master -> none.regraded(notPlayed(master, NOTHING_TO_REPLACE)))
+                    .orElse(none);
         }
-        FeatureFidelity row = features.held().stream()
-                .filter(held -> held.slug().equals(classSlug + FEATURE))
-                .findFirst()
-                .orElseThrow();
         boolean ofMain = played.contains(main);
         return features.regraded(new FeatureFidelity(row.classSlug(), row.subclass(), row.slug(), row.name(), row.level(),
                 row.from(), SpellGrade.PARTIAL,
                 ofMain ? FeatureFidelity.Weight.MAIN : FeatureFidelity.Weight.SIDE,
                 ofMain ? FeatureFidelity.Weight.SIDE : FeatureFidelity.Weight.MAIN,
                 FeatureFidelity.Bias.WEAK, null, row.shown(), NOT_NAMED));
+    }
+
+    private static Optional<FeatureFidelity> held(HeroFidelity features, String slug) {
+        return features.held().stream().filter(row -> row.slug().equals(slug)).findFirst();
+    }
+
+    /** The row of a feature that is not played: as big a gap as what is played of it is worth. */
+    private static FeatureFidelity notPlayed(FeatureFidelity row, String text) {
+        FeatureFidelity.Weight worth = row.plays() != null ? row.plays() : row.gap();
+        return new FeatureFidelity(row.classSlug(), row.subclass(), row.slug(), row.name(), row.level(), row.from(),
+                SpellGrade.NOT_PLAYED, null, worth, FeatureFidelity.Bias.WEAK, null, null, text);
     }
 }

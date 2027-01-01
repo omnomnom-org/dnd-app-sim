@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
 import org.omnomnom.dnd.sim.domain.ai.TacticalPolicy;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
@@ -32,6 +33,7 @@ import org.omnomnom.dnd.sim.domain.content.FeatureFidelity;
 import org.omnomnom.dnd.sim.domain.content.build.CasterPackage;
 import org.omnomnom.dnd.sim.domain.content.build.ClassKit;
 import org.omnomnom.dnd.sim.domain.content.build.Fillers;
+import org.omnomnom.dnd.sim.domain.content.build.FreeCast;
 import org.omnomnom.dnd.sim.domain.content.build.Role;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCatalog;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCompiler;
@@ -86,7 +88,7 @@ class FeatureFidelityTruthTest {
             "druid-wild-shape", 30);
     private static final int DAYS = 60;
     private static final int[] UNCHANGED_LEVELS = {5, 20};
-    private static final int HIGHEST_STANDARD_SPELL = 3;
+    private static final int HIGHEST_SPELL = 9;
     private static final String EPIC_BOON = "-epic-boon";
 
     /** What the fights of one level are made of, and the base logs fought so far, by class. */
@@ -249,23 +251,20 @@ class FeatureFidelityTruthTest {
                 .as("the first fight that a hero without %s fights otherwise: its row is out of date", slug).isEmpty();
     }
 
-    /** The rows that say so would be untrue with a spell of level 4 or higher on a standard list. */
-    @Test
-    void noStandardListHoldsASpellAboveLevelThree() {
-        List<String> classes = source.featureFidelity().stream()
-                .filter(row -> row.text() != null && row.text().contains("above level 3"))
-                .map(FeatureFidelity::classSlug)
-                .distinct()
-                .toList();
+    /** No row may say that a standard list stops at level 3: each full caster's reaches past it, and holds level 9. */
+    @ParameterizedTest
+    @ValueSource(strings = {"bard", "cleric", "sorcerer", "warlock", "wizard"})
+    void theStandardListOfAFullCasterReachesTheNinthLevel(String classSlug) {
+        CasterPackage caster = ClassKit.load(source, classSlug, 20).casterPackage();
 
-        assertThat(classes).isNotEmpty();
-        for (String classSlug : classes) {
-            ClassKit kit = ClassKit.load(source, classSlug, 20);
-            CasterPackage caster = kit.casterPackage();
-            List<Spell> spells = caster != null ? caster.spells() : kit.gishSpellcasting().spells();
-            assertThat(spells).as("the standard list of the %s", classSlug).isNotEmpty()
-                    .extracting(Spell::level).allMatch(level -> level <= HIGHEST_STANDARD_SPELL);
-        }
+        // A warlock has the spells above level 5 as its Mystic Arcanum, which it casts without a slot.
+        assertThat(Stream.concat(caster.spells().stream(), caster.freeCasts().stream().map(FreeCast::spell)))
+                .as("the standard list of the %s", classSlug)
+                .extracting(Spell::level).contains(HIGHEST_SPELL);
+        assertThat(source.featureFidelity()).filteredOn(row -> row.classSlug().equals(classSlug) && row.text() != null)
+                .isNotEmpty()
+                .extracting(FeatureFidelity::text)
+                .noneMatch(text -> text.contains("above level 3"));
     }
 
     // ---- the fights ---------------------------------------------------------------------------

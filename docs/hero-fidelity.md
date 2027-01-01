@@ -62,9 +62,8 @@ out of the entries, though it still counts for the tier. The fields are in [api/
 A row speaks of the standard list. Where a person named a list, the rows about it step aside, from the entries, the line
 and the tier:
 
-- With the prepared spells named: Spellcasting or Pact Magic, the line's "Spells above level 3" among them, Magical
-  Secrets, and Words of Creation, whose two spells then have entries of their own. The ranger's row stays, as it is about
-  its slots.
+- With the prepared spells named: Spellcasting or Pact Magic, Magical Secrets, and Words of Creation, whose two spells
+  then have entries of their own.
 - With the Magical Discoveries named: their row.
 - With a spell named for Mystic Arcanum: that row.
 - Always: the tables of a subclass's spells, as each of their spells has an entry of its own.
@@ -80,7 +79,7 @@ prepared spells that were named:
 - Fewer, or one played only in part: a small gap.
 - All played: no gap. An empty list is no gap either: at the table the hero would have no spells.
 
-The ranger gets no big gap for its spells: the row about its slots says it. A row about the prepared spells that stepped
+A row about the prepared spells that stepped
 aside still counts as a big thing played if at least one of these spells is played.
 
 ### Chosen feats
@@ -126,10 +125,9 @@ its own entry, as [a chosen feat](#chosen-feats), not a second time at the trait
 
 ### Named masteries
 
-For a member that sends `masteries` and has a property of the list played, the row of Weapon Mastery is `partial`: a small
-gap if the weapon the hero fights with is among them, else a big one. The row of Tactical Master, which otherwise leaves
-it to this one to say, then shows for a fighter from level 9. A list of which nothing is played leaves the rows as they
-are.
+A member that sends `masteries` has its own list and not the standard one. With a property of the list played, the row of
+Weapon Mastery is `partial`: a small gap if the weapon the hero fights with is among them, else a big one. With none
+played, it is `not-played`, and so is a fighter's Tactical Master from level 9, which then has nothing to replace.
 
 ## What favours every hero
 
@@ -142,8 +140,10 @@ These are in no hero's entries, and each gives a hero more than it has at the ta
 - The choice of a turn reads the exact Hit Points of every creature: a hero counts no more damage on an enemy than it
   has left, and goes for one that it can take down. The monsters choose by the same rule.
 
-One gap is in no entry either, as its rows are graded `full`: of the Fighting Styles only Defense, Great Weapon Fighting
-and Archery do something. Two-Weapon Fighting does nothing, and Blessed Warrior and Druidic Warrior are not offered.
+Two gaps are in no entry either, as their rows are graded `full`: of the Fighting Styles only Defense, Great Weapon
+Fighting and Archery do something (Two-Weapon Fighting does nothing, and Blessed Warrior and Druidic Warrior are not
+offered), and Nick, the mastery property of the extra attack of a Light weapon, does nothing on any of the four classes
+whose Weapon Mastery is `full`. The rogue's row says it, as a rogue's Dagger is where a person meets it.
 
 ## Changing a row
 

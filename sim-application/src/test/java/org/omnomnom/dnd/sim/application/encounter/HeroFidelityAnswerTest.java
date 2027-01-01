@@ -23,7 +23,6 @@ import org.omnomnom.dnd.sim.domain.opt.genome.BuildClass;
 class HeroFidelityAnswerTest {
 
     private static final String WHOLE_SPELLS = "spells";
-    private static final String ABOVE_THREE = "Spells above level 3";
     private static final String ONLY_SMALL = "A little weaker than at the table: only smaller things are missing.";
 
     static ContentCatalogs catalogs;
@@ -36,25 +35,25 @@ class HeroFidelityAnswerTest {
     }
 
     @Test
-    void aFighterOfLevelFiveIsToldWhatIsMissingMost() {
-        HeroView.Fidelity fidelity = fidelity(BuildClass.FIGHTER, 5);
+    void aClericOfLevelFiveIsToldWhatIsMissingMost() {
+        HeroView.Fidelity fidelity = fidelity(BuildClass.CLERIC, 5);
 
         assertThat(fidelity).extracting(HeroView.Fidelity::tier, HeroView.Fidelity::text).containsExactly(
-                "minimal", "Weaker than at the table. Missing most: Second Wind, Weapon Mastery, Action Surge.");
-        assertThat(fidelity.entries()).startsWith(new HeroView.Graded("feature", "Second Wind", "standard", "not-played",
-                "Second Wind is not played: they never heal themselves with it."));
+                "minimal", "Weaker than at the table. Missing most: Channel Divinity, Disciple of Life, Preserve Life.");
+        assertThat(fidelity.entries()).startsWith(new HeroView.Graded("feature", "Channel Divinity", "standard",
+                "not-played", "Channel Divinity is not played: neither Divine Spark nor Turn Undead."));
     }
 
     @Test
     void theBigGapsComeFirstAndThenByLevel() {
-        assertThat(names(fidelity(BuildClass.FIGHTER, 5)))
-                .containsExactly("Second Wind", "Weapon Mastery", "Action Surge", "Tactical Mind", "Remarkable Athlete");
+        assertThat(names(fidelity(BuildClass.CLERIC, 5))).containsExactly("Channel Divinity", "Disciple of Life",
+                "Preserve Life", "Divine Order", "Spellcasting", "Life Domain Spells");
     }
 
-    /** Tactical Shift is a part of Second Wind, which is listed; Improved Brutal Strike is Brutal Strike again. */
+    /** Sear Undead is a part of Channel Divinity, which is listed; Improved Brutal Strike is Brutal Strike again. */
     @Test
     void aGapThatAnotherEntrySaysIsNotSaidAgain() {
-        assertThat(names(fidelity(BuildClass.FIGHTER, 5))).isNotEmpty().contains("Second Wind").doesNotContain("Tactical Shift");
+        assertThat(names(fidelity(BuildClass.CLERIC, 5))).isNotEmpty().contains("Channel Divinity").doesNotContain("Sear Undead");
         assertThat(names(fidelity(BuildClass.BARBARIAN, 17))).isNotEmpty().containsOnlyOnce("Brutal Strike")
                 .noneMatch(name -> name.startsWith("Improved Brutal Strike"));
     }
@@ -71,14 +70,14 @@ class HeroFidelityAnswerTest {
         assertThat(fidelity.entries()).extracting(HeroView.Graded::grade).isNotEmpty().isSubsetOf("partial", "not-played");
     }
 
+    /** The ranger has its slots, so its row is about the standard list, as another caster's is. */
     @Test
-    void theRangersMissingSpellSlotsAreSaidOnce() {
-        for (HeroView.Fidelity fidelity : List.of(
-                fidelity(BuildClass.RANGER, 5), chosen(BuildClass.RANGER, 5, null, List.of()))) {
-            assertThat(fidelity.entries()).filteredOn(entry -> "Spellcasting".equals(entry.name())).singleElement()
-                    .extracting(HeroView.Graded::grade, HeroView.Graded::text).containsExactly("not-played",
-                            "Their spell slots are not played yet, so of their spells only Hunter's Mark is cast.");
-        }
+    void theRangersShortListIsSaidOfTheStandardListOnly() {
+        assertThat(fidelity(BuildClass.RANGER, 5).entries()).filteredOn(entry -> "Spellcasting".equals(entry.name()))
+                .singleElement()
+                .extracting(HeroView.Graded::grade, HeroView.Graded::text).containsExactly("partial",
+                        "They cast only a short standard list: Hunter's Mark, Cure Wounds and Ensnaring Strike.");
+        assertThat(names(chosen(BuildClass.RANGER, 5, null, List.of()))).isNotEmpty().doesNotContain("Spellcasting");
     }
 
     @Test
@@ -98,12 +97,11 @@ class HeroFidelityAnswerTest {
         HeroView.Fidelity low = chosen(BuildClass.WIZARD, 11, null, List.of("fireball"));
         HeroView.Fidelity cantrips = chosen(BuildClass.WIZARD, 11, List.of("fire-bolt"), null);
 
-        assertThat(fidelity(BuildClass.WIZARD, 11).text()).contains(ABOVE_THREE);
+        assertThat(names(fidelity(BuildClass.WIZARD, 11))).contains("Spellcasting");
         assertThat(List.of(high.text(), low.text())).isNotEmpty().containsOnly(ONLY_SMALL);
-        assertThat(names(high)).isNotEmpty().doesNotContain(ABOVE_THREE);
-        assertThat(names(low)).isNotEmpty().doesNotContain(ABOVE_THREE);
-        assertThat(cantrips.text()).contains(ABOVE_THREE);
-        assertThat(names(cantrips)).contains(ABOVE_THREE);
+        assertThat(names(high)).isNotEmpty().doesNotContain("Spellcasting");
+        assertThat(names(low)).isNotEmpty().doesNotContain("Spellcasting");
+        assertThat(names(cantrips)).contains("Spellcasting");
     }
 
     /** The picks of the review of this answer, which it first answered with "only smaller things are missing". */
@@ -170,16 +168,15 @@ class HeroFidelityAnswerTest {
     void namedCantripsFollowTheSameRuleBesideTheRowsAboutTheStandardList() {
         HeroView.Fidelity fidelity = chosen(BuildClass.WIZARD, 11, List.of("fire-bolt", "mage-hand", "light"), null);
 
-        assertThat(fidelity.text()).isEqualTo(
-                "Weaker than at the table. Missing most: 2 of the 3 chosen spells, Spells above level 3.");
-        assertThat(names(fidelity)).contains(ABOVE_THREE, WHOLE_SPELLS);
+        assertThat(fidelity.text()).isEqualTo("Weaker than at the table. Missing most: 2 of the 3 chosen spells.");
+        assertThat(names(fidelity)).contains("Spellcasting", WHOLE_SPELLS);
     }
 
     @Test
-    void theRangersChosenSpellsAddNoGapToTheOneAboutItsSlots() {
+    void theRangersChosenSpellsThatAreNotPlayedAreSaidAsAnyOthers() {
         HeroView.Fidelity fidelity = chosen(BuildClass.RANGER, 5, null, List.of("goodberry", "longstrider"));
 
-        assertThat(fidelity.text()).contains("Spellcasting").doesNotContain("chosen spells");
+        assertThat(fidelity.text()).isEqualTo("Weaker than at the table. Missing most: both chosen spells.");
     }
 
     /** With every list a person can send, on every class that casts: the tier is drawn from the gaps the line names. */
