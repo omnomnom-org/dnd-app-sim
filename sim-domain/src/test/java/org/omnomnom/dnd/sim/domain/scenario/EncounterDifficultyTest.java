@@ -1,6 +1,7 @@
 package org.omnomnom.dnd.sim.domain.scenario;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -10,6 +11,8 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCatalog;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterTemplate;
@@ -59,6 +62,16 @@ class EncounterDifficultyTest {
         assertThat(Budget.of(party(5, 3)).moderate()).isEqualTo(1_125);
         // Levels 1, 5 and 20: 50 + 500 + 6,400; 75 + 750 + 13,200; 100 + 1,100 + 22,000.
         assertThat(Budget.of(List.of(1, 5, 20))).isEqualTo(new Budget(6_950, 14_025, 23_200));
+    }
+
+    /** A party's budget has the three figures of the rules; the simulator's own steps are not asked of it. */
+    @ParameterizedTest
+    @EnumSource(value = Difficulty.class, names = {"EASY", "ABOVE_HIGH"})
+    void aStepOfTheSimulatorsOwnIsNoBudgetOfTheRules(Difficulty own) {
+        Budget budget = Budget.of(party(4, 5));
+
+        assertThatThrownBy(() -> budget.at(own)).isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("the rules have no " + own.code() + " budget");
     }
 
     @Test

@@ -45,11 +45,25 @@ class XpBudgetTest {
         }
         assertThat(XpBudget.perCharacter(1, Difficulty.EASY)).isEqualTo(25);
         assertThat(XpBudget.perCharacter(3, Difficulty.EASY)).isEqualTo(75);
-        assertThat(Difficulty.values()).containsExactly(Difficulty.EASY, Difficulty.LOW, Difficulty.MODERATE, Difficulty.HIGH);
+        assertThat(Difficulty.values())
+                .containsExactly(Difficulty.EASY, Difficulty.LOW, Difficulty.MODERATE, Difficulty.HIGH, Difficulty.ABOVE_HIGH);
         assertThat(Difficulty.EASY.below()).isEmpty();
         assertThat(Difficulty.LOW.below()).contains(Difficulty.EASY);
         assertThat(Difficulty.MODERATE.below()).contains(Difficulty.LOW);
         assertThat(Difficulty.HIGH.below()).contains(Difficulty.MODERATE);
+    }
+
+    @Test
+    void aboveHighIsAQuarterMoreThanHighAndIsTheHighestStep() {
+        for (int level = 1; level <= 20; level++) {
+            assertThat(XpBudget.perCharacter(level, Difficulty.ABOVE_HIGH)).as("level %d", level).isEqualTo(TABLE[level - 1][2] * 5 / 4);
+        }
+        assertThat(XpBudget.perCharacter(1, Difficulty.ABOVE_HIGH)).isEqualTo(125);
+        assertThat(XpBudget.perCharacter(5, Difficulty.ABOVE_HIGH)).isEqualTo(1_375);
+        assertThat(XpBudget.perCharacter(11, Difficulty.ABOVE_HIGH)).isEqualTo(5_125);
+        assertThat(XpBudget.perCharacter(17, Difficulty.ABOVE_HIGH)).isEqualTo(14_625);
+        assertThat(Difficulty.ABOVE_HIGH.code()).isEqualTo(EncounterDifficulty.Rating.ABOVE_HIGH.code());
+        assertThat(Difficulty.ABOVE_HIGH.below()).contains(Difficulty.HIGH);
     }
 
     @Test
@@ -68,10 +82,11 @@ class XpBudgetTest {
 
     @Test
     void theRotationOfADifficultyIsItsOwnNumberAndNotItsPlaceInTheOrder() {
-        // Easy was added below Low without moving which monster the other three take.
+        // Easy was added below Low and Above High on top without moving which monster the other three take.
         assertThat(Difficulty.LOW.rotation()).isZero();
         assertThat(Difficulty.MODERATE.rotation()).isEqualTo(1);
         assertThat(Difficulty.HIGH.rotation()).isEqualTo(2);
         assertThat(Difficulty.EASY.rotation()).isEqualTo(3);
+        assertThat(Difficulty.ABOVE_HIGH.rotation()).isEqualTo(4);
     }
 }
