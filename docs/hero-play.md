@@ -716,7 +716,9 @@ Monsters and monks have no mastery, and Nick is not played.
   goliath's Frost's Chill goes by a name of its own and takes 10 more.
 - **Topple** is not asked of a creature that lies Prone already, which includes one that Hill's Tumble has just laid down.
 - **Push** moves a Large or smaller creature, and only with the last attack of a turn of the wielder's own: an earlier one
-  might put the target out of reach, and one on an Opportunity Attack would move a creature off its walk.
+  might put the target out of reach, and one on an Opportunity Attack would move a creature off its walk. The limit of size
+  is in the rule, but the engine still gives every monster the size Medium, so it does not bite yet. The real sizes come
+  with the rules version that gives heroes the masteries.
 - **Graze** is what a miss does once the roll stands (a human's Heroic Inspiration comes first). The log shows the miss with
   its damage.
 - **Cleave** goes to the enemy beside the first that is within reach and has the fewest Hit Points, once in a turn,
