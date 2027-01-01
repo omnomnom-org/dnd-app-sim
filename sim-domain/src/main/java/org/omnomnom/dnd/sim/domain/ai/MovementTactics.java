@@ -398,6 +398,15 @@ final class MovementTactics {
         return inHand(target, rangeFt);
     }
 
+    /**
+     * Whether one of {@code others} can still be attacked with something of this range, as things stand now: what was laid
+     * out before is dropped first.
+     */
+    boolean canStillReach(int rangeFt, List<Combatant> others) {
+        planAfresh();
+        return others.stream().anyMatch(other -> inHand(other, rangeFt));
+    }
+
     /** Whether the creature can attack {@code opponent} this turn: it is in range, or an acceptable walk arrives. */
     private boolean inHand(Combatant opponent, int rangeFt) {
         if (inRange(opponent, rangeFt)) {

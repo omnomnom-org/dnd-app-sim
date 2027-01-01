@@ -21,6 +21,7 @@ import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Conditions;
 import org.omnomnom.dnd.sim.domain.combat.DamageOnTop;
 import org.omnomnom.dnd.sim.domain.combat.Feature;
+import org.omnomnom.dnd.sim.domain.combat.Healing;
 import org.omnomnom.dnd.sim.domain.combat.Outlook;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
@@ -95,6 +96,9 @@ public final class TacticalPolicy {
     private static final double BUFF_ROUNDS = 3;
     /** The rounds a mark is assumed to go on helping at most, when it is weighed against the slot it costs. */
     private static final double MOST_ROUNDS_OF_A_MARK = 10;
+
+    /** What the die of a Second Wind gives on average, counted down; the fighter's level comes on top. */
+    private static final int SECOND_WIND_AVERAGE = 5;
 
     /** From how far off a sleeping ally is woken. */
     private static final int WAKING_REACH_FT = 5;
@@ -1593,6 +1597,17 @@ public final class TacticalPolicy {
     }
 
     /**
+     * Second Wind (Fighter): for the Bonus Action, once as many Hit Points are missing as it gives on average. It comes before
+     * anything else the Bonus Action could go to on the turn, and a use is not saved for a worse moment.
+     */
+    private static void trySecondWind(TurnApi api) {
+        Combatant self = api.self();
+        if (self.resourceCount(ResourceIds.SECOND_WIND) > 0 && Healing.missing(self) >= SECOND_WIND_AVERAGE + self.level()) {
+            api.secondWind();
+        }
+    }
+
+    /**
      * The mark step: Hunter's Mark (Ranger) and Hex (Warlock), for a Bonus Action before the attacks that carry it. The mark
      * goes on the creature the turn's attacks will go at ({@link #markTarget}).
      *
@@ -1775,6 +1790,7 @@ public final class TacticalPolicy {
         // Lay on Hands first: a free bonus-action top-up that keeps the action open. Healing then takes priority when
         // somebody is down or badly hurt.
         tryLayOnHands(api);
+        trySecondWind(api);
         if (tryHeal(api, moves)) {
             return;
         }
@@ -1884,6 +1900,7 @@ public final class TacticalPolicy {
             return;
         }
         tryLayOnHands(turn);
+        trySecondWind(turn);
         Combatant self = turn.self();
         if (firstSlotAtLeast(self, 1) != null) {
             List<Spell> heals = spellsOfKind(self, SpellKind.Heal.class);
@@ -2361,14 +2378,15 @@ public final class TacticalPolicy {
 
     /**
      * Make {@code first}, which can be made from here, and go on with every attack the turn has: those of the Attack action,
-     * its Extra Attacks, then any single attack that Haste or Martial Arts gives. They go to one creature until it drops, and
+     * its Extra Attacks, then any single attack that Haste or Martial Arts gives, and then those of an Action Surge
+     * ({@link #surged}). They go to one creature until it drops, and
      * the rest to the next ({@link #nextAttack}). The seed's Extra Attack ties them to nobody: "You can attack twice instead
      * of once whenever you take the Attack action". Nor does it tie them to one weapon: each is made with the one that is
      * worth most at that moment.
      */
     private static void strike(TurnApi api, MovementTactics moves, WeaponAttack first, Targets targets, TacticsWeights weights) {
         Optional<WeaponAttack> attack = Optional.of(first);
-        while (attack.isPresent() && attackedOrBreathed(api, attack.get()) && hasAttacksLeft(api)) {
+        while (attack.isPresent() && attackedOrBreathed(api, attack.get()) && (hasAttacksLeft(api) || surged(api, moves, targets))) {
             attack = again(api, attack.get().target(), weights).or(() -> nextAttack(api, moves, targets, weights));
         }
     }
@@ -2403,6 +2421,21 @@ public final class TacticalPolicy {
 
     private static boolean hasAttacksLeft(TurnApi api) {
         return api.self().activeAttacks().stream().anyMatch(api.resources()::pays);
+    }
+
+    /**
+     * Action Surge (Fighter): with no attack left, the further action is taken at once, on the first turn that has a use for
+     * it: an enemy worth attacking is within the range of the main weapon, or a walk with what movement is left brings one
+     * there. No use is saved for later.
+     */
+    private static boolean surged(TurnApi api, MovementTactics moves, Targets targets) {
+        Combatant self = api.self();
+        if (self.resourceCount(ResourceIds.ACTION_SURGE) <= 0) {
+            return false;
+        }
+        AttackProfile main = Picks.firstMax(self.activeAttacks(), TacticalPolicy::weaponAverageDamage).orElseThrow();
+        List<Combatant> ofUse = worthAttacking(standing(targets.enemies())).stream().filter(e -> isOfUse(self, main, e)).toList();
+        return moves.canStillReach(weaponRangeFt(main), ofUse) && api.actionSurge();
     }
 
     /** Another attack at the creature just attacked, if it stands and one can be made from here. */
