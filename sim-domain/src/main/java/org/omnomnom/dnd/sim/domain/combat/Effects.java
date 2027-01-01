@@ -153,10 +153,23 @@ final class Effects {
         boolean wasDown = target.isDying();
         int healed = target.heal(amount);
         ctx.healed(healer.id(), target.id(), healed, wasDown);
+        afterHealing(target, wasDown);
+        return healed;
+    }
+
+    /** The same for what a creature has back by itself, which is no use of anything: the watch is told the {@code cause}. */
+    int restore(Combatant c, int amount, String cause) {
+        boolean wasDown = c.isDying();
+        int healed = c.heal(amount);
+        ctx.restored(c.id(), cause, healed, wasDown);
+        afterHealing(c, wasDown);
+        return healed;
+    }
+
+    private void afterHealing(Combatant target, boolean wasDown) {
         if (wasDown && target.isConscious()) {
             liesProne(target);
         }
-        return healed;
     }
 
     /** The same for what a spell restores, which also closes what a spell that heals closes (an infernal wound). */

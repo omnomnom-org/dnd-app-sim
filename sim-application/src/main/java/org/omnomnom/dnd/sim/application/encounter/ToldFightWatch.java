@@ -78,6 +78,8 @@ final class ToldFightWatch implements FightWatch {
             // What costs nothing is a passive, or what an earlier deed costs somebody later: no use of anything.
             case CombatEvent.AbilityUse use when !CombatEvent.AbilityUse.NO_COST.equals(use.cost()) ->
                 deeds.used(use.source(), use.ability(), CombatEvent.AbilityUse.REACTION.equals(use.cost()));
+            case CombatEvent.AbilityUse use -> deeds.over(use.source(), use.ability());
+            case CombatEvent.CaughtFriends caught -> deeds.over(caught.source(), caught.what());
             default -> {
                 // No deed and no turn.
             }
@@ -132,7 +134,7 @@ final class ToldFightWatch implements FightWatch {
     private void changed(CombatEvent.ConditionChange change) {
         if (change.applied()) {
             holds.gained(change);
-            deeds.held(change.source(), change.target(), change.condition());
+            deeds.held(change.source(), change.target(), change.condition(), ToldHolds.shown(change.cause()));
         } else {
             holds.lost(change);
         }
@@ -142,7 +144,7 @@ final class ToldFightWatch implements FightWatch {
     private void denied(String victim, String source) {
         if (turn != null && turn.id.equals(victim) && turn.idle == ToldFight.TurnKind.LOST && turn.lostTo == null) {
             // The engine still has the effect, also where it brought no condition for the log to tell of, as of a command.
-            turn.lostTo = new ToldFight.LostTo(source, fighters.get(victim).turnTakenBy(source).orElse(null));
+            turn.lostTo = new ToldFight.LostTo(source, ToldHolds.shown(fighters.get(victim).turnTakenBy(source).orElse(null)));
         }
     }
 
@@ -225,6 +227,13 @@ final class ToldFightWatch implements FightWatch {
     @Override
     public void hurt(String source, String target, int lost, boolean toZero, boolean died) {
         deeds.hurt(source, target, lost, toZero, died);
+    }
+
+    @Override
+    public void restored(String who, String cause, int amount, boolean wasDown) {
+        if (amount > 0) {
+            deeds.restored(who, cause, amount, wasDown);
+        }
     }
 
     @Override

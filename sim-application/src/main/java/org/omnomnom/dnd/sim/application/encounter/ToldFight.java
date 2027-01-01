@@ -95,14 +95,17 @@ public record ToldFight(
     public record LostTo(String by, String with) {}
 
     /**
-     * One use of something, with all that came of it: one attack roll with a weapon, one casting, one use of an ability.
-     * What no deed accounts for goes under {@code Other damage}, {@code Other healing} or {@code Other effect}.
+     * One use of something, with all that came of it (one attack roll with a weapon, one casting, one use of an ability), or
+     * something that only comes about, such as lasting damage or Regeneration. It goes by the name of what was used, else of
+     * its cause; damage and healing that nothing names go under {@code Other damage} and {@code Other healing}.
      *
+     * @param used whether somebody used it, which is what the {@link Story} counts as a use; false for what only comes about
      * @param outOfTurn whether it was no deed of the turn it is listed in: somebody else's, a Reaction, one of a creature
      *     that had no turn to act in, or something that came after the turn was over
      * @param hits whom it was rolled against or hurt, once for each roll and each lot of damage
      */
-    public record Deed(String by, String name, boolean outOfTurn, List<Hit> hits, List<Healed> healed, List<Hold> conditions) {}
+    public record Deed(
+            String by, String name, boolean used, boolean outOfTurn, List<Hit> hits, List<Healed> healed, List<Hold> conditions) {}
 
     /**
      * @param taken the Hit Points really lost, after the target's defenses and Temporary Hit Points

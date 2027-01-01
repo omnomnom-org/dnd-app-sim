@@ -93,6 +93,10 @@ final class FightContext {
         watch.healed(healer, target, amount, wasDown);
     }
 
+    void restored(String who, String cause, int amount, boolean wasDown) {
+        watch.restored(who, cause, amount, wasDown);
+    }
+
     /** Do {@code doing} as the deed of this name of {@code by}: the Hit Points that {@code by} takes by it are the deed's. */
     <T> T under(String by, String deed, boolean big, Supplier<T> doing) {
         watch.deedBegins(by, deed, big);

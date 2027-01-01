@@ -37,6 +37,7 @@ import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
 import org.omnomnom.dnd.sim.domain.combat.Conditions;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
 import org.omnomnom.dnd.sim.domain.combat.Feature;
+import org.omnomnom.dnd.sim.domain.combat.LastStand;
 import org.omnomnom.dnd.sim.domain.combat.LegendaryOption;
 import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.Mastery;
@@ -108,8 +109,14 @@ class ToldFightWatchTest {
         return fight.rounds().stream().flatMap(r -> r.turns().stream()).flatMap(t -> t.deeds().stream()).toList();
     }
 
+    /** A deed that somebody used. */
     private static ToldFight.Deed deed(String by, String name, boolean outOfTurn, ToldFight.Hit... hits) {
-        return new ToldFight.Deed(by, name, outOfTurn, List.of(hits), List.of(), List.of());
+        return new ToldFight.Deed(by, name, true, outOfTurn, List.of(hits), List.of(), List.of());
+    }
+
+    /** What only came about, by what {@code by} caused or to {@code by} itself. */
+    private static ToldFight.Deed came(String by, String name, boolean outOfTurn, ToldFight.Hit... hits) {
+        return new ToldFight.Deed(by, name, false, outOfTurn, List.of(hits), List.of(), List.of());
     }
 
     private static ToldFight.Hit took(String on, int taken) {
@@ -214,7 +221,7 @@ class ToldFightWatchTest {
         ToldFight fight = tell(1, Map.of(FOE, strike(FRIEND, 9)),
                 hero(HERO, 40, 1, SECOND), hero(FRIEND, 5, 0, LAST), foe(FOE, 100, 0, FIRST));
         assertThat(turn(fight, 1, FRIEND)).isEqualTo(new ToldFight.Turn(FRIEND, ToldFight.TurnKind.DOWN, null, List.of(
-                new ToldFight.Deed(FRIEND, "Other healing", true, List.of(), List.of(new ToldFight.Healed(FRIEND, 1, true)),
+                new ToldFight.Deed(FRIEND, "Death Saving Throw", false, true, List.of(), List.of(new ToldFight.Healed(FRIEND, 1, true)),
                         List.of()))));
         assertThat(fight.rounds().getFirst().stateAtEnd()).containsEntry(FRIEND, ToldFight.State.UP);
     }
@@ -268,7 +275,7 @@ class ToldFightWatchTest {
                 healer, hero(FALLEN, 8, 1, LAST), foe(FOE, 100, 0, FIRST), foe("late", 100, 1, THIRD));
         assertThat(deeds(fight)).containsExactly(
                 deed(FOE, "Blow", false, dropped(FALLEN, 8)),
-                new ToldFight.Deed(HERO, "Lay on Hands", false, List.of(), List.of(new ToldFight.Healed(FALLEN, 8, true)), List.of()),
+                new ToldFight.Deed(HERO, "Lay on Hands", true, false, List.of(), List.of(new ToldFight.Healed(FALLEN, 8, true)), List.of()),
                 deed("late", "Blow", false, dropped(FALLEN, 8)));
         assertThat(turn(fight, 1, HERO).kind()).isEqualTo(ToldFight.TurnKind.HELPED_ONLY);
         assertThat(fight.rounds().getFirst().hpAtEnd()).containsEntry(FALLEN, 0);
@@ -556,8 +563,89 @@ class ToldFightWatchTest {
         };
         Combatant demon = new Combatant(with(spec(FOE, Side.ENEMY, 100, new Cell(0, 1), LAST), LAST, aura).build());
         ToldFight fight = tell(2, Map.of(), failing(HERO, Side.PARTY, 40, new Cell(0, 0), FIRST), demon);
-        assertThat(turn(fight, 1, HERO).deeds()).containsExactly(deed(FOE, "Fire Aura", true, took(HERO, 3)));
-        assertThat(turn(fight, 2, HERO).deeds()).containsExactly(deed(FOE, "Fire Aura", true, took(HERO, 3)));
+        assertThat(turn(fight, 1, HERO).deeds()).containsExactly(came(FOE, "Fire Aura", true, took(HERO, 3)));
+        assertThat(turn(fight, 2, HERO).deeds()).containsExactly(came(FOE, "Fire Aura", true, took(HERO, 3)));
+    }
+
+    // ---- what only comes about -----------------------------------------------------------------
+
+    private static final class Standing implements Feature {
+        @Override
+        public String id() {
+            return "standing";
+        }
+
+        @Override
+        public int startOfTurnHealing(Combatant self) {
+            return 5;
+        }
+
+        @Override
+        public Optional<LastStand> saveAgainstDropping(Combatant self, int dealt, Set<DamageType> types, boolean critical) {
+            return Optional.of(LastStand.unfailing("Relentless Rage", 9));
+        }
+    }
+
+    /** Neither is a use of anything, and each goes by what gave the Hit Points: from the one it has kept they rise to 9. */
+    @Test
+    void whatACreatureHasBackByItselfGoesByItsCause() {
+        Combatant tough = new Combatant(with(spec(FOE, Side.ENEMY, 20, new Cell(0, 1), LAST), LAST, new Standing()).build());
+        ToldFight fight = tell(1, Map.of(HERO, strike(FOE, 30)), hero(HERO, 40, 0, FIRST), tough);
+        assertThat(deeds(fight)).containsExactly(
+                deed(HERO, "Blow", false, took(FOE, 19)),
+                new ToldFight.Deed(FOE, "Relentless Rage", false, true, List.of(), List.of(new ToldFight.Healed(FOE, 8, false)),
+                        List.of()),
+                new ToldFight.Deed(FOE, "Regeneration", false, false, List.of(), List.of(new ToldFight.Healed(FOE, 5, false)),
+                        List.of()));
+    }
+
+    @Test
+    void whatRestoresIsNotTakenForAUseThatFollowsNorForOneOfTheDeedUnderWay() {
+        ToldFightWatch watch = inHerosTurn();
+        watch.restored(HERO, "Absorption", 0, false);
+        watch.deedBegins(HERO, "Burst", false);
+        watch.restored(HERO, "Absorption", 3, false);
+        watch.restored(HERO, "Absorption", 2, false);
+        watch.deedEnds();
+        watch.used(HERO, "Burst", false);
+        watch.used(HERO, "Absorption", false);
+        assertThat(onlyTurn(watch).deeds()).containsExactly(
+                deed(HERO, "Burst", false),
+                new ToldFight.Deed(HERO, "Absorption", false, false, List.of(),
+                        List.of(new ToldFight.Healed(HERO, 3, false), new ToldFight.Healed(HERO, 2, false)), List.of()),
+                deed(HERO, "Absorption", false));
+    }
+
+    /** What is lasting is told under the name of what brought it, and a blow of that name in the same turn is another. */
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void whatIsNoUseIsNotOneWithAUseOfItsNameThatFollows(boolean onItsOwnSide) {
+        ToldFightWatch watch = inHerosTurn();
+        watch.deedBegins(FOE, "Bite", false);
+        watch.hurt(FOE, HERO, 2, false, false);
+        watch.deedEnds();
+        watch.accept(onItsOwnSide
+                ? new CombatEvent.CaughtFriends(FOE, "Bite", 1, 2, 2)
+                : new CombatEvent.AbilityUse(FOE, "Bite", CombatEvent.AbilityUse.NO_COST, 1, 2, 2));
+        toldAfter(watch, FOE, "Bite");
+        assertThat(onlyTurn(watch).deeds()).containsExactly(came(FOE, "Bite", true, took(HERO, 2)), deed(FOE, "Bite", true));
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+            stunning-strike   | Stunning Strike
+            mastery-topple    | Topple
+            Hypnotic Pattern  | Hypnotic Pattern
+            """)
+    void aCauseIsANameToShow(String cause, String shown) {
+        ToldFightWatch watch = inHerosTurn();
+        watch.accept(CombatEvent.ConditionChange.gained(FOE, Condition.STUNNED, HERO, cause));
+        watch.turnAhead(FOE);
+        watch.turnCame(FOE, FightWatch.TurnFate.LOST);
+        watch.turnEnded(FOE);
+        assertThat(turnsOf(watch)).first().satisfies(t -> assertThat(t.deeds()).extracting(ToldFight.Deed::name)
+                .containsExactly(shown));
+        assertThat(turnsOf(watch).get(1).lostTo()).isEqualTo(new ToldFight.LostTo(HERO, shown));
     }
 
     // ---- turns taken and conditions ------------------------------------------------------------
@@ -574,7 +662,7 @@ class ToldFightWatchTest {
         ToldFight fight = tell(1, Map.of(HERO, inTurn(cast(HOLD, FOE))),
                 caster(HERO, 0, FIRST, HOLD), failing(FOE, Side.ENEMY, 100, new Cell(0, 1), LAST));
         assertThat(turn(fight, 1, HERO).deeds()).containsExactly(new ToldFight.Deed(
-                HERO, "Hold", false, List.of(), List.of(), List.of(new ToldFight.Hold(FOE, Condition.PARALYZED))));
+                HERO, "Hold", true, false, List.of(), List.of(), List.of(new ToldFight.Hold(FOE, Condition.PARALYZED))));
         assertThat(turn(fight, 1, FOE)).isEqualTo(new ToldFight.Turn(
                 FOE, ToldFight.TurnKind.LOST, new ToldFight.LostTo(HERO, "Hold"), List.of()));
     }
@@ -615,7 +703,7 @@ class ToldFightWatchTest {
         Combatant foe = foe(FOE, 100, 0, LAST);
         ToldFight fight = tell(1, Map.of(HERO, inTurn(api -> api.attack(foe, trip))), hero(HERO, 40, 0, FIRST), foe);
         assertThat(deeds(fight)).containsExactly(new ToldFight.Deed(
-                HERO, "Trip", false, List.of(took(FOE, 2)), List.of(), List.of(new ToldFight.Hold(FOE, Condition.PRONE))));
+                HERO, "Trip", true, false, List.of(took(FOE, 2)), List.of(), List.of(new ToldFight.Hold(FOE, Condition.PRONE))));
     }
 
     @Test
@@ -725,10 +813,11 @@ class ToldFightWatchTest {
         watch.accept(CombatEvent.ConditionChange.gained(HERO, Condition.PRONE, HERO, "Unconscious"));
         // Bite did nothing and nothing told of its use, so it is no deed.
         assertThat(onlyTurn(watch).deeds()).containsExactly(
-                deed(HERO, StoryWatch.UNNAMED, false, took(FOE, 3), took(FOE, 2)),
-                deed(HERO, StoryWatch.UNNAMED, false, took(FOE, 1)),
-                new ToldFight.Deed(FOE, "Other healing", true, List.of(), List.of(new ToldFight.Healed(FOE, 4, false)), List.of()),
-                new ToldFight.Deed(HERO, "Other effect", false, List.of(), List.of(),
+                came(HERO, StoryWatch.UNNAMED, false, took(FOE, 3), took(FOE, 2)),
+                came(HERO, StoryWatch.UNNAMED, false, took(FOE, 1)),
+                new ToldFight.Deed(FOE, "Other healing", false, true, List.of(), List.of(new ToldFight.Healed(FOE, 4, false)),
+                        List.of()),
+                new ToldFight.Deed(HERO, "Shove", false, false, List.of(), List.of(),
                         List.of(new ToldFight.Hold(FOE, Condition.PRONE))));
     }
 
@@ -852,7 +941,7 @@ class ToldFightWatchTest {
         watch.deedBegins(HERO, "Vanish", false);
         watch.accept(CombatEvent.ConditionChange.gained(HERO, Condition.INVISIBLE, HERO, "Vanish"));
         watch.deedEnds();
-        assertThat(onlyTurn(watch).deeds()).containsExactly(new ToldFight.Deed(HERO, "Vanish", false, List.of(), List.of(),
+        assertThat(onlyTurn(watch).deeds()).containsExactly(new ToldFight.Deed(HERO, "Vanish", false, false, List.of(), List.of(),
                 List.of(new ToldFight.Hold(HERO, Condition.INVISIBLE))));
     }
 

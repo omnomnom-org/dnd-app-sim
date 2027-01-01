@@ -6,13 +6,19 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.function.BiPredicate;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
@@ -21,6 +27,7 @@ import org.omnomnom.dnd.sim.application.evaluation.GenomeInput;
 import org.omnomnom.dnd.sim.application.execution.SimulationExecutor;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.content.build.Role;
+import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.opt.genome.BuildClass;
 
 /**
@@ -50,7 +57,7 @@ class ToldFightAgreementTest {
         executor.close();
     }
 
-    /** Six parties and their enemies, each with the thing that it is there to show, and how a deed of a turn shows it. */
+    /** Parties and their enemies, each with the thing that it is there to show, and how a deed of a turn shows it. */
     enum Matchup {
         /** Knights, who parry. */
         REACTIONS(5, List.of(group("knight", 3)), (turn, d) -> d.outOfTurn() && "Parry".equals(d.name()), BuildClass.FIGHTER,
@@ -70,6 +77,10 @@ class ToldFightAgreementTest {
         FRIENDS(9, List.of(group("young-red-dragon", 2)),
                 (turn, d) -> "Fire Breath".equals(d.name()) && d.hits().stream().anyMatch(h -> h.on().startsWith("enemy")),
                 BuildClass.BARBARIAN, BuildClass.MONK, BuildClass.WIZARD, BuildClass.CLERIC),
+        /** A monk whose strike takes turns. */
+        STUNNING(11, List.of(group("young-red-dragon", 2)),
+                (turn, d) -> d.conditions().stream().anyMatch(h -> h.what() == Condition.STUNNED), BuildClass.MONK,
+                BuildClass.BARBARIAN, BuildClass.PALADIN),
         /** Six against twenty. */
         CROWD(5, List.of(group("goblin-warrior", 12), group("worg", 8)), (turn, d) -> d.hits().stream().anyMatch(ToldFight.Hit::kill),
                 BuildClass.BARBARIAN, BuildClass.BARD, BuildClass.CLERIC, BuildClass.WARLOCK, BuildClass.SORCERER, BuildClass.RANGER);
@@ -222,8 +233,51 @@ class ToldFightAgreementTest {
                 .toList();
         assertThat(fallen).isNotEmpty();
         assertThat(fallen.stream()
-                .flatMap(t -> t.deeds().stream().filter(d -> d.by().equals(t.id()) && !"Other healing".equals(d.name()))))
+                .flatMap(t -> t.deeds().stream().filter(d -> d.by().equals(t.id()) && !"Death Saving Throw".equals(d.name()))))
                 .isEmpty();
+    }
+
+    private static Stream<ToldFight.Turn> turnsOf(Matchup matchup) {
+        return allToldOf(matchup).stream().flatMap(f -> f.rounds().stream()).flatMap(r -> r.turns().stream());
+    }
+
+    @ParameterizedTest
+    @EnumSource
+    void everyNameIsOneToShow(Matchup matchup) {
+        List<String> names = turnsOf(matchup)
+                .flatMap(turn -> Stream.concat(
+                        Stream.ofNullable(turn.lostTo()).map(ToldFight.LostTo::with).filter(Objects::nonNull),
+                        turn.deeds().stream().map(ToldFight.Deed::name)))
+                .distinct()
+                .toList();
+        // A code is all in lower case; a name to show is not.
+        assertThat(names).isNotEmpty().noneMatch(name -> name.equals(name.toLowerCase(Locale.ROOT)));
+    }
+
+    /** The engine puts this one on its target under the code of the feature. */
+    @Test
+    void theTurnThatAMonksStrikeTakesSaysSoByName() {
+        assertThat(turnsOf(Matchup.STUNNING).map(ToldFight.Turn::lostTo).filter(Objects::nonNull).map(ToldFight.LostTo::with))
+                .contains("Stunning Strike");
+    }
+
+    /** What a deed says was used is what the story counts a use of. */
+    @ParameterizedTest
+    @EnumSource
+    void whatIsToldAsUsedIsWhatTheStoryCountsUsesOf(Matchup matchup) {
+        Set<String> counted = simulate(matchup, RUNS, false, 0, true, List.of()).story().deeds().stream()
+                .filter(d -> d.uses() > 0)
+                .map(d -> d.by() + ": " + d.name())
+                .collect(Collectors.toCollection(TreeSet::new));
+        Set<String> told = new TreeSet<>();
+        for (ToldFight fight : allToldOf(matchup)) {
+            fight.rounds().stream()
+                    .flatMap(r -> r.turns().stream())
+                    .flatMap(t -> t.deeds().stream())
+                    .filter(ToldFight.Deed::used)
+                    .forEach(d -> told.add(fight.creatures().get(d.by()).node() + ": " + d.name()));
+        }
+        assertThat(told).isNotEmpty().isEqualTo(counted);
     }
 
     @ParameterizedTest

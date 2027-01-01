@@ -2027,13 +2027,23 @@ components:
       type: object
       additionalProperties: false
       description: |
-        One use of something: one attack roll with a weapon, one casting, one use of an ability, with all that came of it.
-        A further attack a mastery gives (Cleave) is a further hit of its attack's deed. What is no use of anything is
-        under `Other damage`, `Other healing` (a death saving throw's 20 among it) or `Other effect`.
-      required: [by, name, outOfTurn, hits, healed, conditions]
+        One use of something: one attack roll with a weapon, one casting, one use of an ability, with all that came of it;
+        or one thing that came about by itself (see `used`). A further attack a mastery gives (Cleave) is a further hit
+        of its attack's deed.
+      required: [by, name, used, outOfTurn, hits, healed, conditions]
       properties:
         by: { type: string }
-        name: { type: string }
+        name:
+          type: string
+          description: |
+            A name to show: the spell's, the weapon's, the ability's, or the cause of what came about. `Other damage` and
+            `Other healing` are what nothing names.
+        used:
+          type: boolean
+          description: |
+            Somebody did this: an attack, a casting, an action, a Reaction. False for what only comes about, which is not
+            to be told as used: Regeneration, a death saving throw's 20, Relentless Rage, an aura, lasting damage, a
+            condition a hold puts on later, damage taken in as Hit Points.
         outOfTurn:
           type: boolean
           description: |

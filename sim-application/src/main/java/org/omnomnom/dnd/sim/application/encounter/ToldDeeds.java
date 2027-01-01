@@ -17,8 +17,8 @@ import org.omnomnom.dnd.sim.domain.core.Condition;
  */
 final class ToldDeeds {
 
+    /** What a heal goes under until the use that it came of is told; one that no use follows keeps it. */
     static final String UNHEALED = "Other healing";
-    static final String UNHELD = "Other effect";
 
     /** One deed while it is being put together. */
     static final class Note {
@@ -53,7 +53,7 @@ final class ToldDeeds {
 
         /** @param ownTurn whether the turn it is listed in is one that its creature acted in */
         ToldFight.Deed told(boolean ownTurn) {
-            return new ToldFight.Deed(by, name, !ownTurn || late || reaction,
+            return new ToldFight.Deed(by, name, told, !ownTurn || late || reaction,
                     List.copyOf(hits), List.copyOf(healed), List.copyOf(conditions));
         }
 
@@ -147,6 +147,11 @@ final class ToldDeeds {
         }
     }
 
+    /** What could still be told of {@code by}'s {@code name} is no use of it: a use that follows is a deed of its own. */
+    void over(String by, String name) {
+        open.removeIf(note -> note.pieces == 0 && note.is(by, name));
+    }
+
     void missed(String by, String on) {
         of(by, StoryWatch.UNNAMED).hits.add(new ToldFight.Hit(on, 0, false, false, true, false));
     }
@@ -172,13 +177,33 @@ final class ToldDeeds {
         of(healer, UNHEALED).healed.add(new ToldFight.Healed(target, amount, wasDown));
     }
 
-    /** A condition that a creature puts on itself outside a deed of its own, as one lying at 0 Hit Points, is nobody's deed. */
-    void held(String by, String on, Condition what) {
+    void restored(String who, String cause, int amount, boolean wasDown) {
+        happened(who, cause).healed.add(new ToldFight.Healed(who, amount, wasDown));
+    }
+
+    /**
+     * A condition is part of the deed under way if that is its giver's, and else goes by what the log names as its cause. One
+     * that a creature puts on itself outside a deed of its own, as one lying at 0 Hit Points, is nobody's deed.
+     */
+    void held(String by, String on, Condition what, String cause) {
         Note note = underWay.peek();
-        boolean its = note != null && note.by.equals(by);
-        if (its || !by.equals(on)) {
-            of(by, UNHELD).conditions.add(new ToldFight.Hold(on, what));
+        if (note == null || !note.by.equals(by)) {
+            if (by.equals(on)) {
+                return;
+            }
+            note = happened(by, cause);
         }
+        note.conditions.add(new ToldFight.Hold(on, what));
+    }
+
+    /** What only comes about goes by its cause, in a deed that no use that follows is taken for. */
+    private Note happened(String by, String cause) {
+        if (!turn.isEmpty() && turn.getLast().is(by, cause)) {
+            return turn.getLast();
+        }
+        Note note = start(by, cause);
+        open.remove(note);
+        return note;
     }
 
     /** The deed under way if it is {@code by}'s, else the last of the turn if it goes by {@code otherwise}, else a new one. */
@@ -202,7 +227,7 @@ final class ToldDeeds {
             return null;
         }
         Note last = turn.getLast();
-        boolean waiting = last.is(by, name) && !last.begun && last.healed.isEmpty();
+        boolean waiting = last.is(by, name) && last.told && !last.begun && last.healed.isEmpty();
         if (waiting) {
             open.add(last);
         }

@@ -120,4 +120,14 @@ public interface FightWatch extends EventSink {
      * @param wasDown whether it was at 0 Hit Points before
      */
     default void healed(String healer, String target, int amount, boolean wasDown) {}
+
+    /**
+     * {@code who} has Hit Points back by what is no use of anything, such as Regeneration or a natural 20 on a death saving
+     * throw. A watch that does not ask for the cause is told it as any other healing.
+     *
+     * @param cause the name a person reads for what gave them
+     */
+    default void restored(String who, String cause, int amount, boolean wasDown) {
+        healed(who, who, amount, wasDown);
+    }
 }

@@ -766,11 +766,11 @@ which answers, among the rest (the first round; five more follow),
      "turns": [
        {"id": "hero", "kind": "other", "deeds": []},
        {"id": "hero-2", "kind": "attacked", "deeds": [
-         {"by": "hero-2", "name": "Guiding Bolt", "outOfTurn": false, "hits": [{"on": "enemy-0", "taken": 14, "toZero": false, "kill": false}], "healed": [], "conditions": []}]},
+         {"by": "hero-2", "name": "Guiding Bolt", "used": true, "outOfTurn": false, "hits": [{"on": "enemy-0", "taken": 14, "toZero": false, "kill": false}], "healed": [], "conditions": []}]},
        {"id": "enemy-0", "kind": "attacked", "deeds": [
-         {"by": "enemy-0", "name": "Javelin", "outOfTurn": false, "hits": [{"on": "hero-2", "taken": 0, "toZero": false, "kill": false, "missed": true}], "healed": [], "conditions": []}]},
+         {"by": "enemy-0", "name": "Javelin", "used": true, "outOfTurn": false, "hits": [{"on": "hero-2", "taken": 0, "toZero": false, "kill": false, "missed": true}], "healed": [], "conditions": []}]},
        {"id": "enemy-1", "kind": "attacked", "deeds": [
-         {"by": "enemy-1", "name": "Javelin", "outOfTurn": false, "hits": [{"on": "hero-2", "taken": 15, "toZero": false, "kill": false}], "healed": [], "conditions": []}]}
+         {"by": "enemy-1", "name": "Javelin", "used": true, "outOfTurn": false, "hits": [{"on": "hero-2", "taken": 15, "toZero": false, "kill": false}], "healed": [], "conditions": []}]}
      ],
      "hpAtEnd": {"hero": 28, "hero-2": 9, "enemy-0": 54, "enemy-1": 68},
      "stateAtEnd": {"hero": "up", "hero-2": "up", "enemy-0": "up", "enemy-1": "up"}},
@@ -783,7 +783,7 @@ and in round 4 the turn in which the cleric goes down:
 
 ```json
 {"id": "enemy-0", "kind": "attacked", "deeds": [
-  {"by": "enemy-0", "name": "Greatclub", "outOfTurn": false, "hits": [{"on": "hero-2", "taken": 12, "toZero": true, "kill": false}], "healed": [], "conditions": []}]}
+  {"by": "enemy-0", "name": "Greatclub", "used": true, "outOfTurn": false, "hits": [{"on": "hero-2", "taken": 12, "toZero": true, "kill": false}], "healed": [], "conditions": []}]}
 ```
 
 Creatures are named by their ids throughout, not by their kinds: a party member by its own and the monsters as
@@ -792,8 +792,15 @@ Creatures are named by their ids throughout, not by their kinds: a party member 
 `lost`, `down` or `dead`); a turn that the end of the fight forestalled is not listed. `ending` is the step of
 `story.ladder`.
 
-- A **deed** is one use of something: one attack roll with a weapon, one casting, one use of an ability. Two attacks of
-  an Extra Attack are two deeds. `hits` has one entry for each roll and each lot of damage. Moving is no deed.
+- A **deed** is one use of something: one attack roll with a weapon, one casting, one use of an ability, or one thing
+  that comes about by itself. Two attacks of an Extra Attack are two deeds. `hits` has one entry for each roll and each
+  lot of damage. Moving is no deed.
+- `used` tells the two apart. It is true where somebody did something: an attack, a casting, an action, a Reaction. It
+  is false for what only comes about, which is not to be told as something that was used: `Regeneration`, a natural 20
+  on a `Death Saving Throw`, `Relentless Rage` or `Relentless Endurance`, `Undead Fortitude`, an aura, lasting damage,
+  a condition that a hold puts on later (a commanded creature falls prone), and damage that a creature takes in as Hit
+  Points (`Absorption`).
+- `name` is always one to show. `Other damage` and `Other healing` are left for what nothing names.
 - `outOfTurn` marks what is not a deed of the turn it is listed in: a Reaction, a Legendary Action, an aura, anything of
   somebody else. Lasting damage belongs to its source and is listed in the turn in which it fell.
 - `taken` counts the Hit Points really lost, and `hpAtEnd` is without Temporary Hit Points. A hit that Temporary Hit
@@ -802,8 +809,6 @@ Creatures are named by their ids throughout, not by their kinds: a party member 
 - A `lost` turn says in `lostTo` by whom and, where there is a name for it, with what. `by` may be of the creature's
   own side: the turn lost as a Haste ends names the caster and `Haste`. `story.links` counts only the holds of the other
   side. There is no `lostTo` where nobody's hold can be named.
-- `Other damage`, `Other healing` and `Other effect` name what is no use of anything, such as a death saving throw's 20;
-  they are not to be told as something that was used.
 
 A deed here is not always a use as `story.deeds` counts it. The further attack of Cleave is a second hit of its
 attack's deed. The damage of a Divine Smite is in the weapon's deed, beside a deed `Divine Smite` without hits; a
