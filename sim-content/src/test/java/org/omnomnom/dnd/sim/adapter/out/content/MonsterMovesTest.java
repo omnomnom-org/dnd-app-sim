@@ -89,7 +89,7 @@ class MonsterMovesTest {
     /** The monster with this one row beside its attacks. */
     private static MonsterSource with(MonsterSource src, MonsterMechanics.Row row) {
         MonsterMechanics mechanics = new MonsterMechanics(List.of(), List.of(), 0, List.of(), Map.of(), Map.of(), Map.of(), Map.of(), List.of(row));
-        return new MonsterSource(src.monster(), src.actions(), src.damage(), src.saves(), src.defenses(), src.speeds(), mechanics);
+        return new MonsterSource(src.monster(), src.actions(), src.damage(), src.saves(), src.defenses(), src.speeds(), src.sizes(), mechanics);
     }
 
     /** A rampage with an attack that the monster does not have, or a move that the seed has no row for, stays a gap. */

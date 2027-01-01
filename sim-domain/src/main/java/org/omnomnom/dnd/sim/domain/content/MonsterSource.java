@@ -1,11 +1,13 @@
 package org.omnomnom.dnd.sim.domain.content;
 
 import java.util.List;
+import org.omnomnom.dnd.sim.domain.core.Size;
 
 /**
  * All seed rows for one monster, as gathered by a {@link ContentSource}, with the transcription of what its prose
  * says. The row records mirror the seed tables the monster compiler reads; nullable columns are boxed.
  *
+ * @param sizes the sizes the stat block names, two for a monster that is "Medium or Small"
  * @param mechanics what the stat block's prose says about how the monster fights; {@link MonsterMechanics#NONE} when
  *     nothing was transcribed
  */
@@ -16,6 +18,7 @@ public record MonsterSource(
         List<SaveRow> saves,
         List<DefenseRow> defenses,
         List<SpeedRow> speeds,
+        List<Size> sizes,
         MonsterMechanics mechanics) {
 
     public MonsterSource {
@@ -24,6 +27,19 @@ public record MonsterSource(
         saves = List.copyOf(saves);
         defenses = List.copyOf(defenses);
         speeds = List.copyOf(speeds);
+        sizes = List.copyOf(sizes);
+    }
+
+    /** Rows that name no size. */
+    public MonsterSource(
+            MonsterRow monster,
+            List<ActionRow> actions,
+            List<DamageRow> damage,
+            List<SaveRow> saves,
+            List<DefenseRow> defenses,
+            List<SpeedRow> speeds,
+            MonsterMechanics mechanics) {
+        this(monster, actions, damage, saves, defenses, speeds, List.of(), mechanics);
     }
 
     public MonsterSource(
@@ -33,7 +49,7 @@ public record MonsterSource(
             List<SaveRow> saves,
             List<DefenseRow> defenses,
             List<SpeedRow> speeds) {
-        this(monster, actions, damage, saves, defenses, speeds, MonsterMechanics.NONE);
+        this(monster, actions, damage, saves, defenses, speeds, List.of(), MonsterMechanics.NONE);
     }
 
     public MonsterSource(MonsterRow monster, List<ActionRow> actions, List<DamageRow> damage) {
@@ -42,7 +58,7 @@ public record MonsterSource(
 
     /** These rows with a different transcription of the prose. */
     public MonsterSource withMechanics(MonsterMechanics v) {
-        return new MonsterSource(monster, actions, damage, saves, defenses, speeds, v);
+        return new MonsterSource(monster, actions, damage, saves, defenses, speeds, sizes, v);
     }
 
     /** @param creatureType the creature type as the seeds name it ({@code "Humanoid"}); null when not known */

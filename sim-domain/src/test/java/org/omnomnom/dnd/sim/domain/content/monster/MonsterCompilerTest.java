@@ -10,6 +10,7 @@ import org.omnomnom.dnd.sim.domain.combat.Encounter;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
+import org.omnomnom.dnd.sim.domain.content.MonsterMechanics;
 import org.omnomnom.dnd.sim.domain.content.MonsterSource.ActionRow;
 import org.omnomnom.dnd.sim.domain.content.MonsterSource.DamageRow;
 import org.omnomnom.dnd.sim.domain.content.MonsterSource.DefenseRow;
@@ -22,6 +23,7 @@ import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.DamageResponse;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
+import org.omnomnom.dnd.sim.domain.core.Size;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
@@ -120,6 +122,19 @@ class MonsterCompilerTest {
         var dmg = MonsterCompiler.compile(plain).attacks().get(0).damage();
         assertThat(dmg.bonus()).isZero();
         assertThat(dmg.mean()).isEqualTo(3.5);
+    }
+
+    @Test
+    void aMonsterOfTwoSizesHasTheLargerWhicheverRowComesFirst() {
+        assertThat(sized(Size.SMALL, Size.MEDIUM).size()).isEqualTo(Size.MEDIUM);
+        assertThat(sized(Size.MEDIUM, Size.SMALL).size()).isEqualTo(Size.MEDIUM);
+        assertThat(sized(Size.HUGE).size()).isEqualTo(Size.HUGE);
+        assertThat(sized().size()).as("rows that name no size").isEqualTo(Size.MEDIUM);
+    }
+
+    private static MonsterTemplate sized(Size... sizes) {
+        return MonsterCompiler.compile(new MonsterSource(GOBLIN_MINION.monster(), List.of(), List.of(), List.of(), List.of(),
+                List.of(), List.of(sizes), MonsterMechanics.NONE));
     }
 
     @Test
