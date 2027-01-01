@@ -55,7 +55,7 @@ final class HeroViews {
                 held.weaponName(), held.armorName(), held.shield(), held.twoHanded(), style(played),
                 hero.maxHp(), hero.ac(), hero.speedFt(), spells, from(spec, played, !spells.isEmpty(), items),
                 notes(spec, played, own, held.armorName(), scores, kit.castMageArmor(hero)),
-                FidelityReport.of(features(spec, c, own), FidelityReport.Feats.NONE), null, null, null, null, null);
+                FidelityReport.of(features(spec, c, own), FidelityReport.Feats.NONE), null, null, null, null, null, null);
     }
 
     /** How much of the class features the hero has at its level is played. */
@@ -130,7 +130,8 @@ final class HeroViews {
                 userElse(given.twoHanded(), gear),
                 ownStyle ? HeroView.Source.USER : gear,
                 casts ? HeroView.Source.STANDARD : null,
-                spec.namesSpecies() ? HeroView.Source.USER : null);
+                spec.namesSpecies() ? HeroView.Source.USER : null,
+                spec.namesMasteries() ? HeroView.Source.USER : null);
     }
 
     private static HeroView.Source userElse(Object given, HeroView.Source filled) {

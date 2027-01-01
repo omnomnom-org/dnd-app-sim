@@ -197,6 +197,9 @@ public final class SimJacksonModule extends SimpleModule {
 
         @JsonInclude(JsonInclude.Include.NON_NULL)
         abstract HeroView.SpeciesEntry species();
+
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        abstract List<HeroView.MasteryEntry> masteries();
     }
 
     @JsonInclude(JsonInclude.Include.NON_NULL)

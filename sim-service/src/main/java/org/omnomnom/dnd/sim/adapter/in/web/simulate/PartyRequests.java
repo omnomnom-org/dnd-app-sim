@@ -45,6 +45,8 @@ final class PartyRequests {
     private static final int MOST_FEATS = 20;
     private static final int MOST_ITEMS = 20;
     private static final int MOST_RAISED = 3;
+    /** As many weapon masteries as a hero of any class can learn. */
+    private static final int MOST_MASTERIES = 6;
     /** The longest a name in a background or a feat may be; no name there is is as long. */
     private static final int LONGEST_CHOICE = 40;
     /** The longest a name in a magic item may be. */
@@ -203,6 +205,7 @@ final class PartyRequests {
             @Size(max = MOST_FEATS) List<@NotNull @Valid FeatBody> feats,
             @Size(max = MOST_ITEMS) List<@NotNull @Valid ItemBody> items,
             @Valid SpeciesBody species,
+            @Size(max = MOST_MASTERIES) List<@NotNull @Size(max = LONGEST_CHOICE) String> masteries,
             @JsonAnySetter @JsonProperty(UnreadFields.MAP_NAME) Map<String, Object> unread) {
 
         private boolean isBuild() {
@@ -211,7 +214,7 @@ final class PartyRequests {
 
         /**
          * The unread fields of the member and of what it holds; a filler holds no genome, scores, spells, background,
-         * feats, items or species. A member whose type is missing or unknown is neither kind, so nothing of it is refused here: its
+         * feats, items, species or masteries. A member whose type is missing or unknown is neither kind, so nothing of it is refused here: its
          * type is what the answer names.
          */
         Stream<UnreadFields.Unread> unreadUnder(String path) {
@@ -253,6 +256,9 @@ final class PartyRequests {
             }
             if (species != null) {
                 own.put("species", species);
+            }
+            if (masteries != null) {
+                own.put("masteries", masteries);
             }
             return Stream.of(new UnreadFields.Unread(path, own));
         }
@@ -319,7 +325,7 @@ final class PartyRequests {
                 return false;
             }
             return name != null || isBuild() && (role != null || abilityScores != null || namesBaseScores()
-                    || !choices().isEmpty() || namesFeats() || namesItems() || namesSpecies());
+                    || !choices().isEmpty() || namesFeats() || namesItems() || namesSpecies() || namesMasteries());
         }
 
         PartyMemberSpec toSpec(String path, List<FieldError> errors) {
@@ -344,7 +350,7 @@ final class PartyRequests {
                 return new PartyMemberSpec.Build(id, genome.toInput());
             }
             return new PartyMemberSpec.Hero(id, name, WholeNumber.Check.intOf(level), role, scores, genome.toInput(),
-                    choices(), backgroundPick(), picks(), created, itemPicks(), speciesPick());
+                    choices(), backgroundPick(), picks(), created, itemPicks(), speciesPick(), masteries);
         }
 
         private PartyMemberSpec.BackgroundPick backgroundPick() {
@@ -353,6 +359,10 @@ final class PartyRequests {
 
         private PartyMemberSpec.SpeciesPick speciesPick() {
             return species == null ? null : species.toPick();
+        }
+
+        boolean namesMasteries() {
+            return masteries != null && !masteries.isEmpty();
         }
 
         boolean namesSpecies() {

@@ -21,9 +21,10 @@ final class UnreadFields {
 
     /** The names reserved for later choices of a hero, in the order errors name them. */
     static final List<String> RESERVED =
-            List.of("species", "background", "feats", "items", "spells", "classes", "subclass", "effects", "equipment", "notPlayed");
+            List.of("species", "background", "feats", "items", "masteries", "spells", "classes", "subclass", "effects",
+                    "equipment", "notPlayed");
 
-    private static final Set<String> PLURAL = Set.of("feats", "items", "spells", "classes", "effects");
+    private static final Set<String> PLURAL = Set.of("feats", "items", "masteries", "spells", "classes", "effects");
 
     /** How many unknown fields one refusal names, and how much of each name. */
     private static final int MOST_NAMED = 10;
