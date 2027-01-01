@@ -71,8 +71,8 @@ public interface FightWatch extends EventSink {
 
     /**
      * {@code by} has used {@code deed} once, and no event of the fight says so under that name: an attack roll with a weapon,
-     * Lay on Hands, a spell cast with a hit, an aura or a death burst. A spell that is cast, and an ability that costs its user
-     * something, have their events.
+     * Lay on Hands, a spell cast with a hit, Rage, Wild Shape or a death burst. A spell that is cast, and an ability that
+     * costs its user something, have their events.
      */
     default void used(String by, String deed, boolean big) {}
 

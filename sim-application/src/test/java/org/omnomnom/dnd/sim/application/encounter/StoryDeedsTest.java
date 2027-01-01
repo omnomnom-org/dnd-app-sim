@@ -6,7 +6,6 @@ import static org.omnomnom.dnd.sim.application.encounter.StoryBookTest.FIRST;
 import static org.omnomnom.dnd.sim.application.encounter.StoryBookTest.LAST;
 import static org.omnomnom.dnd.sim.application.encounter.StoryBookTest.SECOND;
 import static org.omnomnom.dnd.sim.application.encounter.StoryBookTest.THIRD;
-import static org.omnomnom.dnd.sim.application.encounter.StoryBookTest.attack;
 import static org.omnomnom.dnd.sim.application.encounter.StoryBookTest.book;
 import static org.omnomnom.dnd.sim.application.encounter.StoryBookTest.foe;
 import static org.omnomnom.dnd.sim.application.encounter.StoryBookTest.hero;
