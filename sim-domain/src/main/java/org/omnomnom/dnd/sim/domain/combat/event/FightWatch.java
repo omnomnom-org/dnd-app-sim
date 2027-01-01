@@ -78,6 +78,12 @@ public interface FightWatch extends EventSink {
      */
     default void tookHold(String by, String on) {}
 
+    /**
+     * {@code who} spends its Reaction. Told before what it does with it, which is the next deed of {@code who} that begins or
+     * is used. Not every such deed has an event that says it cost a Reaction: a spell cast as one has none.
+     */
+    default void reacted(String who) {}
+
     /** The deed that began last is over. */
     default void deedEnds() {}
 

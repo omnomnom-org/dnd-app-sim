@@ -193,6 +193,11 @@ final class ToldFightWatch implements FightWatch {
     }
 
     @Override
+    public void reacted(String who) {
+        deeds.reacted(who);
+    }
+
+    @Override
     public void deedBegins(String by, String deed, boolean big) {
         deeds.begins(by, deed);
     }

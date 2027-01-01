@@ -20,7 +20,7 @@ final class FightContext {
     private final Roster roster;
     private final LabeledRandom rng;
     private final EventSink sink;
-    private final Reactions reactions = new Reactions();
+    private final Reactions reactions;
     private final TurnOrder turns = new TurnOrder();
     private final FightWatch watch;
     /** Monotonic counter so each concentration save draws a distinct stream value. */
@@ -38,6 +38,7 @@ final class FightContext {
         this.rng = rng;
         this.sink = sink;
         this.watch = sink instanceof FightWatch heard ? heard : FightWatch.NONE;
+        this.reactions = new Reactions(watch::reacted);
         combatants.forEach(c -> c.entersTheFight(condition -> roster.wards(c, condition)));
     }
 

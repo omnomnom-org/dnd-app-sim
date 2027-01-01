@@ -4,8 +4,10 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 
 /**
@@ -64,6 +66,8 @@ final class ToldDeeds {
     private final List<Note> open = new ArrayList<>();
     /** The pieces under way, the latest first. */
     private final Deque<Note> underWay = new ArrayDeque<>();
+    /** Who has spent a Reaction that no deed has come for yet. */
+    private final Set<String> reacting = new HashSet<>(0);
     /** Where the deeds of the turn under way go; what comes before the first turn waits for it here. */
     private List<Note> turn = new ArrayList<>();
     private boolean first = true;
@@ -81,6 +85,12 @@ final class ToldDeeds {
         late = false;
         open.clear();
         toldEarly = null;
+        reacting.clear();
+    }
+
+    /** The next deed of {@code who} that begins or is used is done with its Reaction. */
+    void reacted(String who) {
+        reacting.add(who);
     }
 
     /** The creature of the turn has done what it does: what begins from here on is no deed of its turn. */
@@ -89,13 +99,16 @@ final class ToldDeeds {
     }
 
     void begins(String by, String name) {
-        Note note = find(by, name);
-        if (note == null) {
+        boolean reaction = reacting.remove(by);
+        // A Reaction is a deed of its own, whatever else of the name is open.
+        Note note = reaction ? null : find(by, name);
+        if (note == null && !reaction) {
             note = toldBeforeItBegan(by, name);
         }
         if (note == null) {
             note = start(by, name);
         }
+        note.reaction |= reaction;
         note.begun = true;
         note.pieces++;
         underWay.push(note);
@@ -112,9 +125,10 @@ final class ToldDeeds {
 
     /** The fight has told of a use: an attack roll counted, a casting or a use of an ability logged. */
     void used(String by, String name, boolean reaction) {
-        Note note = find(by, name);
+        boolean spent = reacting.remove(by);
+        Note note = spent ? null : find(by, name);
         if (note == null) {
-            if (toldEarly != null && toldEarly.is(by, name)) {
+            if (!spent && toldEarly != null && toldEarly.is(by, name)) {
                 toldEarly = null;
                 return;
             }
@@ -127,7 +141,7 @@ final class ToldDeeds {
             }
         }
         note.told = true;
-        note.reaction |= reaction;
+        note.reaction |= spent || reaction;
         if (note.pieces == 0) {
             open.remove(note);
         }
@@ -210,8 +224,9 @@ final class ToldDeeds {
         return note;
     }
 
+    /** The one of this name that was opened last: a Reaction opens one beside what is open already. */
     private Note find(String by, String name) {
-        for (Note note : open) {
+        for (Note note : open.reversed()) {
             if (note.is(by, name)) {
                 return note;
             }

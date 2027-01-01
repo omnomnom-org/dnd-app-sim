@@ -45,7 +45,10 @@ import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 import org.omnomnom.dnd.sim.domain.combat.ResourceSpec;
 import org.omnomnom.dnd.sim.domain.combat.Rider;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
+import org.omnomnom.dnd.sim.domain.combat.SaveReroll;
+import org.omnomnom.dnd.sim.domain.combat.SavingThrow;
 import org.omnomnom.dnd.sim.domain.combat.SpellMark;
+import org.omnomnom.dnd.sim.domain.combat.StrikeBack;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
@@ -53,6 +56,7 @@ import org.omnomnom.dnd.sim.domain.combat.event.FightWatch;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
+import org.omnomnom.dnd.sim.domain.content.feature.UncannyDodgeFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.WildShapeFeature;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterTraits;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
@@ -360,25 +364,155 @@ class ToldFightWatchTest {
                 deed(FOE, "Riposte", true));
     }
 
-    @Test
-    void whatStrikesBackOnTheSaveOfItsTargetSaysThatItSaved() {
-        Feature rebuke = new Feature() {
+    private static Feature rebuke() {
+        return new Feature() {
             @Override
             public String id() {
                 return "rebuke";
             }
 
             @Override
-            public Optional<org.omnomnom.dnd.sim.domain.combat.StrikeBack> strikesBack(Combatant self, Combatant source, int distanceFt) {
-                return Optional.of(new org.omnomnom.dnd.sim.domain.combat.StrikeBack(
-                        "Rebuke", Ability.DEX, 10, Dice.of(0, 1, 8), DamageType.FIRE, true));
+            public Optional<StrikeBack> strikesBack(Combatant self, Combatant source, int distanceFt) {
+                return Optional.of(new StrikeBack("Rebuke", Ability.DEX, 10, Dice.of(0, 1, 8), DamageType.FIRE, true));
             }
         };
+    }
+
+    @Test
+    void whatStrikesBackOnTheSaveOfItsTargetSaysThatItSaved() {
         Combatant nimble = new Combatant(spec(HERO, Side.PARTY, 40, new Cell(0, 0), FIRST).saveBonuses(Map.of(Ability.DEX, 100)).build());
-        Combatant rebuking = new Combatant(with(spec(FOE, Side.ENEMY, 100, new Cell(0, 1), LAST), LAST, rebuke).build());
+        Combatant rebuking = new Combatant(with(spec(FOE, Side.ENEMY, 100, new Cell(0, 1), LAST), LAST, rebuke()).build());
         ToldFight fight = tell(1, Map.of(HERO, strike(FOE, 7)), nimble, rebuking);
         assertThat(deeds(fight)).containsExactly(
                 deed(HERO, "Blow", false, took(FOE, 7)), deed(FOE, "Rebuke", true, saved(HERO, 4)));
+    }
+
+    // ---- Reactions -----------------------------------------------------------------------------
+
+    /** Every way that a fight spends a Reaction. */
+    enum Reacting {
+        OPPORTUNITY_ATTACK, STRIKE_BACK, PARRY, PARRY_AND_COUNTER, SAVE_REROLL, SHIELD, BLUNTING
+    }
+
+    private static final AttackProfile BITE = AttackProfile.builder("Bite", AttackKind.MELEE, 20, Dice.of(0, 1, 4), DamageType.PIERCING)
+            .reachFt(5)
+            .build();
+
+    private static Feature secondChance() {
+        return new Feature() {
+            @Override
+            public String id() {
+                return "second-chance";
+            }
+
+            @Override
+            public Optional<SaveReroll> rerollsForAnAlly(Combatant self, SavingThrow save, int distanceFt) {
+                return Optional.of(new SaveReroll("Second Chance", 0, true));
+            }
+        };
+    }
+
+    /** The hero that has this Reaction and no other. */
+    private static Combatant reactor(Reacting kind) {
+        CombatantSpec.Builder spec = spec(HERO, Side.PARTY, 40, new Cell(0, 0), FIRST);
+        AttackProfile rapier = AttackProfile.builder("Rapier", AttackKind.MELEE, 20, Dice.of(0, 1, 6), DamageType.PIERCING)
+                .reachFt(5)
+                .build();
+        return new Combatant(switch (kind) {
+            case OPPORTUNITY_ATTACK -> spec.build();
+            case STRIKE_BACK -> with(spec, FIRST, rebuke()).build();
+            case PARRY -> with(spec.ac(21), FIRST, new MonsterTraits.Parries(new Parry("Parry", 30, null))).build();
+            case PARRY_AND_COUNTER -> with(spec.ac(21), FIRST, new MonsterTraits.Parries(new Parry("Riposte", 30, rapier))).build();
+            case SAVE_REROLL -> with(spec, FIRST, secondChance()).build();
+            case SHIELD -> spec.ac(36).spellcasting(StoryDeedsTest.casting(SpellCatalog.SHIELD)).build();
+            case BLUNTING -> with(spec, FIRST, new UncannyDodgeFeature()).build();
+        });
+    }
+
+    /**
+     * The turn in which the hero reacts: its own wherever a Reaction can fall into it, as it walks away and takes an
+     * opportunity attack. The opportunity attack is never in its maker's turn, and a save that takes a turn is an ally's.
+     */
+    private static ToldFight.Turn turnWith(Reacting kind) {
+        CombatantSpec.Builder foe = spec(FOE, Side.ENEMY, 100, new Cell(0, 1), LAST).attacks(List.of(BITE));
+        if (kind == Reacting.SAVE_REROLL) {
+            Combatant held = failing(FRIEND, Side.PARTY, 40, new Cell(1, 0), LAST);
+            ToldFight fight = tell(1, Map.of(FOE, inTurn(cast(HOLD, FRIEND))), reactor(kind), held,
+                    new Combatant(foe.spellcasting(StoryDeedsTest.casting(HOLD)).build()));
+            return turn(fight, 1, FOE);
+        }
+        // With its action spent: a caster keeps the one spell slot of its own turn for that until then.
+        TurnPolicy walks = api -> {
+            api.dash();
+            api.move(new Route(List.of(new Cell(0, 0), new Cell(1, 0), new Cell(2, 0))));
+        };
+        return turn(tell(1, Map.of(HERO, walks), reactor(kind), new Combatant(foe.build())), 1, HERO);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+            OPPORTUNITY_ATTACK | foe:Bite
+            STRIKE_BACK        | foe:Bite hero:Rebuke
+            PARRY              | foe:Bite hero:Parry
+            PARRY_AND_COUNTER  | foe:Bite hero:Rapier hero:Riposte
+            SAVE_REROLL        | hero:Second_Chance
+            SHIELD             | foe:Bite hero:Shield
+            BLUNTING           | foe:Bite hero:Uncanny_Dodge
+            """)
+    void everyReactionIsOutOfTurnAlsoInOnesOwn(Reacting kind, String outOfTurn) {
+        assertThat(turnWith(kind).deeds())
+                .filteredOn(ToldFight.Deed::outOfTurn)
+                .extracting(d -> d.by() + ":" + d.name().replace(' ', '_'))
+                .containsExactlyInAnyOrder(outOfTurn.split(" "));
+    }
+
+    /** A Shield is logged as any spell is, without what it cost. */
+    @Test
+    void aShieldInItsCastersOwnTurnIsNoDeedOfThatTurn() {
+        assertThat(turnWith(Reacting.SHIELD).deeds()).containsExactly(
+                deed(HERO, "Dash", false),
+                deed(FOE, "Bite", true, new ToldFight.Hit(HERO, 0, false, false, true, false)),
+                deed(HERO, "Shield", true));
+    }
+
+    @Test
+    void theDeedOfAReactionIsOneOfItsOwnAndWhatFollowsIsNot() {
+        ToldFightWatch watch = inHerosTurn();
+        toldUnderWay(watch, HERO, "Axe");
+        watch.deedBegins(HERO, "Bite", false);
+        watch.deedEnds();
+        watch.reacted(HERO);
+        toldUnderWay(watch, HERO, "Bite");
+        watch.reacted(HERO);
+        watch.used(HERO, "Shield", false);
+        toldAfter(watch, HERO, "Cut");
+        assertThat(onlyTurn(watch).deeds()).containsExactly(
+                deed(HERO, "Axe", false), deed(HERO, "Bite", true), deed(HERO, "Shield", true), deed(HERO, "Cut", false));
+    }
+
+    @Test
+    void aReactionThatNoDeedCameForIsForgottenWithTheTurn() {
+        ToldFightWatch watch = inHerosTurn();
+        watch.reacted(FOE);
+        watch.turnAhead(FOE);
+        watch.turnCame(FOE, FightWatch.TurnFate.ACTS);
+        toldAfter(watch, FOE, "Bite");
+        assertThat(turnsOf(watch).get(1).deeds()).containsExactly(deed(FOE, "Bite", false));
+    }
+
+    // ---- saving throw and damage of one creature -----------------------------------------------
+
+    /** A save is put to the damage that follows it, once: what comes after is a hit of its own. */
+    @Test
+    void aSecondLotOfDamageAfterASaveIsAHitOfItsOwn() {
+        ToldFightWatch watch = inHerosTurn();
+        watch.deedBegins(HERO, "Burst", false);
+        watch.saved(HERO, FOE);
+        watch.hurt(HERO, FOE, 3, false, false);
+        watch.hurt(HERO, FOE, 2, false, false);
+        watch.deedEnds();
+        watch.used(HERO, "Burst", false);
+        assertThat(onlyTurn(watch).deeds()).containsExactly(deed(HERO, "Burst", false, saved(FOE, 3), took(FOE, 2)));
     }
 
     // ---- damage that no use accounts for -------------------------------------------------------
