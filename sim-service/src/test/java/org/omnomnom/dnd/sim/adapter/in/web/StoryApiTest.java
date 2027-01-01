@@ -64,6 +64,9 @@ class StoryApiTest {
         assertThat(story.get("deeds").get(0).propertyNames()).containsExactly("by", "name", "uses", "damage", "big");
         assertThat(story.get("hp").propertyNames()).containsExactly("hpMax", "won", "lost", "undecided");
         assertThat(story.get("hp").get("won").propertyNames()).containsExactly("fights", "party", "monsters");
+        assertThat(story.get("facts").get(0).propertyNames()).containsExactly("kind", "a", "b", "n");
+        assertThat(story.get("course").get(0).propertyNames()).containsExactly("what", "who", "deed", "round", "fights");
+        assertThat(story.get("examples").get(0).propertyNames()).containsExactly("step", "seed", "run", "rounds");
         OpenApiSchema.assertConforms(story, "Story");
 
         assertThat(told).isEqualTo(answer(""));

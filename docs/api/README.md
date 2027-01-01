@@ -500,8 +500,9 @@ statement about how likely the party is to win, which is what `winRate` is for.
 ### The story of the fight
 
 `"story": true` adds `story` to the answer: how the fights ended, how many rounds they took, what became of every
-turn, who did what to whom and with what, and how the Hit Points went, counted over all runs. It changes nothing else of
-the answer and nothing of the fights.
+turn, who did what to whom and with what, how the Hit Points went, what the fights had in common at their start and what
+happened in which round, counted over all runs, and one fight to look at for each ending. It changes nothing else of the
+answer and nothing of the fights.
 
 ```json
 {"party": [{"type": "build", "level": 3, "genome": {"classSlug": "fighter"}},
@@ -562,9 +563,36 @@ answers, among the rest, `"winRate": {"point": 0.22, ...}`, `"avgRounds": 7.8` a
              "party": [2028, 1685, 1352, 812, 541, 424, 372, 282, 130, 83, 68, 38, 20],
              "monsters": [5304, 4816, 4008, 3597, 3343, 3200, 3041, 2927, 2848, 2805, 2748, 2730, 2695]},
     "undecided": {"fights": 0, "party": [], "monsters": []}
-  }
+  },
+  "facts": [
+    {"kind": "open", "a": "ogre", "b": "Javelin", "n": [4, 7, 0, 0, 39, 0]},
+    {"kind": "open", "a": "hero-2", "b": "Guiding Bolt", "n": [4, 7, 0, 0, 38, 0]},
+    {"kind": "landed", "a": "hero-2", "b": "Guiding Bolt", "n": [4, 5, 0, 0, 24, 0]},
+    {"kind": "before", "a": "hero", "b": "ogre", "n": [3, 7, 0, 0, 22, 0]},
+    {"kind": "before", "a": "hero-2", "b": "ogre", "n": [1, 5, 0, 0, 17, 0]},
+    {"kind": "open", "a": "hero", "b": "Javelin", "n": [1, 0, 0, 0, 17, 0]},
+    {"kind": "landed", "a": "ogre", "b": "Javelin", "n": [0, 0, 0, 0, 17, 0]},
+    {"kind": "landed", "a": "hero", "b": "Javelin", "n": [1, 0, 0, 0, 12, 0]},
+    {"kind": "open", "a": "hero-2", "b": "Sacred Flame", "n": [0, 0, 0, 0, 1, 0]},
+    {"kind": "landed", "a": "hero-2", "b": "Sacred Flame", "n": [0, 0, 0, 0, 1, 0]}
+  ],
+  "course": [
+    {"what": "bigDeed", "who": "hero-2", "deed": "Guiding Bolt", "round": 1, "fights": 49},
+    {"what": "firstTurn", "who": "hero", "deed": null, "round": 1, "fights": 23},
+    {"what": "firstTurn", "who": "hero-2", "deed": null, "round": 1, "fights": 16},
+    {"what": "firstTurn", "who": "ogre", "deed": null, "round": 1, "fights": 11},
+    {"what": "wentDown", "who": "hero-2", "deed": null, "round": 1, "fights": 3},
+    ...
+  ],
+  "examples": [
+    {"step": 0, "seed": 1, "run": 23, "rounds": 10},
+    {"step": 1, "seed": 1, "run": 5, "rounds": 10},
+    {"step": 4, "seed": 1, "run": 41, "rounds": 6}
+  ]
 }
 ```
+
+(`course` has 62 rows here; the first five are shown.)
 
 **Nodes.** Every member of the party has a node under its `id`; the monsters of one kind share a node under their slug.
 So with `story` a member's `id` may not be the slug of a monster in the fight (`422 duplicate-id`).
@@ -576,8 +604,10 @@ at 0 Hit Points; lost with every hero dead. A fight in which both sides are beat
 **Adding up.** Every number is a sum over the fights, except `rounds.min`, `rounds.max` and `hp.hpMax`. The stories of
 several requests for one matchup therefore add up field by field, taking the smaller `min`, the larger `max` and
 `hpMax` as it is; `links` add up by `from` and `to`, `deeds` by `by` and `name` (`big` if it is in either), and each
-course of `hp` entry by entry, the shorter array continued with its last value (an empty one with 0). A share is a number
-divided by what it is a share of, for example `attacked / came`.
+course of `hp` entry by entry, the shorter array continued with its last value (an empty one with 0). `facts` add up by
+`kind`, `a` and `b`, entry by entry of `n`, and `course` by `what`, `who`, `deed` and `round` (see below for what a
+missing row means); `examples` do not add up: each request has its own. A share is a number divided by what it is a share
+of, for example `attacked / came`.
 
 **Turns.** `came` counts every time the order reached the creature while the fight went on, and each such turn is one of
 six kinds, which sum to it:
@@ -647,6 +677,51 @@ fights: first at the start, then at the end of round 1, 2 and so on, round 12 at
 ended with, and the arrays end with the longest of the fights. A creature at 0 has 0, and Temporary Hit Points are not
 counted. `hpMax` is each side's maximum in one fight, the same in every fight of a request, so the share of the maximum
 left after round `n` is `party[n] / (fights * hpMax.party)`.
+
+**Facts** say what was so at the start of a fight, and in how many fights of each step of the ladder: `n` has the six
+entries of `ladder`, and a fight counts once in a fact. They say what was seen together, not what caused it. `a` is a
+node.
+
+| `kind` | `b` | It was so in a fight if | A share of |
+|---|---|---|---|
+| `before` | a kind of monster | The turn of hero `a` came before the first turn of any of kind `b`. Initiative fixes the order before anything is done, so it holds when the fight is over before either turn, or when one of the two cannot use it. | all fights: `n / ladder` |
+| `open` | a deed | `a` opened with `b`: the first deed aimed at an opponent in the first turn that `a` could act in (of a kind of monster: the first such turn of any of them). | the fights in which `a` acted: `n / nodes[a].firstTurn` |
+| `landed` | a deed | That opening took Hit Points from an opponent, or put a condition or a hindrance on one that took hold. | `n` of the `open` with the same `a` and `b` |
+| `caught2` | a deed | It did so to two opponents or more. | `n` of the same `open` |
+
+A deed here is one casting, one attack roll with a weapon or one use of an action: the second attack of an Extra Attack
+is not part of the opening, the swing that goes on by Cleave is. Help, deeds on oneself, marks (Hunter's Mark, Hex),
+Reactions, Opportunity Attacks and Legendary Actions are never an opening, and a first turn without another deed has none.
+What a deed leaves behind to act later (ground, a push onto it) does not make it land. The list has at most 400 facts,
+those that held in the most fights: one that is missing held in no fight, unless the list is full.
+
+**Course** says what happened in which round, and in how many `fights`; a fight counts once for a row and a round.
+`who` is a node and `deed` a name, each `null` where the row has none.
+
+| `what` | It happened in the round that |
+|---|---|
+| `firstTurn` | `who` had the first turn of the fight that anybody could act in. |
+| `downBeforeFirstTurn` | A hero `who` went down who had not yet had a turn to act in. |
+| `wentDown` | A hero `who` was brought from above 0 Hit Points to 0, or killed outright, by damage. |
+| `killed` | A hero `who` died. |
+| `broughtBackUp` | A hero `who` got up from 0 Hit Points. |
+| `lostTurn` | `who` lost a turn to a condition, a command or the end of Haste. |
+| `oneBroughtDown` | One of the monsters `who` was brought down. |
+| `lastBroughtDown` | The last one standing of the monsters `who` was brought down. |
+| `bigDeed` | `who` used `deed`, one that is `big`, on its turn or outside it. |
+| `hurtAllStanding` | One use of the monsters' `deed` took Hit Points from every hero that was above 0 when it began, two at least. |
+| `ended` | The fight ended. |
+
+Only rounds 1 to 12 are told, and only rows that were so in at least one fight in twenty of the request's `runs`, rounded
+down and never less than one (2 of 50, 7 of 150, 15 of 300): 400 rows at most, those of the most fights, sorted by round
+and then by `fights`. A row that an answer does not have is therefore not 0 there: where answers are added up, only a row
+that all of them have is exact.
+
+**Examples** name one fight for each step on which fights ended, the one nearest to the middle of that step: the sum of
+its distances from the step's medians in rounds (as a share of that median, never of less than 1), in the share of Hit
+Points the party had left and in the share the monsters had left is the smallest; of several, the first. `run` is the
+fight's index among the `runs`, from 0. The same request with `includeLog` true and `logRun` set to `run` returns its
+log.
 
 ## Genome input
 
