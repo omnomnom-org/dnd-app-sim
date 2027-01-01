@@ -286,6 +286,23 @@ class FightWatchTest {
         assertThat(watch.holds).containsExactly("hero foe", "hero foe");
     }
 
+    @Test
+    void whatOnlyGivesWhoeverLaidItAnEdgeTakesHoldOfNobody() {
+        Combatant hero = Skirmish.hero("hero", 40, at(1, 1));
+        Combatant foe = Skirmish.foe("foe", at(2, 1));
+        Recording watch = new Recording();
+        Skirmish skirmish = Skirmish.heardBy(watch, OPEN, hero, foe);
+
+        skirmish.effects().apply(foe, EffectSpec.of("hero", "Vex", Ending.OPEN)
+                .limiting(Limits.NONE.withNextAttack(Limits.NextAttack.FROM_ITS_SOURCE_WITH_ADVANTAGE)));
+        assertThat(watch.holds).isEmpty();
+
+        // Anybody's roll against it is the better for this one: the creature that has it is the worse off.
+        skirmish.effects().apply(foe, EffectSpec.of("hero", "Stunning Strike", Ending.OPEN)
+                .limiting(Limits.NONE.withNextAttack(Limits.NextAttack.AGAINST_IT_WITH_ADVANTAGE)));
+        assertThat(watch.holds).containsExactly("hero foe");
+    }
+
     private static CombatantSpec.Builder warrior() {
         return Skirmish.spec("hero", Side.PARTY, 40, at(1, 1)).attacks(List.of(Skirmish.melee("Sword", 5, 1)));
     }

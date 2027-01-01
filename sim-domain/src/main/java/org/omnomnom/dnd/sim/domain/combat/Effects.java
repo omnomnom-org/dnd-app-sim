@@ -57,7 +57,7 @@ final class Effects {
 
     /** Put an effect on {@code bearer}. The same effect come again has its ending afresh. */
     void apply(Combatant bearer, EffectSpec effect) {
-        if (bearer.effects().takes(effect)) {
+        if (!effect.onlyFavoursItsSource() && bearer.effects().takes(effect)) {
             ctx.tookHold(effect.source(), bearer.id());
         }
         for (Condition gained : bearer.effects().apply(effect, ctx.moment())) {

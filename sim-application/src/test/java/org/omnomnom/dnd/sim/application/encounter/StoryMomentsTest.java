@@ -283,11 +283,18 @@ class StoryMomentsTest {
 
     /** A monster breathes on three heroes, the third of them standing at {@code third}. */
     private static StoryBook breathing(Cell third) {
+        return breathing(third, 0);
+    }
+
+    /** The second hero has so many Temporary Hit Points. */
+    private static StoryBook breathing(Cell third, int tempHp) {
+        Combatant warded = failing(FRIEND, Side.PARTY, 40, new Cell(1, 0), LAST);
+        warded.grantTempHp(tempHp);
         SaveAction breath = burst("Breath", SaveAction.Cost.ACTION, 6);
         StoryBook book = book(HERO, FRIEND, "hero-3", FOE);
         Combatant dragon = new Combatant(spec(FOE, Side.ENEMY, 100, new Cell(1, 1), SECOND).saveActions(List.of(breath)).build());
         play(book, 1, Map.of(FOE, api -> api.useSaveAction(breath, new Cell(1, 1))),
-                failing(HERO, Side.PARTY, 40, new Cell(0, 0), LAST), failing(FRIEND, Side.PARTY, 40, new Cell(1, 0), LAST),
+                failing(HERO, Side.PARTY, 40, new Cell(0, 0), LAST), warded,
                 failing("hero-3", Side.PARTY, 40, third, LAST), dragon);
         return book;
     }
@@ -303,6 +310,12 @@ class StoryMomentsTest {
         assertThat(book.story().nodes().get("hero-3").hpLost()).isZero();
         assertThat(book.story().nodes().get(HERO).hpLost()).isPositive();
         assertThat(rows(book, "hurtAllStanding")).isEmpty();
+    }
+
+    @Test
+    void aDeedThatTemporaryHitPointsTakeWholeFromOneOfThemIsNotEither() {
+        assertThat(rows(breathing(new Cell(2, 0), 6), "hurtAllStanding")).isEmpty();
+        assertThat(rows(breathing(new Cell(2, 0), 5), "hurtAllStanding")).containsExactly(tuple(FOE, "Breath", 1, 1));
     }
 
     /** The third hero stands out of the breath's reach; a brute that goes first may strike it down. */

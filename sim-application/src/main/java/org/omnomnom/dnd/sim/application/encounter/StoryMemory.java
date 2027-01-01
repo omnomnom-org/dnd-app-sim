@@ -101,7 +101,10 @@ final class StoryMemory implements FightWatch {
 
     @Override
     public void hurt(String source, String target, int lost, boolean toZero, boolean died) {
-        uses.hurt(source, target);
+        // A hit that is deflected, or that Temporary Hit Points take whole, has reached nobody.
+        if (lost > 0) {
+            uses.hurt(source, target);
+        }
         if (toZero) {
             moments.fell(target);
         }

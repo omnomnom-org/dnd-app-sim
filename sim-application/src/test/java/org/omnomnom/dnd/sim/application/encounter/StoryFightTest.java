@@ -290,6 +290,25 @@ class StoryFightTest {
         }
     }
 
+    /** Studied Attacks leaves something on whatever a fighter of level 13 misses, and a miss has not landed all the same. */
+    @Test
+    void theOpeningsOfAFighterOfLevelThirteenDoNotAllLand() {
+        List<PartyMemberSpec> party = List.of(new PartyMemberSpec.Hero(null, null, 13, null, null, GenomeInput.of(BuildClass.FIGHTER)),
+                new PartyMemberSpec.Hero(null, null, 13, null, null, GenomeInput.of(BuildClass.CLERIC)));
+        List<EncounterCommand.EnemyGroup> enemies = List.of(group("adult-black-dragon", 1), group("ogre", 3));
+        Story story = service.simulate(new EncounterCommand(null, party, enemies, null, null, 100, 5L, 30, false, 0, null, true))
+                .story();
+        assertThat(openingsOfTheFirstHero(story, "landed")).isPositive().isLessThan(openingsOfTheFirstHero(story, "open"));
+    }
+
+    private static int openingsOfTheFirstHero(Story story, String kind) {
+        return story.facts().stream()
+                .filter(f -> f.kind().equals(kind) && f.a().equals("hero"))
+                .flatMap(f -> f.n().stream())
+                .mapToInt(Integer::intValue)
+                .sum();
+    }
+
     @Test
     void aMemberNamedLikeAMonsterOfTheFightHasNoStory() {
         List<PartyMemberSpec> party = List.of(new PartyMemberSpec.Filler("ogre", Role.TANK));

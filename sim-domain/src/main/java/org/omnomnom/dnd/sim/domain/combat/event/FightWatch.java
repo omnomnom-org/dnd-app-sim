@@ -59,7 +59,7 @@ public interface FightWatch extends EventSink {
 
     /**
      * An effect that {@code by} caused is on {@code on} now: conditions, or a hindrance that gives none. Not told of what
-     * {@code on} is proof against.
+     * {@code on} is proof against, nor of what only gives {@code by} Advantage on its own next attack roll against it.
      */
     default void tookHold(String by, String on) {}
 

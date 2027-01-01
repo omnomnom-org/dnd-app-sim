@@ -44,6 +44,7 @@ import org.omnomnom.dnd.sim.domain.combat.event.EventSink;
 import org.omnomnom.dnd.sim.domain.combat.event.FightWatch;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
+import org.omnomnom.dnd.sim.domain.content.feature.StudiedAttacksFeature;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
@@ -301,6 +302,65 @@ class StoryFactsTest {
         play(book, 1, Map.of(HERO, cast(HOLD, FOE)::accept), mage(HERO, 0, FIRST, HOLD), sturdy(LAST));
         assertThat(facts(book, "open")).containsExactly(tuple(HERO, "Hold"));
         assertThat(facts(book, "landed")).isEmpty();
+    }
+
+    /** One blow of 5 at a foe that has so many Temporary Hit Points. */
+    private static StoryBook struckThrough(int tempHp) {
+        StoryBook book = book(HERO, FOE);
+        Combatant warded = foe(FOE, 100, 0, LAST);
+        warded.grantTempHp(tempHp);
+        play(book, 1, Map.of(HERO, strike(FOE, 5)), hero(HERO, 40, 0, FIRST), warded);
+        assertThat(warded.tempHp()).isLessThan(tempHp);
+        return book;
+    }
+
+    @Test
+    void aHitThatTakesNoHitPointsIsOpenAndNotLanded() {
+        StoryBook whole = struckThrough(5);
+        assertThat(facts(whole, "open")).containsExactly(tuple(HERO, "Blow"));
+        assertThat(facts(whole, "landed")).isEmpty();
+        assertThat(facts(struckThrough(4), "landed")).containsExactly(tuple(HERO, "Blow"));
+    }
+
+    @Test
+    void aMissThatLeavesItsAttackerAnEdgeIsNotLanded() {
+        StoryBook book = book(HERO, FOE);
+        Combatant fighter = new Combatant(spec(HERO, Side.PARTY, 40, new Cell(0, 0), FIRST)
+                .features(List.of(() -> new StoryBookTest.Rank(FIRST), StudiedAttacksFeature::new))
+                .build());
+        Combatant armoured = new Combatant(spec(FOE, Side.ENEMY, 100, new Cell(0, 1), LAST).ac(60).build());
+        play(book, 1, Map.of(HERO, with(blow("Axe", 0), FOE)::accept), fighter, armoured);
+        assertThat(facts(book, "open")).containsExactly(tuple(HERO, "Axe"));
+        assertThat(facts(book, "landed")).isEmpty();
+    }
+
+    /** One swing with a weapon of this mastery at a foe whose Temporary Hit Points take all of it. */
+    private static StoryBook soaked(Mastery mastery) {
+        StoryBook book = book(HERO, FOE);
+        Combatant warded = foe(FOE, 100, 0, LAST);
+        warded.grantTempHp(20);
+        play(book, 1, Map.of(HERO, with(mastered("Blade", 20, mastery), FOE)::accept), strong(), warded);
+        assertThat(warded.tempHp()).isLessThan(20);
+        return book;
+    }
+
+    @Test
+    void aVexingHitThatTakesNothingIsNotLanded() {
+        assertThat(facts(soaked(Mastery.VEX), "landed")).isEmpty();
+    }
+
+    @Test
+    void aSappingHitThatTakesNothingHasStillPutAHindranceOnItsTarget() {
+        assertThat(facts(soaked(Mastery.SAP), "landed")).containsExactly(tuple(HERO, "Blade"));
+    }
+
+    @Test
+    void aMissThatGrazesTakesHitPointsAndSoItHasLanded() {
+        StoryBook book = book(HERO, FOE);
+        Combatant armoured = new Combatant(spec(FOE, Side.ENEMY, 100, new Cell(0, 1), LAST).ac(60).build());
+        play(book, 1, Map.of(HERO, with(mastered("Blade", 0, Mastery.GRAZE), FOE)::accept), strong(), armoured);
+        assertThat(book.story().nodes().get(FOE).hpLost()).isEqualTo(4);
+        assertThat(facts(book, "landed")).containsExactly(tuple(HERO, "Blade"));
     }
 
     /** The first hero's turn has come and something of theirs is aimed at the other side. */
