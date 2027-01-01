@@ -20,9 +20,75 @@ import java.util.Map;
  * @param links one for each pair of nodes with a number above 0
  * @param deeds what each node used
  * @param hp the Hit Points of the two sides, round by round
+ * @param facts what was seen in how many fights of each step, for a comparison of the better fights with the worse; added
+ *     over several requests by kind, a and b
+ * @param course what happened in which round, in how many fights; added by what, who, deed and round
+ * @param examples for each step that occurred, one fight from the middle of it; the examples of several requests are not
+ *     added
  */
 public record Story(
-        List<Integer> ladder, Rounds rounds, EndedIn endedIn, Map<String, Node> nodes, List<Link> links, List<Deed> deeds, Hp hp) {
+        List<Integer> ladder, Rounds rounds, EndedIn endedIn, Map<String, Node> nodes, List<Link> links, List<Deed> deeds, Hp hp,
+        List<Fact> facts, List<Moment> course, List<Example> examples) {
+
+    /**
+     * Something that was so in some of the fights. It says what was seen together with how the fights ended, not what caused
+     * what. Only {@code before} is fixed when a fight starts: an opening is chosen when the turn comes, from what has happened
+     * by then, and what it reaches depends on who still stands. {@code kind} is one of:
+     *
+     * <ul>
+     * <li>{@code before}: the turn of the hero {@code a} comes before the turn of any monster of the kind {@code b}, in the
+     *     order that Initiative fixed; it does not matter whether the fight lasts as long as that. Out of all fights.
+     * <li>{@code open}: on the first turn the node {@code a} had to act in (a kind of monsters: the first of them that had
+     *     one), the first deed aimed at the other side was {@code b}. Help, deeds on oneself, spells that mark (Hunter's
+     *     Mark, Hex), reactions, opportunity attacks and legendary actions are no such deed; a turn without one counts for
+     *     nothing. Out of the fights in which the node acted: {@link Node#firstTurn}.
+     * <li>{@code landed}: that use of {@code b}, one attack roll, casting or use of an action, took Hit Points from at
+     *     least one of the other side, or put a condition or a hindrance on it. Out of the {@code open} with the same
+     *     {@code a} and {@code b}.
+     * <li>{@code caught2}: it did so on at least two. Out of the same.
+     * </ul>
+     *
+     * @param a a hero; for all but {@code before} it may also be a kind of monster
+     * @param b a kind of monster for {@code before}, else the name of a deed
+     * @param n the fights of each step, six numbers
+     */
+    public record Fact(String kind, String a, String b, List<Integer> n) {}
+
+    /**
+     * Something that happened in a round, counted once for a fight and a round. {@code what} is one of:
+     *
+     * <ul>
+     * <li>{@code firstTurn}: one of {@code who} had the first turn of the fight that was acted in
+     * <li>{@code downBeforeFirstTurn}: the hero {@code who} was brought to 0 Hit Points before it had acted
+     * <li>{@code wentDown}: the hero {@code who} was brought from above 0 Hit Points to 0, or killed outright
+     * <li>{@code killed}: the hero {@code who} died
+     * <li>{@code broughtBackUp}: the hero {@code who} was healed from 0 Hit Points
+     * <li>{@code lostTurn}: one of {@code who} lost its turn to a condition or a command
+     * <li>{@code oneBroughtDown}: one monster of the kind {@code who} was brought to 0 Hit Points
+     * <li>{@code lastBroughtDown}: so was the last of that kind that stood
+     * <li>{@code bigDeed}: {@code who} used {@code deed}, a spell from a slot or an ability that is no plain attack
+     * <li>{@code hurtAllStanding}: one use of {@code deed} by the monsters {@code who} took Hit Points from every hero that
+     *     stood when it began, two at least
+     * <li>{@code ended}: the fight was over, however it ended
+     * </ul>
+     *
+     * <p>A row is told of when at least one fight in twenty of the request saw it, rounded down (2 of 50); the 400 most
+     * frequent at most, and rounds 1 to 12.
+     *
+     * @param who the node; null where nobody is meant
+     * @param deed null but for {@code bigDeed} and {@code hurtAllStanding}
+     * @param fights in how many fights
+     */
+    public record Moment(String what, String who, String deed, int round, int fights) {}
+
+    /**
+     * A fight that can be played again on its own: the request with this {@code seed} and {@code run} as {@code logRun}.
+     *
+     * @param step how it ended
+     * @param run which of the request's runs it is, from 0
+     * @param rounds how long it took
+     */
+    public record Example(int step, long seed, int run, int rounds) {}
 
     /**
      * @param sum the rounds of all runs

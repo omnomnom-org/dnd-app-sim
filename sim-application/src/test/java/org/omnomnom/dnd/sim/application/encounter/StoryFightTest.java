@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.function.Predicate;
 import java.util.function.ToIntFunction;
 import java.util.stream.Collectors;
@@ -21,6 +22,7 @@ import org.omnomnom.dnd.sim.application.error.UnprocessableException;
 import org.omnomnom.dnd.sim.application.evaluation.GenomeInput;
 import org.omnomnom.dnd.sim.application.execution.SimulationExecutor;
 import org.omnomnom.dnd.sim.domain.content.build.Role;
+import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.opt.genome.BuildClass;
 
 /** The stories of fights as the service plays them: what has to hold for any of them. */
@@ -208,6 +210,103 @@ class StoryFightTest {
         assertThat(plain.story()).isNull();
         assertThat(told.story()).isNotNull();
         assertThat(told).usingRecursiveComparison().ignoringFields("story").isEqualTo(plain);
+    }
+
+    @ParameterizedTest
+    @EnumSource(Matchup.class)
+    void theFactsNeverPassWhatTheyAreDividedBy(Matchup matchup) {
+        Story story = simulate(matchup, RUNS, true).story();
+        Map<String, Map<List<String>, List<Integer>>> facts = story.facts().stream()
+                .collect(Collectors.groupingBy(Story.Fact::kind, Collectors.toMap(f -> List.of(f.a(), f.b()), Story.Fact::n)));
+        assertThat(facts).containsKeys("before", "open", "landed");
+        assertThat(story.facts()).hasSizeLessThanOrEqualTo(StoryFacts.MOST);
+        story.nodes().forEach((name, node) -> {
+            List<Integer> opened = story.facts().stream()
+                    .filter(f -> f.kind().equals("open") && f.a().equals(name))
+                    .map(Story.Fact::n)
+                    .reduce(NONE, (a, b) -> added(a, b));
+            assertWithin(opened, node.firstTurn(), "openings of " + name);
+        });
+        facts.get("landed").forEach((pair, n) -> assertWithin(n, facts.get("open").get(pair), "landed " + pair));
+        facts.getOrDefault("caught2", Map.of())
+                .forEach((pair, n) -> assertWithin(n, facts.get("landed").get(pair), "caught2 " + pair));
+        facts.get("before").forEach((pair, n) -> assertWithin(n, story.ladder(), "before " + pair));
+    }
+
+    private static final List<Integer> NONE = List.of(0, 0, 0, 0, 0, 0);
+
+    private static List<Integer> added(List<Integer> a, List<Integer> b) {
+        return IntStream.range(0, a.size()).mapToObj(i -> a.get(i) + b.get(i)).toList();
+    }
+
+    private static void assertWithin(List<Integer> n, List<Integer> limit, String what) {
+        assertThat(limit).as(what).hasSize(6);
+        assertThat(IntStream.range(0, 6).filter(i -> n.get(i) > limit.get(i)).boxed().toList()).as(what).isEmpty();
+    }
+
+    @ParameterizedTest
+    @EnumSource(Matchup.class)
+    void theCourseFitsTheRoundsInWhichTheFightsEnded(Matchup matchup) {
+        Story story = simulate(matchup, RUNS, true).story();
+        int enough = RUNS / 20;
+        Map<Integer, Integer> ended = new TreeMap<>();
+        for (Map<Integer, Integer> part : List.of(story.endedIn().won(), story.endedIn().lost(), story.endedIn().undecided())) {
+            part.forEach((round, fights) -> ended.merge(round, fights, Integer::sum));
+        }
+        ended.entrySet().removeIf(e -> e.getKey() > 12 || e.getValue() < enough);
+        assertThat(story.course().stream()
+                        .filter(m -> m.what().equals("ended"))
+                        .collect(Collectors.toMap(Story.Moment::round, Story.Moment::fights)))
+                .isNotEmpty()
+                .isEqualTo(ended);
+        assertThat(story.course().stream()
+                        .filter(m -> m.what().equals("firstTurn"))
+                        .mapToInt(Story.Moment::fights)
+                        .sum())
+                .isBetween(1, RUNS);
+        assertThat(story.course()).isNotEmpty().hasSizeLessThanOrEqualTo(StoryHappenings.MOST).allSatisfy(m -> {
+            assertThat(m.fights()).isBetween(enough, RUNS);
+            assertThat(m.round()).isBetween(1, 12);
+        });
+        assertThat(story.course()).extracting(m -> m.what() + ":" + m.who() + ":" + m.deed() + ":" + m.round())
+                .isNotEmpty()
+                .doesNotHaveDuplicates();
+        assertThat(story.course()).extracting(Story.Moment::round).isNotEmpty().isSorted();
+    }
+
+    @ParameterizedTest
+    @EnumSource(Matchup.class)
+    void anExampleFightPlayedOnItsOwnEndsAsItWasTold(Matchup matchup) {
+        Story story = simulate(matchup, RUNS, true).story();
+        assertThat(story.examples()).extracting(Story.Example::step)
+                .containsExactlyElementsOf(IntStream.range(0, 6).filter(i -> story.ladder().get(i) > 0).boxed().toList());
+        for (Story.Example example : story.examples()) {
+            EncounterResult.CombatLog log = service.simulate(new EncounterCommand(null, matchup.party, matchup.enemies, null, null,
+                            RUNS, example.seed(), 30, true, example.run(), null, false))
+                    .log();
+            assertThat(log.runIndex()).isEqualTo(example.run());
+            assertThat(log.rounds()).isEqualTo(example.rounds());
+            assertThat(log.winner()).isEqualTo(example.step() < 3 ? Side.PARTY : example.step() > 3 ? Side.ENEMY : null);
+        }
+    }
+
+    /** Studied Attacks leaves something on whatever a fighter of level 13 misses, and a miss has not landed all the same. */
+    @Test
+    void theOpeningsOfAFighterOfLevelThirteenDoNotAllLand() {
+        List<PartyMemberSpec> party = List.of(new PartyMemberSpec.Hero(null, null, 13, null, null, GenomeInput.of(BuildClass.FIGHTER)),
+                new PartyMemberSpec.Hero(null, null, 13, null, null, GenomeInput.of(BuildClass.CLERIC)));
+        List<EncounterCommand.EnemyGroup> enemies = List.of(group("adult-black-dragon", 1), group("ogre", 3));
+        Story story = service.simulate(new EncounterCommand(null, party, enemies, null, null, 100, 5L, 30, false, 0, null, true))
+                .story();
+        assertThat(openingsOfTheFirstHero(story, "landed")).isPositive().isLessThan(openingsOfTheFirstHero(story, "open"));
+    }
+
+    private static int openingsOfTheFirstHero(Story story, String kind) {
+        return story.facts().stream()
+                .filter(f -> f.kind().equals(kind) && f.a().equals("hero"))
+                .flatMap(f -> f.n().stream())
+                .mapToInt(Integer::intValue)
+                .sum();
     }
 
     @Test

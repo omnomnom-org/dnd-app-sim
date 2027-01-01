@@ -1920,10 +1920,11 @@ components:
       additionalProperties: false
       description: |
         What the fights of a request came to, counted over all of its runs. Every number is a sum over the fights, except
-        `rounds.min`, `rounds.max` and `hp.hpMax`, so that the stories of several requests for one matchup add up: field by
-        field, `links` by `from` and `to`, `deeds` by `by` and `name` (`big` if it is in either), and each course of `hp`
-        entry by entry, the shorter array continued with its last value (an empty one with 0).
-      required: [ladder, rounds, endedIn, nodes, links, deeds, hp]
+        `rounds.min`, `rounds.max`, `hp.hpMax` and what is in `examples`, so that the stories of several requests for one
+        matchup add up: field by field, `links` by `from` and `to`, `deeds` by `by` and `name` (`big` if it is in either),
+        `facts` by `kind`, `a` and `b`, `course` by `what`, `who`, `deed` and `round`, and each course of `hp` entry by
+        entry, the shorter array continued with its last value (an empty one with 0). `examples` are each request's own.
+      required: [ladder, rounds, endedIn, nodes, links, deeds, hp, facts, course, examples]
       properties:
         ladder:
           type: array
@@ -1975,6 +1976,88 @@ components:
             the links from it.
           items: { $ref: '#/components/schemas/StoryDeed' }
         hp: { $ref: '#/components/schemas/StoryHp' }
+        facts:
+          type: array
+          maxItems: 400
+          description: |
+            What was seen in a fight, and in how many fights of each step: seen together with the ending, which does not
+            say that one caused the other. Only `before` is fixed when the fight starts. At most 400, those that held in
+            the most fights; one that is missing held in no fight, unless the list is full.
+          items: { $ref: '#/components/schemas/StoryFact' }
+        course:
+          type: array
+          maxItems: 400
+          description: |
+            What happened in which round, 1 to 12. Each row is counted on its own and belongs to no single fight
+            (`examples` is for one fight). Only rows that were so in at least one fight in twenty of `runs`, rounded down
+            and never less than one; at most 400, those of the most fights. Sorted by round and then by `fights`. A row that
+            is missing is therefore not 0.
+          items: { $ref: '#/components/schemas/StoryMoment' }
+        examples:
+          type: array
+          maxItems: 6
+          description: |
+            For each step on which fights ended, in the order of `ladder`, the fight nearest to the middle of that step: the
+            sum of its distances from the step's medians in rounds (as a share of that median, never of less than 1), in the
+            share of Hit Points the party had left and in the share the monsters had left is the smallest; of several, the
+            first.
+          items: { $ref: '#/components/schemas/StoryExample' }
+    StoryFact:
+      type: object
+      additionalProperties: false
+      required: [kind, a, b, n]
+      properties:
+        kind:
+          type: string
+          enum: [open, landed, caught2, before]
+          description: |
+            `before`: the turn of hero `a` came before the first turn of any monster of kind `b`, as Initiative fixed it,
+            whether or not the fight lasted so long; a share of all fights (`ladder`). `open`: `a` opened with deed `b`,
+            the first deed aimed at an opponent in the first turn it (of a kind: the first of them) could act in; help,
+            deeds on oneself, marks, Reactions, Opportunity Attacks and Legendary Actions are passed over; a share of the
+            fights in which `a` acted (`firstTurn` of its node). An opening is chosen when the turn comes and depends on
+            what has happened by then: it says what was done, not what made the difference. `landed`: that opening took
+            Hit Points from an opponent or put a hold on one; `caught2`: on two or more. Read both only as a share of the
+            `open` with the same `a` and `b`; they also depend on who still stands then. A hit that takes no Hit Points
+            (deflected, or taken whole by Temporary Hit Points) has taken none, and what only gives the attacker Advantage
+            on its own next attack roll (Studied Attacks, Vex) is no hold.
+        a: { type: string, description: A key of `nodes`. }
+        b: { type: string, description: 'For `before` a key of `nodes`, else the name of a deed.' }
+        n:
+          type: array
+          minItems: 6
+          maxItems: 6
+          items: { type: integer, minimum: 0 }
+          description: For each step of `ladder`, the fights in which it was so, each once.
+    StoryMoment:
+      type: object
+      additionalProperties: false
+      required: [what, who, deed, round, fights]
+      properties:
+        what:
+          type: string
+          enum: [firstTurn, downBeforeFirstTurn, wentDown, killed, broughtBackUp, lostTurn, oneBroughtDown,
+                 lastBroughtDown, bigDeed, hurtAllStanding, ended]
+          description: |
+            `firstTurn`: `who` had the first turn of the fight that anybody could act in. `downBeforeFirstTurn`, `wentDown`,
+            `killed`, `broughtBackUp`: a hero `who` was brought to 0 before a turn to act in, was brought to 0 or killed
+            outright by damage, died, got up from 0. `lostTurn`: `who` lost a turn. `oneBroughtDown`, `lastBroughtDown`:
+            one, or the last standing, of the monsters `who` was brought down. `bigDeed`: `who` used `deed`, one that is
+            `big`; what costs nothing, like an aura, is no use. `hurtAllStanding`: one use of the monsters' `deed` took Hit Points from every hero above 0 when it
+            began, two at least. `ended`: the fight ended.
+        who: { type: [string, 'null'], description: A key of `nodes`. Null for `ended`. }
+        deed: { type: [string, 'null'], description: Only for `bigDeed` and `hurtAllStanding`. }
+        round: { type: integer, minimum: 1, maximum: 12 }
+        fights: { type: integer, minimum: 1, description: 'Fights in which it happened in this round, each once.' }
+    StoryExample:
+      type: object
+      additionalProperties: false
+      required: [step, seed, run, rounds]
+      properties:
+        step: { type: integer, minimum: 0, maximum: 5, description: Index into `ladder`. }
+        seed: { type: integer, description: The `seed` of the request. }
+        run: { type: integer, minimum: 0, description: 'The fight''s index among the `runs`: the same request with `includeLog` true and this `logRun` returns its log.' }
+        rounds: { type: integer, minimum: 0, description: Rounds begun in it. }
     StoryLink:
       type: object
       additionalProperties: false

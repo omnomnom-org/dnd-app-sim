@@ -126,7 +126,7 @@ class StoryBookTest {
         for (String id : ids) {
             nodes.put(id, id.startsWith("wolf") ? "wolf" : id);
         }
-        return new StoryBook(nodes);
+        return new StoryBook(nodes, SEED);
     }
 
     @Test
@@ -432,7 +432,22 @@ class StoryBookTest {
                         added(a.endedIn().undecided(), b.endedIn().undecided())),
                 nodes, links(nodes, a, b), deeds(nodes, a, b),
                 new Story.Hp(a.hp().hpMax(), added(a.hp().won(), b.hp().won()), added(a.hp().lost(), b.hp().lost()),
-                        added(a.hp().undecided(), b.hp().undecided())));
+                        added(a.hp().undecided(), b.hp().undecided())),
+                facts(a, b), List.of(), List.of());
+    }
+
+    /** A fact missing in one of the two is a plain zero; the most frequent stand first, as in an answer. */
+    private static List<Story.Fact> facts(Story a, Story b) {
+        List<String> kinds = List.of("open", "landed", "caught2", "before");
+        return Stream.concat(a.facts().stream(), b.facts().stream())
+                .collect(Collectors.toMap(fact -> List.of(fact.kind(), fact.a(), fact.b()), fact -> fact,
+                        (x, y) -> new Story.Fact(x.kind(), x.a(), x.b(), added(x.n(), y.n(), Integer::sum))))
+                .values().stream()
+                .sorted(Comparator.<Story.Fact>comparingInt(fact -> -fact.n().stream().mapToInt(Integer::intValue).sum())
+                        .thenComparingInt(fact -> kinds.indexOf(fact.kind()))
+                        .thenComparing(Story.Fact::a)
+                        .thenComparing(Story.Fact::b))
+                .toList();
     }
 
     private static List<Story.Link> links(Map<String, Story.Node> nodes, Story a, Story b) {
@@ -473,7 +488,10 @@ class StoryBookTest {
     @Test
     void theStoriesOfTwoStepsAddUpToTheStoryOfTheFightsOfBoth() {
         Story whole = told(0, 200);
-        assertThat(merged(told(0, 50), told(50, 200))).isEqualTo(whole);
+        // The course is added only as far as every part carries a row, and the example fights of two parts are not added.
+        assertThat(merged(told(0, 50), told(50, 200))).usingRecursiveComparison().ignoringFields("course", "examples")
+                .isEqualTo(whole);
+        assertThat(whole.facts()).isNotEmpty();
         assertThat(whole.ladder().stream().filter(fights -> fights > 0)).hasSizeGreaterThan(2);
     }
 }

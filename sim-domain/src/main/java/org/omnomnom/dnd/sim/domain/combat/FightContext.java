@@ -68,6 +68,10 @@ final class FightContext {
         watch.aimedAtFoes(by);
     }
 
+    void tookHold(String by, String on) {
+        watch.tookHold(by, on);
+    }
+
     void hurt(String source, String target, int lost, boolean toZero, boolean died) {
         watch.hurt(source, target, lost, toZero, died);
     }

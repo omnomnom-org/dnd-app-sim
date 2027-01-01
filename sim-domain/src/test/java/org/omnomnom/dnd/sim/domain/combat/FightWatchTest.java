@@ -44,6 +44,12 @@ class FightWatchTest {
         /** The deeds under way and counted, with a line for each damage to show in which of them it fell. */
         private final List<String> deeds = new ArrayList<>();
         private final EventLog log = new EventLog();
+        private final List<String> holds = new ArrayList<>();
+
+        @Override
+        public void tookHold(String by, String on) {
+            holds.add(by + " " + on);
+        }
 
         @Override
         public void deedBegins(String by, String deed, boolean big) {
@@ -260,6 +266,41 @@ class FightWatchTest {
         hero.takeDamage(40);
         assertThat(skirmish.turnOf(paladin, SPEED).layOnHands(hero)).hasValue(10);
         assertThat(watch.deeds).containsExactly("used paladin Lay on Hands true");
+    }
+
+    /** A condition or a hindrance that gives none is told with who caused it; what the bearer is proof against is not. */
+    @Test
+    void anEffectThatTakesHoldIsToldAndOneTheBearerIsProofAgainstIsNot() {
+        Combatant hero = Skirmish.hero("hero", 40, at(1, 1));
+        Combatant foe = Skirmish.foe("foe", at(2, 1));
+        Combatant proof = new Combatant(Skirmish.spec("proof", Side.ENEMY, 40, at(3, 1))
+                .conditionImmunities(Set.of(Condition.PRONE)).build());
+        Recording watch = new Recording();
+        Skirmish skirmish = Skirmish.heardBy(watch, OPEN, hero, foe, proof);
+
+        skirmish.effects().apply(foe, EffectSpec.of("hero", "Topple", Ending.OPEN, Condition.PRONE));
+        skirmish.effects().apply(proof, EffectSpec.of("hero", "Topple", Ending.OPEN, Condition.PRONE));
+        skirmish.effects().apply(foe, EffectSpec.of("hero", "Slow", Ending.OPEN)
+                .limiting(Limits.NONE.withSpeed(new Limits.Speed.Slower(10))));
+
+        assertThat(watch.holds).containsExactly("hero foe", "hero foe");
+    }
+
+    @Test
+    void whatOnlyGivesWhoeverLaidItAnEdgeTakesHoldOfNobody() {
+        Combatant hero = Skirmish.hero("hero", 40, at(1, 1));
+        Combatant foe = Skirmish.foe("foe", at(2, 1));
+        Recording watch = new Recording();
+        Skirmish skirmish = Skirmish.heardBy(watch, OPEN, hero, foe);
+
+        skirmish.effects().apply(foe, EffectSpec.of("hero", "Vex", Ending.OPEN)
+                .limiting(Limits.NONE.withNextAttack(Limits.NextAttack.FROM_ITS_SOURCE_WITH_ADVANTAGE)));
+        assertThat(watch.holds).isEmpty();
+
+        // Anybody's roll against it is the better for this one: the creature that has it is the worse off.
+        skirmish.effects().apply(foe, EffectSpec.of("hero", "Stunning Strike", Ending.OPEN)
+                .limiting(Limits.NONE.withNextAttack(Limits.NextAttack.AGAINST_IT_WITH_ADVANTAGE)));
+        assertThat(watch.holds).containsExactly("hero foe");
     }
 
     private static CombatantSpec.Builder warrior() {

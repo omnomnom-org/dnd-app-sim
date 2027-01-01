@@ -406,7 +406,7 @@ public final class EncounterService {
     private EncounterResult run(EncounterCommand cmd, long seed, List<Member> party, Arena arena) {
         Map<String, Acc> accs = accumulators(party, arena);
         Totals totals = new Totals();
-        Optional<StoryBook> book = cmd.story() ? Optional.of(new StoryBook(nodes(party, arena))) : Optional.empty();
+        Optional<StoryBook> book = cmd.story() ? Optional.of(new StoryBook(nodes(party, arena), seed)) : Optional.empty();
         EncounterResult.CombatLog log = null;
         // Counted from here, on the worker: the time a request waits in the queue is not its own.
         Instant deadline = clock.instant().plusSeconds(limits.encounterSeconds());
