@@ -1496,13 +1496,19 @@ moved the numbers. A library that is tuned to the heroes of the day is what this
 
 ### When the day tells nobody apart
 
-`OptimizerGoldenTest` asks that at each level some build of the golden input clears the adventuring day on some of
-its days and some build never does. The builds are all 192 of the input (48 a level, a fixed seed), so **choosing the
-inputs again changes nothing here**: the generator has no choice to make. A level at which every build clears the
-day, or none does, is a finding about the day at that level, and it is the likeliest of these checks to speak: only
-5 of 48 builds clear a day at level 3 today, three monks and two warlocks, and 8 of 48 at level 17, the four barbarians, three
-monks and a paladin (18 and 29 at levels 5 and 11). Under rules version 22 it was 3 at level 3 and 9 at level 17 (16 and 29 at
-levels 5 and 11). Until rules version 21 it was 7 at level 3, the four warlocks among them, and 8 at level 17. At level 17 it was 10 of 48 under rules version 17, with two warlocks that cleared one day in eight, 7 under rules version 15, 5 under version 14, 3 under versions 11 to 13, the monks alone, 5 under version 10, before a short rest gave back Hit Dice in place of half the maximum, and 2 under version 5.
+`OptimizerGoldenTest` asks that at each level some build of the golden input clears the adventuring day on some of its
+days and some build never does. The builds are all 192 of the input (48 a level, a fixed seed), so **choosing the inputs
+again changes nothing here**: the generator has no choice to make. A level at which every build clears the day, or none
+does, is a finding about the day at that level, and it is the likeliest of these checks to speak: under rules version 26
+it does. **None of the 48 builds of level 17 clears a day in the 8 days a case plays**, so the test is red there: the
+day of level 17 is made of `low` fights since library version 4, where it had `easy` ones. Played 200 days in place of
+8, 7 of the 48 clear one now and then, the best of them, a monk, a quarter of the time. At levels 3, 5 and 11, 10, 22
+and 32 builds clear a day. Until rules version 26 it was 5 at level 3 and 8 at level 17 (18 and 29 at levels 5 and 11).
+Under rules version 22 it was 3 at level 3 and 9 at level 17 (16 and 29 at levels 5 and 11). Until rules version 21 it
+was 7 at level 3, the four warlocks among them, and 8 at level 17. At level 17 it was 10 of 48 under rules version 17,
+with two warlocks that cleared one day in eight, 7 under rules version 15, 5 under version 14, 3 under versions 11 to
+13, the monks alone, 5 under version 10, before a short rest gave back Hit Dice in place of half the maximum, and 2
+under version 5.
 
 1. If the change was not meant to move a fight, the test has found a bug: fix the code.
 2. If it was, run `./gradlew :sim-domain:scenarioCensus` and read "The adventuring day" (the day's four fights and
