@@ -173,20 +173,21 @@ final class ToldFightWatch implements FightWatch {
         }
     }
 
-    private boolean isActing(String who) {
-        return turn != null && turn.idle == null && !turn.over && turn.id.equals(who);
+    /** Whether the turn under way is {@code who}'s and not yet over: what else is aimed does not make the turn. */
+    private boolean isOwnTurn(String who) {
+        return turn != null && !turn.over && turn.id.equals(who);
     }
 
     @Override
     public void aimed(String by, String at) {
-        if (isActing(by)) {
+        if (isOwnTurn(by)) {
             turn.aim.at(fighters.get(at).side() != fighters.get(by).side(), !by.equals(at));
         }
     }
 
     @Override
     public void aimedAtFoes(String by) {
-        if (isActing(by)) {
+        if (isOwnTurn(by)) {
             turn.aim.atFoes();
         }
     }

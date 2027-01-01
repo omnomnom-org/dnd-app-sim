@@ -24,7 +24,6 @@ final class ToldDeeds {
         private final String name;
         /** It began after the turn it is listed in was over. */
         private final boolean late;
-        private final boolean unnamed;
         private final List<ToldFight.Hit> hits = new ArrayList<>(1);
         private final List<ToldFight.Healed> healed = new ArrayList<>(0);
         private final List<ToldFight.Hold> conditions = new ArrayList<>(0);
@@ -35,11 +34,10 @@ final class ToldDeeds {
         private boolean begun;
         private int pieces;
 
-        private Note(String by, String name, boolean late, boolean unnamed) {
+        private Note(String by, String name, boolean late) {
             this.by = by;
             this.name = name;
             this.late = late;
-            this.unnamed = unnamed;
         }
 
         private boolean is(String who, String deed) {
@@ -96,7 +94,7 @@ final class ToldDeeds {
             note = toldBeforeItBegan(by, name);
         }
         if (note == null) {
-            note = start(by, name, false);
+            note = start(by, name);
         }
         note.begun = true;
         note.pieces++;
@@ -121,7 +119,7 @@ final class ToldDeeds {
                 return;
             }
             Note loose = looseHealOf(by);
-            note = start(by, name, false);
+            note = start(by, name);
             if (loose != null) {
                 note.healed.addAll(loose.healed);
                 turn.remove(loose);
@@ -177,11 +175,11 @@ final class ToldDeeds {
         }
         if (!turn.isEmpty()) {
             Note last = turn.getLast();
-            if (last.unnamed && last.is(by, otherwise)) {
+            if (last.is(by, otherwise)) {
                 return last;
             }
         }
-        return start(by, otherwise, true);
+        return start(by, otherwise);
     }
 
     /** What goes off at a death is told of first and resolved after: that is one use, the last of the turn and still empty. */
@@ -190,7 +188,7 @@ final class ToldDeeds {
             return null;
         }
         Note last = turn.getLast();
-        boolean waiting = last.is(by, name) && !last.begun && last.hits.isEmpty() && last.healed.isEmpty();
+        boolean waiting = last.is(by, name) && !last.begun && last.healed.isEmpty();
         if (waiting) {
             open.add(last);
         }
@@ -202,16 +200,13 @@ final class ToldDeeds {
             return null;
         }
         Note last = turn.getLast();
-        return last.unnamed && last.is(by, UNHEALED) ? last : null;
+        return last.is(by, UNHEALED) ? last : null;
     }
 
-    private Note start(String by, String name, boolean unnamed) {
-        Note note = new Note(by, name, late, unnamed);
-        note.told = unnamed;
+    private Note start(String by, String name) {
+        Note note = new Note(by, name, late);
         turn.add(note);
-        if (!unnamed) {
-            open.add(note);
-        }
+        open.add(note);
         return note;
     }
 

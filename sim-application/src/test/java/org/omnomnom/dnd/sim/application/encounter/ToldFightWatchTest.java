@@ -632,4 +632,154 @@ class ToldFightWatchTest {
         holds.lost(CombatEvent.ConditionChange.lost(FOE, Condition.STUNNED, HERO, "save"));
         assertThat(holds.incapacitating(FOE, Conditions.INCAPACITATING)).isNull();
     }
+
+    // ---- what only some order of the telling shows ----------------------------------------------
+
+    private static List<ToldFight.Turn> turnsOf(ToldFightWatch watch) {
+        return watch.told(new FightPick(SEED, 0), 1, new ToldFight.Outcome(null, 3),
+                        c -> new ToldFight.Creature(c.name(), c.id(), c.side()))
+                .rounds().getFirst().turns();
+    }
+
+    /** One use as a fight reports it that tells of it while it is under way. */
+    private static void toldUnderWay(ToldFightWatch watch, String by, String name) {
+        watch.deedBegins(by, name, false);
+        watch.used(by, name, false);
+        watch.deedEnds();
+    }
+
+    /** One use as a fight reports it that tells of it once it is over. */
+    private static void toldAfter(ToldFightWatch watch, String by, String name) {
+        watch.deedBegins(by, name, false);
+        watch.deedEnds();
+        watch.used(by, name, false);
+    }
+
+    @Test
+    void whatBeginsAfterTheTurnIsOverIsOutOfTurn() {
+        ToldFightWatch watch = inHerosTurn();
+        toldAfter(watch, HERO, "Cut");
+        watch.turnEnded(HERO);
+        toldAfter(watch, HERO, "Afterglow");
+        assertThat(onlyTurn(watch).deeds()).containsExactly(deed(HERO, "Cut", false), deed(HERO, "Afterglow", true));
+    }
+
+    @Test
+    void onlyWhatTheCreatureOfTheTurnAimsAtOthersInItsTurnMakesTheTurn() {
+        ToldFightWatch watch = inHerosTurn();
+        watch.aimedAtFoes(FOE);
+        watch.aimed(FOE, HERO);
+        watch.aimed(HERO, HERO);
+        watch.turnEnded(HERO);
+        watch.aimedAtFoes(HERO);
+        assertThat(onlyTurn(watch).kind()).isEqualTo(ToldFight.TurnKind.OTHER);
+    }
+
+    @Test
+    void whatComesBeforeTheFirstTurnIsListedInIt() {
+        ToldFightWatch watch = new ToldFightWatch(List.of(hero(HERO, 40, 0, FIRST), foe(FOE, 100, 0, LAST)));
+        watch.accept(new CombatEvent.Initiative(List.of(
+                new CombatEvent.Initiative.Entry(HERO, 20), new CombatEvent.Initiative.Entry(FOE, 10))));
+        watch.accept(new CombatEvent.Round(1));
+        toldAfter(watch, FOE, "Howl");
+        watch.turnAhead(HERO);
+        watch.turnCame(HERO, FightWatch.TurnFate.ACTS);
+        assertThat(onlyTurn(watch).deeds()).containsExactly(deed(FOE, "Howl", true));
+    }
+
+    @Test
+    void aUseToldUnderWayInOneTurnDoesNotSwallowThatOfTheNext() {
+        ToldFightWatch watch = inHerosTurn();
+        toldUnderWay(watch, HERO, "Axe");
+        watch.turnEnded(HERO);
+        watch.turnAhead(FOE);
+        watch.turnCame(FOE, FightWatch.TurnFate.ACTS);
+        watch.used(HERO, "Axe", false);
+        assertThat(turnsOf(watch).get(1).deeds()).containsExactly(deed(HERO, "Axe", true));
+    }
+
+    @Test
+    void twoUsesOfOneNameAreTwoDeedsHoweverTheyAreTold() {
+        ToldFightWatch watch = inHerosTurn();
+        toldUnderWay(watch, HERO, "Axe");
+        toldUnderWay(watch, HERO, "Axe");
+        toldAfter(watch, HERO, "Shove");
+        toldAfter(watch, HERO, "Shove");
+        watch.healed(HERO, HERO, 5, false);
+        watch.used(HERO, "Second Wind", false);
+        toldAfter(watch, HERO, "Second Wind");
+        assertThat(onlyTurn(watch).deeds()).extracting(ToldFight.Deed::name)
+                .containsExactly("Axe", "Axe", "Shove", "Shove", "Second Wind", "Second Wind");
+    }
+
+    @Test
+    void aConditionThatACreaturePutsOnItselfByADeedIsOnThatDeed() {
+        ToldFightWatch watch = inHerosTurn();
+        watch.deedBegins(HERO, "Vanish", false);
+        watch.accept(CombatEvent.ConditionChange.gained(HERO, Condition.INVISIBLE, HERO, "Vanish"));
+        watch.deedEnds();
+        assertThat(onlyTurn(watch).deeds()).containsExactly(new ToldFight.Deed(HERO, "Vanish", false, List.of(), List.of(),
+                List.of(new ToldFight.Hold(HERO, Condition.INVISIBLE))));
+    }
+
+    @Test
+    void anAbilityThatCostsTheReactionIsOutOfTurnAlsoInOnesOwn() {
+        ToldFightWatch watch = inHerosTurn();
+        watch.accept(new CombatEvent.AbilityUse(HERO, "Brace", CombatEvent.AbilityUse.REACTION, 1, 0, 0));
+        assertThat(onlyTurn(watch).deeds()).containsExactly(deed(HERO, "Brace", true));
+    }
+
+    /** What took the turn is asked of a lost one only, and of the creature whose turn it is. */
+    @ParameterizedTest
+    @CsvSource({HERO + ",DOWN", FOE + ",LOST"})
+    void whoTakesATurnIsSaidOnlyOfALostTurnOfThatCreature(String victim, FightWatch.TurnFate fate) {
+        ToldFightWatch watch = inHerosTurn();
+        watch.turnAhead(HERO);
+        watch.turnCame(HERO, fate);
+        watch.accept(new CombatEvent.ControlDenied(victim, FOE));
+        assertThat(turnsOf(watch).get(1).lostTo()).isNull();
+    }
+
+    @Test
+    void aTurnThatIsNotLostSaysNothingOfTheHoldOnItsCreature() {
+        ToldFightWatch watch = inHerosTurn();
+        watch.turnAhead(HERO);
+        watch.turnCame(HERO, FightWatch.TurnFate.DOWN);
+        watch.accept(CombatEvent.ConditionChange.gained(HERO, Condition.UNCONSCIOUS, FOE, "Sleep"));
+        watch.turnEnded(HERO);
+        assertThat(turnsOf(watch).get(1).lostTo()).isNull();
+    }
+
+    @Test
+    void whoTheEngineNamesStandsOverTheHoldTheLogToldOf() {
+        ToldFightWatch watch = inHerosTurn();
+        watch.accept(CombatEvent.ConditionChange.gained(HERO, Condition.PARALYZED, FRIEND, "Hold"));
+        watch.turnAhead(HERO);
+        watch.turnCame(HERO, FightWatch.TurnFate.LOST);
+        watch.accept(new CombatEvent.ControlDenied(HERO, FOE));
+        watch.turnEnded(HERO);
+        assertThat(turnsOf(watch).get(1).lostTo()).isEqualTo(new ToldFight.LostTo(FOE, null));
+    }
+
+    @Test
+    void aHoldThatTheLogSaysIsOverTakesNoTurn() {
+        ToldFightWatch watch = inHerosTurn();
+        watch.accept(CombatEvent.ConditionChange.gained(HERO, Condition.PARALYZED, FOE, "Hold"));
+        watch.accept(CombatEvent.ConditionChange.lost(HERO, Condition.PARALYZED, FOE, "save"));
+        watch.turnAhead(HERO);
+        watch.turnCame(HERO, FightWatch.TurnFate.LOST);
+        watch.turnEnded(HERO);
+        assertThat(turnsOf(watch).get(1).lostTo()).isNull();
+    }
+
+    @Test
+    void onlyTheHoldThatIsOverIsForgotten() {
+        ToldHolds holds = new ToldHolds();
+        holds.gained(CombatEvent.ConditionChange.gained(FOE, Condition.PARALYZED, HERO, "Hold"));
+        holds.gained(CombatEvent.ConditionChange.gained(FOE, Condition.PRONE, HERO, "Shove"));
+        holds.gained(CombatEvent.ConditionChange.gained(FOE, Condition.PARALYZED, FRIEND, "Web"));
+        holds.lost(CombatEvent.ConditionChange.lost(FOE, Condition.PARALYZED, FRIEND, "save"));
+        holds.lost(CombatEvent.ConditionChange.lost(FOE, Condition.PRONE, HERO, "stood"));
+        assertThat(holds.incapacitating(FOE, Conditions.INCAPACITATING)).isEqualTo(new ToldFight.LostTo(HERO, "Hold"));
+    }
 }
