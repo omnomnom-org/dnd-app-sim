@@ -31,12 +31,13 @@ import org.omnomnom.dnd.sim.domain.opt.genome.HeroKits;
  * Turns the background and feats a person named into those of the domain, and refuses those that cannot be played as
  * they stand, everything wrong with every hero of the party at once, before any hero is built.
  *
- * <p>What is wrong with the species of a hero, which {@link HeroSpeciesCheck} finds, and with its magic items, which
- * {@link HeroItemCheck} finds, is refused in the same list.
+ * <p>What is wrong with the species of a hero, which {@link HeroSpeciesCheck} finds, with its magic items, which
+ * {@link HeroItemCheck} finds, and with its weapon masteries, which {@link HeroMasteryCheck} finds, is refused in the
+ * same list.
  *
  * <p>A name that cannot be read is one fault, and does not hide the others of its entry: what can be read is still held
  * against the rules, and only what the rules would say because of the unread name is left out. Where the party is refused
- * for a species, a background, a feat or an item, what is wrong with the gear of its heroes is named in the same
+ * for a species, a background, a feat, an item or a weapon mastery, what is wrong with the gear of its heroes is named in the same
  * refusal.
  */
 final class HeroFeatCheck {
@@ -67,6 +68,8 @@ final class HeroFeatCheck {
     private final Map<Integer, FeatChoices> read = new TreeMap<>();
     /** The items of each hero that names some that have nothing wrong with them, by its place in the party. */
     private final Map<Integer, ItemChoices> worn = new TreeMap<>();
+    /** The weapon masteries of each hero that names some that it may have, by its place in the party. */
+    private final Map<Integer, Set<String>> mastered = new TreeMap<>();
 
     private HeroFeatCheck(ContentCatalogs catalogs) {
         this.catalogs = catalogs;
@@ -79,6 +82,7 @@ final class HeroFeatCheck {
                 check.species(hero, i);
                 check.hero(hero, i);
                 check.items(hero, i);
+                check.masteries(hero, i);
             }
         }
         if (!check.errors.isEmpty()) {
@@ -118,10 +122,18 @@ final class HeroFeatCheck {
         items.faults().forEach(error -> add(error.code(), error.field(), error.message()));
     }
 
+    private void masteries(PartyMemberSpec.Hero hero, int place) {
+        HeroMasteryCheck.Read masteries = HeroMasteryCheck.read(
+                hero, memberScope(place), catalogs, worn.getOrDefault(place, ItemChoices.NONE));
+        mastered.put(place, masteries.sound());
+        masteries.faults().forEach(error -> add(error.code(), error.field(), error.message()));
+    }
+
     private void gear(PartyMemberSpec.Hero hero, int place) {
         String scope = memberScope(place);
         HeroResolver.Picked known = new HeroResolver.Picked(
-                read.getOrDefault(place, FeatChoices.NONE), worn.getOrDefault(place, ItemChoices.NONE));
+                read.getOrDefault(place, FeatChoices.NONE), worn.getOrDefault(place, ItemChoices.NONE),
+                mastered.getOrDefault(place, Set.of()));
         try {
             HeroResolver.played(hero, scope, catalogs.heroes(hero.level()).martial(), () -> known);
         } catch (UnprocessableException refused) {

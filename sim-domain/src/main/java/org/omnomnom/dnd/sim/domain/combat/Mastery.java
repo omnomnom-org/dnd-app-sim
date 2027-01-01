@@ -21,5 +21,10 @@ public enum Mastery {
     /** A hit asks a Constitution save, and a failure knocks the creature Prone. */
     TOPPLE,
     /** A hit that hurts gives Advantage on the attacker's next attack roll against the creature. */
-    VEX
+    VEX;
+
+    /** Whether a fight does anything with this property. */
+    public boolean isPlayed() {
+        return this != NICK;
+    }
 }

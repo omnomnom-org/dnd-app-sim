@@ -3,6 +3,8 @@ package org.omnomnom.dnd.sim.domain.opt.genome;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Collectors;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.BuildProgression;
 import org.omnomnom.dnd.sim.domain.content.ClassInfo;
@@ -29,20 +31,31 @@ public final class MartialCatalog {
     private static final List<String> WEAPON_NAMES =
             List.of(Gear.GREATAXE, Gear.GREATSWORD, Gear.LONGSWORD, Gear.RAPIER, Gear.SHORTSWORD, Gear.HANDAXE, Gear.LONGBOW, Gear.SHORTBOW);
 
+    /**
+     * The gear of the catalog: the weapons and armors a build draws from, and every weapon of the reference data by its
+     * name, which a person may name without anybody here carrying it.
+     */
+    private record Armory(List<WeaponInfo> weapons, List<ArmorInfo> armors, Map<String, WeaponInfo> known) {
+
+        private Armory {
+            weapons = List.copyOf(weapons);
+            armors = List.copyOf(armors);
+            known = Map.copyOf(known);
+        }
+    }
+
     private final int level;
-    private final List<WeaponInfo> weapons;
-    private final List<ArmorInfo> armors;
+    private final Armory armory;
     private final Map<BuildClass, ClassKit> kits;
     private final List<Scenario> scenarios;
     private final List<Scenario> dayScenarios;
     private final List<FeatureFidelity> featureFidelity;
     private final ItemShelf items;
 
-    private MartialCatalog(int level, List<WeaponInfo> weapons, List<ArmorInfo> armors, Map<BuildClass, ClassKit> kits,
-            List<Scenario> scenarios, List<FeatureFidelity> featureFidelity, ItemShelf items) {
+    private MartialCatalog(int level, Armory armory, Map<BuildClass, ClassKit> kits, List<Scenario> scenarios,
+            List<FeatureFidelity> featureFidelity, ItemShelf items) {
         this.level = level;
-        this.weapons = List.copyOf(weapons);
-        this.armors = List.copyOf(armors);
+        this.armory = armory;
         this.kits = Map.copyOf(kits);
         this.scenarios = List.copyOf(scenarios);
         this.dayScenarios = ScenarioLibrary.day(scenarios);
@@ -63,14 +76,16 @@ public final class MartialCatalog {
             kits.put(c, kit);
         }
         List<Scenario> scenarios = ScenarioLibrary.load(monsters, source.xpByChallengeRating(), level);
-        return new MartialCatalog(level, weapons, armors, kits, scenarios, source.featureFidelity(), new ItemShelf(source.items()));
+        Armory armory = new Armory(weapons, armors,
+                source.weapons().stream().collect(Collectors.toMap(WeaponInfo::name, weapon -> weapon)));
+        return new MartialCatalog(level, armory, kits, scenarios, source.featureFidelity(), new ItemShelf(source.items()));
     }
 
     /** This catalog with the kit of one class exchanged: what a hero a person put together is built from. */
     public MartialCatalog with(BuildClass c, ClassKit kit) {
         Map<BuildClass, ClassKit> own = new EnumMap<>(kits);
         own.put(c, kit);
-        return new MartialCatalog(level, weapons, armors, own, scenarios, featureFidelity, items);
+        return new MartialCatalog(level, armory, own, scenarios, featureFidelity, items);
     }
 
     public int level() {
@@ -88,20 +103,25 @@ public final class MartialCatalog {
     }
 
     public List<WeaponInfo> weapons() {
-        return weapons;
+        return armory.weapons();
     }
 
     public List<ArmorInfo> armors() {
-        return armors;
+        return armory.armors();
+    }
+
+    /** Any weapon of the reference data, whether or not a hero here carries it; empty if there is none of that name. */
+    public Optional<WeaponInfo> knownWeapon(String name) {
+        return Optional.ofNullable(armory.known().get(name));
     }
 
     public WeaponInfo weaponByName(String name) {
-        return weapons.stream().filter(w -> w.name().equals(name)).findFirst()
+        return armory.weapons().stream().filter(w -> w.name().equals(name)).findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("weapon not in catalog: " + name));
     }
 
     public ArmorInfo armorByName(String name) {
-        return armors.stream().filter(a -> a.name().equals(name)).findFirst()
+        return armory.armors().stream().filter(a -> a.name().equals(name)).findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("armor not in catalog: " + name));
     }
 

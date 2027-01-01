@@ -316,6 +316,11 @@ public final class ClassKit {
         return classInfo.hasFeature(classInfo.slug() + FIGHTING_STYLE_FEATURE, level);
     }
 
+    /** What a person may name as the weapon masteries of a hero of this kit. */
+    public MasteryRules masteryRules() {
+        return new MasteryRules(new ClassLevel(classInfo(), subclass(), level));
+    }
+
     /** What a hero of this kit may choose among feats. */
     public FeatRules featRules() {
         return new FeatRules(classInfo, level);
@@ -494,7 +499,8 @@ public final class ClassKit {
                 .habits(table.habits())
                 .position(position)
                 .featGrants(featGrants())
-                .items(carried());
+                .items(carried())
+                .learned(choices.masteries());
         if (loadout.armor() != null) {
             spec.armor(asWorn(loadout.armor()));
         }

@@ -29,16 +29,26 @@ public sealed interface PartyMemberSpec {
      * @param baseScores the scores the hero was created with, in the place of the array of its build, or null
      * @param items the magic items named; empty for none
      * @param species the species named, or null
+     * @param masteries the weapons named for the masteries of the hero, the whole list; empty for none
      */
     record Hero(String id, String name, int level, Role role, AbilityScores abilityScores, GenomeInput genome,
             List<SpellsChoice> spells, BackgroundPick background, List<FeatPick> feats, AbilityScores baseScores,
-            List<ItemPick> items, SpeciesPick species)
+            List<ItemPick> items, SpeciesPick species, List<String> masteries)
             implements PartyMemberSpec {
 
         public Hero {
             spells = spells == null ? List.of() : List.copyOf(spells);
             feats = feats == null ? List.of() : List.copyOf(feats);
             items = items == null ? List.of() : List.copyOf(items);
+            masteries = masteries == null ? List.of() : List.copyOf(masteries);
+        }
+
+        /** A hero who names no weapon masteries. */
+        public Hero(String id, String name, int level, Role role, AbilityScores abilityScores, GenomeInput genome,
+                List<SpellsChoice> spells, BackgroundPick background, List<FeatPick> feats, AbilityScores baseScores,
+                List<ItemPick> items, SpeciesPick species) {
+            this(id, name, level, role, abilityScores, genome, spells, background, feats, baseScores, items, species,
+                    List.of());
         }
 
         /** A hero who names no background and no feats. */
@@ -50,6 +60,11 @@ public sealed interface PartyMemberSpec {
         /** A hero who casts the standard spells and names no background and no feats. */
         public Hero(String id, String name, int level, Role role, AbilityScores abilityScores, GenomeInput genome) {
             this(id, name, level, role, abilityScores, genome, List.of());
+        }
+
+        /** Whether a weapon mastery was named. */
+        boolean namesMasteries() {
+            return !masteries.isEmpty();
         }
 
         /** Whether a species was named. */

@@ -127,6 +127,12 @@ public record BuildSpec(
             return this;
         }
 
+        /** The same for names already held against the reference data; an empty list is the standard ones. */
+        Builder learned(Set<String> names) {
+            this.masteries = names.isEmpty() ? null : names;
+            return this;
+        }
+
         public BuildSpec build() {
             return new BuildSpec(id, name, side, classInfo, subclass, level, abilities, weapon, secondWeapon, twoHanded, armor, shield,
                     fightingStyle, unarmoredDefense, position, progression, spellcasting, featGrants,
