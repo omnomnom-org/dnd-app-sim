@@ -1,6 +1,7 @@
 package org.omnomnom.dnd.sim.domain.content.build;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.Arrays;
 import java.util.List;
@@ -174,7 +175,7 @@ class MasteriesTest {
             BuildSpec spec = hero("fighter", 5, "Greatsword")
                     .secondWeapon(new SecondWeapon(source.weapon("Javelin"), true))
                     .habits(habits)
-                    .masteries(Set.of(named))
+                    .masteries(source, List.of(named))
                     .build();
 
             assertThat(CharacterCompiler.weaponAttacks(spec)).extracting(attack -> attack.wielding().mastery())
@@ -183,11 +184,59 @@ class MasteriesTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"barbarian, Longbow", "rogue, Greataxe", "wizard, Dagger", "monk, Shortsword"})
+    @CsvSource({"barbarian, Longbow", "rogue, Greataxe"})
     void aNamedWeaponThatTheClassCannotMasterGivesNothing(String classSlug, String weapon) {
-        AttackProfile attack = CharacterCompiler.weaponAttack(hero(classSlug, 5, weapon).masteries(Set.of(weapon)).build());
+        AttackProfile attack = CharacterCompiler.weaponAttack(hero(classSlug, 5, weapon).masteries(source, List.of(weapon)).build());
 
         assertThat(attack.wielding().mastery()).isNull();
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "Longsword,Vorpal Stick|weapon not found: Vorpal Stick",
+            "Longsword,|named null, which is no weapon",
+            "Longsword,Javelin,Longsword|named twice: Longsword",
+    })
+    void aNameThatIsNoKindOfItsOwnIsRefused(String named, String message) {
+        BuildSpec.Builder spec = hero("fighter", 5, "Longsword");
+        List<String> names = Arrays.asList(named.split(",", -1)).stream().map(name -> name.isEmpty() ? null : name).toList();
+
+        assertThatThrownBy(() -> spec.masteries(source, names))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining(message);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "fighter|3|Greataxe,Greatsword,Javelin,Longsword|a fighter of level 3 has 3 weapon masteries, 4 named",
+            "barbarian|1|Greataxe,Handaxe,Longsword|a barbarian of level 1 has 2 weapon masteries, 3 named",
+            "rogue|20|Rapier,Shortbow,Shortsword|a rogue of level 20 has 2 weapon masteries, 3 named",
+            "wizard|5|Dagger|a wizard of level 5 has 0 weapon masteries, 1 named",
+            "monk|5|Shortsword|a monk of level 5 has 0 weapon masteries, 1 named",
+    })
+    void moreKindsThanTheClassHasLearnedAtItsLevelAreRefused(String classSlug, int level, String named, String message) {
+        BuildSpec.Builder spec = hero(classSlug, level, "Dagger").masteries(source, List.of(named.split(",")));
+
+        assertThatThrownBy(spec::build).isInstanceOf(IllegalArgumentException.class).hasMessageContaining(message);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "fighter|3|Greataxe,Greatsword,Javelin",
+            "fighter|4|Greataxe,Greatsword,Javelin,Longsword",
+            "barbarian|4|Greataxe,Handaxe,Longsword",
+    })
+    void asManyKindsAsItHasLearnedAreTaken(String classSlug, int level, String named) {
+        BuildSpec spec = hero(classSlug, level, "Greataxe").masteries(source, List.of(named.split(","))).build();
+
+        assertThat(Masteries.of(spec)).containsExactlyInAnyOrder(named.split(","));
+    }
+
+    @Test
+    void namingNoListLeavesTheStandardKinds() {
+        BuildSpec spec = hero("rogue", 5, "Rapier").habits(HeroHabits.RULES_26).masteries(source, null).build();
+
+        assertThat(Masteries.of(spec)).containsExactlyInAnyOrder("Rapier", "Shortbow");
     }
 
     @ParameterizedTest
@@ -201,7 +250,7 @@ class MasteriesTest {
     @Test
     void aWeaponWhosePropertyIsNotLearnedHasNothingToExchange() {
         AttackProfile attack = CharacterCompiler.weaponAttack(
-                hero("fighter", 9, "Greatsword").masteries(Set.of("Longsword")).build());
+                hero("fighter", 9, "Greatsword").masteries(source, List.of("Longsword")).build());
 
         assertThat(attack.wielding().anyOf()).isEmpty();
     }

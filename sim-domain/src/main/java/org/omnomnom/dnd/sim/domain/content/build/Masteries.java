@@ -2,12 +2,14 @@ package org.omnomnom.dnd.sim.domain.content.build;
 
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.IntUnaryOperator;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.Mastery;
+import org.omnomnom.dnd.sim.domain.content.ContentSource;
 import org.omnomnom.dnd.sim.domain.content.equipment.Gear;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
 import org.omnomnom.dnd.sim.domain.core.Tiers;
@@ -64,9 +66,7 @@ final class Masteries {
      * ones if its habits give it Weapon Mastery. None for a class that has no Weapon Mastery.
      */
     static Set<String> of(BuildSpec spec) {
-        return GRANTS.stream()
-                .filter(grant -> spec.classLevel().has(grant.feature()))
-                .findFirst()
+        return grant(spec.classLevel())
                 .map(grant -> {
                     if (spec.masteries() != null) {
                         return spec.masteries();
@@ -76,10 +76,38 @@ final class Masteries {
                 .orElse(Set.of());
     }
 
+    private static Optional<Grant> grant(ClassLevel of) {
+        return GRANTS.stream().filter(grant -> of.has(grant.feature())).findFirst();
+    }
+
+    /** The kinds that a build names: each is the name of a weapon, and none stands twice. */
+    static Set<String> named(ContentSource source, List<String> names) {
+        Set<String> kinds = new LinkedHashSet<>();
+        for (String name : names) {
+            if (name == null) {
+                throw new IllegalArgumentException("a weapon mastery is named null, which is no weapon: " + names);
+            }
+            if (!kinds.add(source.weapon(name).name())) {
+                throw new IllegalArgumentException("a weapon mastery is named twice: " + name);
+            }
+        }
+        return kinds;
+    }
+
+    /** Those kinds, if the class has learned as many at this level. */
+    static Set<String> within(ClassLevel of, Set<String> named) {
+        int learned = grant(of).map(grant -> grant.kinds().applyAsInt(of.level())).orElse(0);
+        if (named.size() > learned) {
+            throw new IllegalArgumentException("a " + of.classInfo().slug() + " of level " + of.level() + " has " + learned
+                    + " weapon masteries, " + named.size() + " named: " + named.stream().sorted().toList());
+        }
+        return Set.copyOf(named);
+    }
+
     /** The mastery property of a weapon that the hero carries, if it can use it; else null. */
     static Mastery property(BuildSpec spec, WeaponInfo weapon) {
         boolean learned = of(spec).contains(weapon.name())
-                && GRANTS.stream().anyMatch(grant -> spec.classLevel().has(grant.feature()) && grant.allows(spec, weapon));
+                && grant(spec.classLevel()).filter(grant -> grant.allows(spec, weapon)).isPresent();
         return learned ? weapon.mastery() : null;
     }
 
