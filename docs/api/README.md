@@ -79,7 +79,8 @@ until the D1 report store lands.
   `<solo|party>-l<level>-<shape>-<difficulty>`, and which difficulties there are
   [goes by the level](../scenarios.md#which-difficulties-make-a-library). An id that a library had and has no longer
   is `422 retired-scenario`: those of the hand-written libraries (`horde`, `boss-young-dragon`, `l3-pair-goblins`,
-  ...) and the six party ids of levels 5 and 17 that went with library version 3.
+  ...), the party ids of level 5 at Moderate that went with library version 3, and those that went with version 4: the
+  party ids of levels 11 and 17 at Moderate and the solo ids of level 17 at Easy.
   [../scenarios.md](../scenarios.md#the-retired-scenarios-for-a-client-that-wants-one-back) lists their
   monsters for a client that wants to send them as `enemies`.
 - `MemberStats.survivalRate` counts a member that is not dead, so one at 0 Hit Points survived;
@@ -142,7 +143,8 @@ until the D1 report store lands.
 - **What a hero does about a hit** (since rules version 15, as the next two) comes before the event of the attack, like a parry. `Uncanny Dodge` and `Deflect Attacks` are `ability` events
   of the creature that was hit, at the cost `reaction`, with 0 `targets` and 0 `damage`; the `damage` of the attack that follows is what was left of
   it, and may be 0 though it hit (`hit` says so for an `attack` and an `opportunity`; a `legendary` event has no `hit`, so that a hit for 0 and a miss
-  look alike there). **Shield is a `spell` event** (slot level 1, 1 in `targets`, no damage) **that comes on another creature's turn, or on the caster's
+  look alike there). **Shield is a `spell` event** (the level of its slot, 1 unless a higher one is used since rules version 26,
+  1 in `targets`, no damage) **that comes on another creature's turn, or on the caster's
   own when it walks out of a reach**, and the attack after it is a miss. The five points of Armor Class it goes on having until its next turn have no event of their own.
 - **A failed save that is rolled again** logs an `ability` event named `Indomitable` or `Disciplined Survivor` at the
   cost `none`, 0 and 0. What came of it is in what follows, as for every save. Since rules version 20 that may be a death
@@ -365,11 +367,10 @@ A build with `level` may carry `spells`, one entry a class (`class` may be left 
 - `cantrips`, `prepared` (level 1 and higher), for a College of Lore bard from level 6 `magicalDiscoveries` and for a
   warlock from level 11 `mysticArcanum` (at most one spell of each level from 6 to 9 that the warlock has, each cast once
   without a slot) each stand by itself. A named list is the whole list and is not topped up, `[]` means none, a list left out is the
-  standard one. A request without `spells` is answered as it was.
+  standard one (a warlock's standard arcana too, beside other named lists).
 - `GET /api/v1/content/spells?class=wizard&level=5` lists what a request may name (slug, level, class lists, which of
   the four lists it may stand in, grade and text), how many, and the standard lists. The grade is that of a hero of this
-  class and level: a ranger's Cure Wounds is `not-played`, because the ranger's spell slots are not, and a bard's Mage
-  Armor is `no-effect`, because a bard wears armor.
+  class and level: a bard's Mage Armor is `no-effect`, because a bard wears armor.
 - The answer's `hero.spells` holds the lists as they stand, `alwaysPrepared`, `allowed` and `from`, and
   `hero.fidelity` says of the whole and of each spell how much is played (`full`, `partial`, `not-played`,
   `no-effect`). A spell the simulator does not play may be named; it takes its place and is not cast.
@@ -688,8 +689,8 @@ answers `409 report-outdated` for a report whose `engine` is absent or differs f
 would play the report's builds under today's rules against today's library and write those days beside
 metrics from other rules. Run the optimization again; the same request gives the same report id.
 
-`ScenarioInfo.difficulty` has a fourth value, `easy`: the simulator's own step for a lone hero, half the
-XP of Low. It is not a difficulty of the 2024 rules. See [../scenarios.md](../scenarios.md).
+`ScenarioInfo.difficulty` has two values beside the three of the 2024 rules, both the simulator's own: `easy`, the step
+for a lone hero, half the XP of Low, and `above-high`, 1.25 x the XP of High, for parties of one to five at levels 5 and 11. See [../scenarios.md](../scenarios.md).
 
 ## Limits (proposed, `sim.limits.*`)
 
@@ -747,7 +748,7 @@ The service is **closed by default**.
   Besides the per-field ceilings (runs, days, population, generations, evaluation runs) an optimization is bounded by
   `optimize-max-fights`, an upper bound on the fights it can simulate (population x (generations + 1) x evaluation runs x
   scenarios; repeated genomes are cached, so real work is usually far less). Defaulted values count: an `eval` without
-  `runs` is checked at its default runs per scenario (16 solo; 12 party, and 24 at levels 5 and 17, whose party
+  `runs` is checked at its default runs per scenario (16 solo; 12 party, and 24 at level 17, whose party
   libraries have half the scenarios).
 - **Not provided**: per-key authorization (all keys are equal), user identity, TLS (terminate it at the proxy) and
   request signing. Swagger UI is off outside the `local` profile because a browser cannot send the key header; the

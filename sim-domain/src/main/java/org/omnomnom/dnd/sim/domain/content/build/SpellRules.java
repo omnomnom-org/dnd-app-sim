@@ -155,9 +155,12 @@ public final class SpellRules {
         return allowed;
     }
 
-    /** The spells the hero always has prepared, whether or not the simulator plays them, by level and id. */
+    /**
+     * The spells the hero always has prepared, whether or not the simulator plays them, by level and id, and before them
+     * the cantrips a druid's land brings.
+     */
     public List<String> alwaysPrepared() {
-        return alwaysPrepared;
+        return Stream.concat(alwaysCantrips.stream(), alwaysPrepared.stream()).toList();
     }
 
     /** The cantrips of the Wizard spell list, whatever the class that asks, by id. */

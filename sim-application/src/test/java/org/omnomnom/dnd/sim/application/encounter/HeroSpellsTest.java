@@ -273,6 +273,20 @@ class HeroSpellsTest {
                 .endsWith(" Slots above level 1 go to lower spells.");
     }
 
+    /** A druid's land brings a cantrip beside those it chooses, which the answer names among what it always has. */
+    @Test
+    void theCantripOfTheDruidsLandIsSaidWhenItsSpellsAreChosen() {
+        HeroView view = HeroResolver.resolve(hero(5, BuildClass.DRUID, prepared("moonbeam")), "hero", "party[0]",
+                longer.heroes(5).martial()).view();
+
+        assertThat(view.spells().getFirst().alwaysPrepared()).contains("fire-bolt", "fireball");
+        assertThat(view.fidelity().entries())
+                .filteredOn(e -> e.name().equals("fire-bolt"))
+                .singleElement()
+                .extracting(HeroView.Graded::from)
+                .isEqualTo("standard");
+    }
+
     @Test
     void shieldTakesTheHigherSlotsOfACasterThatPicksThemByNeed() {
         HeroView view = HeroResolver.resolve(hero(9, BuildClass.WIZARD, prepared(SHIELD, MAGE_ARMOR)), "hero", "party[0]",

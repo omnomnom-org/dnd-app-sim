@@ -77,7 +77,7 @@ class HeroPartyApiTest {
         assertThat(sheet.has("genome")).isFalse();
         assertThat(List.of(sheet.get("id").asString(), sheet.get("name").asString(), sheet.get("level").asString()))
                 .containsExactly("hero-3", "fighter hero", "5");
-        assertThat(sheet.get("hero").get("fidelity").get("tier").asString()).isEqualTo("minimal");
+        assertThat(sheet.get("hero").get("fidelity").get("tier").asString()).isEqualTo("partial");
         assertThat(((tools.jackson.databind.node.ObjectNode) sheet.get("hero")).without("fidelity")).isEqualTo(mapper.readTree("""
                 {"classSlug":"fighter","subclass":"champion","classes":[{"class":"fighter","level":5,"subclass":"champion"}],
                  "abilityScores":{"str":10,"dex":14,"con":13,"int":12,"wis":11,"cha":8},

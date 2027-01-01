@@ -1009,12 +1009,13 @@ components:
           maxItems: 6
           description: |
             The weapons whose mastery property the hero uses, by the names of the SRD's weapons (`Longsword`): the
-            whole list, never topped up. Left out, `null` or empty: none. Every weapon of the SRD may be named. A
+            whole list, never topped up. Left out, `null` or empty: the standard ones of a class with Weapon Mastery, those
+            of the weapons the hero carries first, then the class's usual ones, up to its number. Every weapon of the SRD may be named. A
             property is played only for a weapon that the hero carries: the one of `GET /api/v1/content/weapons` that the
             hero fights with, and the second weapon that the class adds to it (a fighter or paladin with a melee weapon
             has a Javelin, which that answer does not list). `hero.masteries` says of each name whether it is `played`.
-            A property is played when the hero attacks with that weapon; Nick is not played. Tactical Master, Second
-            Wind and Action Surge stay unplayed.
+            A property is played when the hero attacks with that weapon; Nick is not played. A fighter from level 9
+            (Tactical Master) puts Sap in the place of a property for one attack where that is worth more, never Push or Slow.
 
             A barbarian may name 2 (3 from level 4, 4 from level 10), melee weapons only; a fighter 3 (4 from level 4,
             5 from 10, 6 from 16); a paladin, ranger or rogue 2; the last three only weapons the class is proficient
@@ -1170,7 +1171,8 @@ components:
           description: |
             A warlock from level 11: spells of level 6 and higher from the warlock list, at most one of each level the
             warlock has an arcanum of (6 at level 11, 7 at 13, 8 at 15, 9 at 17). Each is cast once without a slot, back
-            after a Long Rest, and takes no place among the prepared spells. Left out, the warlock has none.
+            after a Long Rest, and takes no place among the prepared spells. Left out or `null`, the standard ones of the level are
+            cast (`circle-of-death`, `finger-of-death`, `befuddlement`, `weird`), also beside other named lists; an empty list: none.
     SpellCatalog:
       type: object
       description: What a hero of one class and level may choose among its spells.
@@ -1763,7 +1765,7 @@ components:
         magicalDiscoveries: { type: array, description: A College of Lore bard from level 6., items: { type: string } }
         mysticArcanum:
           type: array
-          description: A warlock from level 11 who names it; each is cast once without a slot.
+          description: A warlock from level 11; each is cast once without a slot. The standard ones unless the member named others.
           items: { type: string }
         allowed:
           type: object
@@ -1852,7 +1854,7 @@ components:
           type: string
           description: One line about the hero for a person to read.
           examples:
-            - 'Weaker than at the table. Missing most: Second Wind, Weapon Mastery, Action Surge.'
+            - 'Weaker than at the table. Missing most: Channel Divinity, Disciple of Life, Preserve Life.'
             - 'Weaker than at the table. Missing most: all 6 chosen spells.'
         entries:
           type: array
@@ -1865,7 +1867,7 @@ components:
         name:
           type: string
           description: The name of the feature; for a spell its slug, or `spells` for the spells as a whole.
-          examples: [Second Wind]
+          examples: [Channel Divinity]
         from:
           type: string
           description: |
@@ -1874,7 +1876,7 @@ components:
         grade: { type: string, enum: [full, partial, not-played, no-effect] }
         text:
           type: string
-          examples: ['Second Wind is not played: they never heal themselves with it.']
+          examples: ['Channel Divinity is not played: neither Divine Spark nor Turn Undead.']
     CombatLog:
       type: object
       required: [runIndex, rounds, winner, events]
@@ -2497,7 +2499,7 @@ components:
         role:
           $ref: '#/components/schemas/RoleName'
           description: Labels the result and picks the party slot. Roles with no party slot (`generalist`, `equal`) fall back to `controller`.
-        runs: { type: integer, minimum: 1, maximum: 200, description: 'Runs per scenario. Default 16 (solo) or 12 (party); a party evaluation plays 24 at the levels whose party libraries have one difficulty (5 and 17), so that a build is compared on as many fights.' }
+        runs: { type: integer, minimum: 1, maximum: 200, description: 'Runs per scenario. Default 16 (solo) or 12 (party); a party evaluation plays 24 at level 17, whose party libraries have one difficulty, so that a build is compared on as many fights.' }
         seed: { $ref: '#/components/schemas/Seed' }
     EvalResponse:
       type: object
@@ -2776,8 +2778,8 @@ components:
         kind: { type: string, enum: [solo, party] }
         difficulty:
           type: string
-          enum: [easy, low, moderate, high]
-          description: 'The difficulty whose budget sized the encounter. `low`, `moderate` and `high` are the three of the 2024 rules. `easy` is the simulator''s own step, half the Low budget, and exists for solo scenarios only.'
+          enum: [easy, low, moderate, high, above-high]
+          description: 'The difficulty whose budget sized the encounter. `low`, `moderate` and `high` are the three of the 2024 rules. `easy` is the simulator''s own step, half the Low budget, and exists for solo scenarios only. `above-high` is the simulator''s own step, 1.25 x the High budget, and exists for parties of one to five at levels 5 and 11 only; no challenge can name it.'
         shape: { type: string, description: 'single (one monster, solo only), pack (a few equals), swarm (many equals) or mixed (a leader that takes at most half the budget, with lesser followers).' }
         mapId: { $ref: '#/components/schemas/MapId' }
         xp: { type: integer, description: 'The XP of the enemies, by challenge rating. Never above `budget`.' }
