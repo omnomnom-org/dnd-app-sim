@@ -19,6 +19,7 @@ import org.omnomnom.dnd.sim.application.content.ContentCatalogs;
 import org.omnomnom.dnd.sim.application.error.UnprocessableException;
 import org.omnomnom.dnd.sim.application.evaluation.GenomeInput;
 import org.omnomnom.dnd.sim.application.execution.SimulationExecutor;
+import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.opt.genome.BuildClass;
 
 /** A hero whose weapon masteries a person names: what is refused, what the answer says, and what the fight is. */
@@ -195,6 +196,18 @@ class HeroMasteriesTest {
         assertThat(view.notes()).extracting(HeroView.Note::text).containsExactly(
                 "the hero carries no Club or Dagger, so those properties are never played",
                 "the list leaves out the Longsword that the hero fights with, so its property is not played");
+    }
+
+    /** What is said of the list comes after what was said of the hero before, and takes nothing away. */
+    @Test
+    void theNotesOfTheHeroStayBesideThoseOfTheList() {
+        AbilityScores strong = AbilityScores.of(22, 10, 14, 10, 10, 10);
+        GenomeInput longsword = gear(BuildClass.FIGHTER, LONGSWORD, true, false);
+
+        HeroView view = view(new PartyMemberSpec.Hero(null, null, 5, null, strong, longsword, List.of(), null, List.of(), null,
+                List.of(), null, List.of(LONGSWORD, WARHAMMER)));
+
+        assertThat(view.notes()).extracting(HeroView.Note::field).containsExactly("abilityScores.str", "masteries");
     }
 
     /** A class that may not master the weapon it was given is not told to. */

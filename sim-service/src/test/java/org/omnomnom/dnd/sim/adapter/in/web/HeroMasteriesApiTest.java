@@ -104,12 +104,14 @@ class HeroMasteriesApiTest {
     @Test
     void wrongTypesAndSizesAreRefusedAsSuch() throws Exception {
         String seven = ",\"masteries\":[" + "\"Club\",".repeat(6) + "\"Club\"]";
-        String tooLong = ",\"masteries\":[\"" + "a".repeat(61) + "\"]";
+        String tooLong = ",\"masteries\":[\"" + "a".repeat(41) + "\"]";
+        String longest = ",\"masteries\":[\"" + "a".repeat(40) + "\"]";
 
         for (String wrong : new String[] {seven, tooLong, ",\"masteries\":[null]"}) {
             assertThat(encounter(fighter(wrong), 400).get("code").asString()).as(wrong).isEqualTo("invalid-request");
         }
         assertThat(encounter(fighter(",\"masteries\":\"Club\""), 400).get("code").asString()).isEqualTo("malformed-json");
+        assertThat(named(encounter(fighter(longest), 422))).containsExactly("unknown-weapon party[0].masteries[0]");
     }
 
     @ParameterizedTest
