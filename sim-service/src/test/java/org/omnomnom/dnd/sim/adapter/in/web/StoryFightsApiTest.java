@@ -83,10 +83,10 @@ class StoryFightsApiTest {
         String three = asking("{\"seed\":7,\"run\":0},{\"seed\":7,\"run\":1},{\"seed\":7,\"run\":2}");
         JsonNode fights = answer(1, three).get("storyFights");
 
-        assertThat(fights.findValues("turns").stream().flatMap(turns -> turns.valueStream()))
+        assertThat(fights.findValues("turns").stream().flatMap(JsonNode::valueStream))
                 .isNotEmpty()
                 .noneMatch(turn -> turn.has("lostTo"));
-        assertThat(fights.findValues("hits").stream().flatMap(hits -> hits.valueStream()))
+        assertThat(fights.findValues("hits").stream().flatMap(JsonNode::valueStream))
                 .isNotEmpty()
                 .anySatisfy(hit -> assertThat(hit.propertyNames()).containsExactly("on", "taken", "toZero", "kill"))
                 .anySatisfy(hit -> assertThat(hit.propertyNames()).containsExactly("on", "taken", "toZero", "kill", "missed"))

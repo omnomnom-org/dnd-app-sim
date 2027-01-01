@@ -227,11 +227,11 @@ class ContentIntegrationTest {
         assertThat(tank.ac()).isEqualTo(17 + 2 + 1); // splint (what 500 GP buys at level 5), shield, Defense style
         assertThat(tank.extraAttacks()).isEqualTo(1); // every filler has its class table: a fighter's Extra Attack at level 5
         Combatant healer = fillers.get(Role.HEALER).make("h", Side.PARTY, new Cell(0, 0));
-        assertThat(healer.spells().stream().map(s -> s.id()))
+        assertThat(healer.spells().stream().map(Spell::id))
                 .containsExactly("cure-wounds", "healing-word", "guiding-bolt", "mass-healing-word");
         // The wizard's package at level 5, as an evolved wizard has it.
         Combatant controller = fillers.get(Role.CONTROLLER).make("c", Side.PARTY, new Cell(0, 0));
-        assertThat(controller.spells().stream().map(s -> s.id()))
+        assertThat(controller.spells().stream().map(Spell::id))
                 .containsExactly("burning-hands", "scorching-ray", "fireball", "hold-person", "hypnotic-pattern", "shield",
                         "mind-spike");
         Combatant ranger = fillers.get(Role.SUSTAINED_DPS).make("r", Side.PARTY, new Cell(0, 0));

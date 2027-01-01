@@ -30,7 +30,7 @@ final class ToldDeeds {
         private final List<ToldFight.Healed> healed = new ArrayList<>(0);
         private final List<ToldFight.Hold> conditions = new ArrayList<>(0);
         /** Where among the hits the save of a creature stands that its damage has yet to be put to. */
-        private final Map<String, Integer> saves = new HashMap<>(0);
+        private final Map<String, Integer> saves = new HashMap<>();
         private boolean reaction;
         private boolean told;
         private boolean begun;
@@ -67,7 +67,7 @@ final class ToldDeeds {
     /** The pieces under way, the latest first. */
     private final Deque<Note> underWay = new ArrayDeque<>();
     /** Who has spent a Reaction that no deed has come for yet. */
-    private final Set<String> reacting = new HashSet<>(0);
+    private final Set<String> reacting = new HashSet<>();
     /** Where the deeds of the turn under way go; what comes before the first turn waits for it here. */
     private List<Note> turn = new ArrayList<>();
     private boolean first = true;
