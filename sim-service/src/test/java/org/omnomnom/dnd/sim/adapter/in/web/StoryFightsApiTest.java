@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
@@ -98,6 +99,18 @@ class StoryFightsApiTest {
         JsonNode lostTo = mapper.valueToTree(new ToldFight.LostTo("enemy-0", null));
 
         assertThat(lostTo.propertyNames()).containsExactly("by");
+    }
+
+    @Test
+    void aDeathByOnesOwnRollAndWhatAHitCostTheFallenAreSaidOnlyWhereTheyAre() {
+        JsonNode lived = mapper.valueToTree(new ToldFight.Turn("hero", ToldFight.TurnKind.DOWN, null, List.of()));
+        JsonNode died = mapper.valueToTree(new ToldFight.Turn("hero", ToldFight.TurnKind.DOWN, null, true, List.of()));
+        JsonNode cost = mapper.valueToTree(new ToldFight.Hit("hero", 0, false, false, false, false, 2));
+
+        assertThat(lived.propertyNames()).containsExactly("id", "kind", "deeds");
+        assertThat(died.propertyNames()).containsExactly("id", "kind", "died", "deeds");
+        assertThat(cost.get("failedSaves").asInt()).isEqualTo(2);
+        OpenApiSchema.assertConforms(died, "StoryFightTurn");
     }
 
     @ParameterizedTest

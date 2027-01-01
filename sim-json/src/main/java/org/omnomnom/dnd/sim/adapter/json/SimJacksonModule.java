@@ -76,7 +76,7 @@ public final class SimJacksonModule extends SimpleModule {
         setMixInAnnotation(Genome.class, GenomeMixin.class);
         setMixInAnnotation(EncounterResult.class, EncounterResultMixin.class);
         // Only a lost turn that somebody took says who, and only a hold that the log names a cause of says with what.
-        setMixInAnnotation(ToldFight.Turn.class, OmitNulls.class);
+        setMixInAnnotation(ToldFight.Turn.class, ToldTurnMixin.class);
         setMixInAnnotation(ToldFight.LostTo.class, OmitNulls.class);
         setMixInAnnotation(ToldFight.Hit.class, ToldHitMixin.class);
         setMixInAnnotation(HeroView.ClassEntry.class, OfClassMixin.class);
@@ -173,8 +173,19 @@ public final class SimJacksonModule extends SimpleModule {
         abstract List<ToldFight> storyFights();
     }
 
-    /** A hit says that it missed or was saved against only where it did or was. */
+    /** A turn says that its creature died in it of its own roll only where it did. */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    abstract static class ToldTurnMixin {
+        @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+        abstract boolean died();
+    }
+
+    /** A hit says that it missed, was saved against or cost a death saving throw only where it did or was. */
     abstract static class ToldHitMixin {
+        @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+        abstract int failedSaves();
+
+
         @JsonInclude(JsonInclude.Include.NON_DEFAULT)
         abstract boolean missed();
 

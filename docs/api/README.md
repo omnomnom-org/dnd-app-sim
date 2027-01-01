@@ -803,8 +803,13 @@ Creatures are named by their ids throughout, not by their kinds: a party member 
 - `name` is always one to show. `Other damage` and `Other healing` are left for what nothing names.
 - `outOfTurn` marks what is not a deed of the turn it is listed in: a Reaction, a Legendary Action, an aura, anything of
   somebody else. Lasting damage belongs to its source and is listed in the turn in which it fell.
-- `taken` counts the Hit Points really lost, and `hpAtEnd` is without Temporary Hit Points. A hit that Temporary Hit
-  Points took all of is listed with `taken` 0; one that does nothing to a creature immune to it is not listed.
+- `taken` counts the Hit Points really lost, and `hpAtEnd` is without Temporary Hit Points. A hit is listed with `taken`
+  0 where Temporary Hit Points took all of it; where the target takes that kind of damage in (`Absorption` follows,
+  unless it has all its Hit Points); and where the target is at 0 Hit Points already, and then `failedSaves` says how
+  many death saving throws it failed by it. One that does nothing to a creature immune to it is not listed, nor one of
+  which a Reaction took all.
+- A creature dies of a hit (`kill`) or of a death saving throw it rolls, and then its turn has `died`. The order of the
+  `hits` within one deed says nothing.
 - `missed` and `saved` are there only when true. `saved` with a `taken` above 0 is a success for half.
 - A `lost` turn says in `lostTo` by whom and, where there is a name for it, with what. `by` may be of the creature's
   own side: the turn lost as a Haste ends names the caster and `Haste`. `story.links` counts only the holds of the other

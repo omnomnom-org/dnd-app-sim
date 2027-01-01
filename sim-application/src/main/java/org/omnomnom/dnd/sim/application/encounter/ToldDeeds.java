@@ -74,6 +74,9 @@ final class ToldDeeds {
     private boolean late;
     /** A deed that was told of before it was over, as the second swing of a Cleave tells of the whole. */
     private Note toldEarly;
+    /** Where the last lot of damage stands: the deed, and the place among its hits. */
+    private Note struck;
+    private int struckAt;
 
     /** The turn whose deeds go into {@code list} is ahead: what is open is over. */
     void into(List<Note> list) {
@@ -166,11 +169,19 @@ final class ToldDeeds {
         Note note = of(source, StoryWatch.UNNAMED);
         Integer saved = note.saves.remove(target);
         ToldFight.Hit hit = new ToldFight.Hit(target, lost, toZero, died, false, saved != null);
+        struck = note;
         if (saved == null) {
+            struckAt = note.hits.size();
             note.hits.add(hit);
         } else {
-            note.hits.set(saved, hit);
+            struckAt = saved;
+            note.hits.set(struckAt, hit);
         }
+    }
+
+    /** The last lot of damage has cost its target a death saving throw; the log says so after each. */
+    void failedSave() {
+        struck.hits.set(struckAt, struck.hits.get(struckAt).withAFailedSave());
     }
 
     void healed(String healer, String target, int amount, boolean wasDown) {

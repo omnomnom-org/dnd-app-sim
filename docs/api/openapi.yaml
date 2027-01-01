@@ -2018,6 +2018,11 @@ components:
           properties:
             by: { type: string }
             with: { type: string, description: The spell or ability that holds; left out where there is none to name. }
+        died:
+          type: boolean
+          description: |
+            Only when true: the creature died of the death saving throw it rolled in this turn. Any other death is the
+            `kill` of a hit.
         deeds:
           type: array
           description: |
@@ -2058,11 +2063,17 @@ components:
             required: ['on', taken, toZero, kill]
             properties:
               'on': { type: string }
-              taken: { type: integer, minimum: 0, description: Hit Points really lost. }
+              taken:
+                type: integer
+                minimum: 0
+                description: |
+                  Hit Points really lost: 0 where Temporary Hit Points took all of it, where the target takes that kind
+                  of damage in, and where it is at 0 Hit Points already (`failedSaves` says what that cost).
               toZero: { type: boolean, description: It brought a conscious creature to 0 Hit Points. }
               kill: { type: boolean, description: The creature died of it. }
               missed: { type: boolean, description: 'Only when true: an attack that missed.' }
               saved: { type: boolean, description: 'Only when true: the target succeeded on the saving throw; `taken` is what it lost all the same.' }
+              failedSaves: { type: integer, minimum: 1, description: The death saving throws that a target at 0 Hit Points failed by it. }
         healed:
           type: array
           items:

@@ -22,6 +22,7 @@ final class ToldFightWatch implements FightWatch {
         /** What the turn is as long as the creature does not act in it; null for one it acts in. */
         private ToldFight.TurnKind idle;
         private boolean over;
+        private boolean died;
         private ToldFight.LostTo lostTo;
 
         private TurnNote(String id) {
@@ -39,7 +40,7 @@ final class ToldFightWatch implements FightWatch {
         }
 
         private ToldFight.Turn told() {
-            return new ToldFight.Turn(id, kind(), lostTo, deeds.stream()
+            return new ToldFight.Turn(id, kind(), lostTo, died, deeds.stream()
                     .filter(ToldDeeds.Note::tells)
                     .map(deed -> deed.told(idle == null && deed.by().equals(id)))
                     .toList());
@@ -57,6 +58,8 @@ final class ToldFightWatch implements FightWatch {
     private List<TurnNote> turns = new ArrayList<>();
     private TurnNote turn;
     private int round;
+    /** Whether the last event was a death saving throw rolled: a death that follows is of it. */
+    private boolean rolledASave;
 
     ToldFightWatch(List<Combatant> combatants) {
         combatants.forEach(c -> fighters.put(c.id(), c));
@@ -64,6 +67,8 @@ final class ToldFightWatch implements FightWatch {
 
     @Override
     public void accept(CombatEvent event) {
+        boolean ofTheRoll = rolledASave;
+        rolledASave = false;
         switch (event) {
             case CombatEvent.Initiative(var entries) -> entries.forEach(entry -> order.add(entry.id()));
             case CombatEvent.Round(var number) -> {
@@ -80,6 +85,9 @@ final class ToldFightWatch implements FightWatch {
                 deeds.used(use.source(), use.ability(), CombatEvent.AbilityUse.REACTION.equals(use.cost()));
             case CombatEvent.AbilityUse use -> deeds.over(use.source(), use.ability());
             case CombatEvent.CaughtFriends caught -> deeds.over(caught.source(), caught.what());
+            case CombatEvent.DeathSave save when save.cause() == null -> rolledASave = true;
+            case CombatEvent.DeathSave save -> deeds.failedSave();
+            case CombatEvent.Death death when ofTheRoll -> turn.died = true;
             default -> {
                 // No deed and no turn.
             }

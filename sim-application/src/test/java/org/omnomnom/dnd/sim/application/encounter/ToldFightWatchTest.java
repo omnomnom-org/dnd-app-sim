@@ -104,6 +104,10 @@ class ToldFightWatchTest {
         return fight.rounds().get(round - 1).turns().stream().filter(t -> t.id().equals(id)).findFirst().orElseThrow();
     }
 
+    private static List<ToldFight.Turn> turns(ToldFight fight) {
+        return fight.rounds().stream().flatMap(r -> r.turns().stream()).toList();
+    }
+
     /** Every deed of the fight, in the order it is told. */
     private static List<ToldFight.Deed> deeds(ToldFight fight) {
         return fight.rounds().stream().flatMap(r -> r.turns().stream()).flatMap(t -> t.deeds().stream()).toList();
@@ -249,8 +253,50 @@ class ToldFightWatchTest {
         TurnPolicy twice = inTurn(api -> api.attack(fallen, hit(5)), api -> api.useSaveAction(breath, fallen.position()));
         ToldFight fight = tell(2, Map.of(FOE, twice), other, fallen, dragon);
         assertThat(turn(fight, 2, FOE).deeds().getFirst().hits())
-                .contains(new ToldFight.Hit(FALLEN, 0, false, true, false, false));
+                .contains(new ToldFight.Hit(FALLEN, 0, false, true, false, false, 1));
         assertThat(fight.rounds().getLast().stateAtEnd()).containsEntry(FALLEN, ToldFight.State.DEAD);
+        // The hit says it: nobody died of a roll of its own, though one was rolled before.
+        assertThat(turns(fight)).isNotEmpty().noneMatch(ToldFight.Turn::died);
+    }
+
+    @Test
+    void aHitOnOneAtZeroSaysThatItCostADeathSavingThrow() {
+        SaveAction breath = breath(false);
+        Combatant dragon = new Combatant(spec(FOE, Side.ENEMY, 100, new Cell(0, 0), FIRST).saveActions(List.of(breath)).build());
+        Combatant fallen = failing(FALLEN, Side.PARTY, 10, new Cell(2, 0), SECOND);
+        ToldFight fight = tell(2,
+                Map.of(FOE, inTurn(api -> api.attack(fallen, hit(14)), api -> api.useSaveAction(breath, fallen.position()))),
+                failing(HERO, Side.PARTY, 400, new Cell(3, 0), LAST), fallen, dragon);
+        assertThat(turn(fight, 1, FOE).deeds()).containsExactly(deed(FOE, "Blow", false, dropped(FALLEN, 10)));
+        assertThat(turn(fight, 2, FOE).deeds().getFirst().hits())
+                .contains(new ToldFight.Hit(FALLEN, 0, false, false, false, false, 1));
+    }
+
+    /** A Critical Hit fails two: the log says so once for each. */
+    @Test
+    void eachDeathSavingThrowThatOneHitFailsIsCounted() {
+        ToldFightWatch watch = new ToldFightWatch(List.of(hero(FALLEN, 10, 0, LAST), foe(FOE, 100, 0, FIRST)));
+        watch.accept(new CombatEvent.Round(1));
+        watch.turnAhead(FOE);
+        watch.hurt(FOE, FALLEN, 0, false, false);
+        watch.accept(CombatEvent.DeathSave.failedByDamage(FALLEN));
+        watch.accept(CombatEvent.DeathSave.failedByDamage(FALLEN));
+        ToldFight fight = watch.told(new FightPick(SEED, 0), 1, new ToldFight.Outcome(null, 3),
+                c -> new ToldFight.Creature(c.name(), c.id(), c.side()));
+        assertThat(turn(fight, 1, FOE).deeds().getFirst().hits())
+                .containsExactly(new ToldFight.Hit(FALLEN, 0, false, false, false, false, 2));
+    }
+
+    @Test
+    void theTurnWhoseDeathSavingThrowKillsSaysThatItsCreatureDied() {
+        Combatant foe = new Combatant(spec(FOE, Side.ENEMY, 100, new Cell(0, 0), FIRST).build());
+        Combatant fallen = new Combatant(spec("fallen-3", Side.PARTY, 5, new Cell(2, 0), SECOND).build());
+        ToldFight fight = tell(5, Map.of(FOE, inTurn(api -> api.attack(fallen, hit(9)))),
+                hero(HERO, 400, 5, LAST), fallen, foe);
+        assertThat(turn(fight, 3, "fallen-3")).isEqualTo(
+                new ToldFight.Turn("fallen-3", ToldFight.TurnKind.DOWN, null, true, List.of()));
+        assertThat(turns(fight)).filteredOn(ToldFight.Turn::died).hasSize(1);
+        assertThat(fight.rounds().get(2).stateAtEnd()).containsEntry("fallen-3", ToldFight.State.DEAD);
     }
 
     @Test

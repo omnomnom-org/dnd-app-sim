@@ -85,8 +85,15 @@ public record ToldFight(
      * (Reactions, legendary actions) and what lasting effects did.
      *
      * @param lostTo who took the turn, for a lost one that somebody took; else null
+     * @param died whether the creature died of the death saving throw it rolled in it, which no hit of a deed says
      */
-    public record Turn(String id, TurnKind kind, LostTo lostTo, List<Deed> deeds) {}
+    public record Turn(String id, TurnKind kind, LostTo lostTo, boolean died, List<Deed> deeds) {
+
+        /** A turn that its creature came out of as it went in: alive, or dead of what a hit says. */
+        public Turn(String id, TurnKind kind, LostTo lostTo, List<Deed> deeds) {
+            this(id, kind, lostTo, false, deeds);
+        }
+    }
 
     /**
      * @param by whose hold it was: one of the other side, which the {@link Story} counts, or one of the creature's own
@@ -113,8 +120,19 @@ public record ToldFight(
      * @param kill whether the creature died of it
      * @param missed whether this is an attack that missed; what it does all the same is a hit of its own
      * @param saved whether the target succeeded on the saving throw, with {@code taken} what it lost all the same
+     * @param failedSaves the death saving throws that a target already at 0 Hit Points fails by it
      */
-    public record Hit(String on, int taken, boolean toZero, boolean kill, boolean missed, boolean saved) {}
+    public record Hit(String on, int taken, boolean toZero, boolean kill, boolean missed, boolean saved, int failedSaves) {
+
+        /** A hit that cost no death saving throw. */
+        public Hit(String on, int taken, boolean toZero, boolean kill, boolean missed, boolean saved) {
+            this(on, taken, toZero, kill, missed, saved, 0);
+        }
+
+        Hit withAFailedSave() {
+            return new Hit(on, taken, toZero, kill, missed, saved, failedSaves + 1);
+        }
+    }
 
     /** @param raised whether it brought the creature back up from 0 Hit Points */
     public record Healed(String on, int amount, boolean raised) {}
