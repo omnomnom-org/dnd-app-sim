@@ -8,8 +8,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
+import org.omnomnom.dnd.sim.domain.core.Side;
 
 /**
  * The single uses of deeds in one fight: one attack roll with a weapon, one casting, one use of an action, each with whom it
@@ -25,7 +25,7 @@ final class StoryUses {
         final String deed;
         /** Of two uses, the one that began first has the smaller number. */
         final int number;
-        /** Those of the other side that stood above 0 Hit Points when it began. */
+        /** The heroes that stood above 0 Hit Points when it began, if a monster uses it. */
         final Set<String> standing;
         /** Those of the other side that it took damage from while it was under way. */
         final Set<String> damaged = new HashSet<>();
@@ -51,6 +51,7 @@ final class StoryUses {
     }
 
     private final Map<String, Combatant> fighters = new HashMap<>();
+    private final List<Combatant> heroes;
     private final List<Listener> listeners;
     /** The uses that are not over, the first begun first. */
     private final List<Use> open = new ArrayList<>();
@@ -62,6 +63,7 @@ final class StoryUses {
 
     StoryUses(List<Combatant> combatants, Listener... listeners) {
         combatants.forEach(c -> fighters.put(c.id(), c));
+        this.heroes = combatants.stream().filter(c -> c.side() == Side.PARTY).toList();
         this.listeners = List.of(listeners);
     }
 
@@ -114,27 +116,34 @@ final class StoryUses {
     }
 
     void hurt(String source, String target) {
-        if (foes(source, target)) {
-            underWay.stream().filter(use -> use.by.equals(source)).forEach(use -> use.damaged.add(target));
+        for (Use use : underWay) {
+            if (use.by.equals(source) && foes(source, target)) {
+                use.damaged.add(target);
+            }
         }
     }
 
     void tookHold(String by, String on) {
-        if (foes(by, on)) {
-            underWay.stream().filter(use -> use.by.equals(by)).forEach(use -> use.held.add(on));
+        for (Use use : underWay) {
+            if (use.by.equals(by) && foes(by, on)) {
+                use.held.add(on);
+            }
         }
     }
 
     /** What has not been told of by now will not be: a turn or a round is over. */
     void flush() {
+        aiming = null;
+        if (open.isEmpty()) {
+            return;
+        }
         List<Use> done = open.stream().filter(use -> use.pieces == 0).toList();
         open.removeAll(done);
         done.forEach(this::announce);
-        aiming = null;
     }
 
     private Use start(String by, String deed) {
-        Use use = new Use(by, deed, number++, standingFoesOf(by));
+        Use use = new Use(by, deed, number++, standingHeroesFacing(by));
         open.add(use);
         return use;
     }
@@ -163,10 +172,16 @@ final class StoryUses {
         return fighters.get(one).side() != fighters.get(other).side();
     }
 
-    private Set<String> standingFoesOf(String by) {
-        return fighters.values().stream()
-                .filter(c -> c.side() != fighters.get(by).side() && c.hp() > 0 && !c.dead())
-                .map(Combatant::id)
-                .collect(Collectors.toSet());
+    private Set<String> standingHeroesFacing(String by) {
+        if (fighters.get(by).side() == Side.PARTY) {
+            return Set.of();
+        }
+        Set<String> standing = new HashSet<>();
+        for (Combatant hero : heroes) {
+            if (hero.hp() > 0 && !hero.dead()) {
+                standing.add(hero.id());
+            }
+        }
+        return standing;
     }
 }
