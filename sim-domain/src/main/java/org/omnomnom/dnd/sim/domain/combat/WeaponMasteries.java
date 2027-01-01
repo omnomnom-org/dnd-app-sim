@@ -76,26 +76,27 @@ final class WeaponMasteries {
         }
         boolean hurt = dealt.damage() > 0;
         String wielder = hit.self().id();
-        switch (mastery) {
-            case SAP -> impose(hit, EffectSpec.of(wielder, SAP, Ending.startOfTurnOf(wielder))
+        Optional<EffectSpec> laid = switch (mastery) {
+            case SAP -> Optional.of(EffectSpec.of(wielder, SAP, Ending.startOfTurnOf(wielder))
                     .limiting(Limits.NONE.withNextAttack(Limits.NextAttack.OWN_WITH_DISADVANTAGE)));
-            case SLOW -> {
-                if (hurt) {
-                    impose(hit, EffectSpec.of(wielder, SLOW, Ending.startOfTurnOf(wielder))
-                            .limiting(Limits.NONE.withSpeed(new Limits.Speed.Slower(SLOW_FT))));
-                }
+            case SLOW -> Optional.of(EffectSpec.of(wielder, SLOW, Ending.startOfTurnOf(wielder))
+                    .limiting(Limits.NONE.withSpeed(new Limits.Speed.Slower(SLOW_FT))))
+                    .filter(slowing -> hurt);
+            case VEX -> Optional.of(EffectSpec.of(wielder, VEX, Ending.endOfTurnOf(wielder))
+                    .limiting(Limits.NONE.withNextAttack(Limits.NextAttack.FROM_ITS_SOURCE_WITH_ADVANTAGE)))
+                    .filter(vexing -> hurt);
+            case TOPPLE -> {
+                topple(hit);
+                yield Optional.empty();
             }
-            case VEX -> {
-                if (hurt) {
-                    impose(hit, EffectSpec.of(wielder, VEX, Ending.endOfTurnOf(wielder))
-                            .limiting(Limits.NONE.withNextAttack(Limits.NextAttack.FROM_ITS_SOURCE_WITH_ADVANTAGE)));
-                }
+            case PUSH -> {
+                push(hit);
+                yield Optional.empty();
             }
-            case TOPPLE -> topple(hit);
-            case PUSH -> push(hit);
             // Cleave is a second attack and Graze is what a miss does; Nick is not played.
-            case CLEAVE, GRAZE, NICK -> { }
-        }
+            case CLEAVE, GRAZE, NICK -> Optional.empty();
+        };
+        laid.ifPresent(effect -> impose(hit, effect));
     }
 
     private void impose(WeaponHit hit, EffectSpec effect) {
@@ -126,7 +127,7 @@ final class WeaponMasteries {
     private void push(WeaponHit hit) {
         Combatant self = hit.self();
         boolean lastOfItsTurn = hit.source() == WeaponAttackResolver.Source.ACTION && hit.turn() != null
-                && !hit.turn().hasAnotherAttack(self.extraAttacks());
+                && !hit.turn().hasAnotherAttack(self);
         if (lastOfItsTurn && hit.target().size().compareTo(Size.LARGE) <= 0) {
             riders.push(hit.target(), self, new ForcedMove(ForcedMove.Way.AWAY, PUSH_FT));
         }

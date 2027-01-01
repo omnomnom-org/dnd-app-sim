@@ -1,6 +1,7 @@
 package org.omnomnom.dnd.sim.domain.opt.evaluation;
 
 import java.util.Set;
+import org.omnomnom.dnd.sim.domain.combat.FighterUses;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventSink;
 import org.omnomnom.dnd.sim.domain.content.feature.RelentlessEnduranceFeature;
@@ -12,8 +13,12 @@ import org.omnomnom.dnd.sim.domain.content.feature.RelentlessRageFeature;
  */
 final class HeroTally implements EventSink {
 
-    /** What a hero drops with and rises by: the rise is no healing. */
-    private static final Set<String> STANDS = Set.of(RelentlessRageFeature.NAME, RelentlessEnduranceFeature.NAME);
+    /**
+     * What a hero does for itself alone, whose heal is no healing: it rises with what it dropped with, or gets its own breath
+     * back.
+     */
+    private static final Set<String> FOR_ITSELF =
+            Set.of(RelentlessRageFeature.NAME, RelentlessEnduranceFeature.NAME, FighterUses.SECOND_WIND);
 
     private final String id;
     private double taken;
@@ -21,8 +26,8 @@ final class HeroTally implements EventSink {
     private int denied;
     private int buffAssists;
     private double boosted;
-    /** The last event was the hero's Relentless Rage or Endurance: a rise that follows is what it stands up with. */
-    private boolean standsUp;
+    /** The last event was one of those: a heal that follows is the hero's own. */
+    private boolean ownHealFollows;
 
     HeroTally(String id) {
         this.id = id;
@@ -30,8 +35,8 @@ final class HeroTally implements EventSink {
 
     @Override
     public void accept(CombatEvent event) {
-        boolean rises = standsUp;
-        standsUp = event instanceof CombatEvent.AbilityUse u && u.source().equals(id) && STANDS.contains(u.ability());
+        boolean own = ownHealFollows;
+        ownHealFollows = event instanceof CombatEvent.AbilityUse u && u.source().equals(id) && FOR_ITSELF.contains(u.ability());
         switch (event) {
             case CombatEvent.Attack a when a.attacker().equals(id) -> taken += a.taken();
             case CombatEvent.Opportunity o when o.attacker().equals(id) -> taken += o.taken();
@@ -40,7 +45,7 @@ final class HeroTally implements EventSink {
                 healing += s.healing();
             }
             case CombatEvent.AbilityUse u when u.source().equals(id) -> taken += u.taken();
-            case CombatEvent.Heal h when h.source().equals(id) -> healing += rises ? 0 : h.amount(); // Lay on Hands
+            case CombatEvent.Heal h when h.source().equals(id) -> healing += own ? 0 : h.amount(); // Lay on Hands
             case CombatEvent.ControlDenied c when c.source().equals(id) -> denied++;
             case CombatEvent.BuffBoost b when b.source().equals(id) -> {
                 buffAssists++;
@@ -61,8 +66,8 @@ final class HeroTally implements EventSink {
     }
 
     /**
-     * Healing from spells and Lay on Hands. The Hit Points a hero stands up with by Relentless Rage or Relentless Endurance are
-     * none: they would make a supporter of whoever drops most often.
+     * Healing from spells and Lay on Hands. The Hit Points a hero stands up with by Relentless Rage or Relentless Endurance, and
+     * those of its Second Wind, are none: they would make a supporter of whoever drops or is hurt most often.
      */
     double healing() {
         return healing;

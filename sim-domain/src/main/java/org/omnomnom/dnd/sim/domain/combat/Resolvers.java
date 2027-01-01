@@ -47,7 +47,7 @@ record Resolvers(
 
     /** Cast one of its own spells on itself with the action; false when it is none of those, or the action is spent. */
     boolean castOnItself(Combatant self, SelfSpell spell, TurnResources turn) {
-        if (!turn.action || self.isBarredFromSpells() || !self.spec().selfSpells().contains(spell)) {
+        if (!turn.allowsMagicAction() || self.isBarredFromSpells() || !self.spec().selfSpells().contains(spell)) {
             return false;
         }
         turn.spendAction();

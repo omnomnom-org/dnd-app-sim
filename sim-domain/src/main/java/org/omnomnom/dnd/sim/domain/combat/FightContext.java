@@ -146,6 +146,11 @@ final class FightContext {
         log(CombatEvent.AbilityUse.harmless(who.id(), name, SaveAction.Cost.ACTION.code()));
     }
 
+    /** Log that {@code who} has used something of this name that hurts nobody and costs nothing of its turn. */
+    void logFreeUseOf(Combatant who, String name) {
+        log(CombatEvent.AbilityUse.harmless(who.id(), name, CombatEvent.AbilityUse.NO_COST));
+    }
+
     /**
      * Log what something that {@code source} did earlier costs {@code bearer} now, at its turn or as it moves, under the name of the attack, action or
      * spell it came with. What it costs one of its own side, the source itself among them, is no success of the source's.

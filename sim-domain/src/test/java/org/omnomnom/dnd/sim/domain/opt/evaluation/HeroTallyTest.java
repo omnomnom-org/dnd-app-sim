@@ -126,6 +126,17 @@ class HeroTallyTest {
         assertThat(of(stands, rise, rise).healing()).isEqualTo(1);
     }
 
+    /** What a fighter heals itself with is no support either, and what another heals after it is counted. */
+    @Test
+    void whatItHealsItselfWithBySecondWindIsNoHealing() {
+        CombatEvent.AbilityUse wind = CombatEvent.AbilityUse.harmless(HERO, "Second Wind", "bonus-action");
+        CombatEvent.Heal own = new CombatEvent.Heal(HERO, HERO, 9);
+
+        assertThat(of(wind, own).healing()).isZero();
+        assertThat(of(wind, own, new CombatEvent.Heal(HERO, OTHER, 4)).healing()).isEqualTo(4);
+        assertThat(of(CombatEvent.AbilityUse.harmless(OTHER, "Second Wind", "bonus-action"), own).healing()).isEqualTo(9);
+    }
+
     /** Support is in Hit Points: a boosted attack counts what the boost was worth, and how many there were is counted beside it. */
     @Test
     void aBuffCountsWhatItWasWorthAndThatItWasThere() {

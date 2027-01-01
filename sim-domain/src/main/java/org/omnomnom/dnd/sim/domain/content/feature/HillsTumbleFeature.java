@@ -42,6 +42,6 @@ public record HillsTumbleFeature() implements Feature {
             return false;
         }
         return ctx.allyAdjacentToTarget()
-                || !ctx.reaction() && ctx.turn() != null && ctx.turn().hasAnotherAttack(self.extraAttacks());
+                || !ctx.reaction() && ctx.turn() != null && ctx.turn().hasAnotherAttack(self);
     }
 }

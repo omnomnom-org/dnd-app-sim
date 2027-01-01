@@ -177,6 +177,18 @@ public interface TurnApi extends Outlook {
     OptionalInt layOnHands(Combatant target);
 
     /**
+     * Spend the Bonus Action and a use of Second Wind to regain 1d10 plus the creature's level in Hit Points. Returns the Hit
+     * Points regained, or empty without a use or a Bonus Action; nothing is spent then.
+     */
+    OptionalInt secondWind();
+
+    /**
+     * Use an Action Surge: one more action on this turn, once on a turn, when the action has been taken and all its attacks are
+     * made. The Magic action cannot be taken with it. Returns whether it was used; nothing is spent otherwise.
+     */
+    boolean actionSurge();
+
+    /**
      * Spend the Bonus Action to start the first of the creature's features that lasts, takes one to start and is not going
      * on (a barbarian's Rage). Returns whether one was started; nothing is spent otherwise.
      */
