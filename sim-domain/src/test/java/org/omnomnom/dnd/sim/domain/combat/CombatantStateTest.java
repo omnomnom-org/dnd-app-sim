@@ -35,6 +35,18 @@ class CombatantStateTest {
         assertThat(c.conditionList()).containsExactly(Condition.PARALYZED);
     }
 
+    @Test
+    void whatTakesTheTurnIsNamedByTheNewestSuchEffectOfItsSource() {
+        Combatant c = make();
+        c.applyEffect(EffectSpec.of("wiz", "Hold Person", new Ending.Rounds(2), Condition.PARALYZED));
+        c.applyEffect(EffectSpec.of("wiz", "Sleep", new Ending.Rounds(2), Condition.UNCONSCIOUS));
+        c.applyEffect(EffectSpec.of("wiz", "Shove", new Ending.Rounds(2), Condition.PRONE));
+        c.applyEffect(EffectSpec.of("bard", "Blind", new Ending.Rounds(2), Condition.BLINDED));
+
+        assertThat(c.turnTakenBy("wiz")).contains("Sleep"); // lying down costs no turn
+        assertThat(c.turnTakenBy("bard")).isEmpty();
+    }
+
     // ---- buffs ---------------------------------------------------------------------------------
 
     private static BuffSpec bless(String source, int rounds) {
