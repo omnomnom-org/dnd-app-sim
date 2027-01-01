@@ -12,7 +12,8 @@
    "versatileDiceCount": 1,
    "versatileDiceSides": 10,
    "rangeNormalFt": null,
-   "rangeLongFt": null
+   "rangeLongFt": null,
+   "mastery": "topple"
   },
   {
    "name": "Blowgun",
@@ -25,7 +26,8 @@
    "versatileDiceCount": null,
    "versatileDiceSides": null,
    "rangeNormalFt": 25,
-   "rangeLongFt": 100
+   "rangeLongFt": 100,
+   "mastery": "vex"
   },
   {
    "name": "Club",
@@ -38,7 +40,8 @@
    "versatileDiceCount": null,
    "versatileDiceSides": null,
    "rangeNormalFt": null,
-   "rangeLongFt": null
+   "rangeLongFt": null,
+   "mastery": "slow"
   },
   {
    "name": "Dagger",
@@ -51,7 +54,8 @@
    "versatileDiceCount": null,
    "versatileDiceSides": null,
    "rangeNormalFt": 20,
-   "rangeLongFt": 60
+   "rangeLongFt": 60,
+   "mastery": "nick"
   },
   {
    "name": "Dart",
@@ -64,7 +68,8 @@
    "versatileDiceCount": null,
    "versatileDiceSides": null,
    "rangeNormalFt": 20,
-   "rangeLongFt": 60
+   "rangeLongFt": 60,
+   "mastery": "vex"
   },
   {
    "name": "Flail",
@@ -77,7 +82,8 @@
    "versatileDiceCount": null,
    "versatileDiceSides": null,
    "rangeNormalFt": null,
-   "rangeLongFt": null
+   "rangeLongFt": null,
+   "mastery": "sap"
   },
   {
    "name": "Glaive",
@@ -90,7 +96,8 @@
    "versatileDiceCount": null,
    "versatileDiceSides": null,
    "rangeNormalFt": null,
-   "rangeLongFt": null
+   "rangeLongFt": null,
+   "mastery": "graze"
   },
   {
    "name": "Greataxe",
@@ -103,7 +110,8 @@
    "versatileDiceCount": null,
    "versatileDiceSides": null,
    "rangeNormalFt": null,
-   "rangeLongFt": null
+   "rangeLongFt": null,
+   "mastery": "cleave"
   },
   {
    "name": "Greatclub",
@@ -116,7 +124,8 @@
    "versatileDiceCount": null,
    "versatileDiceSides": null,
    "rangeNormalFt": null,
-   "rangeLongFt": null
+   "rangeLongFt": null,
+   "mastery": "push"
   },
   {
    "name": "Greatsword",
@@ -129,7 +138,8 @@
    "versatileDiceCount": null,
    "versatileDiceSides": null,
    "rangeNormalFt": null,
-   "rangeLongFt": null
+   "rangeLongFt": null,
+   "mastery": "graze"
   },
   {
    "name": "Halberd",
@@ -142,7 +152,8 @@
    "versatileDiceCount": null,
    "versatileDiceSides": null,
    "rangeNormalFt": null,
-   "rangeLongFt": null
+   "rangeLongFt": null,
+   "mastery": "cleave"
   },
   {
    "name": "Hand Crossbow",
@@ -155,7 +166,8 @@
    "versatileDiceCount": null,
    "versatileDiceSides": null,
    "rangeNormalFt": 30,
-   "rangeLongFt": 120
+   "rangeLongFt": 120,
+   "mastery": "vex"
   },
   {
    "name": "Handaxe",
@@ -168,7 +180,8 @@
    "versatileDiceCount": null,
    "versatileDiceSides": null,
    "rangeNormalFt": 20,
-   "rangeLongFt": 60
+   "rangeLongFt": 60,
+   "mastery": "vex"
   },
   {
    "name": "Heavy Crossbow",
@@ -181,7 +194,8 @@
    "versatileDiceCount": null,
    "versatileDiceSides": null,
    "rangeNormalFt": 100,
-   "rangeLongFt": 400
+   "rangeLongFt": 400,
+   "mastery": "push"
   },
   {
    "name": "Javelin",
@@ -194,7 +208,8 @@
    "versatileDiceCount": null,
    "versatileDiceSides": null,
    "rangeNormalFt": 30,
-   "rangeLongFt": 120
+   "rangeLongFt": 120,
+   "mastery": "slow"
   },
   {
    "name": "Lance",
@@ -207,7 +222,8 @@
    "versatileDiceCount": null,
    "versatileDiceSides": null,
    "rangeNormalFt": null,
-   "rangeLongFt": null
+   "rangeLongFt": null,
+   "mastery": "topple"
   },
   {
    "name": "Light Crossbow",
@@ -220,7 +236,8 @@
    "versatileDiceCount": null,
    "versatileDiceSides": null,
    "rangeNormalFt": 80,
-   "rangeLongFt": 320
+   "rangeLongFt": 320,
+   "mastery": "slow"
   },
   {
    "name": "Light Hammer",
@@ -233,7 +250,8 @@
    "versatileDiceCount": null,
    "versatileDiceSides": null,
    "rangeNormalFt": 20,
-   "rangeLongFt": 60
+   "rangeLongFt": 60,
+   "mastery": "nick"
   },
   {
    "name": "Longbow",
@@ -246,7 +264,8 @@
    "versatileDiceCount": null,
    "versatileDiceSides": null,
    "rangeNormalFt": 150,
-   "rangeLongFt": 600
+   "rangeLongFt": 600,
+   "mastery": "slow"
   },
   {
    "name": "Longsword",
@@ -259,7 +278,8 @@
    "versatileDiceCount": 1,
    "versatileDiceSides": 10,
    "rangeNormalFt": null,
-   "rangeLongFt": null
+   "rangeLongFt": null,
+   "mastery": "sap"
   },
   {
    "name": "Mace",
@@ -272,7 +292,8 @@
    "versatileDiceCount": null,
    "versatileDiceSides": null,
    "rangeNormalFt": null,
-   "rangeLongFt": null
+   "rangeLongFt": null,
+   "mastery": "sap"
   },
   {
    "name": "Maul",
@@ -285,7 +306,8 @@
    "versatileDiceCount": null,
    "versatileDiceSides": null,
    "rangeNormalFt": null,
-   "rangeLongFt": null
+   "rangeLongFt": null,
+   "mastery": "topple"
   },
   {
    "name": "Morningstar",
@@ -298,7 +320,8 @@
    "versatileDiceCount": null,
    "versatileDiceSides": null,
    "rangeNormalFt": null,
-   "rangeLongFt": null
+   "rangeLongFt": null,
+   "mastery": "sap"
   },
   {
    "name": "Musket",
@@ -311,7 +334,8 @@
    "versatileDiceCount": null,
    "versatileDiceSides": null,
    "rangeNormalFt": 40,
-   "rangeLongFt": 120
+   "rangeLongFt": 120,
+   "mastery": "slow"
   },
   {
    "name": "Pike",
@@ -324,7 +348,8 @@
    "versatileDiceCount": null,
    "versatileDiceSides": null,
    "rangeNormalFt": null,
-   "rangeLongFt": null
+   "rangeLongFt": null,
+   "mastery": "push"
   },
   {
    "name": "Pistol",
@@ -337,7 +362,8 @@
    "versatileDiceCount": null,
    "versatileDiceSides": null,
    "rangeNormalFt": 30,
-   "rangeLongFt": 90
+   "rangeLongFt": 90,
+   "mastery": "vex"
   },
   {
    "name": "Quarterstaff",
@@ -350,7 +376,8 @@
    "versatileDiceCount": 1,
    "versatileDiceSides": 8,
    "rangeNormalFt": null,
-   "rangeLongFt": null
+   "rangeLongFt": null,
+   "mastery": "topple"
   },
   {
    "name": "Rapier",
@@ -363,7 +390,8 @@
    "versatileDiceCount": null,
    "versatileDiceSides": null,
    "rangeNormalFt": null,
-   "rangeLongFt": null
+   "rangeLongFt": null,
+   "mastery": "vex"
   },
   {
    "name": "Scimitar",
@@ -376,7 +404,8 @@
    "versatileDiceCount": null,
    "versatileDiceSides": null,
    "rangeNormalFt": null,
-   "rangeLongFt": null
+   "rangeLongFt": null,
+   "mastery": "nick"
   },
   {
    "name": "Shortbow",
@@ -389,7 +418,8 @@
    "versatileDiceCount": null,
    "versatileDiceSides": null,
    "rangeNormalFt": 80,
-   "rangeLongFt": 320
+   "rangeLongFt": 320,
+   "mastery": "vex"
   },
   {
    "name": "Shortsword",
@@ -402,7 +432,8 @@
    "versatileDiceCount": null,
    "versatileDiceSides": null,
    "rangeNormalFt": null,
-   "rangeLongFt": null
+   "rangeLongFt": null,
+   "mastery": "vex"
   },
   {
    "name": "Sickle",
@@ -415,7 +446,8 @@
    "versatileDiceCount": null,
    "versatileDiceSides": null,
    "rangeNormalFt": null,
-   "rangeLongFt": null
+   "rangeLongFt": null,
+   "mastery": "nick"
   },
   {
    "name": "Sling",
@@ -428,7 +460,8 @@
    "versatileDiceCount": null,
    "versatileDiceSides": null,
    "rangeNormalFt": 30,
-   "rangeLongFt": 120
+   "rangeLongFt": 120,
+   "mastery": "slow"
   },
   {
    "name": "Spear",
@@ -441,7 +474,8 @@
    "versatileDiceCount": 1,
    "versatileDiceSides": 8,
    "rangeNormalFt": 20,
-   "rangeLongFt": 60
+   "rangeLongFt": 60,
+   "mastery": "sap"
   },
   {
    "name": "Trident",
@@ -454,7 +488,8 @@
    "versatileDiceCount": 1,
    "versatileDiceSides": 8,
    "rangeNormalFt": 20,
-   "rangeLongFt": 60
+   "rangeLongFt": 60,
+   "mastery": "topple"
   },
   {
    "name": "War Pick",
@@ -467,7 +502,8 @@
    "versatileDiceCount": 1,
    "versatileDiceSides": 10,
    "rangeNormalFt": null,
-   "rangeLongFt": null
+   "rangeLongFt": null,
+   "mastery": "sap"
   },
   {
    "name": "Warhammer",
@@ -480,7 +516,8 @@
    "versatileDiceCount": 1,
    "versatileDiceSides": 10,
    "rangeNormalFt": null,
-   "rangeLongFt": null
+   "rangeLongFt": null,
+   "mastery": "push"
   },
   {
    "name": "Whip",
@@ -493,7 +530,8 @@
    "versatileDiceCount": null,
    "versatileDiceSides": null,
    "rangeNormalFt": null,
-   "rangeLongFt": null
+   "rangeLongFt": null,
+   "mastery": "slow"
   }
  ],
  "armors": [
