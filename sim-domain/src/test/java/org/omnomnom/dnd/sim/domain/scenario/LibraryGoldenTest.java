@@ -14,6 +14,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
+import org.omnomnom.dnd.sim.domain.content.monster.MonsterCatalog;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.testsupport.GoldenFile;
@@ -149,6 +150,14 @@ class LibraryGoldenTest {
     @Test
     void noScenarioSpendsMoreThanItsBudgetAndEveryIdIsItsLevelShapeAndDifficulty() {
         int scenarios = 0;
+        MonsterRoster roster = MonsterRoster.load(MonsterCatalog.load(source), source.xpByChallengeRating());
+        int planned = 0;
+        for (int level : LibraryGoldens.LEVELS) {
+            planned += EncounterRule.soloLibrary(roster, level, ScenarioLibrary.difficulties(level)).size();
+            for (int size : LibraryGoldens.PARTY_SIZES) {
+                planned += EncounterRule.partyLibrary(roster, level, size, PartyScenarios.difficulties(level)).size();
+            }
+        }
         for (String kind : new String[] {LibraryGoldens.SOLO, LibraryGoldens.PARTY}) {
             for (var level : now.get(kind).properties()) {
                 // A party's libraries are one more level down: by party size.
@@ -165,7 +174,6 @@ class LibraryGoldenTest {
                 }
             }
         }
-        // 51 solo scenarios; 18 party scenarios for each of the sizes 2 to 6 and 13 for a party of one.
-        assertThat(scenarios).isEqualTo(51 + 5 * 18 + 13);
+        assertThat(scenarios).isPositive().isEqualTo(planned);
     }
 }

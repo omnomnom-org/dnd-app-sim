@@ -160,6 +160,8 @@ class ChallengeApiTest {
             "{\"cr\":18}                            | challenge.cr",
             "{\"difficulty\":\"deadly\"}            | challenge.difficulty",
             "{\"difficulty\":\"easy\"}              | challenge.difficulty",
+            "{\"difficulty\":\"above-high\"}        | challenge.difficulty",
+            "{\"difficulty\":\"above_high\"}        | challenge.difficulty",
             "{\"shape\":\"horde\"}                  | challenge.shape",
             "{\"xp\":10}                            | challenge.xp",
             "{\"percent\":-76}                      | challenge.percent",

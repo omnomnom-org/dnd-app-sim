@@ -42,6 +42,9 @@ values were compared with the table "XP Budget per Character" of the SRD 5.2.1 (
 **`easy` is the simulator's own step, not a 2024 difficulty:** half of Low, rounded down. It exists for the lone hero
 only, who is one character with one turn a round and loses most fights the book sizes for a party member.
 
+**`above-high` is the simulator's own step too, and the book has no budget for it:** a quarter more than High (1.25 x High),
+rounded down. The figure is ours, for the simulator's own test fights. No library uses it yet, and a challenge cannot name it.
+
 ### The roster
 
 `MonsterRoster` is an ordered list of 59 monsters (47 of fidelity `full`, the others `partial`).
@@ -109,7 +112,7 @@ Given a budget, a range of counts, the kinds wanted, a rotation, whether a legen
 2. The pair that spends the most XP wins; of two that spend the same, the one with the bigger monster.
 3. Of the allowed roster monsters of that XP, those of the first wanted kind that has any are taken, in roster order,
    and of them the one at index `rotation mod their number`. The rotation is a fixed number of the difficulty: low 0,
-   moderate 1, high 2, easy 3. So two difficulties of one shape meet different monsters where the roster has a choice,
+   moderate 1, high 2, easy 3, above High 4. So two difficulties of one shape meet different monsters where the roster has a choice,
    and adding a difficulty changes no other scenario.
 4. No candidate: no encounter.
 
@@ -119,8 +122,8 @@ leader depends on the budget, so a party of three and a party of six may meet di
 the same id.
 
 An encounter becomes a scenario only with **an honest label**: it must spend more XP than the budget of the
-difficulty one step down for the same party (`moderate` more than Low, `high` more than Moderate, `low` more than
-`easy`; `easy` has no floor). Where the challenge ratings are too coarse to spend more, the scenario is left out
+difficulty one step down for the same party (`above-high` more than High, `high` more than Moderate, `moderate` more
+than Low, `low` more than `easy`; `easy` has no floor). Where the challenge ratings are too coarse to spend more, the scenario is left out
 rather than labelled above what it is. That is why level 3 has two `easy` scenarios and not four, why a lone hero of
 level 3 has no single monster at High, and why a party of one has fewer party scenarios than a larger party at every
 level but 17.
@@ -1457,7 +1460,7 @@ Do not change the builds, the number of days a case plays or the assertion to ma
 The rule is not tuned, so some of its fights are poor tests. They are listed here and not repaired by hand.
 
 - **A party of six at level 5 wins most of its fights** (a library mean of 0.87: the six ettins are won 0.97 of the time, the young
-  black dragon with eight berserkers 0.84 and the fourteen ogres 0.82). There is no step above High and no hand tuning: six fillers
+  black dragon with eight berserkers 0.84 and the fourteen ogres 0.82). No library uses a step above High yet, and there is no hand tuning: six fillers
   with six turns a round are stronger than the book's budget assumes.
 - **The level 3 party swarms are hard, and those of bugbears lost more often than won,** for parties of six and four, against 13 or
   9 gnoll warriors and 12 or 8 bugbear warriors, all with ranged attacks. The gnoll swarms are won 0.75 and 0.33 of the time and the

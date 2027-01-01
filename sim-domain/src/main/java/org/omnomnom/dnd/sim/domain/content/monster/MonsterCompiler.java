@@ -33,6 +33,7 @@ import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageResponse;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
+import org.omnomnom.dnd.sim.domain.core.Size;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 
@@ -112,7 +113,12 @@ public final class MonsterCompiler {
                 mechanics.rows().stream().anyMatch(row -> row.name().equals(DEMONIC_RESTORATION)),
                 stats.conditionImmunities(), routines, legendary, features.factories(),
                 MonsterFidelity.of(withoutRepeats(gaps), !attacks.isEmpty() || onItsTurn.stream().anyMatch(SaveAction::dealsDamage)), onItsTurn,
-                moves.moves(), spells.onItself());
+                moves.moves(), spells.onItself(), size(src));
+    }
+
+    /** The larger of the sizes the stat block names; Medium for rows that name none. */
+    private static Size size(MonsterSource src) {
+        return src.sizes().stream().max(Comparator.naturalOrder()).orElse(Size.MEDIUM);
     }
 
     /**

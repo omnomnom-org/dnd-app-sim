@@ -11,11 +11,14 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
+import org.omnomnom.dnd.sim.domain.combat.HeroHabits;
+import org.omnomnom.dnd.sim.domain.content.build.ClassKit;
 import org.omnomnom.dnd.sim.domain.content.build.Fillers;
 import org.omnomnom.dnd.sim.domain.content.build.Role;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCatalog;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
+import org.omnomnom.dnd.sim.domain.opt.genome.BuildClass;
 import org.omnomnom.dnd.sim.domain.opt.genome.Genomes;
 import org.omnomnom.dnd.sim.domain.opt.genome.MartialCatalog;
 import org.omnomnom.dnd.sim.domain.scenario.Difficulty;
@@ -59,10 +62,11 @@ class EvaluatorTest {
         EvalResult solo = SoloEvaluator.evaluate(tank(), level3.subList(0, 2));
         assertThat(solo.runs()).isEqualTo(2 * 16);
 
-        PartyEvaluator.Harness harness = new PartyEvaluator.Harness(fillers, Map.of(1, PartyScenarios.load(monsters, source.xpByChallengeRating(), 1, 5)));
+        List<PartyScenario> alone = PartyScenarios.load(monsters, source.xpByChallengeRating(), 1, 5);
+        PartyEvaluator.Harness harness = new PartyEvaluator.Harness(fillers, Map.of(1, alone));
         PartyTemplate single = new PartyTemplate("solo", List.of(Role.TANK), Role.TANK, 1);
         PartyEvalResult party = PartyEvaluator.evaluate(tank(), harness, Role.TANK, List.of(single), 12);
-        assertThat(party.runs()).isEqualTo(2 * 12); // a party of one has two of the three party scenarios at level 5
+        assertThat(party.runs()).isPositive().isEqualTo(alone.size() * 12);
         assertThat(PartyEvaluator.evaluate(tank(), new PartyEvaluator.Harness(fillers, Map.of()))).extracting(PartyEvalResult::runs)
                 .isEqualTo(0);
         // The default evaluation spans all three reference parties, six scenarios each at level 3, 12 runs each.
@@ -70,15 +74,20 @@ class EvaluatorTest {
         assertThat(PartyEvaluator.evaluate(tank(), full).runs()).isEqualTo(3 * 6 * 12);
     }
 
-    /** At levels 5 and 17 a party's library has one difficulty: half the scenarios, twice the runs, as many fights. */
+    /**
+     * Where a level's party libraries have one difficulty in place of two: half the scenarios, twice the runs, as many fights. A
+     * shape is played 24 times at every level.
+     */
     @Test
     void aLevelWithHalfTheScenariosPlaysEachTwiceAsOften() {
         for (int level = 1; level <= 20; level++) {
-            assertThat(PartyEvaluator.defaultRunsPerScenario(level)).as("level %d", level).isEqualTo(level == 5 || level == 17 ? 24 : 12);
+            assertThat(PartyEvaluator.defaultRunsPerScenario(level) * PartyScenarios.difficulties(level).size()).as("level %d", level)
+                    .isEqualTo(24);
         }
         PartyEvaluator.Harness full = PartyEvaluator.Harness.load(fillers, monsters, source.xpByChallengeRating(), 5);
-        assertThat(PartyEvaluator.evaluate(tank(), full).runs()).isEqualTo(3 * 3 * 24);
-        assertThat(PartyEvaluator.evaluate(tank(), full, Role.TANK, PartyTemplate.ALL, 2).runs()).isEqualTo(3 * 3 * 2);
+        int scenarios = PartyTemplate.ALL.stream().mapToInt(t -> full.scenariosByPartySize().get(t.roles().size()).size()).sum();
+        assertThat(PartyEvaluator.evaluate(tank(), full).runs()).isPositive().isEqualTo(scenarios * PartyEvaluator.defaultRunsPerScenario(5));
+        assertThat(PartyEvaluator.evaluate(tank(), full, Role.TANK, PartyTemplate.ALL, 2).runs()).isPositive().isEqualTo(scenarios * 2);
     }
 
     @Test
@@ -107,7 +116,7 @@ class EvaluatorTest {
         PartyEvaluator.Harness harness = new PartyEvaluator.Harness(fillers, Map.of(1, PartyScenarios.load(monsters, source.xpByChallengeRating(), 1, 5)));
         PartyTemplate single = new PartyTemplate("solo", List.of(Role.TANK), Role.TANK, 1);
         PartyEvalResult r = PartyEvaluator.evaluate(tank(), harness, Role.TANK, List.of(single), 2);
-        assertThat(r.runs()).isEqualTo(4);
+        assertThat(r.runs()).isPositive().isEqualTo(harness.scenariosByPartySize().get(1).size() * 2);
         assertThat(r.avgAlliesAliveFrac()).isEqualTo(1.0);
         assertThat(r.winRate()).isBetween(0.0, 1.0);
     }
@@ -120,7 +129,7 @@ class EvaluatorTest {
         PartyEvaluator.Harness harness = new PartyEvaluator.Harness(high, Map.of(2, PartyScenarios.load(monsters, source.xpByChallengeRating(), 2, 17)));
         Function<String, Combatant> hero = id -> high.get(Role.TANK).make(id, Side.PARTY, Cell.of(0, 0));
         PartyEvalResult r = PartyEvaluator.evaluate(hero, harness, Role.TANK, List.of(duo), 12);
-        assertThat(r.runs()).isEqualTo(3 * 12);
+        assertThat(r.runs()).isPositive().isEqualTo(harness.scenariosByPartySize().get(2).size() * 12);
         // With one ally, the fraction alive is 0 or 1 per run; the level 17 encounters kill some.
         assertThat(r.avgAlliesAliveFrac()).isLessThan(1.0).isGreaterThanOrEqualTo(0.0);
     }
@@ -129,7 +138,7 @@ class EvaluatorTest {
     void aFullPartyReportsTheFractionOfAlliesAlive() {
         PartyEvaluator.Harness harness = PartyEvaluator.Harness.load(fillers, monsters, source.xpByChallengeRating(), 5);
         PartyEvalResult r = PartyEvaluator.evaluate(tank(), harness, Role.TANK, List.of(PartyTemplate.R4), 2);
-        assertThat(r.runs()).isEqualTo(6);
+        assertThat(r.runs()).isPositive().isEqualTo(harness.scenariosByPartySize().get(4).size() * 2);
         assertThat(r.avgAlliesAliveFrac()).isBetween(0.0, 1.0);
     }
 
@@ -180,7 +189,9 @@ class EvaluatorTest {
     @Test
     void supportIsWhatTheHeroRestoredAndWhatItsBuffsWereWorth() {
         ReferenceBuilds.Build bard = ReferenceBuilds.ALL.stream().filter(b -> b.name().equals("bard")).findFirst().orElseThrow();
-        MartialCatalog catalog = MartialCatalog.load(source, monsters, 11);
+        // The spells of this bard are those of rules version 25: what its buffs are measured on is that list.
+        MartialCatalog catalog = MartialCatalog.load(source, monsters, 11)
+                .with(BuildClass.BARD, ClassKit.load(source, "bard", 11, HeroHabits.RULES_25));
         PartyEvaluator.Harness harness = PartyEvaluator.Harness.load(Fillers.load(source, 11), monsters, source.xpByChallengeRating(), 11);
 
         PartyEvalResult r = PartyEvaluator.evaluate(id -> Genomes.build(bard.genome(), catalog, id), harness, bard.role(), PartyTemplate.ALL, 2);

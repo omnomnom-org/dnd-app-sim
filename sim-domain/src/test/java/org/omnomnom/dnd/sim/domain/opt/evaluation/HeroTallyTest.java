@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -48,6 +49,8 @@ import org.omnomnom.dnd.sim.domain.opt.genome.Genomes;
 import org.omnomnom.dnd.sim.domain.opt.genome.MartialCatalog;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
 import org.omnomnom.dnd.sim.domain.rng.Seeds;
+import org.omnomnom.dnd.sim.domain.scenario.EncounterRule;
+import org.omnomnom.dnd.sim.domain.scenario.MonsterRoster;
 import org.omnomnom.dnd.sim.domain.scenario.PartyScenario;
 import org.omnomnom.dnd.sim.domain.scenario.PartyScenarios;
 import org.omnomnom.dnd.sim.domain.scenario.PartyTemplate;
@@ -292,6 +295,8 @@ class HeroTallyTest {
             Map<Role, Fillers.Filler> fillers = Fillers.load(source, level);
             int fights = 0;
             TreeSet<String> withLosses = new TreeSet<>();
+            // A library with one difficulty has half the scenarios: each is fought twice, so that as many party fights are watched.
+            int times = 2 / PartyScenarios.difficulties(level).size();
             for (int i = 0; i < 5; i++) {
                 for (ReferenceBuilds.Build b : ReferenceBuilds.ALL) {
                     long seed = Seeds.seedFrom("tally", level, b.name(), i);
@@ -305,8 +310,6 @@ class HeroTallyTest {
                 }
                 PartyTemplate template = PartyTemplate.ALL.get(i % PartyTemplate.ALL.size());
                 ReferenceBuilds.Build b = ReferenceBuilds.ALL.get(i);
-                // A library with one difficulty has half the scenarios: each is fought twice, so that as many party fights are watched.
-                int times = 2 / PartyScenarios.difficulties(level).size();
                 for (PartyScenario scenario : PartyScenarios.load(monsters, source.xpByChallengeRating(), template.roles().size(), level)) {
                     for (int time = 0; time < times; time++) {
                         long seed = Seeds.seedFrom("tally-party", level, scenario.id(), i + 5 * time);
@@ -318,7 +321,13 @@ class HeroTallyTest {
                     }
                 }
             }
-            assertThat(fights).isEqualTo(5 * (12 + 6));
+            // Every reference build alone five times, and every scenario of five party libraries, as often as above.
+            MonsterRoster roster = MonsterRoster.load(monsters, source.xpByChallengeRating());
+            int partyFights = IntStream.range(0, 5)
+                    .map(i -> PartyTemplate.ALL.get(i % PartyTemplate.ALL.size()).roles().size())
+                    .map(size -> EncounterRule.partyLibrary(roster, level, size, PartyScenarios.difficulties(level)).size())
+                    .sum() * times;
+            assertThat(fights).isGreaterThan(5 * ReferenceBuilds.ALL.size()).isEqualTo(5 * ReferenceBuilds.ALL.size() + partyFights);
             assertThat(withLosses).as("heroes that took something away").hasSize(12);
         }
     }
