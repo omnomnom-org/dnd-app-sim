@@ -288,13 +288,9 @@ final class StoryWatch implements FightWatch {
         int others = 0;
         if (share != null) {
             others = lost * share.part() / share.whole();
-            if (others > 0) {
-                exchange.deed(from.sum.node, share.deed()).damage += others;
-            }
+            exchange.deed(from.sum.node, share.deed()).damage += others;
         }
-        if (others < lost) {
-            exchange.deed(from.sum.node, its ? deed.name : UNNAMED).damage += lost - others;
-        }
+        exchange.deed(from.sum.node, its ? deed.name : UNNAMED).damage += lost - others;
     }
 
     @Override

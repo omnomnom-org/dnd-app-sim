@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
@@ -32,7 +33,10 @@ import org.omnomnom.dnd.sim.domain.combat.FeatureFactory;
 import org.omnomnom.dnd.sim.domain.combat.LegendaryOption;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 import org.omnomnom.dnd.sim.domain.combat.ResourceSpec;
+import org.omnomnom.dnd.sim.domain.combat.Limits;
+import org.omnomnom.dnd.sim.domain.combat.Rider;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
+import org.omnomnom.dnd.sim.domain.combat.SpellMark;
 import org.omnomnom.dnd.sim.domain.combat.StrikeBack;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
@@ -185,6 +189,21 @@ class StoryDeedsTest {
     }
 
     @Test
+    void whatAWeaponsWoundCostsLaterDoesNotMakeItsDeedBig() {
+        Rider wound = new Rider(Set.of(), Rider.Until.OPEN, null,
+                Limits.NONE.withOngoing(new Limits.Ongoing(Dice.of(0, 1, 3), DamageType.PIERCING, null)), null, false);
+        AttackProfile bite = AttackProfile.builder("Bite", AttackKind.MELEE, 20, Dice.of(0, 1, 5), DamageType.PIERCING)
+                .reachFt(5)
+                .onHit(wound)
+                .build();
+        StoryBook book = book(HERO, FOE);
+        Combatant foe = new Combatant(spec(FOE, Side.ENEMY, 100, new Cell(1, 0), FIRST).attacks(List.of(bite)).build());
+        Combatant struck = hero(HERO, 40, 0, LAST);
+        play(book, 1, Map.of(FOE, inTurn(api -> api.attack(struck, bite))), struck, foe);
+        assertThat(book.story().deeds()).containsExactly(new Story.Deed(FOE, "Bite", 1, 8, false));
+    }
+
+    @Test
     void aCantripIsNotBig() {
         Spell spark = spell("Spark", 0, fire(4));
         StoryBook book = book(HERO, FOE);
@@ -255,6 +274,21 @@ class StoryDeedsTest {
         Story.Deed snare = deed(book.story(), HERO, "Ensnaring Strike");
         assertThat(snare).extracting(Story.Deed::uses, Story.Deed::big).containsExactly(1, true);
         assertThat(snare.damage()).isPositive().isEqualTo(link(book.story(), HERO, FOE).damage() - 7);
+    }
+
+    @Test
+    void aMonstersSpellIsOneUseHoweverOftenItRollsAndWhatItBurstsIntoIsItsOwn() {
+        SaveAction burst = new SaveAction("Shard", SaveAction.Cost.NOTHING, new Area.Sphere(5, 60), Ability.CON, 15, Dice.of(0, 1, 2),
+                DamageType.COLD, List.of(), false, false, new SaveAction.Usage.AtWill(), List.of(), null, SpellMark.at(1));
+        AttackProfile shard = AttackProfile.builder("Shard", AttackKind.RANGED, 20, Dice.of(0, 1, 3), DamageType.PIERCING)
+                .rangeFt(60)
+                .casting(new AttackProfile.Casting(SpellMark.at(1), 3, false, burst))
+                .build();
+        StoryBook book = book(HERO, FOE);
+        Combatant mage = new Combatant(spec(FOE, Side.ENEMY, 100, new Cell(4, 1), FIRST).attacks(List.of(shard)).build());
+        Combatant struck = failing(HERO, Side.PARTY, 40, new Cell(0, 0), LAST);
+        play(book, 1, Map.of(FOE, inTurn(api -> api.attack(struck, shard))), struck, mage);
+        assertThat(book.story().deeds()).containsExactly(new Story.Deed(FOE, "Shard", 1, 11, true));
     }
 
     // ---- outside one's own turn ----------------------------------------------------------------
@@ -463,6 +497,47 @@ class StoryDeedsTest {
         watch.deedEnds();
         book.close(watch, List.of(), new Encounter.RunResult(1, null));
         assertThat(book.story().deeds()).containsExactly(new Story.Deed(HERO, "Other damage", 0, 5, false));
+    }
+
+    @Test
+    void aDeedHasTheDamageWhileItIsUnderWayAlsoAfterAnotherInsideIt() {
+        StoryBook book = book(HERO, FOE);
+        StoryWatch watch = book.open(List.of(hero(HERO, 40, 0, FIRST), foe(FOE, 100, 0, LAST)), EventSink.NOOP);
+        watch.deedBegins(HERO, "Blow", false);
+        watch.deedBegins(FOE, "Thorns", true);
+        watch.hurt(FOE, HERO, 1, false, false);
+        watch.deedEnds();
+        watch.hurt(HERO, FOE, 2, false, false);
+        watch.deedEnds();
+        watch.hurt(HERO, FOE, 4, false, false);
+        book.close(watch, List.of(), new Encounter.RunResult(1, null));
+        assertThat(book.story().deeds()).containsExactly(
+                new Story.Deed(HERO, "Blow", 0, 2, false), new Story.Deed(HERO, "Other damage", 0, 4, false),
+                new Story.Deed(FOE, "Thorns", 0, 1, true));
+    }
+
+    @Test
+    void aShareIsOfTheNextDamageAlone() {
+        StoryBook book = book(HERO, FOE);
+        StoryWatch watch = book.open(List.of(hero(HERO, 40, 0, FIRST), foe(FOE, 100, 0, LAST)), EventSink.NOOP);
+        watch.deedBegins(HERO, "Blow", false);
+        watch.deedShares("Smite", 1, 2);
+        watch.hurt(HERO, FOE, 10, false, false);
+        watch.hurt(HERO, FOE, 4, false, false);
+        watch.deedEnds();
+        book.close(watch, List.of(), new Encounter.RunResult(1, null));
+        assertThat(book.story().deeds()).containsExactly(
+                new Story.Deed(HERO, "Blow", 0, 9, false), new Story.Deed(HERO, "Smite", 0, 5, false));
+    }
+
+    @Test
+    void whatTakesNoHitPointsIsNoDamageOfAnyDeed() {
+        StoryBook book = book(HERO, FOE);
+        StoryWatch watch = book.open(List.of(hero(HERO, 40, 0, FIRST), foe(FOE, 100, 0, LAST)), EventSink.NOOP);
+        watch.hurt(HERO, FOE, 0, false, false);
+        book.close(watch, List.of(), new Encounter.RunResult(1, null));
+        assertThat(book.story().deeds()).isEmpty();
+        assertThat(book.story().links()).isEmpty();
     }
 
     // ---- Hit Points by round -------------------------------------------------------------------
