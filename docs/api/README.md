@@ -799,8 +799,9 @@ Creatures are named by their ids throughout, not by their kinds: a party member 
 - `taken` counts the Hit Points really lost, and `hpAtEnd` is without Temporary Hit Points. A hit that Temporary Hit
   Points took all of is listed with `taken` 0; one that does nothing to a creature immune to it is not listed.
 - `missed` and `saved` are there only when true. `saved` with a `taken` above 0 is a success for half.
-- A `lost` turn says in `lostTo` by whom and, where there is a name for it, with what. Where nobody's hold took the
-  turn, as at the end of Haste, there is no `lostTo`.
+- A `lost` turn says in `lostTo` by whom and, where there is a name for it, with what. `by` may be of the creature's
+  own side: the turn lost as a Haste ends names the caster and `Haste`. `story.links` counts only the holds of the other
+  side. There is no `lostTo` where nobody's hold can be named.
 - `Other damage`, `Other healing` and `Other effect` name what is no use of anything, such as a death saving throw's 20;
   they are not to be told as something that was used.
 
