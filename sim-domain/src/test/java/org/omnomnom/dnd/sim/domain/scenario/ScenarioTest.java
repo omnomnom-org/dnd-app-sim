@@ -93,11 +93,20 @@ class ScenarioTest {
     }
 
     /**
+     * Whether the rule makes no scenario of this id for a party of two to six: above High at level 5 it makes no pack for two or
+     * three characters.
+     */
+    private static boolean leftOutForAParty(int size, String id) {
+        return size <= 3 && id.equals("party-l5-pack-above-high");
+    }
+
+    /**
      * The shapes and difficulties that the rule makes no scenario of for a lone hero: nothing to buy, or nothing that the step
      * below would not have bought. Whether one is left out does not hang on the other difficulties of the set.
      */
-    private static final Set<String> SOLO_LEFT_OUT = Set.of("solo-l3-single-high", "solo-l3-swarm-easy", "solo-l3-mixed-easy",
-            "solo-l5-swarm-moderate", "solo-l5-mixed-moderate");
+    private static final Set<String> SOLO_LEFT_OUT = Set.of("solo-l3-single-high", "solo-l3-pack-above-high", "solo-l3-swarm-easy",
+            "solo-l3-mixed-easy", "solo-l5-single-above-high", "solo-l5-swarm-moderate", "solo-l5-swarm-above-high",
+            "solo-l5-mixed-moderate", "solo-l5-mixed-above-high");
 
     @Test
     void everyLevelHasItsOwnLibraryInAllFourShapes() {
@@ -322,11 +331,18 @@ class ScenarioTest {
                 });
             }
         }
-        // Every party of two to six has every shape at every difficulty of the level; a party of one lacks those a leader and
-        // one follower cannot make.
+        // Every party of two to six has every shape at every difficulty of the level, with the one exception above; a party of one
+        // lacks those a leader and one follower cannot make.
         for (int size = 2; size <= 6; size++) {
             for (int level : new int[] {3, 5, 11, 17}) {
-                assertThat(party(size, level)).as("party of %d, level %d", size, level).hasSize(3 * PartyScenarios.difficulties(level).size());
+                int members = size;
+                String prefix = "party-l" + level + "-";
+                assertThat(party(size, level)).as("party of %d, level %d", size, level).extracting(PartyScenario::id)
+                        .containsExactlyInAnyOrderElementsOf(EncounterRule.PARTY_SHAPES.stream()
+                                .flatMap(shape -> PartyScenarios.difficulties(level).stream()
+                                        .map(d -> prefix + shape.code() + "-" + d.code()))
+                                .filter(id -> !leftOutForAParty(members, id))
+                                .toList());
             }
         }
         assertThat(party(1, 3)).hasSize(4);

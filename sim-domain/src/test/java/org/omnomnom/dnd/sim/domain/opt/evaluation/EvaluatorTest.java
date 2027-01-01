@@ -85,8 +85,8 @@ class EvaluatorTest {
                     .isEqualTo(24);
         }
         PartyEvaluator.Harness full = PartyEvaluator.Harness.load(fillers, monsters, source.xpByChallengeRating(), 5);
-        assertThat(PartyEvaluator.evaluate(tank(), full).runs()).isEqualTo(3 * 3 * 24);
         int scenarios = PartyTemplate.ALL.stream().mapToInt(t -> full.scenariosByPartySize().get(t.roles().size()).size()).sum();
+        assertThat(PartyEvaluator.evaluate(tank(), full).runs()).isPositive().isEqualTo(scenarios * PartyEvaluator.defaultRunsPerScenario(5));
         assertThat(PartyEvaluator.evaluate(tank(), full, Role.TANK, PartyTemplate.ALL, 2).runs()).isPositive().isEqualTo(scenarios * 2);
     }
 
@@ -116,7 +116,7 @@ class EvaluatorTest {
         PartyEvaluator.Harness harness = new PartyEvaluator.Harness(fillers, Map.of(1, PartyScenarios.load(monsters, source.xpByChallengeRating(), 1, 5)));
         PartyTemplate single = new PartyTemplate("solo", List.of(Role.TANK), Role.TANK, 1);
         PartyEvalResult r = PartyEvaluator.evaluate(tank(), harness, Role.TANK, List.of(single), 2);
-        assertThat(r.runs()).isEqualTo(4);
+        assertThat(r.runs()).isPositive().isEqualTo(harness.scenariosByPartySize().get(1).size() * 2);
         assertThat(r.avgAlliesAliveFrac()).isEqualTo(1.0);
         assertThat(r.winRate()).isBetween(0.0, 1.0);
     }
@@ -129,7 +129,7 @@ class EvaluatorTest {
         PartyEvaluator.Harness harness = new PartyEvaluator.Harness(high, Map.of(2, PartyScenarios.load(monsters, source.xpByChallengeRating(), 2, 17)));
         Function<String, Combatant> hero = id -> high.get(Role.TANK).make(id, Side.PARTY, Cell.of(0, 0));
         PartyEvalResult r = PartyEvaluator.evaluate(hero, harness, Role.TANK, List.of(duo), 12);
-        assertThat(r.runs()).isEqualTo(3 * 12);
+        assertThat(r.runs()).isPositive().isEqualTo(harness.scenariosByPartySize().get(2).size() * 12);
         // With one ally, the fraction alive is 0 or 1 per run; the level 17 encounters kill some.
         assertThat(r.avgAlliesAliveFrac()).isLessThan(1.0).isGreaterThanOrEqualTo(0.0);
     }
@@ -138,7 +138,7 @@ class EvaluatorTest {
     void aFullPartyReportsTheFractionOfAlliesAlive() {
         PartyEvaluator.Harness harness = PartyEvaluator.Harness.load(fillers, monsters, source.xpByChallengeRating(), 5);
         PartyEvalResult r = PartyEvaluator.evaluate(tank(), harness, Role.TANK, List.of(PartyTemplate.R4), 2);
-        assertThat(r.runs()).isEqualTo(6);
+        assertThat(r.runs()).isPositive().isEqualTo(harness.scenariosByPartySize().get(4).size() * 2);
         assertThat(r.avgAlliesAliveFrac()).isBetween(0.0, 1.0);
     }
 
