@@ -23,11 +23,6 @@ public record LastStand(String name, int dc, int hitPoints, boolean needsSave) {
         return new LastStand(name, 0, hitPoints, false);
     }
 
-    /** What a person is told it is: the one that the log does not name is a monster's Undead Fortitude. */
-    String shown() {
-        return name != null ? name : "Undead Fortitude";
-    }
-
     /**
      * Whether the damage that is left when the creature is at 0 Hit Points comes to its Hit Point maximum, which kills it
      * outright. Hit Points lost without damage never do.

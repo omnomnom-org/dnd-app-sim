@@ -645,6 +645,42 @@ class ToldFightWatchTest {
                         List.of()));
     }
 
+    private static final class Soaking implements Feature {
+        @Override
+        public String id() {
+            return "soaking";
+        }
+
+        @Override
+        public boolean absorbs(DamageType type) {
+            return type == DamageType.FIRE;
+        }
+    }
+
+    /** The blow takes 7, and of the 9 of the breath that follows it takes in as much. */
+    @Test
+    void whatIsTakenInAsHitPointsIsAbsorption() {
+        SaveAction breath = breath(false);
+        Combatant foe = new Combatant(with(spec(FOE, Side.ENEMY, 100, new Cell(1, 0), LAST)
+                .saveBonuses(Map.of(Ability.DEX, -50)), LAST, new Soaking()).build());
+        Combatant hero = new Combatant(spec(HERO, Side.PARTY, 40, new Cell(0, 0), FIRST).saveActions(List.of(breath)).build());
+        ToldFight fight = tell(2,
+                Map.of(HERO, inTurn(api -> api.attack(foe, hit(7)), api -> api.useSaveAction(breath, foe.position()))),
+                hero, foe);
+        assertThat(turn(fight, 2, HERO).deeds()).contains(new ToldFight.Deed(
+                FOE, "Absorption", false, true, List.of(), List.of(new ToldFight.Healed(FOE, 7, false)), List.of()));
+        assertThat(fight.rounds().getLast().hpAtEnd()).containsEntry(FOE, 100);
+    }
+
+    /** What a hold put on earlier brings is no start of the deed of its name that the same creature then begins. */
+    @Test
+    void whatCameAboutIsNotTakenForADeedOfItsNameThatBeginsAfterIt() {
+        ToldFightWatch watch = inHerosTurn();
+        watch.accept(CombatEvent.ConditionChange.gained(HERO, Condition.PRONE, FOE, "Roar"));
+        toldAfter(watch, FOE, "Roar");
+        assertThat(onlyTurn(watch).deeds()).extracting(ToldFight.Deed::used).containsExactly(false, true);
+    }
+
     @Test
     void whatRestoresIsNotTakenForAUseThatFollowsNorForOneOfTheDeedUnderWay() {
         ToldFightWatch watch = inHerosTurn();
@@ -828,6 +864,19 @@ class ToldFightWatchTest {
     }
 
     // ---- what the fight tells of in other orders -----------------------------------------------
+
+    /** A Reaction attack in one's own turn that goes on by Cleave is still one deed of a Reaction. */
+    @Test
+    void aReactionThatGoesOnInAFurtherSwingStaysOutOfTurn() {
+        ToldFightWatch watch = inHerosTurn();
+        watch.reacted(HERO);
+        watch.deedBegins(HERO, "Axe", false);
+        watch.deedBegins(HERO, "Axe", false);
+        watch.deedEnds();
+        watch.deedEnds();
+        watch.used(HERO, "Axe", false);
+        assertThat(onlyTurn(watch).deeds()).containsExactly(deed(HERO, "Axe", true));
+    }
 
     /** A watch in the turn of {@link #HERO}, which acts, with {@link #FOE} across from it. */
     private static ToldFightWatch inHerosTurn() {

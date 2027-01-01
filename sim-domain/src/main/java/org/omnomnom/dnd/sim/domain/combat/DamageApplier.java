@@ -248,7 +248,7 @@ final class DamageApplier {
         int rise = stand.staysUp() ? stand.by().hitPoints() - target.hp() : 0;
         if (rise > 0) {
             target.setHp(stand.by().hitPoints());
-            ctx.restored(target.id(), stand.by().shown(), rise, false);
+            ctx.restored(target.id(), stand.by().name(), rise, false);
             ctx.log(new CombatEvent.Heal(target.id(), target.id(), rise));
         }
     }
