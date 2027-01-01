@@ -89,6 +89,14 @@ public record EffectSpec(
         return repeating(repeatSave == null ? null : repeatSave.ofSpell(casterId)).heldBy(casterId);
     }
 
+    /**
+     * Whether all that it does is to give whoever caused it Advantage on its own next attack roll against the bearer (Studied
+     * Attacks, Vex): an edge of that creature's, and nothing that hinders the bearer.
+     */
+    boolean onlyFavoursItsSource() {
+        return limits.nextAttack() == Limits.NextAttack.FROM_ITS_SOURCE_WITH_ADVANTAGE;
+    }
+
     /** What its bearer has of it. */
     Burden burden() {
         return new Burden(conditions, limits);

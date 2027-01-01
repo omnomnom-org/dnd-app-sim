@@ -65,16 +65,24 @@ final class StoryBook {
     private int roundSum;
     private int shortest = Integer.MAX_VALUE;
     private int longest;
+    private final long seed;
     private final StoryExchange exchange = new StoryExchange();
+    private final StoryFacts facts = new StoryFacts(STEPS);
+    private final StoryHappenings happenings = new StoryHappenings();
+    private final StoryExamples examples = new StoryExamples();
     private final StoryCourse wonCourse = new StoryCourse();
     private final StoryCourse lostCourse = new StoryCourse();
     private final StoryCourse undecidedCourse = new StoryCourse();
     /** Each side's maximum Hit Points in one fight; the creatures of every fight of a request have the same. */
     private Story.HpMax hpMax;
 
-    /** @param nodeById the node of every combatant id, iterated in the order in which the nodes are answered */
-    StoryBook(Map<String, String> nodeById) {
+    /**
+     * @param nodeById the node of every combatant id, iterated in the order in which the nodes are answered
+     * @param seed the seed of the request, which the example fights are named by
+     */
+    StoryBook(Map<String, String> nodeById, long seed) {
         this.nodeById = nodeById;
+        this.seed = seed;
         nodeById.values().forEach(node -> sums.computeIfAbsent(node, Sum::new));
     }
 
@@ -84,7 +92,10 @@ final class StoryBook {
         return new StoryWatch(fighters, id -> sums.get(nodeById.get(id)), exchange, also);
     }
 
-    /** The fight that {@code watch} has heard is over, with these creatures as they are now. */
+    /**
+     * The fight that {@code watch} has heard is over, with these creatures as they are now. The fights are closed in the
+     * order of their runs, from run 0.
+     */
     void close(StoryWatch watch, List<Combatant> fighters, Encounter.RunResult result) {
         int step = step(fighters, result.winner());
         ladder[step]++;
@@ -95,6 +106,13 @@ final class StoryBook {
         endedBy(step).merge(rounds, 1, Integer::sum);
         watch.acted().forEach(sum -> sum.firstTurn[step]++);
         courseOf(step).add(watch.course());
+        facts.add(step, watch.memory().facts());
+        happenings.add(watch.memory().moments());
+        examples.add(step, rounds, hp(fighters, Side.PARTY), hp(fighters, Side.ENEMY));
+    }
+
+    private static int hp(List<Combatant> fighters, Side side) {
+        return fighters.stream().filter(c -> c.side() == side).mapToInt(Combatant::hp).sum();
     }
 
     private static int maxHp(List<Combatant> fighters, Side side) {
@@ -137,6 +155,7 @@ final class StoryBook {
         List<String> order = List.copyOf(sums.keySet());
         return new Story(Arrays.stream(ladder).boxed().toList(), new Story.Rounds(roundSum, shortest, longest),
                 new Story.EndedIn(won, lost, undecided), nodes, exchange.links(order), exchange.deeds(order),
-                new Story.Hp(hpMax, wonCourse.told(), lostCourse.told(), undecidedCourse.told()));
+                new Story.Hp(hpMax, wonCourse.told(), lostCourse.told(), undecidedCourse.told()), facts.told(),
+                happenings.told(Arrays.stream(ladder).sum()), examples.told(seed, hpMax));
     }
 }

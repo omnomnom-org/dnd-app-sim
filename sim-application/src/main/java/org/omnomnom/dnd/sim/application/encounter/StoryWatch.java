@@ -62,6 +62,7 @@ final class StoryWatch implements FightWatch {
     private final Map<String, Seat> seats = new HashMap<>();
     private final EventSink also;
     private final StoryExchange exchange;
+    private final StoryMemory memory;
     /** The deeds under way, the latest first. */
     private final Deque<Deed> underWay = new ArrayDeque<>();
     private final List<StoryCourse.Left> course = new ArrayList<>();
@@ -81,6 +82,12 @@ final class StoryWatch implements FightWatch {
         this.also = also;
         this.exchange = exchange;
         fighters.forEach(c -> seats.put(c.id(), new Seat(c, sumOf.apply(c.id()))));
+        this.memory = new StoryMemory(fighters, id -> seats.get(id).sum.node);
+    }
+
+    /** What the fight remembers of itself until it is over. */
+    StoryMemory memory() {
+        return memory;
     }
 
     /** The fight is over: what each side had left at its start and at the end of each round, the first twelve at most. */
@@ -129,6 +136,7 @@ final class StoryWatch implements FightWatch {
                 // Nothing to count.
             }
         }
+        memory.accept(event);
         also.accept(event);
     }
 
@@ -151,6 +159,7 @@ final class StoryWatch implements FightWatch {
     @Override
     public void used(String by, String deed, boolean big) {
         counted(by, deed, big);
+        memory.used(by, deed, big);
     }
 
     @Override
@@ -159,11 +168,18 @@ final class StoryWatch implements FightWatch {
         if (big) {
             exchange.big(seats.get(by).sum.node, deed);
         }
+        memory.deedBegins(by, deed, big);
     }
 
     @Override
     public void deedEnds() {
         underWay.pop();
+        memory.deedEnds();
+    }
+
+    @Override
+    public void tookHold(String by, String on) {
+        memory.tookHold(by, on);
     }
 
     @Override
@@ -173,6 +189,7 @@ final class StoryWatch implements FightWatch {
 
     @Override
     public void turnCame(String who, TurnFate fate) {
+        memory.turnCame(who, fate);
         Seat seat = seats.get(who);
         seat.sum.came++;
         denied = fate == TurnFate.LOST ? seat : null;
@@ -199,6 +216,7 @@ final class StoryWatch implements FightWatch {
 
     @Override
     public void turnEnded(String who) {
+        memory.turnEnded(who);
         if (turn == null) {
             return;
         }
@@ -225,6 +243,7 @@ final class StoryWatch implements FightWatch {
 
     @Override
     public void aimed(String by, String at) {
+        memory.aimed(by, at);
         if (!isActing(by)) {
             return;
         }
@@ -237,6 +256,7 @@ final class StoryWatch implements FightWatch {
 
     @Override
     public void aimedAtFoes(String by) {
+        memory.aimedAtFoes(by);
         if (isActing(by)) {
             atFoe = true;
         }
@@ -246,6 +266,7 @@ final class StoryWatch implements FightWatch {
     public void hurt(String source, String target, int lost, boolean toZero, boolean died) {
         Seat from = seats.get(source);
         Seat to = seats.get(target);
+        memory.hurt(source, target, lost, toZero, died);
         to.sum.hpLost += lost;
         linked(from, to, lost, toZero, died);
         named(from, lost);
@@ -295,6 +316,7 @@ final class StoryWatch implements FightWatch {
 
     @Override
     public void healed(String healer, String target, int amount, boolean wasDown) {
+        memory.healed(healer, target, amount, wasDown);
         if (amount > 0) {
             StoryExchange.LinkSum link = exchange.link(seats.get(healer).sum.node, seats.get(target).sum.node);
             link.healing += amount;
