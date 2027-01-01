@@ -296,15 +296,10 @@ public final class SpellCatalog {
     public static final Spell POWER_WORD_KILL = new Spell("power-word-kill", "Power Word Kill", 9, CastingTime.ACTION, 60, false,
             new SpellKind.PowerWord(100, new SpellKind.Word.Kills(), new SpellKind.Word.Wounds(Dice.of(12, 12), DamageType.PSYCHIC)));
 
-    /** Those of the spells with an area, up to level 3, that are Evocations by the seed's school: the ones a hero's sheet names. */
-    public static final Set<String> EVOCATIONS_WITH_AN_AREA = Set.of(BURNING_HANDS.id(), MOONBEAM.id(), FIREBALL.id());
-
-    /**
-     * The Evocations with an area of level 4 and up. An evoker sculpts them as the others, but no sheet names them: the sheets of
-     * today's heroes, none of whom has one of these spells, stay as they are.
-     */
-    public static final Set<String> HIGHER_EVOCATIONS_WITH_AN_AREA = Set.of(VITRIOLIC_SPHERE.id(), ICE_STORM.id(), CONE_OF_COLD.id(),
-            FLAME_STRIKE.id(), FIRE_STORM.id(), SUNBURST.id(), METEOR_SWARM.id());
+    /** Those of the spells with an area that are Evocations by the seed's school: what an evoker sculpts, as its sheet names them. */
+    public static final Set<String> EVOCATIONS_WITH_AN_AREA = Set.of(BURNING_HANDS.id(), MOONBEAM.id(), FIREBALL.id(),
+            VITRIOLIC_SPHERE.id(), ICE_STORM.id(), CONE_OF_COLD.id(), FLAME_STRIKE.id(), FIRE_STORM.id(), SUNBURST.id(),
+            METEOR_SWARM.id());
 
     // ---- Healing -------------------------------------------------------------------------------
 
