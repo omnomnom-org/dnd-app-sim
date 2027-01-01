@@ -20,7 +20,7 @@ import java.util.Map;
  * @param links one for each pair of nodes with a number above 0
  * @param deeds what each node used
  * @param hp the Hit Points of the two sides, round by round
- * @param facts what was so in how many fights of each step, for a comparison of the better fights with the worse; added
+ * @param facts what was seen in how many fights of each step, for a comparison of the better fights with the worse; added
  *     over several requests by kind, a and b
  * @param course what happened in which round, in how many fights; added by what, who, deed and round
  * @param examples for each step that occurred, one fight from the middle of it; the examples of several requests are not
@@ -32,7 +32,8 @@ public record Story(
 
     /**
      * Something that was so in some of the fights. It says what was seen together with how the fights ended, not what caused
-     * what. {@code kind} is one of:
+     * what. Only {@code before} is fixed when a fight starts: an opening is chosen when the turn comes, from what has happened
+     * by then, and what it reaches depends on who still stands. {@code kind} is one of:
      *
      * <ul>
      * <li>{@code before}: the turn of the hero {@code a} comes before the turn of any monster of the kind {@code b}, in the
@@ -41,8 +42,9 @@ public record Story(
      *     one), the first deed aimed at the other side was {@code b}. Help, deeds on oneself, spells that mark (Hunter's
      *     Mark, Hex), reactions, opportunity attacks and legendary actions are no such deed; a turn without one counts for
      *     nothing. Out of the fights in which the node acted: {@link Node#firstTurn}.
-     * <li>{@code landed}: that use of {@code b}, one attack roll, casting or use of an action, took Hit Points or put an
-     *     effect on at least one of the other side. Out of the {@code open} with the same {@code a} and {@code b}.
+     * <li>{@code landed}: that use of {@code b}, one attack roll, casting or use of an action, took Hit Points from at
+     *     least one of the other side, or put a condition or a hindrance on it. Out of the {@code open} with the same
+     *     {@code a} and {@code b}.
      * <li>{@code caught2}: it did so on at least two. Out of the same.
      * </ul>
      *

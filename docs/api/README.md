@@ -500,9 +500,9 @@ statement about how likely the party is to win, which is what `winRate` is for.
 ### The story of the fight
 
 `"story": true` adds `story` to the answer: how the fights ended, how many rounds they took, what became of every
-turn, who did what to whom and with what, how the Hit Points went, what the fights had in common at their start and what
-happened in which round, counted over all runs, and one fight to look at for each ending. It changes nothing else of the
-answer and nothing of the fights.
+turn, who did what to whom and with what, how the Hit Points went, who came before which monsters and what each opened
+with, and what happened in which round, counted over all runs, and one fight to look at for each ending. It changes
+nothing else of the answer and nothing of the fights.
 
 ```json
 {"party": [{"type": "build", "level": 3, "genome": {"classSlug": "fighter"}},
@@ -678,9 +678,13 @@ ended with, and the arrays end with the longest of the fights. A creature at 0 h
 counted. `hpMax` is each side's maximum in one fight, the same in every fight of a request, so the share of the maximum
 left after round `n` is `party[n] / (fights * hpMax.party)`.
 
-**Facts** say what was so at the start of a fight, and in how many fights of each step of the ladder: `n` has the six
-entries of `ladder`, and a fight counts once in a fact. They say what was seen together, not what caused it. `a` is a
-node.
+**Facts** say what was seen in a fight, and in how many fights of each step of the ladder: `n` has the six entries of
+`ladder`, and a fight counts once in a fact. They say what was seen together, not what caused it. `a` is a node.
+
+Only `before` is fixed when the fight starts. An opening is chosen when the creature's turn comes and depends on what has
+happened by then (a wizard may well cast something else once a friend's spell holds the monsters), so `open` says what
+was done, not what made the difference between the fights. Read `landed` and `caught2` only as a share of the fights in
+which the node opened with that deed; they also depend on who still stands then.
 
 | `kind` | `b` | It was so in a fight if | A share of |
 |---|---|---|---|
@@ -692,11 +696,18 @@ node.
 A deed here is one casting, one attack roll with a weapon or one use of an action: the second attack of an Extra Attack
 is not part of the opening, the swing that goes on by Cleave is. Help, deeds on oneself, marks (Hunter's Mark, Hex),
 Reactions, Opportunity Attacks and Legendary Actions are never an opening, and a first turn without another deed has none.
-What a deed leaves behind to act later (ground, a push onto it) does not make it land. The list has at most 400 facts,
-those that held in the most fights: one that is missing held in no fight, unless the list is full.
+
+A hit that takes no Hit Points, because it is deflected, because Temporary Hit Points take all of it or because its target
+has none left, has taken none from anybody; what a miss still takes (Graze) is taken. What only gives the attacker
+Advantage on its own next attack roll against the target (Studied Attacks, Vex) is no hindrance. What a deed leaves
+behind to act later (ground, a push onto it) does not make it land.
+
+The list has at most 400 facts, those that held in the most fights: one that is missing held in no fight, unless the list
+is full.
 
 **Course** says what happened in which round, and in how many `fights`; a fight counts once for a row and a round.
-`who` is a node and `deed` a name, each `null` where the row has none.
+`who` is a node and `deed` a name, each `null` where the row has none. Each row is counted on its own and belongs to no
+single fight: there need be no fight with all of the most frequent ones, and to tell of one fight there are `examples`.
 
 | `what` | It happened in the round that |
 |---|---|

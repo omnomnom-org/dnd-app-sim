@@ -1978,17 +1978,18 @@ components:
           type: array
           maxItems: 400
           description: |
-            What was so at the start of a fight, and in how many fights of each step: seen together with the ending, which
-            does not say that one caused the other. At most 400, those that held in the most fights; one that is missing
-            held in no fight, unless the list is full.
+            What was seen in a fight, and in how many fights of each step: seen together with the ending, which does not
+            say that one caused the other. Only `before` is fixed when the fight starts. At most 400, those that held in
+            the most fights; one that is missing held in no fight, unless the list is full.
           items: { $ref: '#/components/schemas/StoryFact' }
         course:
           type: array
           maxItems: 400
           description: |
-            What happened in which round, 1 to 12. Only rows that were so in at least one fight in twenty of `runs`, rounded
-            down and never less than one; at most 400, those of the most fights. Sorted by round and then by `fights`. A row
-            that is missing is therefore not 0.
+            What happened in which round, 1 to 12. Each row is counted on its own and belongs to no single fight
+            (`examples` is for one fight). Only rows that were so in at least one fight in twenty of `runs`, rounded down
+            and never less than one; at most 400, those of the most fights. Sorted by round and then by `fights`. A row that
+            is missing is therefore not 0.
           items: { $ref: '#/components/schemas/StoryMoment' }
         examples:
           type: array
@@ -2012,8 +2013,12 @@ components:
             whether or not the fight lasted so long; a share of all fights (`ladder`). `open`: `a` opened with deed `b`,
             the first deed aimed at an opponent in the first turn it (of a kind: the first of them) could act in; help,
             deeds on oneself, marks, Reactions, Opportunity Attacks and Legendary Actions are passed over; a share of the
-            fights in which `a` acted (`firstTurn` of its node). `landed`: that opening took Hit Points from an opponent
-            or put a hold on one; `caught2`: on two or more; both a share of the `open` with the same `a` and `b`.
+            fights in which `a` acted (`firstTurn` of its node). An opening is chosen when the turn comes and depends on
+            what has happened by then: it says what was done, not what made the difference. `landed`: that opening took
+            Hit Points from an opponent or put a hold on one; `caught2`: on two or more. Read both only as a share of the
+            `open` with the same `a` and `b`; they also depend on who still stands then. A hit that takes no Hit Points
+            (deflected, or taken whole by Temporary Hit Points) has taken none, and what only gives the attacker Advantage
+            on its own next attack roll (Studied Attacks, Vex) is no hold.
         a: { type: string, description: A key of `nodes`. }
         b: { type: string, description: 'For `before` a key of `nodes`, else the name of a deed.' }
         n:

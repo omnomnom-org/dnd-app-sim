@@ -27,9 +27,9 @@ final class StoryUses {
         final int number;
         /** The heroes that stood above 0 Hit Points when it began, if a monster uses it. */
         final Set<String> standing;
-        /** Those of the other side that it took damage from while it was under way. */
+        /** Those of the other side that lost Hit Points to it while it was under way. */
         final Set<String> damaged = new HashSet<>();
-        /** Those of the other side that it put an effect on while it was under way. */
+        /** Those of the other side that it put a condition or a hindrance on while it was under way. */
         final Set<String> held = new HashSet<>();
         boolean big;
         /** It was aimed at the other side. */
