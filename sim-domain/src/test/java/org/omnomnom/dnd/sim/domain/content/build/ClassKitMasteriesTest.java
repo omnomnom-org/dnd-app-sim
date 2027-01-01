@@ -2,6 +2,7 @@ package org.omnomnom.dnd.sim.domain.content.build;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
@@ -119,7 +120,7 @@ class ClassKitMasteriesTest {
      */
     @ParameterizedTest
     @ValueSource(ints = {1, 5, 20})
-    void noWeaponThatAHeroCanCarryHasPushOrTopple(int level) {
+    void noWeaponThatAHeroCanCarryHasPushToppleOrNick(int level) {
         Set<Mastery> carried = EnumSet.noneOf(Mastery.class);
         for (String classSlug : WITH_MASTERY) {
             ClassKit kit = kit(classSlug, level, HeroHabits.RULES_25);
@@ -139,7 +140,7 @@ class ClassKitMasteriesTest {
             }
         }
 
-        assertThat(carried).isNotEmpty().doesNotContain(Mastery.PUSH, Mastery.TOPPLE);
+        assertThat(carried).isNotEmpty().doesNotContain(Mastery.PUSH, Mastery.TOPPLE, Mastery.NICK);
     }
 
     @ParameterizedTest
@@ -201,5 +202,11 @@ class ClassKitMasteriesTest {
                 .doesNotHaveDuplicates()
                 .isSorted()
                 .contains(Gear.LONGSWORD, "War Pick");
+    }
+
+    @Test
+    void everyPropertyButNickIsPlayed() {
+        assertThat(Arrays.stream(Mastery.values()).filter(mastery -> !mastery.isPlayed()))
+                .containsExactly(Mastery.NICK);
     }
 }

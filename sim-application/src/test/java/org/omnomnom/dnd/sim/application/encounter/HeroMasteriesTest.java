@@ -224,7 +224,8 @@ class HeroMasteriesTest {
         HeroView main = view(hero(5, gear(BuildClass.FIGHTER, LONGSWORD, true, false), LONGSWORD));
 
         assertThat(row(second, "Weapon Mastery").grade()).isEqualTo("partial");
-        assertThat(second.fidelity()).isNotEqualTo(main.fidelity());
+        assertThat(second.fidelity().text()).contains("Weapon Mastery");
+        assertThat(main.fidelity().text()).doesNotContain("Weapon Mastery").isNotEmpty();
     }
 
     /** A list of which nothing is played leaves the rows as they are for a hero who names none. */

@@ -7,7 +7,6 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
-import org.omnomnom.dnd.sim.domain.combat.Mastery;
 import org.omnomnom.dnd.sim.domain.content.FeatureFidelity;
 import org.omnomnom.dnd.sim.domain.content.build.HeroFidelity;
 import org.omnomnom.dnd.sim.domain.content.build.MasteryRules;
@@ -48,7 +47,7 @@ final class MasteryReport {
 
     private static boolean playsItsProperty(AttackProfile attack) {
         AttackProfile.Wielding wielding = attack.wielding();
-        return wielding != null && wielding.mastery() != null && wielding.mastery() != Mastery.NICK;
+        return wielding != null && wielding.mastery() != null && wielding.mastery().isPlayed();
     }
 
     private static List<HeroView.Note> notes(

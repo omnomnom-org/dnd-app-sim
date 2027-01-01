@@ -83,6 +83,16 @@ class HeroMasteriesApiTest {
         assertThat(hero.get("from").propertyNames()).isNotEmpty().doesNotContain("masteries");
     }
 
+    /** Nor does an empty list ask a member that names no level for one. */
+    @Test
+    void anEmptyListNeedsNoLevel() throws Exception {
+        String member = "{\"type\":\"build\",\"genome\":{\"classSlug\":\"fighter\"}%s}";
+        String body = "{\"level\":5,\"party\":[%s],\"enemies\":[{\"monsterSlug\":\"troll\",\"count\":1}],\"runs\":20,\"seed\":7}";
+
+        assertThat(raw(ENCOUNTER, body.formatted(member.formatted(",\"masteries\":[]")), 200))
+                .isEqualTo(raw(ENCOUNTER, body.formatted(member.formatted("")), 200));
+    }
+
     @Test
     void refusedNamesNameTheirPlace() throws Exception {
         JsonNode problem = encounter(fighter(",\"masteries\":[\"Club\",\"Whip?\",\"Club\"]"), 422);
