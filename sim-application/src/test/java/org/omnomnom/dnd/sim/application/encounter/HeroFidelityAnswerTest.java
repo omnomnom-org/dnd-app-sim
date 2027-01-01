@@ -76,7 +76,8 @@ class HeroFidelityAnswerTest {
         assertThat(fidelity(BuildClass.RANGER, 5).entries()).filteredOn(entry -> "Spellcasting".equals(entry.name()))
                 .singleElement()
                 .extracting(HeroView.Graded::grade, HeroView.Graded::text).containsExactly("partial",
-                        "They cast only a short standard list: Hunter's Mark, Cure Wounds and Ensnaring Strike.");
+                        "From a short standard list they cast only Hunter's Mark and Cure Wounds: "
+                                + "the Mark's Concentration shuts out Ensnaring Strike.");
         assertThat(names(chosen(BuildClass.RANGER, 5, null, List.of()))).isNotEmpty().doesNotContain("Spellcasting");
     }
 

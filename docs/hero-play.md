@@ -730,6 +730,10 @@ Each Arcanum is cast once without a slot, takes no place among the prepared spel
 Word and Mass Cure Wounds of the Life domain, Flame Strike of the Oath of Devotion and the bard's Power Words are listed as
 always prepared. The cantrip a druid's land gives is not among the chosen cantrips.
 
+A ranger has Ensnaring Strike on its list and does not cast it: Hunter's Mark, which it always has, holds its Concentration
+(no cast in 4,800 fights at levels 2 to 20). Naming the prepared spells changes next to nothing: with Ensnaring Strike named
+it was cast once in 9,600 fights.
+
 ### Weapon masteries
 
 A member with a level may send `masteries`, the weapons whose property the hero uses ([the field](api/openapi.yaml)); that

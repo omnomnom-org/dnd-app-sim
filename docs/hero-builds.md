@@ -485,7 +485,7 @@ better in a later version of the simulator, when one more spell that the class a
 - **What is played** is read from the hero that is built. A spell the engine does not play may be named; the answer
   says so, and the hero does without it. **For a paladin and a ranger, picking changes little**: few of their spells are
   played (three of a paladin's; five of a ranger's: Hunter's Mark, Cure Wounds, Ensnaring Strike, Entangle and Spike
-  Growth). Picks make a difference for wizard (25 spells and cantrips played, and Mage Armor), sorcerer (24, and Mage
+  Growth; of those, Ensnaring Strike is next to never cast, as Hunter's Mark holds the Concentration). Picks make a difference for wizard (25 spells and cantrips played, and Mage Armor), sorcerer (24, and Mage
   Armor), druid (16), cleric (15), bard and warlock (13 each). The bard casts most damage spells of level 4 and higher
   only through Magical Secrets and Magical Discoveries.
 

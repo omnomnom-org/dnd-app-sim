@@ -61,7 +61,7 @@ druid		druid-spellcasting	Spellcasting	1	1	partial	main	side	weak		CasterPackage
 druid		druid-wild-shape	Wild Shape	2	2	partial	side	side	weak		WildShapeFeature, BeastForms, WildShapeTactics	duel@5:griffon	They have a single Beast form, taken only once no spell slot is left, and only when it beats their cantrip.	5:+0.03/+0.00 11:+0.00/+0.00 17:+0.00/+0.00	
 druid		druid-wild-companion	Wild Companion	2	2	not-played		side	weak				Wild Companion is not played: no familiar.		
 druid		druid-subclass	Druid Subclass	3	3	no-effect					only names the subclass; its own features have rows				
-druid	circle-of-the-land	land-circle-of-the-land-spells	Circle of the Land Spells	3	3	partial	main	side	weak		CasterPackages, AreaSpellTactics	fight@5	Only the Arid land's Fire Bolt, Burning Hands, Fireball and Blight are theirs; no other land can be chosen.		
+druid	circle-of-the-land	land-circle-of-the-land-spells	Circle of the Land Spells	3	3	partial	main	side	weak		CasterPackages, AreaSpellTactics	fight@5	Of the Circle Spells they have only the damage spells of the Arid land; no other land can be chosen.		
 druid	circle-of-the-land	land-lands-aid	Land's Aid	3	3	not-played		main	weak				Land's Aid is not played: no burst that hurts enemies and heals an ally.		
 druid		druid-ability-score-improvement	Ability Score Improvement	4	4	full	side				AbilityProgression.at	fight@5		5:+0.04/+0.01 11:+0.06/+0.04 17:+0.14/+0.04	
 druid		druid-wild-resurgence	Wild Resurgence	5	5	not-played		side	weak				Wild Resurgence is not played: slots and uses of Wild Shape are not exchanged.		
@@ -146,7 +146,7 @@ paladin		paladin-aura-expansion	Aura Expansion	18	18	not-played		side	weak				Au
 paladin		paladin-epic-boon	Epic Boon	19	19	partial	side	side	weak		AbilityProgression.at	built	Of the Epic Boon only the ability score increase counts; the power of a boon is not played.		
 paladin	oath-of-devotion	devotion-holy-nimbus	Holy Nimbus	20	20	not-played		main	weak				Holy Nimbus is not played: their aura does not burn enemies.		
 ranger		ranger-favored-enemy	Favored Enemy	1	1	full	main				SpellCatalog.HUNTERS_MARK; uses from BuildProgression	fight@1		5:+0.08/+0.06 11:+0.12/+0.05 17:+0.23/+0.04	
-ranger		ranger-spellcasting	Spellcasting	1	1	partial	main	side	weak		CasterPackages, TacticalPolicy	fight@5	They cast only a short standard list: Hunter's Mark, Cure Wounds and Ensnaring Strike.		
+ranger		ranger-spellcasting	Spellcasting	1	1	partial	main	side	weak		CasterPackages, TacticalPolicy	fight@5	From a short standard list they cast only Hunter's Mark and Cure Wounds: the Mark's Concentration shuts out Ensnaring Strike.		
 ranger		ranger-weapon-mastery	Weapon Mastery	1	1	full	side				WeaponMasteries; Nick does nothing, as the extra attack of a Light weapon is not played	fight@5			
 ranger		ranger-deft-explorer	Deft Explorer	2	2	no-effect					skills and languages are not modelled				? skills are not modelled; with Rolls.escapes adding proficiency it would help to break free of a grip
 ranger		ranger-fighting-style	Fighting Style	2	2	full	side				CharacterCompiler, GreatWeaponFightingFeature; Two-Weapon Fighting does nothing and Druidic Warrior is not offered	fight@3		5:-0.01/+0.04 11:+0.04/+0.03 17:+0.01/+0.00	
