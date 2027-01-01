@@ -16,6 +16,7 @@ import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageResponse;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
+import org.omnomnom.dnd.sim.domain.core.Size;
 
 /**
  * An engine-ready monster, independent of placement. Immutable, so one template spawns any number of fights.
@@ -33,6 +34,7 @@ import org.omnomnom.dnd.sim.domain.core.DamageType;
  *     legendary action are among the {@code legendaryOptions}
  * @param specialMoves the actions and bonus actions that move it (a charge, a teleport), in the transcription's order
  * @param selfSpells the spells of its action Spellcasting that it casts on itself, at will
+ * @param size its size, the larger one where the stat block names two; a spawned monster does not have it yet
  */
 public record MonsterTemplate(
         String slug,
@@ -55,7 +57,8 @@ public record MonsterTemplate(
         MonsterFidelity fidelity,
         List<SaveAction> saveActions,
         List<SpecialMove> specialMoves,
-        List<SelfSpell> selfSpells) {
+        List<SelfSpell> selfSpells,
+        Size size) {
 
     public MonsterTemplate {
         saveBonuses = Map.copyOf(saveBonuses);

@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -91,14 +92,31 @@ class ScenarioTest {
         return plan.stream().map(MonsterTemplate::slug).toList();
     }
 
+    /**
+     * Whether the rule makes no scenario of this id for a party of two to six: above High at level 5 it makes no pack for two or
+     * three characters.
+     */
+    private static boolean leftOutForAParty(int size, String id) {
+        return size <= 3 && id.equals("party-l5-pack-above-high");
+    }
+
+    /**
+     * The shapes and difficulties that the rule makes no scenario of for a lone hero: nothing to buy, or nothing that the step
+     * below would not have bought. Whether one is left out does not hang on the other difficulties of the set.
+     */
+    private static final Set<String> SOLO_LEFT_OUT = Set.of("solo-l3-single-high", "solo-l3-pack-above-high", "solo-l3-swarm-easy",
+            "solo-l3-mixed-easy", "solo-l5-single-above-high", "solo-l5-swarm-moderate", "solo-l5-swarm-above-high",
+            "solo-l5-mixed-moderate", "solo-l5-mixed-above-high");
+
     @Test
     void everyLevelHasItsOwnLibraryInAllFourShapes() {
-        assertThat(library.get(3)).hasSize(13);
-        assertThat(library.get(5)).hasSize(14);
-        assertThat(library.get(11)).hasSize(12);
-        assertThat(library.get(17)).hasSize(12);
         for (int level : new int[] {3, 5, 11, 17}) {
             List<Scenario> set = library.get(level);
+            String prefix = "solo-l" + level + "-";
+            assertThat(set).extracting(Scenario::id).containsExactlyInAnyOrderElementsOf(Stream.of(Shape.values())
+                    .flatMap(shape -> ScenarioLibrary.difficulties(level).stream().map(d -> prefix + shape.code() + "-" + d.code()))
+                    .filter(id -> !SOLO_LEFT_OUT.contains(id))
+                    .toList());
             // No level plays another level's encounters: level 5 used to play the level 3 list.
             assertThat(set).isNotEmpty().allSatisfy(s -> {
                 assertThat(s.id()).isEqualTo("solo-l" + level + "-" + s.shape().code() + "-" + s.difficulty().code());
@@ -313,14 +331,32 @@ class ScenarioTest {
                 });
             }
         }
-        // Every party of two to six has every shape at every difficulty of the level; a party of one lacks those a leader and
-        // one follower cannot make.
+        // Every party of two to six has every shape at every difficulty of the level, with the one exception above; a party of one
+        // lacks those a leader and one follower cannot make.
         for (int size = 2; size <= 6; size++) {
             for (int level : new int[] {3, 5, 11, 17}) {
-                assertThat(party(size, level)).as("party of %d, level %d", size, level).hasSize(3 * PartyScenarios.difficulties(level).size());
+                int members = size;
+                String prefix = "party-l" + level + "-";
+                assertThat(party(size, level)).as("party of %d, level %d", size, level).extracting(PartyScenario::id)
+                        .containsExactlyInAnyOrderElementsOf(EncounterRule.PARTY_SHAPES.stream()
+                                .flatMap(shape -> PartyScenarios.difficulties(level).stream()
+                                        .map(d -> prefix + shape.code() + "-" + d.code()))
+                                .filter(id -> !leftOutForAParty(members, id))
+                                .toList());
             }
         }
-        assertThat(party(1, 3)).hasSize(4);
+    }
+
+    @Test
+    void aPartyOfOneHasTheScenariosItsBudgetCanMake() {
+        // Typed here and not asked of the rule: nothing else but the recorded libraries would notice if the rule lost one.
+        Map<Integer, List<String>> byLevel = Map.of(
+                3, List.of("party-l3-pack-moderate", "party-l3-swarm-moderate", "party-l3-swarm-high", "party-l3-mixed-high"),
+                5, List.of("party-l5-pack-high", "party-l5-swarm-high"),
+                11, List.of("party-l11-pack-moderate", "party-l11-pack-high", "party-l11-swarm-moderate", "party-l11-swarm-high"),
+                17, List.of("party-l17-pack-moderate", "party-l17-swarm-moderate", "party-l17-mixed-moderate"));
+        byLevel.forEach((level, ids) -> assertThat(party(1, level)).as("party of one, level %d", level)
+                .extracting(PartyScenario::id).containsExactlyInAnyOrderElementsOf(ids));
     }
 
     @Test

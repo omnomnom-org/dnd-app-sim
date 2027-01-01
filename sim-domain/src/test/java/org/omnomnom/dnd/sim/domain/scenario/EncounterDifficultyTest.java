@@ -1,6 +1,7 @@
 package org.omnomnom.dnd.sim.domain.scenario;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -10,6 +11,8 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCatalog;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterTemplate;
@@ -59,6 +62,16 @@ class EncounterDifficultyTest {
         assertThat(Budget.of(party(5, 3)).moderate()).isEqualTo(1_125);
         // Levels 1, 5 and 20: 50 + 500 + 6,400; 75 + 750 + 13,200; 100 + 1,100 + 22,000.
         assertThat(Budget.of(List.of(1, 5, 20))).isEqualTo(new Budget(6_950, 14_025, 23_200));
+    }
+
+    /** A party's budget has the three figures of the rules; the simulator's own steps are not asked of it. */
+    @ParameterizedTest
+    @EnumSource(value = Difficulty.class, names = {"EASY", "ABOVE_HIGH"})
+    void aStepOfTheSimulatorsOwnIsNoBudgetOfTheRules(Difficulty own) {
+        Budget budget = Budget.of(party(4, 5));
+
+        assertThatThrownBy(() -> budget.at(own)).isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("the rules have no " + own.code() + " budget");
     }
 
     @Test
@@ -126,26 +139,31 @@ class EncounterDifficultyTest {
     void everyScenarioOfTheLibrariesRatesAsItsIdSays() {
         List<String> wrong = new ArrayList<>();
         List<String> seen = new ArrayList<>();
+        MonsterRoster roster = MonsterRoster.load(monsters, xpByCr);
+        int planned = 0;
         for (int level : IntStream.of(3, 5, 11, 17).toArray()) {
+            planned += EncounterRule.soloLibrary(roster, level, ScenarioLibrary.difficulties(level)).size();
             for (Scenario scenario : ScenarioLibrary.load(monsters, xpByCr, level)) {
-                rate(scenario.id(), party(1, level), scenario.plan(), seen, wrong);
+                rate(scenario.id(), scenario.shape(), party(1, level), scenario.plan(), seen, wrong);
             }
             for (int size = 1; size <= 6; size++) {
+                planned += EncounterRule.partyLibrary(roster, level, size, PartyScenarios.difficulties(level)).size();
                 for (PartyScenario scenario : PartyScenarios.load(monsters, xpByCr, size, level)) {
-                    rate(scenario.id() + " for " + size, party(size, level), scenario.plan(), seen, wrong);
+                    rate(scenario.id(), scenario.shape(), party(size, level), scenario.plan(), seen, wrong);
                 }
             }
         }
-        // 51 of a lone hero and 103 of the six party sizes.
-        assertThat(seen).hasSize(154);
+        assertThat(seen).isNotEmpty().hasSize(planned);
         assertThat(wrong).isEmpty();
     }
 
-    private static void rate(String id, List<Integer> levels, List<MonsterTemplate> enemies, List<String> seen, List<String> wrong) {
+    /** The id ends in its shape and its whole difficulty: "-pack-above-high" ends in "-high" as well. */
+    private static void rate(String id, Shape shape, List<Integer> levels, List<MonsterTemplate> enemies, List<String> seen,
+            List<String> wrong) {
         String code = rating(levels, enemies).code();
         seen.add(id);
-        if (!id.split(" ")[0].endsWith("-" + code)) {
-            wrong.add(id + " rates " + code);
+        if (!id.endsWith("-" + shape.code() + "-" + code)) {
+            wrong.add(id + " for " + levels.size() + " rates " + code);
         }
     }
 }

@@ -45,7 +45,7 @@ public record EncounterDifficulty(int xp, Budget budget, Rating rating, double c
                 case LOW -> low;
                 case MODERATE -> moderate;
                 case HIGH -> high;
-                case EASY -> throw new IllegalArgumentException("the rules have no easy budget");
+                case EASY, ABOVE_HIGH -> throw new IllegalArgumentException("the rules have no " + difficulty.code() + " budget");
             };
         }
     }

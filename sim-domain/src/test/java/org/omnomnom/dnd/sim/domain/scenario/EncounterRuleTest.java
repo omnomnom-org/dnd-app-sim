@@ -212,7 +212,9 @@ class EncounterRuleTest {
                 }
             }
         }
-        assertThat(libraries).hasSize(2 * 20 * 15 * 7);
+        // Every choice of one difficulty or more, whatever their number is.
+        int sets = (1 << Difficulty.values().length) - 1;
+        assertThat(libraries).hasSize(2 * 20 * sets * 7);
         assertThat(libraries.stream().mapToInt(List::size).sum()).isGreaterThan(20_000);
         for (List<Plan> library : libraries) {
             assertThat(library.stream().map(plan -> plan.groups().stream().map(g -> g.count() + " " + g.monster().slug()).toList()))
