@@ -798,9 +798,8 @@ Creatures are named by their ids throughout, not by their kinds: a party member 
   lot of damage. Moving is no deed.
 - `used` tells the two apart. It is true where somebody did something: an attack, a casting, an action, a Reaction. It
   is false for what only comes about, which is not to be told as something that was used: `Regeneration`, a natural 20
-  on a `Death Saving Throw`, `Relentless Rage` or `Relentless Endurance`, an aura, lasting damage,
-  a condition that a hold puts on later (a commanded creature falls prone), and damage that a creature takes in as Hit
-  Points (`Absorption`).
+  on a `Death Saving Throw`, the Hit Points of a `Relentless Rage`, an aura, lasting damage, a condition that a hold
+  puts on later (a commanded creature falls prone), and damage that a creature takes in as Hit Points (`Absorption`).
 - `name` is always one to show. `Other damage` and `Other healing` are left for what nothing names.
 - `outOfTurn` marks what is not a deed of the turn it is listed in: a Reaction, a Legendary Action, an aura, anything of
   somebody else. Lasting damage belongs to its source and is listed in the turn in which it fell.
