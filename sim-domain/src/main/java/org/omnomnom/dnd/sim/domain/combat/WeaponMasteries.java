@@ -126,7 +126,7 @@ final class WeaponMasteries {
     private void push(WeaponHit hit) {
         Combatant self = hit.self();
         boolean lastOfItsTurn = hit.source() == WeaponAttackResolver.Source.ACTION && hit.turn() != null
-                && !hit.turn().hasAnotherAttack(self.extraAttacks());
+                && !hit.turn().hasAnotherAttack(self);
         if (lastOfItsTurn && hit.target().size().compareTo(Size.LARGE) <= 0) {
             riders.push(hit.target(), self, new ForcedMove(ForcedMove.Way.AWAY, PUSH_FT));
         }

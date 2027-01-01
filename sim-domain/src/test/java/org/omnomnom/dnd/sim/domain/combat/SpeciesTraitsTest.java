@@ -469,6 +469,16 @@ class SpeciesTraitsTest {
     }
 
     @Test
+    void aMissBeforeAnActionSurgeIsNotTheLastOfTheTurnEither() {
+        Combatant human = new Combatant(SpeciesSheets.of(
+                base().resources(List.of(new ResourceSpec(ResourceIds.ACTION_SURGE, 1, Recharge.FULL, Recharge.FULL))),
+                Species.HUMAN));
+
+        assertThat(attacksInRound(human, 2, BLADE)).isZero();
+        assertThat(human.resourceCount(ResourceIds.HEROIC_INSPIRATION)).isEqualTo(1);
+    }
+
+    @Test
     void aRollWithDisadvantageIsNotRolledAgain() {
         // a bow beside an enemy
         Combatant human = of(Species.HUMAN);

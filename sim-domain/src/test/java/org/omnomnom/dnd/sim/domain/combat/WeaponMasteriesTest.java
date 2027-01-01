@@ -417,6 +417,43 @@ class WeaponMasteriesTest {
         assertThat(foe.position()).isEqualTo(at(8, 5));
     }
 
+    private static final ResourceSpec A_SURGE = new ResourceSpec(ResourceIds.ACTION_SURGE, 2, Recharge.FULL, Recharge.FULL);
+
+    /** With an Action Surge to come, the last attack of the Attack action is not the last of the turn. */
+    @Test
+    void aPushWaitsForTheLastAttackOfAnActionSurge() {
+        Combatant hero = wielder(it -> it.extraAttacks(1).resources(List.of(A_SURGE)));
+        Combatant foe = beside();
+        Skirmish fight = fight(hero, foe);
+        TurnApi turn = fight.turnOf(hero, 30);
+
+        assertThat(turn.attack(foe, blade(Mastery.PUSH))).isPresent();
+        assertThat(turn.attack(foe, blade(Mastery.PUSH))).isPresent();
+        assertThat(foe.position()).as("the surge is still to come").isEqualTo(at(6, 5));
+
+        assertThat(turn.actionSurge()).isTrue();
+        assertThat(turn.attack(foe, blade(Mastery.PUSH))).isPresent();
+        assertThat(foe.position()).isEqualTo(at(6, 5));
+
+        assertThat(turn.attack(foe, blade(Mastery.PUSH))).isPresent();
+        assertThat(foe.position()).as("the second use of the day is none of this turn").isEqualTo(at(8, 5));
+    }
+
+    @Test
+    void oneTurnHasOneCleaveWithAnActionSurgeToo() {
+        Combatant hero = wielder(it -> it.resources(List.of(A_SURGE)));
+        Combatant first = beside();
+        Combatant second = foe("second", at(6, 6));
+        Skirmish fight = fight(hero, first, second);
+        TurnApi turn = fight.turnOf(hero, 30);
+        assertThat(turn.attack(first, blade(Mastery.CLEAVE))).isPresent();
+        assertThat(turn.actionSurge()).isTrue();
+
+        assertThat(turn.attack(first, blade(Mastery.CLEAVE))).isPresent();
+
+        assertThat(attacks(fight)).hasSize(3);
+    }
+
     @Test
     void anOpportunityAttackPushesNobodyOffItsWalk() {
         AttackProfile hammer = blade(Mastery.PUSH);

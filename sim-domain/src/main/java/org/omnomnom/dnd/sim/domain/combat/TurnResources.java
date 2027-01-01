@@ -22,6 +22,10 @@ public final class TurnResources {
     int bonusStrikes;
     /** One attack of this turn's Attack action has gone to something else ({@link TurnApi#breathe}). */
     boolean breathed;
+    /** The action was spent on something, and not merely lost to the Bonus Action. */
+    private boolean actionTaken;
+    /** An Action Surge was used this turn: the action there is, if any, is the one it gave. */
+    private boolean surged;
     /** A spell slot was expended this turn. */
     boolean slotSpent;
     /** A spell of level 1 or higher was cast this turn, with or without a slot. */
@@ -62,7 +66,27 @@ public final class TurnResources {
 
     void spendAction() {
         action = false;
+        actionTaken = true;
         bonus &= !actionOrBonus;
+    }
+
+    /**
+     * Give back the action that has been taken, once on a turn, when all its attacks are made. A breath takes the place of an
+     * attack of the Attack action, so the further action allows one again. Returns false, with nothing changed, otherwise.
+     */
+    boolean surge() {
+        if (!actionTaken || action || attacksRemaining > 0 || surged) {
+            return false;
+        }
+        action = true;
+        surged = true;
+        breathed = false;
+        return true;
+    }
+
+    /** Whether the action is there for the Magic action: the one an Action Surge gives is not. */
+    boolean allowsMagicAction() {
+        return action && !surged;
     }
 
     void spendBonus() {
@@ -197,13 +221,16 @@ public final class TurnResources {
 
     /**
      * Whether the turn has an attack left beside the one now being resolved, which is not paid for yet: of the Attack action with
-     * its Extra Attacks, of a buff, or a strike that a feature gives.
+     * its Extra Attacks, of a buff, a strike that a feature gives, or of the further action that an Action Surge has still to give.
      *
-     * @param extraAttacks how many attacks beside the first the creature's Attack action makes
+     * @param self the creature whose turn it is
      */
-    public boolean hasAnotherAttack(int extraAttacks) {
-        int ofTheAction = action ? 1 + extraAttacks : attacksRemaining;
-        return ofTheAction + extraAttackActions + bonusStrikes > 1;
+    public boolean hasAnotherAttack(Combatant self) {
+        int ofOneAction = 1 + self.extraAttacks();
+        int ofTheAction = action ? ofOneAction : attacksRemaining;
+        boolean surgeToCome = !surged && self.resourceCount(ResourceIds.ACTION_SURGE) > 0;
+        int ofASurge = surgeToCome ? ofOneAction : 0;
+        return ofTheAction + extraAttackActions + bonusStrikes + ofASurge > 1;
     }
 
     /** One of the strikes that a feature of {@code self} gave is made, and the feature is told so: it may take back the others. */

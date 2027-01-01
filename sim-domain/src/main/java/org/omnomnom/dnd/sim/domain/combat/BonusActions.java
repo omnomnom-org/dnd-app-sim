@@ -3,10 +3,11 @@ package org.omnomnom.dnd.sim.domain.combat;
 import java.util.OptionalInt;
 import java.util.function.BooleanSupplier;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
+import org.omnomnom.dnd.sim.domain.dice.Dice;
 
 /**
- * What a creature's features let it do with a Bonus Action: Lay on Hands, a feature that lasts, a form taken or left, the mark moved
- * on, Steady Aim, a Dash, a Disengage. Each takes the Bonus Action when it is legal, and otherwise changes nothing. Whether the
+ * What a creature's features let it do with a Bonus Action: Lay on Hands, Second Wind, a feature that lasts, a form taken or
+ * left, the mark moved on, Steady Aim, a Dash, a Disengage. Each takes the Bonus Action when it is legal, and otherwise changes nothing. Whether the
  * creature can act at all is for whoever calls to ask.
  */
 final class BonusActions {
@@ -38,6 +39,24 @@ final class BonusActions {
         self.spendResource(ResourceIds.LAY_ON_HANDS, draw);
         turn.spendBonus();
         ctx.log(new CombatEvent.Heal(self.id(), target.id(), healed));
+        return OptionalInt.of(healed);
+    }
+
+    /**
+     * Second Wind (Fighter): "As a Bonus Action, you can use it to regain Hit Points equal to 1d10 plus your Fighter level."
+     * Returns the Hit Points regained, or empty without a use or a Bonus Action.
+     */
+    static OptionalInt secondWind(Combatant self, TurnResources turn, Effects effects, FightContext ctx) {
+        if (!turn.bonus || self.resourceCount(ResourceIds.SECOND_WIND) <= 0) {
+            return OptionalInt.empty();
+        }
+        int rolled = Dice.of(1, 10, self.level()).roll(ctx.rng().stream(self.id() + ":second-wind"));
+        ctx.aimed(self.id(), self.id());
+        int healed = effects.heal(self, self, rolled);
+        self.spendResource(ResourceIds.SECOND_WIND, 1);
+        turn.spendBonus();
+        ctx.log(CombatEvent.AbilityUse.harmless(self.id(), FighterUses.SECOND_WIND, SaveAction.Cost.BONUS_ACTION.code()));
+        ctx.log(new CombatEvent.Heal(self.id(), self.id(), healed));
         return OptionalInt.of(healed);
     }
 

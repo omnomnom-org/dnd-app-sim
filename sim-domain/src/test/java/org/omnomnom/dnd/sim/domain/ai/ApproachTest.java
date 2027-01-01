@@ -93,6 +93,16 @@ class ApproachTest {
         }
 
         @Override
+        public OptionalInt secondWind() {
+            return api.secondWind();
+        }
+
+        @Override
+        public boolean actionSurge() {
+            return api.actionSurge();
+        }
+
+        @Override
         public boolean dashForBonusAction() {
             return api.dashForBonusAction();
         }

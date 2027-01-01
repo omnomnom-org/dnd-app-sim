@@ -3,6 +3,7 @@ package org.omnomnom.dnd.sim.domain.combat;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
+import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Passage;
@@ -15,8 +16,9 @@ import org.omnomnom.dnd.sim.domain.grid.Route;
  *
  * <p>A turn can end before its policy is done: an opportunity attack on the creature's own walk can drop it or leave
  * it Incapacitated (Stunned, say). From then on every action and bonus action it asks for is illegal: an attack, a
- * spell, a Dash, a Disengage, Lay on Hands, Steady Aim, a move of a mark, a save action, a special move. The seed's text of
- * the condition (SRD 5.2.1) is the rule: "Inactive. You can't take any action, Bonus Action, or Reaction."
+ * spell, a Dash, a Disengage, Lay on Hands, Second Wind, Action Surge, Steady Aim, a move of a mark, a save action, a special
+ * move. The seed's text of the condition (SRD 5.2.1) is the rule: "Inactive. You can't take any action, Bonus Action, or
+ * Reaction."
  *
  * <p>A walk is not in that list. That text says nothing of movement, so being Incapacitated does not by itself stop
  * a creature walking: a walk is refused, and a walk in progress ends, only when the creature is not conscious, its
@@ -277,6 +279,21 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
     @Override
     public OptionalInt layOnHands(Combatant target) {
         return canAct() ? BonusActions.layOnHands(self, target, resources, resolvers.effects(), resolvers.ctx()) : OptionalInt.empty();
+    }
+
+    @Override
+    public OptionalInt secondWind() {
+        return canAct() ? BonusActions.secondWind(self, resources, resolvers.effects(), resolvers.ctx()) : OptionalInt.empty();
+    }
+
+    @Override
+    public boolean actionSurge() {
+        if (!canAct() || self.resourceCount(ResourceIds.ACTION_SURGE) <= 0 || !resources.surge()) {
+            return false;
+        }
+        self.spendResource(ResourceIds.ACTION_SURGE, 1);
+        resolvers.ctx().log(CombatEvent.AbilityUse.harmless(self.id(), FighterUses.ACTION_SURGE, CombatEvent.AbilityUse.NO_COST));
+        return true;
     }
 
     @Override

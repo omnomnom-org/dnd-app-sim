@@ -125,7 +125,7 @@ final class SpellResolver {
             return resources.bonus && self.resourceCount(ResourceIds.SORCERY) >= ResourceIds.QUICKENED_SPELL_COST;
         }
         return switch (spell.action()) {
-            case ACTION -> resources.action;
+            case ACTION -> resources.allowsMagicAction();
             case BONUS -> resources.bonus;
             case REACTION -> false; // that is cast when what it answers happens (HitReactions)
         };

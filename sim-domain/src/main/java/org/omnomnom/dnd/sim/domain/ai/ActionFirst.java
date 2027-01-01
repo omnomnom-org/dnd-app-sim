@@ -70,6 +70,11 @@ record ActionFirst(TurnApi turn) implements TurnApi {
     }
 
     @Override
+    public OptionalInt secondWind() {
+        return keepsItsAction() ? OptionalInt.empty() : turn.secondWind();
+    }
+
+    @Override
     public boolean startLastingFeature() {
         return !keepsItsAction() && turn.startLastingFeature();
     }
@@ -131,6 +136,11 @@ record ActionFirst(TurnApi turn) implements TurnApi {
     }
 
     // ---- the rest is the turn's ----------------------------------------------------------------
+
+    @Override
+    public boolean actionSurge() {
+        return turn.actionSurge();
+    }
 
     @Override
     public OptionalInt useInRoutine(SaveAction action, List<Cell> aims) {
