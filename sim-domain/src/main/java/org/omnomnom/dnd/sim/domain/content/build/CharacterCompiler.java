@@ -100,6 +100,8 @@ public final class CharacterCompiler {
     private static final String INDOMITABLE = "fighter-indomitable";
     /** Seed: "If you make an attack roll against a creature and miss, you have Advantage on your next attack roll against that creature". */
     private static final String STUDIED_ATTACKS = "fighter-studied-attacks";
+    private static final String SECOND_WIND = "fighter-second-wind";
+    private static final String ACTION_SURGE = "fighter-action-surge";
     /** Seed: "You gain proficiency in Wisdom and Charisma saving throws." */
     private static final String SLIPPERY_MIND = "rogue-slippery-mind";
     /** Seed: "proficiency in all saving throws", and "you can expend 1 Focus Point to reroll" one that failed. */
@@ -426,6 +428,20 @@ public final class CharacterCompiler {
         }
         if (of.has(STUDIED_ATTACKS)) {
             granted.features.add(StudiedAttacksFeature::new);
+        }
+        grantFighterUses(spec, granted);
+    }
+
+    /** The pools of Second Wind, which a Short Rest gives one use of, and of Action Surge, which it gives all of. */
+    private static void grantFighterUses(BuildSpec spec, Granted granted) {
+        ClassLevel of = spec.classLevel();
+        if (spec.habits().secondWind() && of.has(SECOND_WIND)) {
+            int uses = Tiers.pick(of.level(), 2, Tiers.from(4, 3), Tiers.from(10, 4));
+            granted.resources.add(new ResourceSpec(ResourceIds.SECOND_WIND, uses, Recharge.of(1), Recharge.FULL));
+        }
+        if (spec.habits().actionSurge() && of.has(ACTION_SURGE)) {
+            int uses = Tiers.pick(of.level(), 1, Tiers.from(17, 2));
+            granted.resources.add(new ResourceSpec(ResourceIds.ACTION_SURGE, uses, Recharge.FULL, Recharge.FULL));
         }
     }
 
