@@ -135,7 +135,8 @@ final class WeaponMasteries {
 
     /**
      * The creature that a hit with Cleave goes on to: of the enemies within 5 feet of the first that the attack reaches, the one
-     * with the fewest Hit Points. Once in a turn, whoever's turn it is; an empty answer uses nothing up.
+     * with the fewest Hit Points. One that damage would free from what holds it is passed over: the Cleave is the wielder's to
+     * make or to leave. Once in a turn, whoever's turn it is; an empty answer uses nothing up.
      */
     Optional<Combatant> cleavedInto(Combatant self, Combatant first, AttackProfile profile) {
         if (profile.mastery() != Mastery.CLEAVE || profile.kind() != AttackKind.MELEE || !self.isConscious()
@@ -146,7 +147,8 @@ final class WeaponMasteries {
                 .filter(other -> other != first
                         && ctx.distanceFt(first, other) <= BESIDE_FT
                         && ctx.distanceFt(self, other) <= profile.reachFtOrDefault()
-                        && !other.isSparedFrom(self, profile))
+                        && !other.isSparedFrom(self, profile)
+                        && !other.heldUntilDamaged())
                 .min(Comparator.comparingInt(Combatant::hp));
         second.ifPresent(other -> cleaved.put(self.id(), ctx.moment()));
         return second;
