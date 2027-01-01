@@ -3,7 +3,6 @@ package org.omnomnom.dnd.sim.domain.combat;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
-import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Passage;
@@ -292,7 +291,7 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
             return false;
         }
         self.spendResource(ResourceIds.ACTION_SURGE, 1);
-        resolvers.ctx().log(CombatEvent.AbilityUse.harmless(self.id(), FighterUses.ACTION_SURGE, CombatEvent.AbilityUse.NO_COST));
+        resolvers.ctx().logFreeUseOf(self, FighterUses.ACTION_SURGE);
         return true;
     }
 
