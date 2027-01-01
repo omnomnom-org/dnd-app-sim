@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.omnomnom.dnd.sim.application.encounter.ToldFight;
 import org.omnomnom.dnd.sim.testsupport.OpenApiSchema;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -92,6 +93,13 @@ class StoryFightsApiTest {
                 .noneMatch(hit -> hit.has("saved") && !hit.get("saved").asBoolean());
     }
 
+    @Test
+    void aHoldThatTheLogNamesNoCauseForSaysOnlyByWhom() {
+        JsonNode lostTo = mapper.valueToTree(new ToldFight.LostTo("enemy-0", null));
+
+        assertThat(lostTo.propertyNames()).containsExactly("by");
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"", ",\"storyFights\":null"})
     void noFightIsToldUnlessAsked(String more) throws Exception {
@@ -145,5 +153,31 @@ class StoryFightsApiTest {
     void theStoryFightsCountTowardsTheRunsOfARequest(int runs, int expected) throws Exception {
         String three = asking("{\"seed\":7,\"run\":1999},{\"seed\":7,\"run\":1},{\"seed\":7,\"run\":2}");
         send(runs, three).andExpect(status().is(expected));
+    }
+
+    private static final String NAMED = """
+            {"party":[{"type":"filler","role":"tank","level":3,"id":"%s","name":"Brom"}],
+             "level":3,"enemies":[{"monsterSlug":"goblin-warrior","count":1}],"runs":1,"seed":7,
+             "storyFights":[{"seed":7,"run":0}]}""";
+
+    private ResultActions sendNamed(String id) throws Exception {
+        return mvc.perform(MockMvcRequestBuilders.post(PATH).contentType(MediaType.APPLICATION_JSON)
+                .content(NAMED.formatted(id)));
+    }
+
+    @Test
+    void aPartyMemberGoesByTheNameItWasGiven() throws Exception {
+        sendNamed("brom")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.storyFights[0].creatures.brom.name").value("Brom"))
+                .andExpect(jsonPath("$.storyFights[0].creatures.enemy-0.name").value("Goblin Warrior"));
+    }
+
+    /** A hero and a kind of monster of one name could not be told apart, as in a story. */
+    @Test
+    void aPartyMemberWithTheNameOfAMonsterInTheFightIsRefused() throws Exception {
+        sendNamed("goblin-warrior")
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("duplicate-id"));
     }
 }
