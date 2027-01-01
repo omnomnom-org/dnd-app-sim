@@ -16,6 +16,7 @@ import jakarta.validation.constraints.Size;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.omnomnom.dnd.sim.adapter.in.web.error.RequestValidationException;
@@ -23,6 +24,7 @@ import org.omnomnom.dnd.sim.adapter.in.web.validation.ValidLevel;
 import org.omnomnom.dnd.sim.application.content.ContentCatalogs;
 import org.omnomnom.dnd.sim.application.encounter.ChallengeSpec;
 import org.omnomnom.dnd.sim.application.encounter.EncounterCommand;
+import org.omnomnom.dnd.sim.application.encounter.FightPick;
 import org.omnomnom.dnd.sim.application.encounter.PartyMemberSpec;
 import org.omnomnom.dnd.sim.application.error.SimException.FieldError;
 import org.omnomnom.dnd.sim.application.error.UnprocessableException;
@@ -39,6 +41,9 @@ final class SimulateRequests {
 
     static final String MAP_PATTERN = "open-field|corridor-chokepoint|party-field";
     static final long MAX_SEED = 4294967295L;
+    private static final int MAX_RUNS = 2000;
+    /** The highest number a run of a request can have. */
+    private static final int LAST_RUN = MAX_RUNS - 1;
 
     private static final String LEVEL_FIELD = "level";
     private static final String LEVEL_REQUIRED = "level-required";
@@ -69,6 +74,17 @@ final class SimulateRequests {
         UnreadFields.refuseReserved(genome == null ? List.of(own) : List.of(own, new UnreadFields.Unread("genome", genome.unread())));
     }
 
+    /** A fight to be told round by round: run {@code run} of the request with the seed {@code seed}. */
+    record StoryFightBody(
+            @NotNull @Min(0) @Max(MAX_SEED) Long seed,
+            @NotNull @Min(0) @Max(LAST_RUN) Integer run,
+            @JsonAnySetter @JsonProperty(UnreadFields.MAP_NAME) Map<String, Object> unread) {
+
+        FightPick toPick() {
+            return new FightPick(seed, run);
+        }
+    }
+
     record EnemyGroupBody(@NotBlank @Size(max = 100) String monsterSlug, @Min(1) @Max(30) int count) {}
 
     /**
@@ -81,13 +97,14 @@ final class SimulateRequests {
             @Size(max = 30) List<@NotNull @Valid EnemyGroupBody> enemies,
             @Size(max = 100) String scenarioId,
             @Pattern(regexp = MAP_PATTERN) String map,
-            @Min(1) @Max(2000) Integer runs,
+            @Min(1) @Max(MAX_RUNS) Integer runs,
             @Min(0) @Max(MAX_SEED) Long seed,
             @Min(1) @Max(100) Integer roundCap,
             Boolean includeLog,
             @Min(0) Integer logRun,
             @Valid ChallengeRequests.ChallengeBody challenge,
-            @TrueOrFalse @Schema(type = "boolean") Object story) implements RefusesUnread {
+            @TrueOrFalse @Schema(type = "boolean") Object story,
+            @Size(min = 1, max = 3) List<@NotNull @Valid StoryFightBody> storyFights) implements RefusesUnread {
 
         /** Reserved fields are refused before unknown ones; what a member holds is refused, and the body's own ignored. */
         @Override
@@ -95,15 +112,26 @@ final class SimulateRequests {
             if (party == null) {
                 return;
             }
-            List<UnreadFields.Unread> unread = Stream.concat(
+            List<UnreadFields.Unread> unread = Stream.of(
                             IntStream.range(0, party.size())
                                     .filter(i -> party.get(i) != null)
                                     .boxed()
                                     .flatMap(i -> party.get(i).unreadUnder(memberPath(i))),
-                            Stream.ofNullable(challenge).map(ChallengeRequests.ChallengeBody::unreadFields))
+                            Stream.ofNullable(challenge).map(ChallengeRequests.ChallengeBody::unreadFields),
+                            unreadOfStoryFights())
+                    .flatMap(Function.identity())
                     .toList();
             UnreadFields.refuseReserved(unread);
             UnreadFields.refuseUnknown(unread);
+        }
+
+        private Stream<UnreadFields.Unread> unreadOfStoryFights() {
+            if (storyFights == null) {
+                return Stream.empty();
+            }
+            return IntStream.range(0, storyFights.size())
+                    .filter(i -> storyFights.get(i) != null)
+                    .mapToObj(i -> new UnreadFields.Unread("storyFights[" + i + "]", storyFights.get(i).unread()));
         }
 
         /** The command, or a refusal of what is missing or does not go together. */
@@ -136,7 +164,8 @@ final class SimulateRequests {
                     includeLog != null && includeLog,
                     logRun != null ? logRun : 0,
                     size,
-                    Boolean.TRUE.equals(story));
+                    Boolean.TRUE.equals(story),
+                    storyFights == null ? null : storyFights.stream().map(StoryFightBody::toPick).toList());
         }
 
         private static String memberPath(int index) {

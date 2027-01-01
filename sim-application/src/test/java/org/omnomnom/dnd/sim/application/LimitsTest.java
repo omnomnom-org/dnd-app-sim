@@ -24,6 +24,7 @@ import org.omnomnom.dnd.sim.application.content.ContentCatalogs;
 import org.omnomnom.dnd.sim.application.encounter.EncounterCommand;
 import org.omnomnom.dnd.sim.application.encounter.EncounterResult;
 import org.omnomnom.dnd.sim.application.encounter.EncounterService;
+import org.omnomnom.dnd.sim.application.encounter.FightPick;
 import org.omnomnom.dnd.sim.application.encounter.PartyMemberSpec;
 import org.omnomnom.dnd.sim.application.error.UnprocessableException;
 import org.omnomnom.dnd.sim.application.evaluation.EvaluationService;
@@ -75,6 +76,33 @@ class LimitsTest {
         EncounterService service = new EncounterService(catalogs, executor, TIGHT);
         assertExceeded(() -> service.simulate(encounter(6)), "runs");
         assertThatCode(() -> service.simulate(encounter(5))).doesNotThrowAnyException();
+    }
+
+    private static EncounterCommand encounter(int runs, FightPick... storyFights) {
+        EncounterCommand plain = encounter(runs);
+        return new EncounterCommand(plain.level(), plain.party(), plain.enemies(), null, null, runs, plain.seed(),
+                plain.roundCap(), false, 0, null, false, List.of(storyFights));
+    }
+
+    @Test
+    void aStoryFightCountsAsARunAndItsRunIsOneThatARequestMayHave() {
+        EncounterService service = new EncounterService(catalogs, executor, TIGHT);
+        FightPick last = new FightPick(1, 4);
+
+        assertExceeded(() -> service.simulate(encounter(4, last, new FightPick(1, 3))), "runs");
+        assertExceeded(() -> service.simulate(encounter(1, last, new FightPick(1, 5))), "storyFights[1].run");
+        assertThat(service.simulate(encounter(3, last, new FightPick(1, 3))).storyFights()).hasSize(2);
+    }
+
+    /** The one run and the first story fight are played within the two minutes; the second story fight is not begun. */
+    @Test
+    void theStoryFightsArePlayedWithinTheTimeOfTheRequest() {
+        EncounterService slow = new EncounterService(catalogs, executor, SimLimits.defaults(), aMinuteALook());
+        EncounterCommand command = encounter(1, new FightPick(1, 0), new FightPick(1, 1));
+
+        assertThatThrownBy(() -> slow.simulate(command))
+                .isInstanceOfSatisfying(UnprocessableException.class, e -> assertThat(e.code()).isEqualTo("too-expensive"))
+                .hasMessage("120 seconds were not enough for 3 runs (2 played); ask for fewer");
     }
 
     /** A clock that has moved on one minute every time it is looked at. */

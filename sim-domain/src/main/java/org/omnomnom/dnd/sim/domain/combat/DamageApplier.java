@@ -248,7 +248,7 @@ final class DamageApplier {
         int rise = stand.staysUp() ? stand.by().hitPoints() - target.hp() : 0;
         if (rise > 0) {
             target.setHp(stand.by().hitPoints());
-            ctx.healed(target.id(), target.id(), rise, false);
+            ctx.restored(target.id(), stand.by().name(), rise, false);
             ctx.log(new CombatEvent.Heal(target.id(), target.id(), rise));
         }
     }
@@ -298,7 +298,7 @@ final class DamageApplier {
     }
 
     private void regain(Combatant target, int amount) {
-        int healed = effects.heal(target, target, amount);
+        int healed = effects.restore(target, amount, "Absorption");
         if (healed > 0) {
             ctx.log(new CombatEvent.Heal(target.id(), target.id(), healed));
         }

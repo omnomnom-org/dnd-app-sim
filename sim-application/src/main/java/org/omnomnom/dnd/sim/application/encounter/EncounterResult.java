@@ -19,6 +19,7 @@ import org.omnomnom.dnd.sim.domain.scenario.EncounterDifficulty;
  * @param difficulty how big the fight is for the party by the rules' XP budgets
  * @param challenge what was made of the request's challenge; null for a request without one
  * @param story what the fights were like; null for a request that did not ask
+ * @param storyFights the fights asked for round by round, in the order asked; null for a request that asked for none
  */
 public record EncounterResult(
         long seed,
@@ -34,24 +35,25 @@ public record EncounterResult(
         Engine engine,
         EncounterDifficulty difficulty,
         ChallengeView challenge,
-        Story story) {
+        Story story,
+        List<ToldFight> storyFights) {
 
     /** What the runs gave, before the fight is sized. */
     EncounterResult(long seed, Integer level, String map, int runs, int roundCap, Interval winRate, double avgRounds,
             double avgRoundsEffective, List<MemberStats> members, CombatLog log, Engine engine) {
-        this(seed, level, map, runs, roundCap, winRate, avgRounds, avgRoundsEffective, members, log, engine, null, null, null);
+        this(seed, level, map, runs, roundCap, winRate, avgRounds, avgRoundsEffective, members, log, engine, null, null, null, null);
     }
 
-    /** This answer with what its fights were like, if that was asked for. */
-    EncounterResult telling(Story told) {
+    /** This answer with what its fights were like and with single ones round by round, each if that was asked for. */
+    EncounterResult telling(Story told, List<ToldFight> fights) {
         return new EncounterResult(seed, level, map, runs, roundCap, winRate, avgRounds, avgRoundsEffective, members, log, engine,
-                difficulty, challenge, told);
+                difficulty, challenge, told, fights);
     }
 
     /** This answer with the size of its fight. */
     EncounterResult sized(EncounterDifficulty size, ChallengeView picked) {
         return new EncounterResult(seed, level, map, runs, roundCap, winRate, avgRounds, avgRoundsEffective, members, log, engine,
-                size, picked, story);
+                size, picked, story, storyFights);
     }
 
     /**

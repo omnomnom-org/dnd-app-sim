@@ -20,7 +20,7 @@ final class FightContext {
     private final Roster roster;
     private final LabeledRandom rng;
     private final EventSink sink;
-    private final Reactions reactions = new Reactions();
+    private final Reactions reactions;
     private final TurnOrder turns = new TurnOrder();
     private final FightWatch watch;
     /** Monotonic counter so each concentration save draws a distinct stream value. */
@@ -38,10 +38,15 @@ final class FightContext {
         this.rng = rng;
         this.sink = sink;
         this.watch = sink instanceof FightWatch heard ? heard : FightWatch.NONE;
+        this.reactions = new Reactions(watch::reacted);
         combatants.forEach(c -> c.entersTheFight(condition -> roster.wards(c, condition)));
     }
 
     // What a FightWatch is told. Here, so that no other class of the engine has to know there is one.
+
+    void turnAhead(String who) {
+        watch.turnAhead(who);
+    }
 
     void turnOfTheDead(String who) {
         watch.turnCame(who, FightWatch.TurnFate.DEAD);
@@ -68,6 +73,14 @@ final class FightContext {
         watch.aimedAtFoes(by);
     }
 
+    void missed(String by, String on) {
+        watch.missed(by, on);
+    }
+
+    void saved(String by, String on) {
+        watch.saved(by, on);
+    }
+
     void tookHold(String by, String on) {
         watch.tookHold(by, on);
     }
@@ -78,6 +91,10 @@ final class FightContext {
 
     void healed(String healer, String target, int amount, boolean wasDown) {
         watch.healed(healer, target, amount, wasDown);
+    }
+
+    void restored(String who, String cause, int amount, boolean wasDown) {
+        watch.restored(who, cause, amount, wasDown);
     }
 
     /** Do {@code doing} as the deed of this name of {@code by}: the Hit Points that {@code by} takes by it are the deed's. */

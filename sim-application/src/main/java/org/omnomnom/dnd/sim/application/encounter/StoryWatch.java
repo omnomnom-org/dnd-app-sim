@@ -24,7 +24,7 @@ final class StoryWatch implements FightWatch {
 
     /** What damage goes by that no deed under way accounts for. */
     static final String UNNAMED = "Other damage";
-    private static final String DASH = "Dash";
+    static final String DASH = "Dash";
 
     /** One creature of the fight. */
     private static final class Seat {
@@ -74,8 +74,7 @@ final class StoryWatch implements FightWatch {
     private int round;
     /** Who is acting in its turn; null between turns and in a turn that nothing is done in. */
     private Seat turn;
-    private boolean atFoe;
-    private boolean helped;
+    private TurnAim aim;
     private boolean struckBack;
 
     StoryWatch(List<Combatant> fighters, Function<String, StoryBook.Sum> sumOf, StoryExchange exchange, EventSink also) {
@@ -209,8 +208,7 @@ final class StoryWatch implements FightWatch {
         seat.hasActed = true;
         acted.add(seat.sum);
         turn = seat;
-        atFoe = false;
-        helped = false;
+        aim = new TurnAim();
         struckBack = false;
     }
 
@@ -220,17 +218,17 @@ final class StoryWatch implements FightWatch {
         if (turn == null) {
             return;
         }
-        if (atFoe) {
+        if (aim.atFoe()) {
             turn.sum.attacked++;
-        } else if (helped) {
+        } else if (aim.helped()) {
             turn.sum.helpedOnly++;
         } else {
             turn.sum.other++;
         }
-        if (helped) {
+        if (aim.helped()) {
             turn.sum.helped++;
         }
-        if (atFoe && struckBack) {
+        if (aim.atFoe() && struckBack) {
             turn.sum.struckBack++;
         }
         turn.hurtBy.clear();
@@ -244,13 +242,8 @@ final class StoryWatch implements FightWatch {
     @Override
     public void aimed(String by, String at) {
         memory.aimed(by, at);
-        if (!isActing(by)) {
-            return;
-        }
-        if (seats.get(at).side != turn.side) {
-            atFoe = true;
-        } else if (!by.equals(at)) {
-            helped = true;
+        if (isActing(by)) {
+            aim.at(seats.get(at).side != turn.side, !by.equals(at));
         }
     }
 
@@ -258,7 +251,7 @@ final class StoryWatch implements FightWatch {
     public void aimedAtFoes(String by) {
         memory.aimedAtFoes(by);
         if (isActing(by)) {
-            atFoe = true;
+            aim.atFoes();
         }
     }
 

@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.time.InstantSource;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -107,6 +108,9 @@ public final class EncounterService {
      */
     private record Member(String id, Function<Cell, Combatant> make, Genome genome, HeroView hero, Integer level, String name) {}
 
+    /** A fight to be told round by round, with the party as its seed makes it. */
+    private record Replay(FightPick pick, List<Member> party) {}
+
     /** The aggregates of one party member or enemy slot across runs. */
     private static final class Acc {
         final String id;
@@ -177,7 +181,8 @@ public final class EncounterService {
 
     public EncounterResult simulate(EncounterCommand cmd) {
         requireRequestLevel(cmd);
-        SimLimits.require(cmd.runs(), limits.encounterRuns(), "runs", "runs per encounter");
+        // A fight that is told round by round is played once more, so it counts as a run.
+        SimLimits.require(fightsOf(cmd), limits.encounterRuns(), "runs", "runs per encounter");
         long seed = cmd.seed() != null ? cmd.seed() : Seeds.randomSeed();
         HeroSpellCheck.require(cmd.party(), catalogs);
         HeroFeatCheck.require(cmd.party(), catalogs);
@@ -191,13 +196,16 @@ public final class EncounterService {
             throw new UnprocessableException("over-capacity",
                     "map " + arena.mapId() + " holds " + arena.partyCells().size() + " party members, got " + party.size(), "party");
         }
-        if (cmd.story()) {
+        if (cmd.story() || !cmd.storyFights().isEmpty()) {
             requireNodesApart(party, arena);
         }
         if (cmd.includeLog() && cmd.logRun() >= cmd.runs()) {
             throw new UnprocessableException("invalid-log-run", "logRun must be below runs", "logRun");
         }
-        EncounterResult played = executor.call(() -> run(picked.command(), seed, party, arena));
+        requireUsablePicks(cmd.storyFights());
+        // Each is set up as the request would be with its seed: only the party depends on that.
+        List<Replay> replays = cmd.storyFights().stream().map(pick -> new Replay(pick, resolveParty(cmd, pick.seed()))).toList();
+        EncounterResult played = executor.call(() -> run(picked.command(), seed, party, arena, replays));
         return played.sized(EncounterDifficulty.of(levels, arena.plan(), catalogs.xpByChallengeRating()), picked.view());
     }
 
@@ -211,6 +219,25 @@ public final class EncounterService {
             if (slugs.contains(id)) {
                 throw new UnprocessableException("duplicate-id",
                         "with a story, a party member id may not be the slug of a monster in the fight: " + id, partyField(i, "id"));
+            }
+        }
+    }
+
+    /** The fights a request has played: its runs and the ones it has told round by round. */
+    private static long fightsOf(EncounterCommand cmd) {
+        return (long) cmd.runs() + cmd.storyFights().size();
+    }
+
+    /** A run of a story fight is one that a request could have, and no fight is asked for twice. */
+    private void requireUsablePicks(List<FightPick> picks) {
+        Set<FightPick> asked = new HashSet<>();
+        for (int i = 0; i < picks.size(); i++) {
+            String field = "storyFights[" + i + "]";
+            FightPick pick = picks.get(i);
+            SimLimits.require(pick.run(), limits.encounterRuns() - 1L, field + ".run", "the run of a story fight");
+            if (!asked.add(pick)) {
+                throw new UnprocessableException("duplicate-story-fight",
+                        "storyFights asks for the fight with seed " + pick.seed() + " and run " + pick.run() + " twice", field);
             }
         }
     }
@@ -403,7 +430,7 @@ public final class EncounterService {
 
     // ---- the simulation ------------------------------------------------------------------------
 
-    private EncounterResult run(EncounterCommand cmd, long seed, List<Member> party, Arena arena) {
+    private EncounterResult run(EncounterCommand cmd, long seed, List<Member> party, Arena arena, List<Replay> replays) {
         Map<String, Acc> accs = accumulators(party, arena);
         Totals totals = new Totals();
         Optional<StoryBook> book = cmd.story() ? Optional.of(new StoryBook(nodes(party, arena), seed)) : Optional.empty();
@@ -411,7 +438,7 @@ public final class EncounterService {
         // Counted from here, on the worker: the time a request waits in the queue is not its own.
         Instant deadline = clock.instant().plusSeconds(limits.encounterSeconds());
         for (int i = 0; i < cmd.runs(); i++) {
-            requireTimeLeft(deadline, cmd.runs(), i);
+            requireTimeLeft(deadline, fightsOf(cmd), i);
             Fight fight = fight(cmd, seed, party, arena, i, book);
             totals.add(fight.result(), cmd.roundCap());
             for (Combatant c : fight.combatants()) {
@@ -428,7 +455,28 @@ public final class EncounterService {
         List<EncounterResult.MemberStats> members = accs.values().stream().map(a -> a.averagedOver(runs)).toList();
         return new EncounterResult(seed, cmd.level(), arena.mapId(), runs, cmd.roundCap(), Stats.wilsonInterval(totals.wins, runs),
                 totals.rounds / runs, totals.roundsEffective / runs, members, log, Engine.current())
-                .telling(book.map(StoryBook::story).orElse(null));
+                .telling(book.map(StoryBook::story).orElse(null), replayed(cmd, replays, arena, deadline));
+    }
+
+    /** The fights asked for round by round, played again; null when none was asked for. */
+    private List<ToldFight> replayed(EncounterCommand cmd, List<Replay> replays, Arena arena, Instant deadline) {
+        List<ToldFight> told = new ArrayList<>(replays.size());
+        for (Replay replay : replays) {
+            requireTimeLeft(deadline, fightsOf(cmd), (long) cmd.runs() + told.size());
+            told.add(replayed(replay, arena, cmd.roundCap()));
+        }
+        return replays.isEmpty() ? null : List.copyOf(told);
+    }
+
+    private static ToldFight replayed(Replay replay, Arena arena, int roundCap) {
+        List<Combatant> combatants = spawn(replay.party(), arena);
+        ToldFightWatch watch = new ToldFightWatch(combatants);
+        Encounter.RunResult res = play(arena, combatants, replay.pick(), roundCap, watch);
+        Map<String, String> nodes = nodes(replay.party(), arena);
+        Map<String, String> names = new HashMap<>();
+        replay.party().stream().filter(m -> m.name() != null).forEach(m -> names.put(m.id(), m.name()));
+        return watch.told(replay.pick(), res.rounds(), new ToldFight.Outcome(res.winner(), StoryBook.step(combatants, res.winner())),
+                c -> new ToldFight.Creature(names.getOrDefault(c.id(), c.name()), nodes.get(c.id()), c.side()));
     }
 
     /** The node of each combatant: a party member's own id, and the slug of an enemy's monster. */
@@ -442,7 +490,7 @@ public final class EncounterService {
     }
 
     /** An answer counts every run it was asked for, so a request that has played too long gets none. */
-    private void requireTimeLeft(Instant deadline, int runs, int played) {
+    private void requireTimeLeft(Instant deadline, long runs, long played) {
         if (clock.instant().isAfter(deadline)) {
             throw new UnprocessableException("too-expensive", limits.encounterSeconds() + " seconds were not enough for " + runs
                     + " runs (" + played + " played); ask for fewer", "runs");
@@ -469,14 +517,21 @@ public final class EncounterService {
             log.accept(e);
         }).orElse(tally);
         Optional<StoryWatch> watch = book.map(b -> b.open(combatants, sink));
-        Encounter.RunResult res = Encounter.builder(
-                        arena.grid(), combatants, new LabeledRandom(Seeds.seedFrom("encounter", seed, arena.key(), runIndex)))
-                .policyFor(c -> TacticalPolicy.DEFAULT)
-                .sink(watch.<EventSink>map(heard -> heard).orElse(sink))
-                .build()
-                .run(cmd.roundCap());
+        Encounter.RunResult res = play(arena, combatants, new FightPick(seed, runIndex), cmd.roundCap(),
+                watch.<EventSink>map(heard -> heard).orElse(sink));
         watch.ifPresent(heard -> book.orElseThrow().close(heard, combatants, res));
         return new Fight(combatants, tally, res, events);
+    }
+
+    /** Fight the run that {@code pick} names, which decides every die of it. */
+    private static Encounter.RunResult play(
+            Arena arena, List<Combatant> combatants, FightPick pick, int roundCap, EventSink sink) {
+        return Encounter.builder(arena.grid(), combatants,
+                        new LabeledRandom(Seeds.seedFrom("encounter", pick.seed(), arena.key(), pick.run())))
+                .policyFor(c -> TacticalPolicy.DEFAULT)
+                .sink(sink)
+                .build()
+                .run(roundCap);
     }
 
     /** Fresh combatants for one fight: the party in order, then the enemies. */

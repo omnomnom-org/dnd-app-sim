@@ -119,6 +119,7 @@ final class WeaponAttackResolver {
             self.draw(profile);
         }
         if (profile.isASpell() && target.isProofAgainstMagic()) {
+            ctx.missed(self.id(), target.id());
             return Optional.of(missed(self, target, profile));
         }
 
@@ -145,6 +146,7 @@ final class WeaponAttackResolver {
             if (turned) {
                 turnedAside(target, self, profile.kind(), result.total());
             }
+            ctx.missed(self.id(), target.id());
             return Optional.of(rolledAMiss(self, target, profile, source, result.d20()));
         }
 

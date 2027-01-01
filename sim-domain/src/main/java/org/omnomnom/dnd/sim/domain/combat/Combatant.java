@@ -5,6 +5,7 @@ import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
 import org.omnomnom.dnd.sim.domain.combat.spell.BuffSpec;
@@ -853,6 +854,11 @@ public final class Combatant {
     /** The ids of the other creatures whose effects stop this one acting (may repeat). */
     public List<String> controlSources() {
         return effects.controlSources().stream().filter(source -> !source.equals(id)).toList();
+    }
+
+    /** What an effect of {@code source}, which takes this creature's turn, is called: the spell or ability behind it. */
+    public Optional<String> turnTakenBy(String source) {
+        return effects.takerOfTheTurn(source);
     }
 
     /**

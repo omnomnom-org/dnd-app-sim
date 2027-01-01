@@ -299,6 +299,11 @@ final class StatusEffects {
         return sourcesOf(StatusEffects::takesTheTurn);
     }
 
+    /** The name of the newest effect of that source which stops this creature acting. */
+    Optional<String> takerOfTheTurn(String source) {
+        return all(e -> e.source().equals(source) && takesTheTurn(e)).stream().map(EffectSpec::name).reduce((older, newer) -> newer);
+    }
+
     /** Whether the effect costs its bearer its turn: it cannot act, or it does as it was bidden. */
     static boolean takesTheTurn(EffectSpec effect) {
         return incapacitates(effect) || effect.limits().compulsion() == Limits.Compulsion.GROVEL;
