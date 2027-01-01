@@ -51,6 +51,10 @@ paths:
         `level` then is only needed for the members that name none, and for a `scenarioId`.
         A hero is played as described or refused: see `BuildMember`.
 
+        **Single fights, round by round.** `storyFights` names up to three fights by `seed` and `run`, as `story.examples`
+        does. Each is played again, as the request with that `seed` would play it, and told turn by turn in
+        `storyFights`. It changes nothing else of the answer.
+
         **A fight by its size.** With `challenge` the caller names how big the fight is and
         the server picks the monsters; `challenge` in the answer says which, and sent again
         as `enemies` they give the same fight. Every answer says in `difficulty` how big its
@@ -1519,6 +1523,28 @@ components:
             of every turn: `story`. It changes nothing else of the answer and nothing of the fights. Anything but `true`,
             `false` or `null` is `400`. With it, a party member whose `id` is the slug of a monster in the fight is
             `422 duplicate-id`.
+        storyFights:
+          type: [array, 'null']
+          minItems: 1
+          maxItems: 3
+          items: { $ref: '#/components/schemas/StoryFightPick' }
+          description: |
+            Fights to tell round by round, answered as `storyFights` in this order. Each is the run `run` of this request
+            with `seed` in the place of its own seed, so that an entry of `story.examples` names the fight that was
+            counted there: the parts of the party that are drawn from the seed are drawn from that one. It does not
+            need `story`, `includeLog` or that `run` be below `runs`. Refused: an empty list, more than three, a field
+            that is missing or out of range (`400 invalid-request`), a field a pick does not have
+            (`422 unknown-field`), the same `seed` and `run` twice (`422 duplicate-story-fight`), a `run` that no request
+            on this server may have (`422 limit-exceeded`). Each pick counts as one run towards the limit on the runs of
+            a request (`runs` and the picks together, `422 limit-exceeded`) and towards its time. With it, a party member
+            whose `id` is the slug of a monster in the fight is `422 duplicate-id`.
+    StoryFightPick:
+      type: object
+      additionalProperties: false
+      required: [seed, run]
+      properties:
+        seed: { $ref: '#/components/schemas/Seed' }
+        run: { type: integer, minimum: 0, maximum: 1999 }
     Challenge:
       type: object
       additionalProperties: false
@@ -1913,6 +1939,142 @@ components:
         story:
           $ref: '#/components/schemas/Story'
           description: Only for a request with `story` true.
+        storyFights:
+          type: array
+          maxItems: 3
+          items: { $ref: '#/components/schemas/StoryFight' }
+          description: Only for a request with `storyFights`, in the order asked.
+    StoryFight:
+      type: object
+      additionalProperties: false
+      description: |
+        One fight, turn by turn. Creatures are named by their ids throughout, a party member's own and `enemy-0`,
+        `enemy-1` and so on for the monsters; `creatures` says who each is. Hit Points are without Temporary Hit Points,
+        as in `story`: what those take is no part of `taken`.
+      required: [seed, run, winner, roundCount, ending, order, creatures, maxHp, rounds]
+      properties:
+        seed: { $ref: '#/components/schemas/Seed' }
+        run: { type: integer, minimum: 0 }
+        winner: { type: [string, 'null'], enum: [party, enemy, null], description: Null when the round cap was reached. }
+        roundCount: { type: integer, minimum: 0, description: 'Rounds begun: the length of `rounds`.' }
+        ending: { type: integer, minimum: 0, maximum: 5, description: Index into `story.ladder`. }
+        order: { type: array, items: { type: string }, description: The ids in the order of Initiative. }
+        creatures:
+          type: object
+          description: Who each id is.
+          additionalProperties: { $ref: '#/components/schemas/StoryFightCreature' }
+        maxHp:
+          type: object
+          description: The Hit Points each creature starts with.
+          additionalProperties: { type: integer, minimum: 0 }
+        rounds:
+          type: array
+          items: { $ref: '#/components/schemas/StoryFightRound' }
+    StoryFightCreature:
+      type: object
+      additionalProperties: false
+      required: [name, node, side]
+      properties:
+        name: { type: string, description: 'The name a party member was given, else that of its build or its monster.' }
+        node: { type: string, description: 'Its key in `story.nodes`: a hero''s id, a monster''s slug.' }
+        side: { $ref: '#/components/schemas/Side' }
+    StoryFightRound:
+      type: object
+      additionalProperties: false
+      required: [round, turns, hpAtEnd, stateAtEnd]
+      properties:
+        round: { type: integer, minimum: 1 }
+        turns:
+          type: array
+          description: The turns that came, in order. One that the end of the fight forestalled is not among them.
+          items: { $ref: '#/components/schemas/StoryFightTurn' }
+        hpAtEnd:
+          type: object
+          description: |
+            The Hit Points of every creature after the last thing that happened in the round: those of the round before,
+            less the `taken` of the hits on it, plus the `amount` healed.
+          additionalProperties: { type: integer, minimum: 0 }
+        stateAtEnd:
+          type: object
+          description: '`up`, above 0 Hit Points; `down`, at 0 and alive; `dead`.'
+          additionalProperties: { type: string, enum: [up, down, dead] }
+    StoryFightTurn:
+      type: object
+      additionalProperties: false
+      required: [id, kind, deeds]
+      properties:
+        id: { type: string, description: Whose turn it is. }
+        kind:
+          type: string
+          enum: [attacked, helpedOnly, other, lost, down, dead]
+          description: What became of it, as `story.nodes` counts it.
+        lostTo:
+          type: object
+          additionalProperties: false
+          description: |
+            Who took a `lost` turn; left out for one that nobody's hold took. `story.links` counts it as `turnsTaken`
+            where `by` is of the other side.
+          required: [by]
+          properties:
+            by: { type: string }
+            with: { type: string, description: The spell or ability that holds; left out where there is none to name. }
+        deeds:
+          type: array
+          description: |
+            In the order they happened, also those of others that fell into this turn and what lasting effects did.
+          items: { $ref: '#/components/schemas/StoryFightDeed' }
+    StoryFightDeed:
+      type: object
+      additionalProperties: false
+      description: |
+        One use of something: one attack roll with a weapon, one casting, one use of an ability, with all that came of it.
+        A further attack a mastery gives (Cleave) is a further hit of its attack's deed. What is no use of anything is
+        under `Other damage`, `Other healing` (a death saving throw's 20 among it) or `Other effect`.
+      required: [by, name, outOfTurn, hits, healed, conditions]
+      properties:
+        by: { type: string }
+        name: { type: string }
+        outOfTurn:
+          type: boolean
+          description: |
+            Not a deed of the turn it is listed in: somebody else's, a Reaction, one of a creature that had no turn to act
+            in, or something after the turn was over.
+        hits:
+          type: array
+          description: Whom it was rolled against or hurt, once for each roll and each lot of damage.
+          items:
+            type: object
+            additionalProperties: false
+            required: ['on', taken, toZero, kill]
+            properties:
+              'on': { type: string }
+              taken: { type: integer, minimum: 0, description: Hit Points really lost. }
+              toZero: { type: boolean, description: It brought a conscious creature to 0 Hit Points. }
+              kill: { type: boolean, description: The creature died of it. }
+              missed: { type: boolean, description: 'Only when true: an attack that missed.' }
+              saved: { type: boolean, description: 'Only when true: the target succeeded on the saving throw; `taken` is what it lost all the same.' }
+        healed:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: ['on', amount, raised]
+            properties:
+              'on': { type: string }
+              amount: { type: integer, minimum: 1 }
+              raised: { type: boolean, description: It brought the creature up from 0 Hit Points. }
+        conditions:
+          type: array
+          description: The conditions that took hold.
+          items:
+            type: object
+            additionalProperties: false
+            required: ['on', what]
+            properties:
+              'on': { type: string }
+              what:
+                type: string
+                enum: [blinded, charmed, deafened, exhaustion, frightened, grappled, incapacitated, invisible, paralyzed, petrified, poisoned, prone, restrained, stunned, unconscious]
     Story:
       type: object
       additionalProperties: false
