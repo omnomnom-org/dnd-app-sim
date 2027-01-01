@@ -35,6 +35,7 @@ class ScenarioTest {
 
     private static final List<Difficulty> EASY_TO_MODERATE = List.of(Difficulty.EASY, Difficulty.LOW, Difficulty.MODERATE);
     private static final List<Difficulty> EASY_TO_HIGH = List.of(Difficulty.EASY, Difficulty.LOW, Difficulty.MODERATE, Difficulty.HIGH);
+    private static final List<Difficulty> LOW_TO_HIGH = List.of(Difficulty.LOW, Difficulty.MODERATE, Difficulty.HIGH);
     private static final List<Difficulty> MODERATE_AND_HIGH = List.of(Difficulty.MODERATE, Difficulty.HIGH);
 
     @BeforeAll
@@ -188,22 +189,29 @@ class ScenarioTest {
     @Test
     void theSetOfDifficultiesGoesByTheLevel() {
         for (int level = 1; level <= 20; level++) {
-            assertThat(ScenarioLibrary.difficulties(level)).as("solo, level %d", level).containsExactlyElementsOf(
-                    level == 3 || level == 5 ? EASY_TO_HIGH : EASY_TO_MODERATE);
+            assertThat(ScenarioLibrary.difficulties(level)).as("solo, level %d", level).containsExactlyElementsOf(switch (level) {
+                case 3, 5, 11 -> EASY_TO_HIGH;
+                case 17 -> LOW_TO_HIGH;
+                default -> EASY_TO_MODERATE;
+            });
             assertThat(PartyScenarios.difficulties(level)).as("party, level %d", level).containsExactlyElementsOf(switch (level) {
-                case 5 -> List.of(Difficulty.HIGH);
-                case 17 -> List.of(Difficulty.MODERATE);
+                case 5, 11 -> List.of(Difficulty.HIGH, Difficulty.ABOVE_HIGH);
+                case 17 -> List.of(Difficulty.HIGH);
                 default -> MODERATE_AND_HIGH;
             });
         }
     }
 
-    /** High for a lone hero of level 3 and 5 adds fights and takes none, so the day keeps the fights it had without it. */
+    /**
+     * High for a lone hero adds fights and takes none, so the day keeps the fights it had without it. At level 17 there is no
+     * Easy any more, so the day of that level is of the Low fights.
+     */
     @Test
     void theDayKeepsItsFightsAtEveryLevel() {
         MonsterRoster roster = MonsterRoster.load(monsters, source.xpByChallengeRating());
         for (int level = 1; level <= 20; level++) {
-            List<EncounterRule.Plan> before = EncounterRule.soloLibrary(roster, level, EASY_TO_MODERATE);
+            List<EncounterRule.Plan> before =
+                    EncounterRule.soloLibrary(roster, level, level == 17 ? LOW_TO_HIGH : EASY_TO_MODERATE);
             List<String> lowestOfEachShape = EncounterRule.SOLO_SHAPES.stream()
                     .flatMap(shape -> before.stream().filter(p -> p.shape() == shape).limit(1))
                     .map(EncounterRule.Plan::id)
@@ -233,7 +241,10 @@ class ScenarioTest {
         assertThat(has).isNotEmpty().doesNotContainAnyElementsOf(RetiredScenarios.IDS);
         had.removeAll(has);
         assertThat(had).containsExactlyInAnyOrder("party-l5-pack-moderate", "party-l5-swarm-moderate", "party-l5-mixed-moderate",
-                "party-l17-pack-high", "party-l17-swarm-high", "party-l17-mixed-high").isSubsetOf(RetiredScenarios.IDS);
+                "party-l11-pack-moderate", "party-l11-swarm-moderate", "party-l11-mixed-moderate",
+                "party-l17-pack-moderate", "party-l17-swarm-moderate", "party-l17-mixed-moderate",
+                "solo-l17-single-easy", "solo-l17-pack-easy", "solo-l17-swarm-easy", "solo-l17-mixed-easy")
+                .isSubsetOf(RetiredScenarios.IDS);
     }
 
     private static List<String> ids(List<EncounterRule.Plan> plans) {
@@ -245,11 +256,14 @@ class ScenarioTest {
         // 75 XP at level 3 buy no swarm and no leader with followers: those two shapes are met at Low.
         assertThat(ScenarioLibrary.day(library.get(3))).extracting(Scenario::id)
                 .containsExactly("solo-l3-single-easy", "solo-l3-pack-easy", "solo-l3-swarm-low", "solo-l3-mixed-low");
-        for (int level : new int[] {5, 11, 17}) {
+        for (int level : new int[] {5, 11}) {
             assertThat(ScenarioLibrary.day(library.get(level))).extracting(Scenario::id).containsExactly(
                     "solo-l" + level + "-single-easy", "solo-l" + level + "-pack-easy", "solo-l" + level + "-swarm-easy",
                     "solo-l" + level + "-mixed-easy");
         }
+        // Level 17 has no Easy, so its day is the Low fights.
+        assertThat(ScenarioLibrary.day(library.get(17))).extracting(Scenario::id)
+                .containsExactly("solo-l17-single-low", "solo-l17-pack-low", "solo-l17-swarm-low", "solo-l17-mixed-low");
         // A library without a shape has a shorter day, and one without scenarios none.
         assertThat(ScenarioLibrary.day(library.get(5).subList(0, 3))).extracting(Scenario::id).containsExactly("solo-l5-single-easy");
         assertThat(ScenarioLibrary.day(List.of())).isEmpty();
@@ -352,9 +366,9 @@ class ScenarioTest {
         // Typed here and not asked of the rule: nothing else but the recorded libraries would notice if the rule lost one.
         Map<Integer, List<String>> byLevel = Map.of(
                 3, List.of("party-l3-pack-moderate", "party-l3-swarm-moderate", "party-l3-swarm-high", "party-l3-mixed-high"),
-                5, List.of("party-l5-pack-high", "party-l5-swarm-high"),
-                11, List.of("party-l11-pack-moderate", "party-l11-pack-high", "party-l11-swarm-moderate", "party-l11-swarm-high"),
-                17, List.of("party-l17-pack-moderate", "party-l17-swarm-moderate", "party-l17-mixed-moderate"));
+                5, List.of("party-l5-pack-high", "party-l5-swarm-high", "party-l5-swarm-above-high"),
+                11, List.of("party-l11-pack-high", "party-l11-pack-above-high", "party-l11-swarm-high", "party-l11-swarm-above-high"),
+                17, List.of("party-l17-swarm-high", "party-l17-mixed-high"));
         byLevel.forEach((level, ids) -> assertThat(party(1, level)).as("party of one, level %d", level)
                 .extracting(PartyScenario::id).containsExactlyInAnyOrderElementsOf(ids));
     }

@@ -45,11 +45,11 @@ class HeroHabitsTest {
     }
 
     @Test
-    void theKitEverybodyGetsHasNoneOfTheNewHabits() {
+    void theKitEverybodyGetsHasAllOfTheNewHabits() {
         for (String classSlug : CLASSES) {
             for (int level = 1; level <= 20; level++) {
                 assertThat(ClassKit.load(source, classSlug, level).habits()).as("%s %d", classSlug, level)
-                        .isEqualTo(HeroHabits.RULES_25);
+                        .isEqualTo(HeroHabits.RULES_26);
             }
         }
     }
@@ -86,7 +86,7 @@ class HeroHabitsTest {
     }
 
     @Test
-    void theSpellsOfTheHeroEverybodyGetsDoNot() {
+    void theSpellsOfAHeroOfTheOldRulesDoNot() {
         Combatant cleric = cleric(HeroHabits.RULES_25);
 
         assertThat(fromHigherSlots(cleric)).containsExactly(Dice.of(2, 4), 3, 0);
@@ -109,8 +109,16 @@ class HeroHabitsTest {
     }
 
     @Test
-    void theRangerEverybodyGetsHasNoSlots() {
+    void theRangerEverybodyGetsHasItsSlots() {
         Combatant ranger = ranger(HeroHabits.STANDARD);
+
+        assertThat(List.of(ranger.slotCount(1), ranger.slotCount(2), ranger.slotCount(3))).containsExactly(4, 2, 0);
+        assertThat(ways(ranger)).containsExactly(true, true);
+    }
+
+    @Test
+    void theRangerOfTheOldRulesHasNoSlots() {
+        Combatant ranger = ranger(HeroHabits.RULES_25);
 
         assertThat(ranger.slotCount(1)).isZero();
         assertThat(ways(ranger)).containsExactly(false, false);
@@ -137,9 +145,15 @@ class HeroHabitsTest {
     }
 
     @Test
-    void theDruidEverybodyGetsHasNoneOfThem() {
-        assertThat(aridOf(9, HeroHabits.STANDARD, null)).isEmpty();
-        assertThat(ClassKit.load(source, "druid", 9).alwaysPrepared()).doesNotContainAnyElementsOf(ARID);
+    void theDruidEverybodyGetsHasThemAll() {
+        assertThat(aridOf(9, HeroHabits.STANDARD, null)).containsExactlyElementsOf(ARID);
+        assertThat(ClassKit.load(source, "druid", 9).alwaysPrepared()).containsAll(ARID);
+    }
+
+    @Test
+    void theDruidOfTheOldRulesHasNoneOfThem() {
+        assertThat(aridOf(9, HeroHabits.RULES_25, null)).isEmpty();
+        assertThat(ClassKit.load(source, "druid", 9, HeroHabits.RULES_25).alwaysPrepared()).isEmpty();
     }
 
     @Test

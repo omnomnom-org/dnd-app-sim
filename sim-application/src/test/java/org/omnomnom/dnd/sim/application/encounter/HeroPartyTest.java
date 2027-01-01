@@ -380,7 +380,7 @@ class HeroPartyTest {
         assertThat(paladin.spells()).singleElement().extracting(HeroView.SpellEntry::prepared, HeroView.SpellEntry::alwaysPrepared)
                 .containsExactly(List.of("bless", "cure-wounds"), List.of("divine-smite"));
         assertThat(ranger.spells()).singleElement().extracting(HeroView.SpellEntry::prepared, HeroView.SpellEntry::alwaysPrepared)
-                .containsExactly(List.of(), List.of("hunters-mark"));
+                .containsExactly(List.of("cure-wounds", "ensnaring-strike"), List.of("hunters-mark"));
         assertThat(fighter.spells()).isEmpty();
         assertThat(fighter.from().spells()).isNull();
     }

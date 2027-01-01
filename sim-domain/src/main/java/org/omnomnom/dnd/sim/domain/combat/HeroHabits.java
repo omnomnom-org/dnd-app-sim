@@ -1,10 +1,11 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
 /**
- * The habits of a hero that came after the rules version in force. A hero is built with them or without; a creature that is no
+ * The habits of a hero that came with rules version 26. A hero is built with them or without; a creature that is no
  * hero has none. Only the compiler of a hero reads them: the engine and the policy play what the combatant carries.
  *
- * <p>What each constant gives a hero, and why the second one reaches nobody yet, is in {@code docs/hero-play.md}.
+ * <p>Every hero has all of them ({@link #STANDARD}). {@link #RULES_25} builds a hero as rules version 25 did, which tests and
+ * measurements compare with. What each habit gives a hero is in {@code docs/hero-play.md}.
  *
  * @param higherSlots a levelled spell does more from a higher slot where the book says so, and the hero picks the slot by
  *     what is needed
@@ -35,5 +36,5 @@ public record HeroHabits(
     public static final HeroHabits RULES_26 = new HeroHabits(true, true, true, true, true, true, true, true);
 
     /** What every hero is built with, unless a test or a measurement builds it with others. */
-    public static final HeroHabits STANDARD = RULES_25;
+    public static final HeroHabits STANDARD = RULES_26;
 }

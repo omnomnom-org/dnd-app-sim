@@ -13,7 +13,7 @@ package org.omnomnom.dnd.sim.domain.scenario;
 public final class LibraryVersion {
 
     /** The libraries this service plays. */
-    public static final int CURRENT = 3;
+    public static final int CURRENT = 4;
 
     private LibraryVersion() {}
 }

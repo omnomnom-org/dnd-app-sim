@@ -34,7 +34,7 @@ import org.omnomnom.dnd.sim.domain.core.Size;
  *     legendary action are among the {@code legendaryOptions}
  * @param specialMoves the actions and bonus actions that move it (a charge, a teleport), in the transcription's order
  * @param selfSpells the spells of its action Spellcasting that it casts on itself, at will
- * @param size its size, the larger one where the stat block names two; a spawned monster does not have it yet
+ * @param size its size, the larger one where the stat block names two
  */
 public record MonsterTemplate(
         String slug,

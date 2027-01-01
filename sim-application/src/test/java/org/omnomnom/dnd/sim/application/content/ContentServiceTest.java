@@ -100,16 +100,16 @@ class ContentServiceTest {
     /** Replaces the fixed and per-member counts of the hand-written party scenarios: the rule sizes each party's own. */
     @Test
     void partyScenariosAreSizedAndListedForOnePartySize() {
-        ContentService.ScenarioView forFour = scenario(11, 4, "party-l11-pack-moderate");
-        assertThat(forFour.enemies()).containsExactly(new ContentService.EnemyView("shield-guardian", 4));
-        assertThat(forFour.budget()).isEqualTo(4 * 2900);
-        assertThat(forFour.xp()).isEqualTo(4 * 2900);
+        ContentService.ScenarioView forFour = scenario(11, 4, "party-l11-pack-high");
+        assertThat(forFour.enemies()).containsExactly(new ContentService.EnemyView("hydra", 4));
+        assertThat(forFour.budget()).isEqualTo(4 * 4100);
+        assertThat(forFour.xp()).isEqualTo(4 * 3900);
         assertThat(forFour.partySize()).isEqualTo(4);
-        assertThat(forFour.difficulty()).isEqualTo("moderate");
+        assertThat(forFour.difficulty()).isEqualTo("high");
         assertThat(forFour.shape()).isEqualTo("pack");
-        ContentService.ScenarioView forSix = scenario(11, 6, "party-l11-pack-moderate");
-        assertThat(forSix.enemies()).containsExactly(new ContentService.EnemyView("shield-guardian", 6));
-        assertThat(forSix.budget()).isEqualTo(6 * 2900);
+        ContentService.ScenarioView forSix = scenario(11, 6, "party-l11-pack-high");
+        assertThat(forSix.enemies()).containsExactly(new ContentService.EnemyView("hydra", 6));
+        assertThat(forSix.budget()).isEqualTo(6 * 4100);
         // A leader first, then its followers; the leader depends on the party's budget.
         assertThat(scenario(11, 6, "party-l11-mixed-high").enemies())
                 .containsExactly(new ContentService.EnemyView("adult-white-dragon", 1), new ContentService.EnemyView("troll", 8));
@@ -122,7 +122,7 @@ class ContentServiceTest {
                     assertThat(s.budget()).isEqualTo(1900);
                     assertThat(s.enemies()).containsExactly(new ContentService.EnemyView("troll", 1));
                 });
-        assertThat(content.scenarios(11, 4)).hasSize(12 + 6);
+        assertThat(content.scenarios(11, 4)).hasSize(16 + 6);
     }
 
     @Test

@@ -198,7 +198,10 @@ final class SpellReport {
         return grades.stream().allMatch(SpellGrade.FULL.code()::equals) ? SpellGrade.FULL : SpellGrade.PARTIAL;
     }
 
-    /** A word on the slots above the highest spell the hero casts. Shield takes none of them: it is cast from level 1 slots only. */
+    /**
+     * A word on the slots above the highest spell the hero casts. A caster that picks its slots by need casts Shield from
+     * them too; without that habit Shield takes none of them, as it is cast from level 1 slots only.
+     */
     private String spareSlots() {
         List<SpellcastingSpec.Slot> slots = kit.casterPackage() != null
                 ? kit.casterPackage().slots()
@@ -209,7 +212,8 @@ final class SpellReport {
         if (highestSpell == 0 || highestSlot <= highestSpell) {
             return "";
         }
-        boolean shieldAlone = hero.spells().stream().map(Spell::id).allMatch(SpellCatalog.SHIELD.id()::equals);
+        boolean shieldAlone = !kit.habits().higherSlots()
+                && hero.spells().stream().map(Spell::id).allMatch(SpellCatalog.SHIELD.id()::equals);
         return " Slots above level " + highestSpell + (shieldAlone ? " stay unused." : " go to lower spells.");
     }
 }

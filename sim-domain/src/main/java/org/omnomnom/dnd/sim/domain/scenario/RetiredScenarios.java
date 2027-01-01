@@ -12,8 +12,8 @@ import java.util.Set;
 public final class RetiredScenarios {
 
     /**
-     * The thirteen solo and six party ids of the hand-written libraries, then the party ids of level 5 at Moderate and
-     * of level 17 at High.
+     * The thirteen solo and six party ids of the hand-written libraries, then the party ids of level 5, 11 and 17 at
+     * Moderate and the solo ids of level 17 at Easy.
      */
     public static final Set<String> IDS = Set.of(
             "l3-pair-goblins", "l3-single-bugbear", "l3-swarm-minions", "l3-mixed-hobgoblin", "l3-choke-gnolls",
@@ -21,7 +21,9 @@ public final class RetiredScenarios {
             "l17-single-hezrou", "l17-elite-trex", "l17-pack-trolls", "l17-mixed-troll-owlbear",
             "horde", "mixed", "boss-young-dragon", "troll-pack", "boss-adult-dragon", "giant-pack",
             "party-l5-pack-moderate", "party-l5-swarm-moderate", "party-l5-mixed-moderate",
-            "party-l17-pack-high", "party-l17-swarm-high", "party-l17-mixed-high");
+            "party-l11-pack-moderate", "party-l11-swarm-moderate", "party-l11-mixed-moderate",
+            "party-l17-pack-moderate", "party-l17-swarm-moderate", "party-l17-mixed-moderate",
+            "solo-l17-single-easy", "solo-l17-pack-easy", "solo-l17-swarm-easy", "solo-l17-mixed-easy");
 
     private RetiredScenarios() {}
 

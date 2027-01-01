@@ -43,9 +43,9 @@ class HeroSpellsTest {
     private static final String MAGE_ARMOR = "mage-armor";
     private static final String NOT_PLAYED = "not-played";
 
-    /** Of the standard lists as they are today. */
+    /** Of the rules of 25, with their shorter standard lists and the slots that a caster did not pick by need. */
     static ContentCatalogs catalogs;
-    /** Of the longer standard lists, which nobody plays yet. */
+    /** Of the standard lists as they are today. */
     static ContentCatalogs longer;
 
     static SimulationExecutor executor;
@@ -264,12 +264,25 @@ class HeroSpellsTest {
         assertThat(graded(hero(5, BuildClass.WIZARD, prepared(FIREBALL)), "spells").text()).doesNotContain("Slots above").isNotEmpty();
     }
 
-    /** Shield is cast from level 1 slots only, so that beside it nothing takes the higher ones. */
+    /** Under the rules of 25 Shield was cast from level 1 slots only, so that beside it nothing took the higher ones. */
     @Test
     void slotsThatOnlyShieldCouldTakeAreSaidToStayUnused() {
         assertThat(graded(hero(9, BuildClass.WIZARD, prepared(SHIELD, MAGE_ARMOR)), "spells").text())
                 .endsWith(" Slots above level 1 stay unused.");
         assertThat(graded(hero(9, BuildClass.WIZARD, prepared(SHIELD, "burning-hands")), "spells").text())
+                .endsWith(" Slots above level 1 go to lower spells.");
+    }
+
+    @Test
+    void shieldTakesTheHigherSlotsOfACasterThatPicksThemByNeed() {
+        HeroView view = HeroResolver.resolve(hero(9, BuildClass.WIZARD, prepared(SHIELD, MAGE_ARMOR)), "hero", "party[0]",
+                longer.heroes(9).martial()).view();
+
+        assertThat(view.fidelity().entries())
+                .filteredOn(e -> e.name().equals("spells"))
+                .singleElement()
+                .extracting(HeroView.Graded::text)
+                .asString()
                 .endsWith(" Slots above level 1 go to lower spells.");
     }
 

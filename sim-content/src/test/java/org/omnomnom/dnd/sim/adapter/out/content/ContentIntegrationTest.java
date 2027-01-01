@@ -14,6 +14,7 @@ import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
 import org.omnomnom.dnd.sim.domain.combat.Feature;
+import org.omnomnom.dnd.sim.domain.combat.HeroHabits;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
@@ -226,19 +227,34 @@ class ContentIntegrationTest {
         assertThat(tank.ac()).isEqualTo(17 + 2 + 1); // splint (what 500 GP buys at level 5), shield, Defense style
         assertThat(tank.extraAttacks()).isEqualTo(1); // every filler has its class table: a fighter's Extra Attack at level 5
         Combatant healer = fillers.get(Role.HEALER).make("h", Side.PARTY, new Cell(0, 0));
-        assertThat(healer.spells().stream().map(s -> s.id())).containsExactly("cure-wounds", "healing-word", "guiding-bolt");
+        assertThat(healer.spells().stream().map(s -> s.id()))
+                .containsExactly("cure-wounds", "healing-word", "guiding-bolt", "mass-healing-word");
         // The wizard's package at level 5, as an evolved wizard has it.
         Combatant controller = fillers.get(Role.CONTROLLER).make("c", Side.PARTY, new Cell(0, 0));
         assertThat(controller.spells().stream().map(s -> s.id()))
-                .containsExactly("burning-hands", "scorching-ray", "fireball", "hold-person", "hypnotic-pattern", "shield");
+                .containsExactly("burning-hands", "scorching-ray", "fireball", "hold-person", "hypnotic-pattern", "shield",
+                        "mind-spike");
         Combatant ranger = fillers.get(Role.SUSTAINED_DPS).make("r", Side.PARTY, new Cell(0, 0));
         assertThat(ranger.extraAttacks()).isEqualTo(1);
-        assertThat(ranger.features().stream().map(Feature::id)).containsExactly("colossus-slayer");
-        assertThat(ranger.spells().stream().map(Spell::id)).containsExactly("hunters-mark");
-        assertThat(ranger.availableSlotLevels()).isEmpty();
+        assertThat(ranger.features().stream().map(Feature::id)).containsExactly("colossus-slayer", "ensnaring-strike");
+        assertThat(ranger.spells().stream().map(Spell::id)).containsExactly("hunters-mark", "cure-wounds", "ensnaring-strike");
+        assertThat(ranger.availableSlotLevels()).containsExactly(1, 2);
         // The two features that ride on the mark come at 13 and 17.
         Combatant veteran = Fillers.load(source, 17).get(Role.SUSTAINED_DPS).make("v", Side.PARTY, new Cell(0, 0));
-        assertThat(veteran.features().stream().map(Feature::id)).containsExactly("colossus-slayer", "relentless-hunter", "precise-hunter");
+        assertThat(veteran.features().stream().map(Feature::id))
+                .containsExactly("colossus-slayer", "relentless-hunter", "precise-hunter", "ensnaring-strike");
+    }
+
+    /** The companions of a party of rules version 25 are the ones it had: no slots for the ranger, no higher spells. */
+    @Test
+    void theFillersOfTheOldRulesKeepTheirRecipes() {
+        Map<Role, Fillers.Filler> fillers = Fillers.load(source, 5, HeroHabits.RULES_25);
+
+        assertThat(fillers.get(Role.HEALER).make("h", Side.PARTY, new Cell(0, 0)).spells()).extracting(Spell::id)
+                .containsExactly("cure-wounds", "healing-word", "guiding-bolt");
+        Combatant ranger = fillers.get(Role.SUSTAINED_DPS).make("r", Side.PARTY, new Cell(0, 0));
+        assertThat(ranger.spells()).extracting(Spell::id).containsExactly("hunters-mark");
+        assertThat(ranger.availableSlotLevels()).isEmpty();
     }
 
     @Test
