@@ -14,8 +14,8 @@ A hero has the rows of its class, and those of its subclass if it has that subcl
 highest `from` that is not above the hero's level counts.
 
 **A row speaks of a hero who chose no spells.** Chosen spells are graded one by one in `spell-fidelity.tsv`
-([hero-builds.md](hero-builds.md#picking-spells)). A feature that acts only through chosen spells, such as Magical Secrets
-or Mystic Arcanum, changes nothing for the standard lists, and its text says what is true for them.
+([hero-builds.md](hero-builds.md#picking-spells)). A feature that acts only through chosen spells, such as Magical
+Secrets, changes nothing for the standard lists, and its text says what is true for them.
 
 | Grade | Meaning |
 | --- | --- |
@@ -45,8 +45,6 @@ hero whose spells were chosen, from those spells ([below](#chosen-spells)). The 
 - `partial`: the rest.
 
 Small gaps never decide between `partial` and `minimal`, so ten small played features cannot hide a missing big one.
-From level 11 the Spellcasting of a full caster no longer counts as a big thing played: half of its spell levels or more
-are missing.
 
 The tier is coarse: for many classes and levels one other weight would change it. A reader should be shown the text first.
 

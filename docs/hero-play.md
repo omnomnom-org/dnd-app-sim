@@ -455,8 +455,9 @@ Hunter's Mark and Hex are spells: a Bonus Action, 90 feet, concentration, and "a
 creature, on the caster's turn or not, twice on a critical hit, and is reduced by the creature's response to its type.
 
 **Paying.** A ranger's free uses (Favored Enemy: "You can cast it twice without expending a spell slot", and more with its
-levels) pay in place of a slot, and leave the turn's slot unspent. Its own slots are not modelled, so once the uses are
-gone it marks no more. A Hex takes a Pact Magic slot.
+levels) pay in place of a slot, and leave the turn's slot unspent. Once they are gone it marks from one of its own slots,
+where the mark is worth more than anything else that slot could do (since rules version 26; before, it marked no more). A
+Hex takes a Pact Magic slot.
 
 **Moving.** "If the target drops to 0 Hit Points before this spell ends, you can take a Bonus Action to move the mark to a
 new creature you can see within range." (Hunter's Mark); "... you can take a Bonus Action on a later turn to curse a new
@@ -682,15 +683,12 @@ twice its level in Hit Points. The DC is 5 higher with each use, made or failed,
 Points alike, and what forbids healing does not forbid it: the text says that the Hit Points "change". It stays on its feet, so nothing that
 ends with a fall ends, its Rage included. **The optimizer does not count what it stands up with as support**: that would favour whoever drops most often.
 
-## Habits that lie idle
-
-A person can name the weapons a hero has mastered (below). That is all of these habits a request reaches.
+## What rules version 26 plays
 
 A hero's build carries `HeroHabits`: which of four ways of casting, and whether the longer standard spell lists, the weapon
-masteries and a fighter's Second Wind and Action Surge, the engine plays for them. Every hero is built with
-`HeroHabits.RULES_25`, which has none of them, and only a test or a measurement builds one with `HeroHabits.RULES_26`, which
-has all of them: no request, page or option does. The rest of this document says what heroes do; this section says what they
-would do under `RULES_26`, which rules version 26 is to turn on.
+masteries and a fighter's Second Wind and Action Surge, the engine plays for them. Since rules version 26 every hero, and
+every filler of the reference party, is built with `HeroHabits.RULES_26`, which has all of them. Before it no hero had any.
+`HeroHabits.RULES_25` still builds such a hero, for tests and measurements alone: no request, page or option does.
 
 - **Higher slots.** Healing Word rolls 2d4 more for each level of the slot above 1, Bless covers one creature more and Hold
   Person holds one more for each level above its own. A healer takes the lowest slot that gives back all the patient is missing,
@@ -705,17 +703,19 @@ would do under `RULES_26`, which rules version 26 is to turn on.
   lift all this, is not in the simulator.
 - **Circle Spells.** A druid has the spells of the Arid land that the engine plays: Fire Bolt and Burning Hands from level 3,
   Fireball from 5, Blight from 7. No land can be chosen.
+- **Power Word Kill.** A hero who can cast it keeps it for a creature of 100 Hit Points or fewer, which it kills, while some
+  other spell of a level is worth casting: on a creature above that it is only 12d12, and it spends the turn and the only
+  slot of level 9.
 - **Longer spell lists** (below).
 - **Weapon masteries** (below).
 - **Second Wind and Action Surge** (below).
 
 ### Longer spell lists
 
-Today's standard lists are short ([caster packages](hero-builds.md#caster-packages)). Under `RULES_26` those of the casters, the
-paladin and the ranger hold more, up to spells of level 9, each from the class level that gives a slot for it. The fillers of the
-reference party have them too.
+The standard lists of the casters, the paladin and the ranger ([caster packages](hero-builds.md#caster-packages)) hold spells
+up to level 9, each from the class level that gives a slot for it.
 
-| Class | Beyond today's list, with the class level it stands from |
+| Class | What rules version 26 added to the list, with the class level it stands from |
 | --- | --- |
 | Wizard | Mind Spike (3), Vitriolic Sphere (7), Cone of Cold (9), Disintegrate (11), Sunburst (15), Meteor Swarm (17) |
 | Sorcerer | Vitriolic Sphere (7), Cone of Cold (9), Disintegrate (11), Fire Storm (13), Sunburst (15), Meteor Swarm (17) |
@@ -732,10 +732,9 @@ always prepared. The cantrip a druid's land gives is not among the chosen cantri
 
 ### Weapon masteries
 
-Unless its member names them, no hero has them yet: they come with the next rules version. A member with a level may send
-`masteries`, the weapons whose property the hero uses ([the field](api/openapi.yaml)); that list is the whole of it and is
-played now, under either set of habits, when the hero attacks with a weapon of it. Under `RULES_26` a fighter (3 kinds of weapon, then 4, 5 and 6
-from levels 4, 10 and 16), a barbarian (2, 3 from level 4 and 4 from level 10, melee weapons only) and a paladin, ranger or
+A member with a level may send `masteries`, the weapons whose property the hero uses ([the field](api/openapi.yaml)); that
+list is the whole of it, played when the hero attacks with a weapon of it. Without it a fighter (3 kinds of weapon, then 4, 5
+and 6 from levels 4, 10 and 16), a barbarian (2, 3 from level 4 and 4 from level 10, melee weapons only) and a paladin, ranger or
 rogue (2) can use the mastery property of the weapons they have learned. They learn what they carry first and then a fixed
 row, until the number is full. A list that a person names is never topped up. Monsters and monks have no mastery, and Nick
 is not played.
@@ -744,10 +743,9 @@ is not played.
   goliath's Frost's Chill goes by a name of its own and takes 10 more.
 - **Topple** is not asked of a creature that lies Prone already, which includes one that Hill's Tumble has just laid down.
 - **Push** moves a Large or smaller creature, and only with the last attack of a turn of the wielder's own: an earlier one
-  might put the target out of reach, and one on an Opportunity Attack would move a creature off its walk. The limit of size
-  is in the rule, but the engine still gives every monster the size Medium, so it does not bite yet. The real sizes come
-  with the rules version that gives heroes the masteries. None of the weapons a hero can carry has Push or Topple, so no
-  request reaches either.
+  might put the target out of reach, and one on an Opportunity Attack would move a creature off its walk. A monster has the
+  size of its stat block (since rules version 26; before, every one was Medium). None of the weapons a hero can carry has
+  Push or Topple, so no request reaches either.
 - **Graze** is what a miss does once the roll stands (a human's Heroic Inspiration comes first). The log shows the miss with
   its damage.
 - **Cleave** goes to the enemy beside the first that is within reach and has the fewest Hit Points, once in a turn,
@@ -755,14 +753,13 @@ is not played.
   [Hypnotic Pattern](#creatures-that-cannot-act-and-hypnotic-pattern); with nobody else there is no Cleave, and the one of the
   turn is still to be had.
 - **Tactical Master** (fighter 9) takes Sap for a target that nothing has sapped yet, and the weapon's own property
-  otherwise, chosen before the roll. It comes with `RULES_26`: a hero whose masteries are named does not have it, as it has
-  no Second Wind and no Action Surge.
+  otherwise, chosen before the roll. A fighter that names its masteries has it too.
 
 Damage that a creature answers with its Reaction is answered when the whole attack is over, a Cleave included.
 
 ### Second Wind and Action Surge
 
-No hero has them yet: they come with the next rules version. Under `RULES_26` a fighter has Second Wind (2 uses, 3 from level
+A fighter has Second Wind (2 uses, 3 from level
 4 and 4 from level 10; a Short Rest gives one back, a Long Rest all) and from level 2 Action Surge (1 use, 2 from level 17, all
 back on either rest). Tactical Shift and Tactical Mind are not played, and no monster has either feature.
 
@@ -916,8 +913,7 @@ reactions, and die at 0 Hit Points. For heroes that means as well:
   Defense style, which are not in the seed: 0.00 / −0.01 / −0.04 / −0.01 and +0.01 / −0.01 / −0.04 / −0.01. A tank that stays beside the
   wizard and does not go to the enemy: −0.06 / −0.08 / −0.15 / −0.08. What makes a monster stay with the tank is that the tank
   is [worth hitting](#what-a-hit-adds).
-- A hero whose member names no masteries has none ([it lies idle](#weapon-masteries)). A rogue that names the rapier and
-  aims gets nothing from its Vex.
+- A rogue that has mastered the rapier and aims gets nothing from its [Vex](#weapon-masteries).
 - After falling back on what reaches, a creature still closes in on what it had chosen, by the movement policy's
   rules, and may take an opportunity attack it can afford on the way.
 - A druid takes no form for the Temporary Hit Points alone, for the Armor Class or the Speed, or to get nearer to somebody it cannot

@@ -37,7 +37,8 @@ Set by the phase 2 plan, which the project owner accepted on 2026-12-23:
    and an action without damage is played when all of its text is.)
 5. **Areas catch opponents only, and every creature is one cell.** There is no friendly fire, as for hero spells, and
    no creature size. (Since rules version 21 an area catches whoever stands in it, a hero's spell too: see
-   [Whom an area catches](#whom-an-area-catches). A creature is still one cell.)
+   [Whom an area catches](#whom-an-area-catches). A creature is still one cell; since rules version 26 a rule of a hero that
+   asks for a size reads the stat block's.)
 6. **Hero defences against save damage are a change of their own** (see [What is left](#what-is-left)). They change
    what heroes roll, which the parity tests did not allow while they stood.
 
@@ -829,9 +830,8 @@ A save action lands in one of five shapes (`domain.grid.Area`). The creature sta
 - **A single-target action affects one creature**: the first conscious opponent on the aimed cell, in the order of
   the fight's roster, that is not immune to the action.
 - **Every creature is one cell.** A cone starts at the single cell a dragon stands on, whatever its size in the stat
-  block. A monster's template holds that size (the larger one where the stat block names two, as in "Medium or Small"),
-  but no fight reads it yet: every monster fights as Medium, also where a rule of a hero asks for a target that is Large
-  or smaller.
+  block. A monster has that size (the larger one where the stat block names two, as in "Medium or Small"), and since
+  rules version 26 a fight reads it where a rule of a hero asks for a target that is Large or smaller.
 - **Walls do not stop an area.** Only movement looks at walls. A breath crosses one as if it were not there. The
   solo `pack` and `mixed` scenarios are on the corridor map, and from level 11 some of them hold a monster with a
   breath ([scenarios.md](scenarios.md#what-the-libraries-measure-today)).
