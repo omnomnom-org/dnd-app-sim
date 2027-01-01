@@ -41,7 +41,24 @@ class FightWatchTest {
     private static final class Recording implements FightWatch {
 
         private final List<String> calls = new ArrayList<>();
+        /** The deeds under way and counted, with a line for each damage to show in which of them it fell. */
+        private final List<String> deeds = new ArrayList<>();
         private final EventLog log = new EventLog();
+
+        @Override
+        public void deedBegins(String by, String deed, boolean big) {
+            deeds.add("begin " + by + " " + deed + " " + big);
+        }
+
+        @Override
+        public void deedEnds() {
+            deeds.add("end");
+        }
+
+        @Override
+        public void used(String by, String deed, boolean big) {
+            deeds.add("used " + by + " " + deed + " " + big);
+        }
 
         @Override
         public void accept(CombatEvent event) {
@@ -71,6 +88,7 @@ class FightWatchTest {
         @Override
         public void hurt(String source, String target, int lost, boolean toZero, boolean died) {
             calls.add("hurt " + source + " " + target + " " + lost + " " + toZero + " " + died);
+            deeds.add("hurt " + lost);
         }
 
         @Override
@@ -205,6 +223,43 @@ class FightWatchTest {
         Skirmish skirmish = Skirmish.heardBy(watch, OPEN, dragon, hero);
         assertThat(skirmish.turnOf(dragon, SPEED).useSaveAction(breath, hero.position())).hasValue(9);
         assertThat(watch.calls).containsExactly("foes dragon", "hurt dragon hero 9 false false");
+    }
+
+    @Test
+    void theDamageOfAWeaponFallsWhileItsNameIsUnderWayAndTheSwingIsThenCounted() {
+        Combatant hero = Skirmish.hero("hero", 40, at(1, 1));
+        Combatant foe = Skirmish.foe("foe", at(2, 1));
+        Recording watch = new Recording();
+        Skirmish.heardBy(watch, OPEN, hero, foe).turnOf(hero, SPEED).attack(foe, Skirmish.melee("Sword", 5, 10));
+        assertThat(watch.deeds).containsExactly("begin hero Sword false", "hurt 10", "end", "used hero Sword false");
+    }
+
+    @Test
+    void anAbilityAndASpellAreUnderWayByTheirNames() {
+        SaveAction breath = new SaveAction("Fire Breath", SaveAction.Cost.ACTION, new Area.Cone(30), Ability.DEX, 100,
+                Dice.of(0, 1, 9), DamageType.FIRE, List.of(), false, false, new SaveAction.Usage.AtWill(), List.of(), null, null);
+        Combatant dragon = new Combatant(Skirmish.spec("dragon", Side.ENEMY, 100, at(1, 1)).saveActions(List.of(breath)).build());
+        Combatant cleric = caster("cleric", at(5, 1), SpellCatalog.BLESS);
+        Combatant hero = Skirmish.hero("hero", 40, at(3, 1));
+        Recording watch = new Recording();
+        Skirmish skirmish = Skirmish.heardBy(watch, OPEN, dragon, hero, cleric);
+        assertThat(skirmish.turnOf(dragon, SPEED).useSaveAction(breath, hero.position())).isPresent();
+        assertThat(watch.deeds).startsWith("begin dragon Fire Breath true", "hurt 9").endsWith("end");
+        watch.deeds.clear();
+        assertThat(skirmish.turnOf(cleric, SPEED).castSpell(SpellCatalog.BLESS, hero)).isPresent();
+        assertThat(watch.deeds).containsExactly("begin cleric Bless false", "end");
+    }
+
+    @Test
+    void layOnHandsIsCountedByItsName() {
+        Combatant hero = Skirmish.hero("hero", 40, at(1, 1));
+        Combatant paladin = new Combatant(Skirmish.spec("paladin", Side.PARTY, 40, at(2, 1))
+                .resources(List.of(ResourceSpec.longRest(ResourceIds.LAY_ON_HANDS, 10))).build());
+        Recording watch = new Recording();
+        Skirmish skirmish = Skirmish.heardBy(watch, OPEN, hero, paladin);
+        hero.takeDamage(40);
+        assertThat(skirmish.turnOf(paladin, SPEED).layOnHands(hero)).hasValue(10);
+        assertThat(watch.deeds).containsExactly("used paladin Lay on Hands true");
     }
 
     private static CombatantSpec.Builder warrior() {

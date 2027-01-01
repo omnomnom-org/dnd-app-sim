@@ -2,6 +2,7 @@ package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Supplier;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventSink;
 import org.omnomnom.dnd.sim.domain.combat.event.FightWatch;
@@ -75,6 +76,24 @@ final class FightContext {
         watch.healed(healer, target, amount, wasDown);
     }
 
+    /** Do {@code doing} as the deed of this name of {@code by}: the Hit Points that {@code by} takes by it are the deed's. */
+    <T> T under(String by, String deed, boolean big, Supplier<T> doing) {
+        watch.deedBegins(by, deed, big);
+        try {
+            return doing.get();
+        } finally {
+            watch.deedEnds();
+        }
+    }
+
+    void deedShares(String deed, int part, int whole) {
+        watch.deedShares(deed, part, whole);
+    }
+
+    void used(String by, String deed, boolean big) {
+        watch.used(by, deed, big);
+    }
+
     /** The map with whatever ground has been laid on it. */
     Grid grid() {
         return grounds.grid();
@@ -132,8 +151,10 @@ final class FightContext {
      * spell it came with. What it costs one of its own side, the source itself among them, is no success of the source's.
      *
      * @param up whether the bearer had Hit Points to lose; what one at 0 takes is a failed death save, and in no figure
+     * @param cost takes it: the Hit Points it takes are the deed of that name
      */
-    void logTurnCost(Combatant source, Combatant bearer, String name, boolean up, Dealt dealt) {
+    void logTurnCost(Combatant source, Combatant bearer, String name, boolean up, Supplier<Dealt> cost) {
+        Dealt dealt = under(source.id(), name, false, cost);
         Dealt felt = up ? dealt : Dealt.NOTHING;
         if (source.side() == bearer.side()) {
             log(new CombatEvent.CaughtFriends(source.id(), name, 1, felt.damage(), felt.taken()));

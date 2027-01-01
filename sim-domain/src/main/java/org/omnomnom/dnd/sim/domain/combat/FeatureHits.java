@@ -11,7 +11,7 @@ import org.omnomnom.dnd.sim.domain.dice.Circumstances;
  * Strike) leaves what {@link HitEffect#onFailure} says, on a failure only, and its caster concentrates on it. An effect that is
  * {@link HitEffect#sure} is there without a save.
  */
-record FeatureHits(Riders riders, Rolls rolls, Concentration concentration) {
+record FeatureHits(FightContext ctx, Riders riders, Rolls rolls, Concentration concentration) {
 
     void onHit(Combatant attacker, Combatant target, Feature feature, HitEffect effect) {
         Condition condition = effect.condition();
@@ -48,6 +48,7 @@ record FeatureHits(Riders riders, Rolls rolls, Concentration concentration) {
     private void castOnAHit(Combatant attacker, Combatant target, HitEffect effect, String label, String buffTag) {
         HitEffect.OnFailure cast = effect.onFailure();
         Spell spell = cast.spell();
+        ctx.used(attacker.id(), spell.name(), true);
         EffectSpec held = EffectSpec.of(attacker.id(), spell.name(), cast.ending(), effect.condition())
                 .limiting(cast.limits())
                 .heldBy(spell.concentration() ? attacker.id() : null);

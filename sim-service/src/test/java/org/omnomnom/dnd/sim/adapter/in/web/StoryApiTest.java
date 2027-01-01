@@ -58,6 +58,12 @@ class StoryApiTest {
         assertThat(story.get("endedIn").get("undecided").isObject()).isTrue();
         assertThat(story.get("nodes").propertyNames()).containsExactly("hero", "ally-healer-1", "goblin-warrior");
         assertThat(story.get("nodes").get("hero").get("firstTurn").size()).isEqualTo(6);
+        assertThat(story.get("links").size()).isPositive();
+        assertThat(story.get("links").get(0).propertyNames())
+                .containsExactly("from", "to", "damage", "toZero", "kills", "healing", "raised", "turnsTaken");
+        assertThat(story.get("deeds").get(0).propertyNames()).containsExactly("by", "name", "uses", "damage", "big");
+        assertThat(story.get("hp").propertyNames()).containsExactly("hpMax", "won", "lost", "undecided");
+        assertThat(story.get("hp").get("won").propertyNames()).containsExactly("fights", "party", "monsters");
         OpenApiSchema.assertConforms(story, "Story");
 
         assertThat(told).isEqualTo(answer(""));

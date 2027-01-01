@@ -44,7 +44,7 @@ final class StartOfTurn {
         }
         Combatant source = ctx.roster().find(effect.source()).orElse(bearer);
         int amount = ongoing.dice().roll(ctx.rng().stream(source.id() + ":" + effect.name() + ":ongoing:" + bearer.id()));
-        applier.answers().after(() -> ctx.logTurnCost(source, bearer, effect.name(), up, ongoing.type() == null
+        applier.answers().after(() -> ctx.logTurnCost(source, bearer, effect.name(), up, () -> ongoing.type() == null
                 ? applier.drain(source, bearer, amount)
                 : applier.deal(source, bearer, Damage.of(ongoing.type(), amount))));
     }

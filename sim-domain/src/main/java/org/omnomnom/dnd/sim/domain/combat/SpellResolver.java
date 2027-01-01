@@ -95,7 +95,9 @@ final class SpellResolver {
             applier.concentration().beforeAnother(self);
         }
         // A caster that sustained Haste on itself is Incapacitated by its end: the spell it began is spent on nothing.
-        Outcome o = Conditions.canAct(self) ? resolveKind(cast) : Outcome.NOTHING;
+        Outcome o = Conditions.canAct(self)
+                ? ctx.under(self.id(), spell.name(), false, () -> resolveKind(cast))
+                : Outcome.NOTHING;
         spend(cast, resources, quickened, free);
         ctx.log(new CombatEvent.SpellCast(
                 self.id(), spell.name(), slotLevel, o.targetsHit(), o.damage(), o.taken(), o.healing()));

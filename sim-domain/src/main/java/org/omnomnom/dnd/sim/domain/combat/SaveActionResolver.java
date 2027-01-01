@@ -228,6 +228,8 @@ final class SaveActionResolver {
             f.onDeath().ifPresent(action -> {
                 Caught caught = caught(dead, action, dead.position());
                 if (!caught.isNobody()) {
+                    // It costs nothing, as later damage does, so no event counts it as a use. An aura is none: nobody uses it.
+                    ctx.used(dead.id(), action.name(), true);
                     carryOut(dead, action, caught);
                 }
             });
