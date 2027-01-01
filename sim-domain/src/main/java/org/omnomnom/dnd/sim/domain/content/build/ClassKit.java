@@ -126,8 +126,8 @@ public final class ClassKit {
         CasterPackage casterPackage = CasterPackages.of(source, of, habits);
         BuildProgression progression = casterPackage == null ? source.progression(classSlug, level) : BuildProgression.NONE;
         SpellcastingSpec gish = switch (classSlug) {
-            case PALADIN -> CasterPackages.paladinSpellcasting(source, classSlug, level);
-            case RANGER -> CasterPackages.rangerSpellcasting(source, classSlug, level, habits);
+            case PALADIN -> CasterPackages.paladinSpellcasting(source, of, habits);
+            case RANGER -> CasterPackages.rangerSpellcasting(source, of, habits);
             default -> null;
         };
         List<ArmorInfo> armors = ArmorChoice.CATALOG.stream().map(source::armor).toList();

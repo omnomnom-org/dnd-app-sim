@@ -102,7 +102,7 @@ class HeroHabitsTest {
     /** The seed: four slots of level 1 and two of level 2 at level 5, the paladin's table. */
     @Test
     void aRangerWithItsSlotsHasThemAndReckonsAMarkByItsWeapon() {
-        Combatant ranger = ranger(new HeroHabits(false, true, false, false, false, false, false));
+        Combatant ranger = ranger(new HeroHabits(false, true, false, false, false, false, false, false));
 
         assertThat(List.of(ranger.slotCount(1), ranger.slotCount(2), ranger.slotCount(3))).containsExactly(4, 2, 0);
         assertThat(ways(ranger)).containsExactly(false, true);
@@ -116,7 +116,7 @@ class HeroHabitsTest {
         assertThat(ways(ranger)).containsExactly(false, false);
     }
 
-    private static final HeroHabits LAND = new HeroHabits(false, false, false, true, false, false, false);
+    private static final HeroHabits LAND = new HeroHabits(false, false, false, true, false, false, false, false);
     /** The Circle Spells of the Arid land that the simulator plays. */
     private static final List<String> ARID = List.of("fire-bolt", "burning-hands", "fireball", "blight");
 
@@ -152,7 +152,7 @@ class HeroHabitsTest {
 
     @Test
     void theOldRulesAreNoneOfTheHabitsAndTheNewRulesAllOfThem() {
-        assertThat(HeroHabits.RULES_25).isEqualTo(new HeroHabits(false, false, false, false, false, false, false));
-        assertThat(HeroHabits.RULES_26).isEqualTo(new HeroHabits(true, true, true, true, true, true, true));
+        assertThat(HeroHabits.RULES_25).isEqualTo(new HeroHabits(false, false, false, false, false, false, false, false));
+        assertThat(HeroHabits.RULES_26).isEqualTo(new HeroHabits(true, true, true, true, true, true, true, true));
     }
 }

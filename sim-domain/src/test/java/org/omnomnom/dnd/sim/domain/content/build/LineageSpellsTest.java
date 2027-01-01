@@ -174,7 +174,7 @@ class LineageSpellsTest {
         assertThat(standard("wizard", 5, chosen(SpeciesOption.INFERNAL)).resourceCount(FalseLifeFeature.ID)).isZero();
     }
 
-    private static final HeroHabits MINDS_HANDS = new HeroHabits(false, false, true, false, false, false, false);
+    private static final HeroHabits MINDS_HANDS = new HeroHabits(false, false, true, false, false, false, false, false);
 
     private static ClassKit kit(String classSlug, HeroHabits habits, SpeciesOption legacy, ItemChoice... items) {
         return ClassKit.load(source, classSlug, 5, habits)

@@ -36,8 +36,8 @@ public final class SpellRules {
     private static final String COLLEGE_OF_LORE = "college-of-lore";
     private static final String MAGICAL_DISCOVERIES = "lore-magical-discoveries";
     private static final String MAGICAL_SECRETS = "bard-magical-secrets";
-    private static final String WORDS_OF_CREATION = "bard-words-of-creation";
-    private static final String MYSTIC_ARCANUM = "warlock-mystic-arcanum";
+    static final String WORDS_OF_CREATION = "bard-words-of-creation";
+    static final String MYSTIC_ARCANUM = "warlock-mystic-arcanum";
 
     /** The lists Magical Discoveries and Magical Secrets reach beside the bard's own. */
     private static final List<String> OTHER_LISTS = List.of("cleric", "druid", "wizard");
@@ -116,7 +116,7 @@ public final class SpellRules {
     }
 
     /** The seed: an arcanum of level 6 at warlock level 11, then one of the next level at levels 13, 15 and 17. */
-    private static List<Integer> arcanumLevels(int level) {
+    static List<Integer> arcanumLevels(int level) {
         int highest = Math.min(ARCANUM_HIGHEST, ARCANUM_LOWEST + (level - ARCANUM_FROM) / LEVELS_PER_ARCANUM);
         return IntStream.rangeClosed(ARCANUM_LOWEST, highest).boxed().toList();
     }

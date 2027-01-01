@@ -23,8 +23,8 @@ import org.omnomnom.dnd.sim.testsupport.ReferenceBuilds;
 /** Which heroes have uses of Second Wind and of Action Surge, how many, and what a rest gives back of them. */
 class FighterUsesTest {
 
-    private static final HeroHabits SECOND_WIND_ALONE = new HeroHabits(false, false, false, false, false, true, false);
-    private static final HeroHabits ACTION_SURGE_ALONE = new HeroHabits(false, false, false, false, false, false, true);
+    private static final HeroHabits SECOND_WIND_ALONE = new HeroHabits(false, false, false, false, false, true, false, false);
+    private static final HeroHabits ACTION_SURGE_ALONE = new HeroHabits(false, false, false, false, false, false, true, false);
 
     private static SqliteContentSource source;
 

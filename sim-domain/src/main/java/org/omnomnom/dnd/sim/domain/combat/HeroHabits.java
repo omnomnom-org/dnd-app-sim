@@ -14,6 +14,8 @@ package org.omnomnom.dnd.sim.domain.combat;
  * @param weaponMastery a hero of a class that has Weapon Mastery uses the property of the weapons it has learned
  * @param secondWind a fighter has the uses of its Second Wind
  * @param actionSurge a fighter has the uses of its Action Surge
+ * @param higherSpells the standard lists hold the spells beyond the few short ones, up to level 9, each from the level that
+ *     gives a slot for it, and a warlock has a standard Mystic Arcanum
  */
 public record HeroHabits(
         boolean higherSlots,
@@ -22,13 +24,14 @@ public record HeroHabits(
         boolean circleSpells,
         boolean weaponMastery,
         boolean secondWind,
-        boolean actionSurge) {
+        boolean actionSurge,
+        boolean higherSpells) {
 
     /** None of them. */
-    public static final HeroHabits RULES_25 = new HeroHabits(false, false, false, false, false, false, false);
+    public static final HeroHabits RULES_25 = new HeroHabits(false, false, false, false, false, false, false, false);
 
     /** All of them. */
-    public static final HeroHabits RULES_26 = new HeroHabits(true, true, true, true, true, true, true);
+    public static final HeroHabits RULES_26 = new HeroHabits(true, true, true, true, true, true, true, true);
 
     /** What every hero is built with, unless a test or a measurement builds it with others. */
     public static final HeroHabits STANDARD = RULES_25;
