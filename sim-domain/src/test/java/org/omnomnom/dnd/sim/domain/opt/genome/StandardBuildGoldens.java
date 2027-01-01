@@ -8,6 +8,7 @@ import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.ContentSource;
 import org.omnomnom.dnd.sim.domain.content.build.CasterPackage;
 import org.omnomnom.dnd.sim.domain.content.build.ClassKit;
+import org.omnomnom.dnd.sim.domain.content.build.FreeCast;
 import org.omnomnom.dnd.sim.domain.content.build.Wearing;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCatalog;
 import org.omnomnom.dnd.sim.testsupport.ReferenceBuilds;
@@ -45,7 +46,7 @@ public final class StandardBuildGoldens {
             ObjectNode roles = node.putObject("roles");
             HeroKits.roles(c).forEach(role ->
                     roles.set(role.code(), character(HeroKits.forRole(c, role).orElseThrow(), catalog, kit)));
-            casting(node, c, kit);
+            casting(node, kit);
         }
         return document;
     }
@@ -66,7 +67,7 @@ public final class StandardBuildGoldens {
     }
 
     /** What a class casts: a caster from its package, a paladin and a ranger from their short list, else nothing. */
-    private static void casting(ObjectNode node, BuildClass c, ClassKit kit) {
+    static void casting(ObjectNode node, ClassKit kit) {
         CasterPackage pkg = kit.casterPackage();
         SpellcastingSpec gish = kit.gishSpellcasting();
         if (pkg == null && gish == null) {
@@ -77,11 +78,15 @@ public final class StandardBuildGoldens {
         ids(casts.putArray("cantrips"), pkg == null ? gish.cantrips() : pkg.cantrips(), Set.of());
         List<Spell> spells = pkg == null ? gish.spells() : pkg.spells();
         // A bard's Magical Discoveries are the two spells it has from other classes' lists.
-        Set<String> discoveries = c == BuildClass.BARD ? kit.alwaysPrepared() : Set.of();
+        Set<String> discoveries = Set.copyOf(kit.spellRules().standard().magicalDiscoveries());
         ids(casts.putArray("spells"), spells, discoveries);
         if (!discoveries.isEmpty()) {
             ids(casts.putArray("discoveries"), spells, spells.stream().map(Spell::id)
                     .filter(id -> !discoveries.contains(id)).collect(Collectors.toSet()));
+        }
+        // What it casts without a slot stands apart, as in the answer of a fight.
+        if (pkg != null && !pkg.freeCasts().isEmpty()) {
+            ids(casts.putArray("mysticArcanum"), pkg.freeCasts().stream().map(FreeCast::spell).toList(), Set.of());
         }
     }
 

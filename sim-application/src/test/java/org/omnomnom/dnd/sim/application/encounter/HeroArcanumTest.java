@@ -3,6 +3,7 @@ package org.omnomnom.dnd.sim.application.encounter;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -10,6 +11,7 @@ import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
 import org.omnomnom.dnd.sim.application.content.ContentCatalogs;
 import org.omnomnom.dnd.sim.application.evaluation.GenomeInput;
 import org.omnomnom.dnd.sim.application.execution.SimulationExecutor;
+import org.omnomnom.dnd.sim.domain.combat.HeroHabits;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.content.build.SpellPicks;
 import org.omnomnom.dnd.sim.domain.opt.genome.BuildClass;
@@ -20,13 +22,19 @@ class HeroArcanumTest {
     private static final String FINGER = "finger-of-death";
     private static final String ARCANUM_ROW = "Mystic Arcanum";
 
+    private static final List<String> STANDARD_ARCANA =
+            List.of("circle-of-death", FINGER, "befuddlement", "weird");
+
     private static ContentCatalogs catalogs;
+    /** Of the longer standard lists, which nobody plays yet: a standard warlock has Arcana in them. */
+    private static ContentCatalogs longer;
     private static SimulationExecutor executor;
 
     @BeforeAll
     static void load() {
         try (SqliteContentSource source = SqliteContentSource.open()) {
-            catalogs = ContentCatalogs.load(source);
+            catalogs = ContentCatalogs.load(source, HeroHabits.RULES_25);
+            longer = ContentCatalogs.load(source, HeroHabits.RULES_26);
         }
         executor = new SimulationExecutor(1, 4);
     }
@@ -46,7 +54,11 @@ class HeroArcanumTest {
     }
 
     private static HeroView view(PartyMemberSpec.Hero spec) {
-        return HeroResolver.resolve(spec, "hero", "party[0]", catalogs.heroes(spec.level()).martial()).view();
+        return view(catalogs, spec);
+    }
+
+    private static HeroView view(ContentCatalogs own, PartyMemberSpec.Hero spec) {
+        return HeroResolver.resolve(spec, "hero", "party[0]", own.heroes(spec.level()).martial()).view();
     }
 
     private static HeroView.SpellEntry entry(PartyMemberSpec.Hero spec) {
@@ -123,6 +135,48 @@ class HeroArcanumTest {
                 .filter(e -> e instanceof CombatEvent.SpellCast(var caster, String spell, var slot, var targets, var damage,
                         var taken, var healing, var cost) && "Finger of Death".equals(spell))
                 .count()).isEqualTo(1);
+    }
+
+    @Test
+    void theStandardArcanaOfTheLongerListsStandApartFromThePreparedSpells() {
+        PartyMemberSpec.Hero silent = hero(17, BuildClass.WARLOCK, null);
+
+        HeroView.SpellEntry entry = view(longer, silent).spells().getFirst();
+
+        assertThat(entry.mysticArcanum()).containsExactlyElementsOf(STANDARD_ARCANA);
+        assertThat(entry.prepared()).isNotEmpty().doesNotContainAnyElementsOf(STANDARD_ARCANA);
+        assertThat(entry.alwaysPrepared()).isNotEmpty().doesNotContainAnyElementsOf(STANDARD_ARCANA);
+    }
+
+    /** A warlock who names its other spells keeps the standard Arcana, and is told that it has and casts them. */
+    @Test
+    void theStandardArcanaOfTheLongerListsCountAsHeldSpells() {
+        PartyMemberSpec.Hero warlock = hero(17, BuildClass.WARLOCK, new SpellPicks(null, List.of("hex"), null));
+
+        HeroView view = view(longer, warlock);
+
+        assertThat(view.spells().getFirst().mysticArcanum()).containsExactlyElementsOf(STANDARD_ARCANA);
+        assertThat(view.fidelity().entries())
+                .filteredOn(e -> e.name().equals("spells"))
+                .singleElement()
+                .extracting(HeroView.Graded::text)
+                .asString()
+                .contains("4 of 4 Mystic Arcanum; 6 of these 6 are played");
+    }
+
+    @Test
+    void theStandardArcanaOfTheLongerListsAreEachCastOnceInAFight() {
+        EncounterResult result = new EncounterService(longer, executor).simulate(new EncounterCommand(null,
+                List.of(hero(17, BuildClass.WARLOCK, null)),
+                List.of(new EncounterCommand.EnemyGroup("troll", 6)), null, null, 4, 11L, 30, true, 0));
+
+        List<String> cast = result.log().events().stream()
+                .filter(CombatEvent.SpellCast.class::isInstance)
+                .map(e -> ((CombatEvent.SpellCast) e).spell())
+                .toList();
+        assertThat(cast.stream().filter(Set.of("Circle of Death", "Finger of Death", "Befuddlement", "Weird")::contains))
+                .isNotEmpty()
+                .doesNotHaveDuplicates();
     }
 
     /** Words of Creation gives a second target, which is not played: the two words are only partly played for such a bard. */
