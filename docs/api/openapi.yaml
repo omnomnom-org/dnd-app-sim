@@ -2056,7 +2056,9 @@ components:
             in, or something after the turn was over.
         hits:
           type: array
-          description: Whom it was rolled against or hurt, once for each roll and each lot of damage.
+          description: |
+            Whom it was rolled against or hurt, once for each miss and each lot of damage. Their order within one deed says
+            nothing.
           items:
             type: object
             additionalProperties: false
