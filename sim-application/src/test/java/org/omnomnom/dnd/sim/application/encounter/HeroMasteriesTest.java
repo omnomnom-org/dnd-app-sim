@@ -153,6 +153,18 @@ class HeroMasteriesTest {
                 .containsExactly(LONGSWORD, GREATSWORD, JAVELIN, DAGGER);
     }
 
+    @Test
+    void bracersOfArcheryLetARogueNameTheLongbow() {
+        var bracers = List.of(new PartyMemberSpec.ItemPick("bracers-of-archery", null, null));
+
+        assertThat(refusal(hero(5, BuildClass.ROGUE, "Longbow")))
+                .containsExactly("mastery-not-allowed party[0].masteries[0]: a rogue is not proficient with the Longbow");
+        assertThat(view(hero(null, 5, GenomeInput.of(BuildClass.ROGUE), bracers, "Longbow")).masteries())
+                .extracting(HeroView.MasteryEntry::weapon)
+                .containsExactly("Longbow");
+        assertThat(fights(1, hero(null, 5, GenomeInput.of(BuildClass.ROGUE), bracers, "Longbow")).members()).isNotEmpty();
+    }
+
     // ---- what the answer says ------------------------------------------------------------------
 
     @Test
