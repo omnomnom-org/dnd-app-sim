@@ -413,7 +413,7 @@ Bonus Action:
 - **A cantrip gives way to it in the same way.** A spell of level 1 or higher never does: it is cast.
 - **When nobody can be attacked, even after a walk**, it walks to where a breath catches somebody and breathes, before it
   would Dash.
-- **One breath a turn.** The other attacks of the action are made as ever, and so are the strikes and the second weapon
+- **One breath a turn** (one more with the action of an [Action Surge](#second-wind-and-action-surge)). The other attacks of the action are made as ever, and so are the strikes and the second weapon
   that follow an Attack action.
 - **A rogue does not take Steady Aim** on a turn on which the breath is worth more than the aimed attack.
 
@@ -684,7 +684,8 @@ ends with a fall ends, its Rage included. **The optimizer does not count what it
 
 ## Habits that lie idle
 
-A hero's build carries `HeroHabits`: which of four ways of casting, and whether the weapon masteries, the engine plays for them. Every hero is built with
+A hero's build carries `HeroHabits`: which of four ways of casting, and whether the weapon masteries and a fighter's Second Wind
+and Action Surge, the engine plays for them. Every hero is built with
 `HeroHabits.RULES_25`, which has none of them, and only a test or a measurement builds one with `HeroHabits.RULES_26`, which
 has all of them: no request, page or option does. The rest of this document says what heroes do; this section says what they
 would do under `RULES_26`, which rules version 26 is to turn on.
@@ -703,6 +704,7 @@ would do under `RULES_26`, which rules version 26 is to turn on.
 - **Circle Spells.** A druid has the spells of the Arid land that the engine plays: Fire Bolt and Burning Hands from level 3,
   Fireball from 5, Blight from 7. No land can be chosen.
 - **Weapon masteries** (below).
+- **Second Wind and Action Surge** (below).
 
 ### Weapon masteries
 
@@ -727,6 +729,23 @@ Monsters and monks have no mastery, and Nick is not played.
   otherwise, chosen before the roll.
 
 Damage that a creature answers with its Reaction is answered when the whole attack is over, a Cleave included.
+
+### Second Wind and Action Surge
+
+No hero has them yet: they come with the next rules version. Under `RULES_26` a fighter has Second Wind (2 uses, 3 from level
+4 and 4 from level 10; a Short Rest gives one back, a Long Rest all) and from level 2 Action Surge (1 use, 2 from level 17, all
+back on either rest). Tactical Shift and Tactical Mind are not played, and no monster has either feature.
+
+- **Second Wind** is a Bonus Action that heals 1d10 plus the fighter's level. The policy takes it once at least 5 plus the level
+  in Hit Points are missing, right after Lay on Hands and so ahead of everything else the Bonus Action could go to: a hurt orc
+  does not rush, and a hurt goliath does not jump. The optimizer does not count it as healing.
+- **Action Surge** is taken as soon as the attacks of the action are made and an enemy worth attacking is within the range of the
+  main weapon or a walk away, on the first turn that has one: no use is saved. Never twice on a turn, and a turn whose action
+  went to something else (a Dash) gets none.
+- **The further action is an Attack action of its own.** It has its Extra Attacks and one Breath Weapon, but not the Magic
+  action: no spell that takes the action is cast with it.
+- **What comes once in a turn stays once**: a Sneak Attack, a Cleave. A Push waits for the last attack of the surge, and so does
+  whatever else asks for the last attack of a turn.
 
 ## Rules that are not in the seed
 
