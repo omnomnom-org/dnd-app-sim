@@ -65,6 +65,9 @@ final class CasterPackages {
      * invocation's prerequisite as "Level 2+ Warlock, a Warlock Cantrip That Deals Damage".
      */
     private static final int AGONIZING_BLAST_LEVEL = 2;
+    private static final String CLERIC = "cleric";
+    private static final String WARLOCK = "warlock";
+    private static final String DRUID = "druid";
     private static final String EVOKER = "evoker";
     private static final String COLLEGE_OF_LORE = "college-of-lore";
     private static final String DRACONIC_SORCERY = "draconic-sorcery";
@@ -101,11 +104,11 @@ final class CasterPackages {
         Draft d = new Draft();
         switch (classSlug) {
             case "wizard" -> wizard(d, of);
-            case "cleric" -> cleric(d);
+            case CLERIC -> cleric(d);
             case "bard" -> bard(d, of);
             case "sorcerer" -> sorcerer(d, of);
-            case "warlock" -> warlock(d, of, alwaysPrepared(source.featureText(FIEND_SPELLS)));
-            case "druid" -> {
+            case WARLOCK -> warlock(d, of, alwaysPrepared(source.featureText(FIEND_SPELLS)));
+            case DRUID -> {
                 druid(d);
                 // Wild Shape comes before the circle's features: the order of a hero's features affects roll order.
                 if (of.has(WILD_SHAPE)) {
@@ -142,12 +145,12 @@ final class CasterPackages {
                     SpellCatalog.SUNBURST, SpellCatalog.METEOR_SWARM, SpellCatalog.MIND_SPIKE);
             case "sorcerer" -> List.of(SpellCatalog.VITRIOLIC_SPHERE, SpellCatalog.CONE_OF_COLD, SpellCatalog.DISINTEGRATE,
                     SpellCatalog.FIRE_STORM, SpellCatalog.SUNBURST, SpellCatalog.METEOR_SWARM);
-            case "cleric" -> List.of(SpellCatalog.MASS_HEALING_WORD, SpellCatalog.FLAME_STRIKE, SpellCatalog.MASS_CURE_WOUNDS,
+            case CLERIC -> List.of(SpellCatalog.MASS_HEALING_WORD, SpellCatalog.FLAME_STRIKE, SpellCatalog.MASS_CURE_WOUNDS,
                     SpellCatalog.HEAL, SpellCatalog.FIRE_STORM, SpellCatalog.SUNBURST, SpellCatalog.MASS_HEAL);
             case "bard" -> bardsHigherSpells(of);
-            case "druid" -> List.of(SpellCatalog.ICE_STORM, SpellCatalog.CONE_OF_COLD, SpellCatalog.MASS_CURE_WOUNDS,
+            case DRUID -> List.of(SpellCatalog.ICE_STORM, SpellCatalog.CONE_OF_COLD, SpellCatalog.MASS_CURE_WOUNDS,
                     SpellCatalog.HEAL, SpellCatalog.FIRE_STORM, SpellCatalog.SUNBURST);
-            case "warlock" -> List.of(SpellCatalog.HOLD_MONSTER);
+            case WARLOCK -> List.of(SpellCatalog.HOLD_MONSTER);
             case "paladin" -> List.of(SpellCatalog.FLAME_STRIKE);
             case "ranger" -> List.of(SpellCatalog.CURE_WOUNDS, SpellCatalog.ENSNARING_STRIKE);
             default -> List.of();
@@ -183,12 +186,12 @@ final class CasterPackages {
      */
     static Set<String> alwaysPreparedSpells(ContentSource source, ClassLevel of, HeroHabits habits) {
         List<Spell> always = switch (of.classInfo().slug()) {
-            case "cleric" -> of.has(LIFE_DOMAIN, LIFE_DOMAIN_SPELLS)
+            case CLERIC -> of.has(LIFE_DOMAIN, LIFE_DOMAIN_SPELLS)
                     ? List.of(SpellCatalog.BLESS, SpellCatalog.CURE_WOUNDS) : List.of();
-            case "warlock" -> fiendSpellsAt(alwaysPrepared(source.featureText(FIEND_SPELLS)), of.level());
+            case WARLOCK -> fiendSpellsAt(alwaysPrepared(source.featureText(FIEND_SPELLS)), of.level());
             case "bard" -> of.has(COLLEGE_OF_LORE, MAGICAL_DISCOVERIES) ? MAGICAL_DISCOVERIES_TAKEN : List.of();
             case "ranger" -> List.of(SpellCatalog.HUNTERS_MARK);
-            case "druid" -> habits.circleSpells() ? aridLand(of) : List.of();
+            case DRUID -> habits.circleSpells() ? aridLand(of) : List.of();
             default -> List.of();
         };
         List<String> prepared = AlwaysPrepared.of(of.classInfo().slug(), of.level());
