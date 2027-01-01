@@ -413,7 +413,7 @@ Bonus Action:
 - **A cantrip gives way to it in the same way.** A spell of level 1 or higher never does: it is cast.
 - **When nobody can be attacked, even after a walk**, it walks to where a breath catches somebody and breathes, before it
   would Dash.
-- **One breath a turn** (one more with the action of an [Action Surge](#second-wind-and-action-surge)). The other attacks of the action are made as ever, and so are the strikes and the second weapon
+- **One breath a turn.** The other attacks of the action are made as ever, and so are the strikes and the second weapon
   that follow an Attack action.
 - **A rogue does not take Steady Aim** on a turn on which the breath is worth more than the aimed attack.
 
@@ -742,8 +742,8 @@ back on either rest). Tactical Shift and Tactical Mind are not played, and no mo
 - **Action Surge** is taken as soon as the attacks of the action are made and an enemy worth attacking is within the range of the
   main weapon or a walk away, on the first turn that has one: no use is saved. Never twice on a turn, and a turn whose action
   went to something else (a Dash) gets none.
-- **The further action is an Attack action of its own.** It has its Extra Attacks and one Breath Weapon, but not the Magic
-  action: no spell that takes the action is cast with it.
+- **The further action is an Attack action of its own.** It has its Extra Attacks and one Breath Weapon, so a dragonborn can
+  breathe a second time on that turn. It is not the Magic action: no spell that takes the action is cast with it.
 - **What comes once in a turn stays once**: a Sneak Attack, a Cleave. A Push waits for the last attack of the surge, and so does
   whatever else asks for the last attack of a turn.
 
