@@ -43,6 +43,10 @@ final class FightContext {
 
     // What a FightWatch is told. Here, so that no other class of the engine has to know there is one.
 
+    void turnAhead(String who) {
+        watch.turnAhead(who);
+    }
+
     void turnOfTheDead(String who) {
         watch.turnCame(who, FightWatch.TurnFate.DEAD);
     }
@@ -66,6 +70,14 @@ final class FightContext {
 
     void aimedAtFoes(String by) {
         watch.aimedAtFoes(by);
+    }
+
+    void missed(String by, String on) {
+        watch.missed(by, on);
+    }
+
+    void saved(String by, String on) {
+        watch.saved(by, on);
     }
 
     void tookHold(String by, String on) {

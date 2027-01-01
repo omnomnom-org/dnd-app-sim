@@ -155,6 +155,9 @@ final class SaveActionStrike {
         SavingThrow asked = SavingThrow.askedBy(action, victim)
                 .withDamageAtStake(DamageApplier.wouldDeal(victim, onFailure) + LaterDamage.expectedOn(victim, action.spell(), evades));
         boolean saved = rolls.save(label, victim, asked, action.name() + ":" + self.id()).success();
+        if (saved) {
+            ctx.saved(self.id(), victim.id());
+        }
         return new Struck(victim, saved, evades, rolled.afterSave(saved, action.halfOnSuccess(), evades));
     }
 

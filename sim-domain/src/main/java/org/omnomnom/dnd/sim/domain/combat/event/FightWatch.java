@@ -31,6 +31,12 @@ public interface FightWatch extends EventSink {
         DEAD
     }
 
+    /**
+     * The turn of {@code who} begins: told before anything comes to it as it starts, such as the damage of a lasting effect or
+     * what its own features restore. {@link #turnCame} follows.
+     */
+    default void turnAhead(String who) {}
+
     /** The order has reached {@code who} while the fight goes on. Told once for every such turn, before anything is done in it. */
     default void turnCame(String who, TurnFate fate) {}
 
@@ -48,6 +54,15 @@ public interface FightWatch extends EventSink {
 
     /** {@code by} casts a spell that is no help to anybody, or uses an ability that forces a save: a deed against the other side. */
     default void aimedAtFoes(String by) {}
+
+    /** An attack of {@code by} on {@code on} has missed. What it does all the same is told by {@link #hurt} afterwards. */
+    default void missed(String by, String on) {}
+
+    /**
+     * {@code on} has succeeded on the saving throw against a spell, an ability or a strike back of {@code by}. What it takes
+     * all the same is told by {@link #hurt} afterwards. Not told of a save against what a hit brings besides its damage.
+     */
+    default void saved(String by, String on) {}
 
     /**
      * From here to the matching {@link #deedEnds}, what {@code by} does to Hit Points is done by {@code deed}. One deed can be

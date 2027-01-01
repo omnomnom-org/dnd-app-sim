@@ -111,6 +111,9 @@ final class Answers {
             SavingThrow asked = SavingThrow.against(back.save(), back.dc()).ofMagic(true)
                     .withDamageAtStake(DamageApplier.wouldDeal(source, rolled));
             boolean saved = rolls.save(label + Rolls.SAVE_SUFFIX, source, asked, label).success();
+            if (saved) {
+                ctx.saved(self.id(), source.id());
+            }
             rolled = rolled.afterSave(saved, back.halfOnSuccess(), back.halfOnSuccess() && source.evades(back.save()));
         }
         Damage taken = rolled;

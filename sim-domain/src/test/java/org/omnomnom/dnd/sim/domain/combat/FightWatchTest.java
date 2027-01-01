@@ -5,6 +5,7 @@ import static org.omnomnom.dnd.sim.domain.combat.Skirmish.at;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -45,6 +46,23 @@ class FightWatchTest {
         private final List<String> deeds = new ArrayList<>();
         private final EventLog log = new EventLog();
         private final List<String> holds = new ArrayList<>();
+        /** The turns announced, what missed and who saved, with a line for each damage to show that it is told after them. */
+        private final List<String> outcomes = new ArrayList<>();
+
+        @Override
+        public void turnAhead(String who) {
+            outcomes.add("ahead " + who);
+        }
+
+        @Override
+        public void missed(String by, String on) {
+            outcomes.add("missed " + by + " " + on);
+        }
+
+        @Override
+        public void saved(String by, String on) {
+            outcomes.add("saved " + by + " " + on);
+        }
 
         @Override
         public void tookHold(String by, String on) {
@@ -95,12 +113,136 @@ class FightWatchTest {
         public void hurt(String source, String target, int lost, boolean toZero, boolean died) {
             calls.add("hurt " + source + " " + target + " " + lost + " " + toZero + " " + died);
             deeds.add("hurt " + lost);
+            outcomes.add("hurt " + by(source, target) + " " + lost);
         }
 
         @Override
         public void healed(String healer, String target, int amount, boolean wasDown) {
             calls.add("healed " + healer + " " + target + " " + amount + " " + wasDown);
         }
+    }
+
+    private static String by(String source, String target) {
+        return source + " " + target;
+    }
+
+    private static Combatant armoured(String id, Cell at) {
+        return new Combatant(CombatantSpec.builder(id, id, Side.ENEMY, 5, AbilityScores.allTens(), 100, 100)
+                .position(at)
+                .saveBonuses(Map.of(Ability.DEX, 100))
+                .build());
+    }
+
+    @Test
+    void aMissIsToldAndAHitIsNot() {
+        Combatant hero = Skirmish.hero("hero", 40, at(1, 1));
+        Combatant armoured = armoured("armoured", at(2, 1));
+        Combatant open = Skirmish.foe("open", at(1, 2));
+        Recording watch = new Recording();
+        Skirmish skirmish = Skirmish.heardBy(watch, OPEN, hero, armoured, open);
+        skirmish.turnOf(hero, SPEED).attack(armoured, Skirmish.melee("Sword", 5, 10));
+        skirmish.turnOf(hero, SPEED).attack(open, Skirmish.melee("Blade", 5, 10));
+        assertThat(watch.outcomes).containsExactly("missed hero armoured", "hurt hero open 10");
+    }
+
+    @Test
+    void aSpellAttackThatMissesIsTold() {
+        Combatant cleric = caster("cleric", at(1, 1), SpellCatalog.FIRE_BOLT);
+        Combatant armoured = armoured("armoured", at(5, 1));
+        Recording watch = new Recording();
+        Skirmish skirmish = Skirmish.heardBy(watch, OPEN, cleric, armoured);
+        assertThat(skirmish.turnOf(cleric, SPEED).castSpell(SpellCatalog.FIRE_BOLT, armoured)).isPresent();
+        assertThat(watch.outcomes).containsExactly("missed cleric armoured");
+    }
+
+    /** Nothing is rolled against it: a spell attack and an attack that is a spell both miss it. */
+    @Test
+    void whatIsProofAgainstMagicIsMissedByEverySpellAttack() {
+        Feature proof = new Feature() {
+            @Override
+            public String id() {
+                return "proof";
+            }
+
+            @Override
+            public boolean isProofAgainstMagic() {
+                return true;
+            }
+        };
+        Combatant cleric = caster("cleric", at(1, 1), SpellCatalog.FIRE_BOLT);
+        Combatant warded = new Combatant(Skirmish.spec("warded", Side.ENEMY, 40, at(5, 1)).features(List.of(() -> proof)).build());
+        AttackProfile ray = AttackProfile.builder("Ray", AttackKind.RANGED, 20, Dice.of(0, 1, 7), DamageType.FIRE).rangeFt(60)
+                .casting(new AttackProfile.Casting(SpellMark.at(2), 1)).build();
+        Recording watch = new Recording();
+        Skirmish skirmish = Skirmish.heardBy(watch, OPEN, cleric, warded);
+        assertThat(skirmish.turnOf(cleric, SPEED).castSpell(SpellCatalog.FIRE_BOLT, warded)).isPresent();
+        skirmish.turnOf(cleric, SPEED).attack(warded, ray);
+        assertThat(watch.outcomes).containsExactly("missed cleric warded", "missed cleric warded");
+    }
+
+    @Test
+    void aSaveAgainstASpellIsTold() {
+        Combatant cleric = caster("cleric", at(1, 1), SpellCatalog.SACRED_FLAME);
+        Combatant nimble = armoured("nimble", at(5, 1));
+        Recording watch = new Recording();
+        Skirmish skirmish = Skirmish.heardBy(watch, OPEN, cleric, nimble);
+        assertThat(skirmish.turnOf(cleric, SPEED).castSpell(SpellCatalog.SACRED_FLAME, nimble)).isPresent();
+        assertThat(watch.outcomes).containsExactly("saved cleric nimble");
+    }
+
+    /** Half on a success: the save is told before the damage that comes all the same, and a failure tells none. */
+    @Test
+    void aSaveAgainstAnAbilityIsToldBeforeItsDamage() {
+        SaveAction breath = new SaveAction("Fire Breath", SaveAction.Cost.ACTION, new Area.Cone(30), Ability.DEX, 10,
+                Dice.of(0, 1, 9), DamageType.FIRE, List.of(), true, false, new SaveAction.Usage.AtWill(), List.of(), null, null);
+        Combatant dragon = new Combatant(Skirmish.spec("dragon", Side.ENEMY, 100, at(1, 1)).saveActions(List.of(breath)).build());
+        Combatant nimble = new Combatant(Skirmish.spec("nimble", Side.PARTY, 40, at(3, 1))
+                .saveBonuses(Map.of(Ability.DEX, 100)).build());
+        Combatant slow = new Combatant(Skirmish.spec("slow", Side.PARTY, 40, at(4, 1))
+                .saveBonuses(Map.of(Ability.DEX, -100)).build());
+        Recording watch = new Recording();
+        Skirmish skirmish = Skirmish.heardBy(watch, OPEN, dragon, nimble, slow);
+        assertThat(skirmish.turnOf(dragon, SPEED).useSaveAction(breath, nimble.position())).isPresent();
+        assertThat(watch.outcomes)
+                .containsExactly("saved dragon nimble", "hurt dragon nimble 4", "hurt dragon slow 9");
+    }
+
+    @Test
+    void aSaveAgainstAStrikeBackIsTold() {
+        Feature rebuke = new Feature() {
+            @Override
+            public String id() {
+                return "rebuke";
+            }
+
+            @Override
+            public Optional<StrikeBack> strikesBack(Combatant self, Combatant source, int distanceFt) {
+                return Optional.of(new StrikeBack("Rebuke", Ability.DEX, 10, Dice.of(0, 1, 8), DamageType.FIRE, true));
+            }
+        };
+        Combatant hero = new Combatant(Skirmish.spec("hero", Side.PARTY, 40, at(1, 1)).features(List.of(() -> rebuke)).build());
+        Combatant nimble = new Combatant(Skirmish.spec("nimble", Side.ENEMY, 40, at(2, 1))
+                .saveBonuses(Map.of(Ability.DEX, 100))
+                .attacks(List.of(Skirmish.melee("Claw", 5, 3)))
+                .build());
+        Recording watch = new Recording();
+        Skirmish.heardBy(watch, OPEN, hero, nimble).turnOf(nimble, SPEED).attack(hero, nimble.attacks().getFirst());
+        assertThat(watch.outcomes).containsExactly("hurt nimble hero 3", "saved hero nimble", "hurt hero nimble 4");
+    }
+
+    /** What comes to a creature as its turn starts comes after the turn is announced and before it has come. */
+    @Test
+    void aTurnIsAnnouncedBeforeWhatComesToTheCreatureAsItStarts() {
+        Combatant hero = Skirmish.hero("hero", 5, at(1, 1));
+        hero.applyEffect(EffectSpec.of("foe", "Acid", Ending.OPEN)
+                .limiting(Limits.NONE.withOngoing(new Limits.Ongoing(Dice.of(0, 1, 9), DamageType.ACID, null))));
+        Combatant foe = Skirmish.foe("foe", at(9, 1));
+        Recording watch = new Recording();
+        Encounter.builder(OPEN, List.of(hero, Skirmish.hero("friend", 40, at(2, 1)), foe), new LabeledRandom(1))
+                .sink(watch)
+                .build()
+                .runRound();
+        assertThat(watch.outcomes).containsSubsequence("ahead hero", "hurt foe hero 5").contains("ahead foe");
     }
 
     private static Combatant caster(String id, Cell at, Spell... spells) {

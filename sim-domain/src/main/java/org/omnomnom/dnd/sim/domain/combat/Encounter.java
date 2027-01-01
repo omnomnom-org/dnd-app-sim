@@ -176,6 +176,7 @@ public final class Encounter {
     }
 
     private void takeTurn(Combatant c) {
+        ctx.turnAhead(c.id());
         if (c.dead()) {
             ctx.turnOfTheDead(c.id());
             turnStarts(c);
