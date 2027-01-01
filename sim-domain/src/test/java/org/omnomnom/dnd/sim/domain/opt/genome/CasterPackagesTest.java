@@ -70,6 +70,8 @@ class CasterPackagesTest {
     static final Map<Integer, Map<Role, Fillers.Filler>> FILLERS = new LinkedHashMap<>();
     static final Map<String, Set<String>> SPELL_LISTS = new HashMap<>();
     static MonsterCatalog MONSTERS;
+    /** By level, the druid with the spells of rules version 25: its cantrip against a foe at range is Produce Flame. */
+    static final Map<Integer, MartialCatalog> DRUIDS_OF_RULES_25 = new LinkedHashMap<>();
     static Map<Double, Integer> XP_BY_CR;
     /** The warlock's and the bard's packages at levels that are not checkpoints, keyed "class level". */
     static final Map<String, CasterPackage> BETWEEN_CHECKPOINTS = new HashMap<>();
@@ -87,6 +89,8 @@ class CasterPackagesTest {
                 CATALOGS.put(level, MartialCatalog.load(source, monsters, level, HeroHabits.RULES_25));
                 LONGER.put(level, MartialCatalog.load(source, monsters, level, HeroHabits.RULES_26));
                 FILLERS.put(level, Fillers.load(source, level, HeroHabits.RULES_25));
+                DRUIDS_OF_RULES_25.put(level,
+                        CATALOGS.get(level).with(BuildClass.DRUID, ClassKit.load(source, "druid", level, HeroHabits.RULES_25)));
             }
             for (BuildClass c : BuildClass.ALL_CLASSES) {
                 SPELL_LISTS.put(c.code(), source.spellList(c.code()));
@@ -382,7 +386,7 @@ class CasterPackagesTest {
     }
 
     private static String whatItDoesWithoutASlot(int level, String slug, Cell at) {
-        Combatant druid = hero(BuildClass.DRUID, WISDOM_FIRST, level);
+        Combatant druid = hero(DRUIDS_OF_RULES_25.get(level), BuildClass.DRUID, WISDOM_FIRST);
         druid.setPosition(new Cell(5, 5));
         while (!druid.availableSlotLevels().isEmpty()) {
             druid.spendSlot(druid.availableSlotLevels().get(0));

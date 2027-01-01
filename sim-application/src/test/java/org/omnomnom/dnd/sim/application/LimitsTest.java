@@ -15,6 +15,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -33,6 +34,7 @@ import org.omnomnom.dnd.sim.application.job.JobService;
 import org.omnomnom.dnd.sim.application.job.JobView;
 import org.omnomnom.dnd.sim.application.job.OptimizeCommand;
 import org.omnomnom.dnd.sim.domain.content.build.Role;
+import org.omnomnom.dnd.sim.domain.scenario.PartyScenarios;
 import org.omnomnom.dnd.sim.testsupport.InMemoryReportStore;
 
 /** Operator limits turn too-large requests into {@code 422 limit-exceeded} before any work is queued. */
@@ -146,13 +148,21 @@ class LimitsTest {
     @Test
     void thePartyDefaultOfALevelIsCheckedAndPlayed() {
         GenomeInput fighter = GenomeInput.of(org.omnomnom.dnd.sim.domain.opt.genome.BuildClass.FIGHTER);
+        int halved = levelWithPartyDifficulties(1);
         EvaluationService below = new EvaluationService(catalogs, executor, new SimLimits(5, 23, 3, 8, 6, 2, 2_000, 120));
-        var fiveByDefault = new EvaluationService.EvalCommand(5, fighter, EvaluationService.Context.PARTY, null, null, 1L);
-        var threeByDefault = new EvaluationService.EvalCommand(3, fighter, EvaluationService.Context.PARTY, null, null, 1L);
-        assertThatThrownBy(() -> below.evaluate(fiveByDefault)).isInstanceOf(UnprocessableException.class).hasMessageContaining("got 24");
-        assertThat(below.evaluate(threeByDefault).runs()).isEqualTo(3 * 6 * 12);
+        var halvedByDefault = new EvaluationService.EvalCommand(halved, fighter, EvaluationService.Context.PARTY, null, null, 1L);
+        var wholeByDefault = new EvaluationService.EvalCommand(levelWithPartyDifficulties(2), fighter, EvaluationService.Context.PARTY,
+                null, null, 1L);
+        assertThatThrownBy(() -> below.evaluate(halvedByDefault)).isInstanceOf(UnprocessableException.class).hasMessageContaining("got 24");
+        // Three templates, three shapes, 24 fights of each shape, however the level shares them out.
+        assertThat(below.evaluate(wholeByDefault).runs()).isEqualTo(3 * 3 * 24);
         EvaluationService enough = new EvaluationService(catalogs, executor, new SimLimits(5, 24, 3, 8, 6, 2, 2_000, 120));
-        assertThat(enough.evaluate(fiveByDefault).runs()).isEqualTo(3 * 3 * 24);
+        assertThat(enough.evaluate(halvedByDefault).runs()).isEqualTo(3 * 3 * 24);
+    }
+
+    /** A checkpoint level whose party libraries have that many difficulties. */
+    private static int levelWithPartyDifficulties(int count) {
+        return IntStream.of(3, 5, 11, 17).filter(level -> PartyScenarios.difficulties(level).size() == count).findFirst().orElseThrow();
     }
 
     @Test

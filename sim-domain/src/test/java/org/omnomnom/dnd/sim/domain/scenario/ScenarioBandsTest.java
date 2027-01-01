@@ -39,7 +39,7 @@ class ScenarioBandsTest {
     static final int SOLO_RUNS = 16;
     static final int PARTY_RUNS = 8;
 
-    /** A party library with one difficulty has half the scenarios, and each is played twice as often: {@link #PARTY_RUNS} x 2. */
+    /** The runs of a party scenario, shared among the difficulties of the level: {@link #PARTY_RUNS} where there are two. */
     private static int partyRuns(int level) {
         return PARTY_RUNS * 2 / PartyScenarios.difficulties(level).size();
     }
@@ -80,8 +80,10 @@ class ScenarioBandsTest {
         Spread.Summary party = Spread.summarize(spread.party(level, partyRuns(level)));
         String at = "party, level " + level + ", the three templates pooled, " + party + ADVICE;
         assertThat(party.heroes()).isEqualTo(13);
-        int cells = level == 5 || level == 17 ? 9 : 18;
-        assertThat(party.cells()).isEqualTo(cells);
+        int cells = PartyTemplate.ALL.stream()
+                .mapToInt(template -> PartyScenarios.load(monsters, source.xpByChallengeRating(), template.roles().size(), level).size())
+                .sum();
+        assertThat(party.cells()).as("one cell for each template and scenario, " + at).isEqualTo(cells);
         assertThat(party.mean()).as("the mean win rate of the spread, " + at).isBetween(0.35, 0.85);
         assertThat(party.span()).as("the strongest hero's library mean less the weakest's, " + at).isGreaterThanOrEqualTo(0.10);
         assertThat(party.heroesInside()).as("heroes that neither always nor never win, " + at).isEqualTo(13);

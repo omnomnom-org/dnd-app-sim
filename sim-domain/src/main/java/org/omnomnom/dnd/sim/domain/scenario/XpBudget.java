@@ -9,7 +9,8 @@ package org.omnomnom.dnd.sim.domain.scenario;
  * (page 202): no difference. A test fails the day a synced seed has the rows: read them through the content source
  * then, compare, and delete this table.
  *
- * <p>{@link Difficulty#EASY} is not in the rules: it is half the Low figure, rounded down.
+ * <p>{@link Difficulty#EASY} and {@link Difficulty#ABOVE_HIGH} are not in the rules: they are the simulator's own, for
+ * its own test fights. Easy is half the Low figure, above High is 1.25 times the High figure; both rounded down.
  */
 public final class XpBudget {
 
@@ -38,6 +39,7 @@ public final class XpBudget {
             case LOW -> row[0];
             case MODERATE -> row[1];
             case HIGH -> row[2];
+            case ABOVE_HIGH -> row[2] * 5 / 4;
         };
     }
 

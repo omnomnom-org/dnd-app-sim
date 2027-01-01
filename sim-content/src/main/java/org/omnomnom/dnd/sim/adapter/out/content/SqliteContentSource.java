@@ -32,6 +32,7 @@ import org.omnomnom.dnd.sim.domain.content.item.MagicItem;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellEntry;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellGrade;
 import org.omnomnom.dnd.sim.domain.core.Ability;
+import org.omnomnom.dnd.sim.domain.core.Size;
 
 /**
  * A {@link ContentSource} backed by the SRD seed database, built in memory from the SQL bundled with the service. The
@@ -184,13 +185,15 @@ public final class SqliteContentSource implements ContentSource, AutoCloseable {
                     h.id());
             var speeds = query("SELECT speedMode, speedFt FROM MonsterSpeed WHERE monsterID = ?",
                     rs -> new MonsterSource.SpeedRow(rs.getString("speedMode"), rs.getInt("speedFt")), h.id());
+            var sizes = query("SELECT c.sizeName FROM MonsterSize s JOIN CreatureSize c USING (sizeID) WHERE s.monsterID = ?",
+                    rs -> Size.fromCode(rs.getString("sizeName").toLowerCase(Locale.ROOT)), h.id());
             MonsterMechanics transcribed = mechanics.get(h.row().monsterSlug());
             if (transcribed == null) {
                 // The file is generated from these same seeds; a monster missing from it means it was not regenerated.
                 throw new IllegalStateException("no entry for " + h.row().monsterSlug() + " in " + MonsterMechanicsFile.RESOURCE
                         + " (run ./gradlew :sim-content:generateMonsterMechanics)");
             }
-            out.add(new MonsterSource(h.row(), actions, damage, saves, defenses, speeds, transcribed));
+            out.add(new MonsterSource(h.row(), actions, damage, saves, defenses, speeds, sizes, transcribed));
         }
         return out;
     }

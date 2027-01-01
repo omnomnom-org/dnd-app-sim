@@ -4,9 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -26,6 +30,7 @@ import org.omnomnom.dnd.sim.domain.content.monster.MonsterTemplate;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
+import org.omnomnom.dnd.sim.domain.core.Size;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.testsupport.ContentJson;
 import org.omnomnom.dnd.sim.testsupport.GoldenFile;
@@ -83,6 +88,29 @@ class SqliteContentSourceTest {
             assertThat(t.speedFt()).isGreaterThanOrEqualTo(0);
             assertThat(t.cr()).isGreaterThanOrEqualTo(0);
         }
+    }
+
+    /**
+     * A monster's size is the one of the seed, and the larger where the seed gives two ("Medium or Small"). The rows are read
+     * here a second time, and the larger is the later one of {@link Size}.
+     */
+    @Test
+    void everyMonsterHasTheLargerOfTheSizesTheSeedGivesIt() throws Exception {
+        Map<String, List<Size>> ofTheSeed = new HashMap<>();
+        try (java.sql.Connection conn = SeedDatabase.open(); java.sql.Statement st = conn.createStatement();
+                java.sql.ResultSet rows = st.executeQuery("SELECT m.monsterSlug, c.sizeName FROM Monster m"
+                        + " JOIN MonsterSize s USING (monsterID) JOIN CreatureSize c USING (sizeID) WHERE m.active = 1")) {
+            while (rows.next()) {
+                ofTheSeed.computeIfAbsent(rows.getString(1), slug -> new ArrayList<>())
+                        .add(Size.fromCode(rows.getString(2).toLowerCase(Locale.ROOT)));
+            }
+        }
+        assertThat(ofTheSeed.values()).filteredOn(sizes -> sizes.size() == 2).hasSize(30);
+        assertThat(templates).isNotEmpty().allSatisfy(t ->
+                assertThat(t.size()).as(t.slug()).isEqualTo(Collections.max(ofTheSeed.get(t.slug()))));
+        assertThat(templates.stream().collect(Collectors.groupingBy(MonsterTemplate::size, Collectors.counting())))
+                .containsExactlyInAnyOrderEntriesOf(Map.of(Size.TINY, 26L, Size.SMALL, 25L, Size.MEDIUM, 130L, Size.LARGE, 112L,
+                        Size.HUGE, 34L, Size.GARGANTUAN, 15L));
     }
 
     @Test

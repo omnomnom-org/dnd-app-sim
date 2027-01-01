@@ -2,6 +2,7 @@ package org.omnomnom.dnd.sim.domain.scenario;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.stream.Stream;
 import org.omnomnom.dnd.sim.domain.content.ContentSource;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCatalog;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
@@ -11,7 +12,8 @@ import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * What the golden file {@code golden/libraries.json} records: the budget table, the roster with each monster's kind,
+ * What the golden file {@code golden/libraries.json} records: the budget table at the difficulties that the libraries
+ * use, the roster with each monster's kind,
  * the maps as they are laid out, every scenario the rule makes for the four checkpoint levels, a lone hero and
  * parties of one to six, and the fights of each level's adventuring day. A changed scenario or a changed map anywhere
  * changes this file, and the recorder writes a changed file only under a higher {@link LibraryVersion}.
@@ -51,7 +53,7 @@ public final class LibraryGoldens {
         ObjectNode budget = doc.putObject(BUDGET);
         for (int level = XpBudget.MIN_LEVEL; level <= XpBudget.MAX_LEVEL; level++) {
             ObjectNode row = budget.putObject(String.valueOf(level));
-            for (Difficulty d : Difficulty.values()) {
+            for (Difficulty d : used()) {
                 row.put(d.code(), XpBudget.perCharacter(level, d));
             }
         }
@@ -79,6 +81,15 @@ public final class LibraryGoldens {
             }
         }
         return doc;
+    }
+
+    /** The difficulties that some library of the recorded levels has, lowest first. */
+    static List<Difficulty> used() {
+        return LEVELS.stream()
+                .flatMap(level -> Stream.concat(ScenarioLibrary.difficulties(level).stream(), PartyScenarios.difficulties(level).stream()))
+                .distinct()
+                .sorted()
+                .toList();
     }
 
     /**
