@@ -24,6 +24,9 @@ public interface ContentSource {
     /** A weapon by equipment name (for example {@code "Longsword"}). Throws if the weapon is unknown. */
     WeaponInfo weapon(String name);
 
+    /** Every weapon of the reference data, by name: what a person may name, whether or not a hero here carries it. */
+    List<WeaponInfo> weapons();
+
     /** An armor by equipment name (for example {@code "Chain Mail"}). Throws if the armor is unknown. */
     ArmorInfo armor(String name);
 

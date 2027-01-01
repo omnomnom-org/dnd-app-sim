@@ -9,6 +9,7 @@ import java.util.function.Predicate;
 import java.util.stream.Stream;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.Mastery;
+import org.omnomnom.dnd.sim.domain.content.ClassInfo;
 import org.omnomnom.dnd.sim.domain.content.ContentSource;
 import org.omnomnom.dnd.sim.domain.content.equipment.Gear;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
@@ -43,8 +44,12 @@ final class Masteries {
             return new Grant(feature, level -> 2, false, weapon -> true, List.of(first, second));
         }
 
-        boolean allows(BuildSpec spec, WeaponInfo weapon) {
-            return allowed.test(weapon) && (beyondProficiency || spec.classInfo().training().isProficientWith(weapon));
+        boolean allows(ClassInfo of, WeaponInfo weapon) {
+            return allowed.test(weapon) && proficientIfNeedBe(of, weapon);
+        }
+
+        boolean proficientIfNeedBe(ClassInfo of, WeaponInfo weapon) {
+            return beyondProficiency || of.training().isProficientWith(weapon);
         }
     }
 
@@ -94,9 +99,25 @@ final class Masteries {
         return kinds;
     }
 
+    /** How many kinds of weapons the class has learned at this level; none for a class without Weapon Mastery. */
+    static int learned(ClassLevel of) {
+        return grant(of).map(grant -> grant.kinds().applyAsInt(of.level())).orElse(0);
+    }
+
+    /** Why a weapon cannot be one of the kinds of a class that has Weapon Mastery; empty if it can. */
+    static Optional<String> barred(ClassLevel of, WeaponInfo weapon) {
+        return grant(of).filter(grant -> !grant.allows(of.classInfo(), weapon))
+                .map(grant -> {
+                    String who = "a " + of.classInfo().slug();
+                    return grant.proficientIfNeedBe(of.classInfo(), weapon)
+                            ? who + " masters Melee weapons only; the " + weapon.name() + " is a Ranged one"
+                            : who + " is not proficient with the " + weapon.name();
+                });
+    }
+
     /** Those kinds, if the class has learned as many at this level. */
     static Set<String> within(ClassLevel of, Set<String> named) {
-        int learned = grant(of).map(grant -> grant.kinds().applyAsInt(of.level())).orElse(0);
+        int learned = learned(of);
         if (named.size() > learned) {
             throw new IllegalArgumentException("a " + of.classInfo().slug() + " of level " + of.level() + " has " + learned
                     + " weapon masteries, " + named.size() + " named: " + named.stream().sorted().toList());
@@ -107,20 +128,24 @@ final class Masteries {
     /** The mastery property of a weapon that the hero carries, if it can use it; else null. */
     static Mastery property(BuildSpec spec, WeaponInfo weapon) {
         boolean learned = of(spec).contains(weapon.name())
-                && grant(spec.classLevel()).filter(grant -> grant.allows(spec, weapon)).isPresent();
+                && grant(spec.classLevel()).filter(grant -> grant.allows(spec.classInfo(), weapon)).isPresent();
         return learned ? weapon.mastery() : null;
     }
 
-    /** What the hero may use in the place of that property, for one attack: nothing without Tactical Master. */
+    /**
+     * What the hero may use in the place of that property, for one attack: nothing without Tactical Master, and nothing
+     * while its habits give it no Weapon Mastery of their own, whatever weapons were named for it.
+     */
     static Set<Mastery> instead(BuildSpec spec, Mastery own) {
-        return own != null && spec.classLevel().has(TACTICAL_MASTER) ? OF_TACTICAL_MASTER : Set.of();
+        boolean may = own != null && spec.habits().weaponMastery() && spec.classLevel().has(TACTICAL_MASTER);
+        return may ? OF_TACTICAL_MASTER : Set.of();
     }
 
     private static Set<String> standard(BuildSpec spec, Grant grant) {
         SecondWeapon second = spec.secondWeapon();
         Stream<WeaponInfo> carried = Stream.concat(Stream.of(spec.weapon()), Stream.ofNullable(second).map(SecondWeapon::weapon));
         Set<String> names = new LinkedHashSet<>();
-        Stream.concat(carried.filter(weapon -> grant.allows(spec, weapon)).map(WeaponInfo::name), grant.row().stream())
+        Stream.concat(carried.filter(weapon -> grant.allows(spec.classInfo(), weapon)).map(WeaponInfo::name), grant.row().stream())
                 .distinct()
                 .limit(grant.kinds().applyAsInt(spec.classLevel().level()))
                 .forEach(names::add);

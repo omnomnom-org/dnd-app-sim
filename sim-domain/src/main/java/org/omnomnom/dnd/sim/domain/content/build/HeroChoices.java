@@ -1,5 +1,6 @@
 package org.omnomnom.dnd.sim.domain.content.build;
 
+import java.util.Set;
 import org.omnomnom.dnd.sim.domain.content.species.SpeciesChoice;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 
@@ -16,6 +17,8 @@ import org.omnomnom.dnd.sim.domain.core.AbilityScores;
  *     Constitution ({@link AbilityProgression#walk})
  * @param items the magic items named; {@link ItemChoices#NONE} for none
  * @param species the species named; null if none was, and then the hero has no trait of any
+ * @param masteries the names of the weapons whose mastery property the hero uses, the whole list; empty if none were
+ *     named, and then its habits decide ({@link Masteries})
  */
 public record HeroChoices(
         AbilityScores sheetScores,
@@ -23,11 +26,19 @@ public record HeroChoices(
         FeatChoices feats,
         AbilityScores baseScores,
         ItemChoices items,
-        SpeciesChoice species) {
+        SpeciesChoice species,
+        Set<String> masteries) {
 
     public HeroChoices {
         feats = feats == null ? FeatChoices.NONE : feats;
         items = items == null ? ItemChoices.NONE : items;
+        masteries = masteries == null ? Set.of() : Set.copyOf(masteries);
+    }
+
+    /** The choices of a hero for whom no weapon mastery was named. */
+    public HeroChoices(AbilityScores sheetScores, SpellPicks spells, FeatChoices feats, AbilityScores baseScores,
+            ItemChoices items, SpeciesChoice species) {
+        this(sheetScores, spells, feats, baseScores, items, species, Set.of());
     }
 
     /** The choices of a hero for whom no species was named. */

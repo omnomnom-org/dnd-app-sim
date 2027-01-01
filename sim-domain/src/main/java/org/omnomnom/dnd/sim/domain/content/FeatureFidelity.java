@@ -33,6 +33,11 @@ public record FeatureFidelity(
         String shown,
         String text) {
 
+    /** The same row where no other says what it misses. */
+    public FeatureFidelity standingAlone() {
+        return new FeatureFidelity(classSlug, subclass, slug, name, level, from, grade, plays, gap, bias, null, shown, text);
+    }
+
     /** What a part of a feature is worth in a fight: about five points of the win rate or more, or less. */
     public enum Weight implements Coded {
         MAIN("main"),
