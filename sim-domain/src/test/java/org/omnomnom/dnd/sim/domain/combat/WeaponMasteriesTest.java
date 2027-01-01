@@ -19,6 +19,7 @@ import org.omnomnom.dnd.sim.domain.content.feature.GiftOfAHit;
 import org.omnomnom.dnd.sim.domain.content.feature.HeroicInspirationFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.HillsTumbleFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.RageFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.RelentlessEnduranceFeature;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterTraits;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
@@ -30,6 +31,7 @@ import org.omnomnom.dnd.sim.domain.core.Size;
 import org.omnomnom.dnd.sim.domain.dice.Advantage;
 import org.omnomnom.dnd.sim.domain.dice.Circumstances;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
+import org.omnomnom.dnd.sim.domain.grid.Area;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
@@ -213,6 +215,24 @@ class WeaponMasteriesTest {
         assertThat(foe.effects().isUnderAny(SLOW)).isFalse();
     }
 
+    /** "If you hit a creature with this weapon and deal damage to it": dealt, whatever of it reaches the Hit Points. */
+    @ParameterizedTest
+    @CsvSource({"VEX, mastery-vex", "SLOW, mastery-slow"})
+    void aHitWhoseDamageTakesNoHitPointOffStillVexesAndSlows(Mastery mastery, String effect) {
+        Combatant hero = wielder();
+        Combatant foe = foe(FOE, at(6, 5), it -> it.features(List.of(RelentlessEnduranceFeature::new))
+                .resources(List.of(ResourceSpec.longRest(ResourceIds.RELENTLESS_ENDURANCE, 1))));
+        foe.setHp(1);
+        Skirmish fight = fight(hero, foe);
+
+        attack(fight, hero, foe, blade(mastery));
+
+        assertThat(attacks(fight).getFirst())
+                .extracting(CombatEvent.Attack::damage, CombatEvent.Attack::taken)
+                .containsExactly(DAMAGE, 0);
+        assertThat(foe.effects().isUnderAny(effect)).isTrue();
+    }
+
     @Test
     void twoSlowsTakeTenFeetAndNotTwentyUntilTheWieldersTurnComesRound() {
         Combatant hero = wielder();
@@ -278,9 +298,10 @@ class WeaponMasteriesTest {
         return Dice.rollDie(new LabeledRandom(seed).stream(label), 20);
     }
 
-    /** Counts the saves that the creature is asked for. */
+    /** Counts the saves that the creature is asked for, and what they are against. */
     private static final class Counted implements Feature {
         private final List<Ability> asked = new ArrayList<>();
+        private final List<Set<Condition>> atStake = new ArrayList<>();
 
         @Override
         public String id() {
@@ -290,6 +311,7 @@ class WeaponMasteriesTest {
         @Override
         public Circumstances incomingSave(Combatant self, SavingThrow save) {
             asked.add(save.ability());
+            atStake.add(save.conditionsAtStake());
             return Circumstances.NONE;
         }
     }
@@ -303,6 +325,18 @@ class WeaponMasteriesTest {
         attack(fight(hero, foe), hero, foe, blade(Mastery.TOPPLE));
 
         assertThat(counted.asked).containsExactly(Ability.CON);
+    }
+
+    /** A creature that saves better against being knocked down has to know that it is what the save is against. */
+    @Test
+    void theSaveSaysThatProneIsAtStake() {
+        Counted counted = new Counted();
+        Combatant hero = wielder();
+        Combatant foe = foe(FOE, at(6, 5), it -> it.features(List.of(() -> counted)));
+
+        attack(fight(hero, foe), hero, foe, blade(Mastery.TOPPLE));
+
+        assertThat(counted.atStake).containsExactly(Set.of(Condition.PRONE));
     }
 
     @Test
@@ -477,6 +511,23 @@ class WeaponMasteriesTest {
         attack(fight(hero, foe), hero, foe, blade(Mastery.GRAZE));
 
         assertThat(foe.hp()).isEqualTo(98);
+    }
+
+    @Test
+    void aGrazeHasTheTypeThatAHitWouldHaveHadAgainstThatCreature() {
+        Combatant hero = wielder();
+        Combatant foe = new Combatant(CombatantSpec
+                .builder(FOE, FOE, Side.ENEMY, 5, AbilityScores.allTens(), OUT_OF_REACH_AC, 100).position(at(6, 5))
+                .damageResponses(Map.of(DamageType.SLASHING, DamageResponse.RESISTANT)).build());
+        AttackProfile eitherWay = AttackProfile.builder(BLADE, AttackKind.MELEE, 20, Dice.of(0, 1, DAMAGE), DamageType.SLASHING)
+                .reachFt(5)
+                .wielding(new AttackProfile.Wielding(
+                        Ability.STR, AttackProfile.Hold.IN_HAND, DamageType.PIERCING, 0, Mastery.GRAZE, Set.of()))
+                .build();
+
+        attack(fight(hero, foe), hero, foe, eitherWay);
+
+        assertThat(100 - foe.hp()).isEqualTo(4);
     }
 
     @Test
@@ -666,6 +717,56 @@ class WeaponMasteriesTest {
     }
 
     @Test
+    void aHitWithNobodyBesideItLeavesTheCleaveOfTheTurn() {
+        Combatant hero = wielder(it -> it.extraAttacks(1));
+        Combatant alone = foe("alone", at(4, 5));
+        Combatant first = beside();
+        Combatant second = foe("second", at(6, 6));
+        Skirmish fight = fight(hero, alone, first, second);
+        TurnApi turn = fight.turnOf(hero, 30);
+
+        assertThat(turn.attack(alone, blade(Mastery.CLEAVE))).isPresent();
+        assertThat(turn.attack(first, blade(Mastery.CLEAVE))).isPresent();
+
+        assertThat(targets(fight)).containsExactly("alone", FOE, "second");
+    }
+
+    /** The grip of a creature's own tail, say: the one it holds so cannot be what the same attack is aimed at. */
+    @Test
+    void aCreatureSparedFromTheAttackIsNotCleaved() {
+        Combatant hero = wielder();
+        Combatant first = beside();
+        Combatant held = foe("held", at(6, 6));
+        Combatant free = foe("free", at(6, 4));
+        held.setHp(10);
+        Skirmish fight = fight(hero, first, held, free);
+        fight.effects().apply(held, EffectSpec.of(HERO, "grip", Ending.OPEN)
+                .limiting(Limits.NONE.withHold(new Limits.Hold(12, false, 5, 1, BLADE))));
+
+        attack(fight, hero, first, blade(Mastery.CLEAVE));
+
+        assertThat(targets(fight)).containsExactly(FOE, "free");
+    }
+
+    @Test
+    void aWielderThatTheFirstHitHasBroughtDownDoesNotCleave() {
+        SaveAction burst = new SaveAction("Death Burst", SaveAction.Cost.NOTHING, new Area.Emanation(5), Ability.DEX, 10,
+                Dice.of(0, 1, 9), DamageType.FIRE, List.of(), true, false, new SaveAction.Usage.AtWill(), List.of(), null, null);
+        Combatant hero = wielder();
+        Combatant first = foe(FOE, at(6, 5),
+                it -> it.diesAtZero(true).features(List.of(() -> new MonsterTraits.DeathBurst(burst))));
+        Combatant second = foe("second", at(6, 6));
+        hero.setHp(1);
+        first.setHp(1);
+        Skirmish fight = fight(hero, first, second);
+
+        attack(fight, hero, first, blade(Mastery.CLEAVE));
+
+        assertThat(hero.isConscious()).isFalse();
+        assertThat(targets(fight)).containsExactly(FOE);
+    }
+
+    @Test
     void anOpportunityAttackInAnothersTurnCleavesAgainAndTheLogHasBoth() {
         AttackProfile axe = blade(Mastery.CLEAVE);
         Combatant hero = wielder(it -> it.attacks(List.of(axe)));
@@ -684,6 +785,20 @@ class WeaponMasteriesTest {
     }
 
     // ---- Tactical Master --------------------------------------------------------------------------
+
+    @Test
+    void theSecondAttackOfACleaveMayUseSapInItsTurn() {
+        Combatant hero = wielder();
+        Combatant first = beside();
+        Combatant second = foe("second", at(6, 6));
+        Skirmish fight = fight(hero, first, second);
+        fight.effects().apply(first, EffectSpec.of(HERO, SAP, Ending.OPEN));
+
+        attack(fight, hero, first, weapon(BLADE, AttackKind.MELEE, 20, Mastery.CLEAVE, TACTICAL));
+
+        assertThat(targets(fight)).containsExactly(FOE, "second");
+        assertThat(second.effects().isUnderAny(SAP)).isTrue();
+    }
 
     @Test
     void theFirstAttackSapsAndTheNextUsesTheWeaponsOwnProperty() {
