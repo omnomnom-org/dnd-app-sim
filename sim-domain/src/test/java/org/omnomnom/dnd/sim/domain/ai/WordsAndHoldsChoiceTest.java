@@ -79,9 +79,13 @@ class WordsAndHoldsChoiceTest {
 
     /** The same mage with one slot of the ninth level, which keeps the word that kills if {@code keeps}. */
     private static Combatant keeper(boolean keeps, List<Spell> spells) {
+        return keeper(keeps, List.of(), spells);
+    }
+
+    private static Combatant keeper(boolean keeps, List<Spell> cantrips, List<Spell> spells) {
         return new Combatant(CombatantSpec.builder(MAGE, MAGE, Side.PARTY, 17, AbilityScores.allTens(), 15, STURDY)
                 .position(CASTER)
-                .spellcasting(new SpellcastingSpec(Ability.INT, List.of(new SpellcastingSpec.Slot(9, 1)), List.of(), spells, false,
+                .spellcasting(new SpellcastingSpec(Ability.INT, List.of(new SpellcastingSpec.Slot(9, 1)), cantrips, spells, false,
                         new CastingWays(false, false, null, keeps)))
                 .build());
     }
@@ -141,6 +145,27 @@ class WordsAndHoldsChoiceTest {
                 foe("sturdy", AHEAD, 200), foe("weak", new Cell(16, 9), 70));
 
         assertThat(turn.foes().stream().filter(c -> c.hp() < c.maxHp()).map(Combatant::id).toList()).containsExactly(struck);
+    }
+
+    /** A cantrip takes no slot and is no other spell worth casting: with only that beside it, the word is spoken for its damage. */
+    @Test
+    void aCantripDoesNotKeepTheWordBack() {
+        Combatant mage = keeper(true, List.of(SpellCatalog.FIRE_BOLT), List.of(SpellCatalog.POWER_WORD_KILL));
+
+        Turn turn = casts(mage, foe("ogre", AHEAD, 101));
+
+        assertThat(turn.spell()).isEqualTo("Power Word Kill");
+    }
+
+    /** Of two it kills, a kept word goes to the one with more left to take, wherever that one stands in the order. */
+    @ParameterizedTest
+    @CsvSource({"60, 90, second", "90, 60, first"})
+    void aKeptWordGoesToTheOneItKillsOnWhomItIsWorthTheMost(int first, int second, String struck) {
+        Turn turn = casts(keeper(true, List.of(flat(40), SpellCatalog.POWER_WORD_KILL)),
+                foe("sturdy", AHEAD, 200), foe("first", new Cell(16, 9), first), foe("second", new Cell(16, 11), second));
+
+        assertThat(turn.spell()).isEqualTo("Power Word Kill");
+        assertThat(downIn(turn)).containsExactly(struck);
     }
 
     /** With 70 taken off the caster's damage rolls, 12d12 is worth less than the death of one with 30 Hit Points left. */
