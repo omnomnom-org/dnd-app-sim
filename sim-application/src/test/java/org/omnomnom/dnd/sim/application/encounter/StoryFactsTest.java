@@ -45,6 +45,7 @@ import org.omnomnom.dnd.sim.domain.combat.event.FightWatch;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.content.feature.StudiedAttacksFeature;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
@@ -394,6 +395,32 @@ class StoryFactsTest {
         memory.deedEnds();
         memory.used(HERO, "Blast", true);
         assertThat(memory.facts()).extracting(StoryFacts.Key::kind).containsExactly(StoryFacts.Kind.OPEN);
+    }
+
+    @Test
+    void anAimIsThatOfTheUseThatBeginsAfterItAndOfNoOther() {
+        Combatant ranger = mage(HERO, 0, FIRST, SpellCatalog.HUNTERS_MARK);
+        StoryMemory memory = new StoryMemory(List.of(ranger, foe("wolf-1", 100, 0, LAST)), id -> id);
+        memory.turnCame(HERO, FightWatch.TurnFate.ACTS);
+        memory.aimedAtFoes(HERO);
+        // The mark is aimed and opens nothing; what heals a friend after it was not aimed at the other side.
+        for (String spell : List.of(SpellCatalog.HUNTERS_MARK.name(), "Cure Wounds")) {
+            memory.deedBegins(HERO, spell, true);
+            memory.deedEnds();
+            memory.used(HERO, spell, true);
+        }
+        assertThat(memory.facts()).isEmpty();
+    }
+
+    @Test
+    void anAimThatCameToNothingIsGoneWhenATurnComes() {
+        StoryMemory memory = new StoryMemory(List.of(hero(HERO, 40, 0, FIRST), foe("wolf-1", 100, 0, LAST)), id -> id);
+        memory.aimedAtFoes(HERO);
+        memory.turnCame(HERO, FightWatch.TurnFate.ACTS);
+        memory.deedBegins(HERO, "Cure Wounds", true);
+        memory.deedEnds();
+        memory.used(HERO, "Cure Wounds", true);
+        assertThat(memory.facts()).isEmpty();
     }
 
     private static StoryBook blasting(int foes) {

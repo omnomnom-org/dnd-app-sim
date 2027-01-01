@@ -404,6 +404,29 @@ class StoryMomentsTest {
                 .containsExactly(StoryHappenings.What.FIRST_TURN);
     }
 
+    /** What acts after the last turn of a round may be told of by nothing before the next one starts. */
+    @Test
+    void whatWasNotToldOfWhenTheRoundTurnsIsOfTheRoundItHappenedIn() {
+        StoryMemory memory = new StoryMemory(
+                List.of(hero(HERO, 40, 0, FIRST), hero(FRIEND, 40, 1, SECOND), foe(FOE, 100, 0, LAST)), id -> id);
+        memory.accept(new CombatEvent.Round(1));
+        memory.deedBegins(FOE, "Stench", false);
+        memory.hurt(FOE, HERO, 3, false, false);
+        memory.hurt(FOE, FRIEND, 3, false, false);
+        memory.deedEnds();
+        memory.accept(new CombatEvent.Round(2));
+        assertThat(memory.moments()).containsExactly(
+                new StoryHappenings.Key(StoryHappenings.What.HURT_ALL_STANDING, FOE, "Stench", 1));
+    }
+
+    /** A hero that cannot regain Hit Points is healed of nothing and stays down. */
+    @Test
+    void aHealThatGivesNothingBringsNobodyBackUp() {
+        StoryMemory memory = remembering();
+        memory.healed(HERO, HERO, 0, true);
+        assertThat(memory.moments()).isEmpty();
+    }
+
     @Test
     void aUseIsBigWhenAnyPieceOfItIs() {
         StoryMemory memory = remembering();
