@@ -69,26 +69,26 @@ class StoryDeedsTest {
     private static final String FRIEND = "hero-2";
     private static final String FOE = "foe";
 
-    private static Spell spell(String name, int level, SpellKind kind) {
+    static Spell spell(String name, int level, SpellKind kind) {
         return new Spell(name, name, level, Spell.CastingTime.ACTION, 60, false, kind);
     }
 
     /** Fire damage against a Dexterity save that a success avoids, this much at once. */
-    private static SpellKind.SaveDamage fire(int damage) {
+    static SpellKind.SaveDamage fire(int damage) {
         return SpellKind.SaveDamage.of(Ability.DEX, (slot, level) -> Dice.of(0, 1, damage), DamageType.FIRE,
                 SpellKind.OnSuccess.NONE);
     }
 
-    private static SpellcastingSpec casting(Spell... spells) {
+    static SpellcastingSpec casting(Spell... spells) {
         return new SpellcastingSpec(Ability.INT, List.of(new SpellcastingSpec.Slot(1, 3)), List.of(), List.of(spells), false);
     }
 
-    private static Combatant caster(String id, int x, int rank, Spell... spells) {
+    static Combatant caster(String id, int x, int rank, Spell... spells) {
         return new Combatant(spec(id, Side.PARTY, 40, new Cell(x, 0), rank).spellcasting(casting(spells)).build());
     }
 
     /** A creature that fails every save it is asked for. */
-    private static Combatant failing(String id, Side side, int hp, Cell at, int rank) {
+    static Combatant failing(String id, Side side, int hp, Cell at, int rank) {
         return new Combatant(spec(id, side, hp, at, rank)
                 .saveBonuses(Map.of(Ability.DEX, -50, Ability.WIS, -50, Ability.STR, -50, Ability.CON, -50))
                 .build());
@@ -102,12 +102,12 @@ class StoryDeedsTest {
         return api -> api.enemies().stream().filter(c -> c.id().equals(at)).findFirst().ifPresent(c -> api.castSpell(spell, c));
     }
 
-    private static SaveAction burst(String name, SaveAction.Cost cost, int damage) {
+    static SaveAction burst(String name, SaveAction.Cost cost, int damage) {
         return new SaveAction(name, cost, new Area.Emanation(10), Ability.CON, 15, Dice.of(0, 1, damage), DamageType.FIRE,
                 List.of(), false, false, new SaveAction.Usage.AtWill(), List.of(), null, null);
     }
 
-    private static CombatantSpec.Builder with(CombatantSpec.Builder spec, int rank, Feature... features) {
+    static CombatantSpec.Builder with(CombatantSpec.Builder spec, int rank, Feature... features) {
         Feature first = new Feature() {
             @Override
             public String id() {
@@ -315,14 +315,14 @@ class StoryDeedsTest {
     }
 
     /** A hero whose Strength gives +4, which is what Graze deals and what the further attack of a Cleave does without. */
-    private static Combatant strong() {
+    static Combatant strong() {
         return new Combatant(spec(HERO, Side.PARTY, 40, new Cell(0, 0), FIRST)
                 .abilities(AbilityScores.of(18, 10, 10, 10, 10, 10))
                 .build());
     }
 
     /** A melee weapon that does 7, with this mastery property. */
-    private static AttackProfile mastered(String name, int toHit, Mastery mastery) {
+    static AttackProfile mastered(String name, int toHit, Mastery mastery) {
         return AttackProfile.builder(name, AttackKind.MELEE, toHit, Dice.of(0, 1, 7), DamageType.SLASHING)
                 .wielding(new AttackProfile.Wielding(Ability.STR, AttackProfile.Hold.IN_HAND, null, 0, mastery, Set.of()))
                 .reachFt(5)
