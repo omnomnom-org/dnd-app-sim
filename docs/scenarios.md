@@ -1361,6 +1361,18 @@ roster, map, budget or band was changed. The figures below are means of five set
 - **Power Word Kill** is kept for a creature it kills while another spell of a level is worth casting. Cast on the first turn
   at a creature above 100 Hit Points it was 12d12 for the turn and the only slot of level 9: a lone bard of level 20 won 0.11
   of its fights against the moderate single monster of that level, and wins 0.26 (400 runs).
+- **Some lone heroes lose ground** against one monster, though no class wins less on average over the sets before at levels
+  3, 5, 11 and 17, and no party was found that does. Win rates under version 25 and 26, 1,000 to 2,000 fights each:
+  - a ranger of levels 8 to 15 against a troll (level 11: 0.55 to 0.25) and of level 11 against a chimera (0.58 to 0.42):
+    it spends its turns on Cure Wounds while the troll grows back;
+  - a wizard of levels 7 to 11 (level 9: 0.76 to 0.32) and a sorcerer of levels 7 to 9 (level 9: 0.96 to 0.81) against a
+    treant: it casts Vitriolic Sphere where Fireball is worth more, as it does not know that a treant burns;
+  - a druid of level 3 against a giant eagle (0.68 to 0.31), an imp (0.75 to 0.31) or a brown bear (0.82 to 0.72): it
+    walks in for Burning Hands, where it cast Moonbeam from afar. Over 91 single monsters of challenge rating 1 to 3 it
+    is down on average too, 0.27 to 0.24.
+
+  The troll of level 11 and the brown bear of level 3 are fights of the libraries (`solo-l11-single-low`,
+  `solo-l3-single-moderate`). These are choices in play, not rules.
 
 ### Against the libraries before the rule
 
