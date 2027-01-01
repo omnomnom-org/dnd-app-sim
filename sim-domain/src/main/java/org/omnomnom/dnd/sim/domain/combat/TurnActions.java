@@ -292,6 +292,7 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
         }
         self.spendResource(ResourceIds.ACTION_SURGE, 1);
         resolvers.ctx().logFreeUseOf(self, FighterUses.ACTION_SURGE);
+        resolvers.ctx().used(self.id(), FighterUses.ACTION_SURGE, true);
         return true;
     }
 

@@ -56,7 +56,8 @@ final class BonusActions {
         }
         int rolled = Dice.of(1, 10, self.level()).roll(ctx.rng().stream(self.id() + ":second-wind"));
         ctx.aimed(self.id(), self.id());
-        int healed = effects.heal(self, self, rolled);
+        // Under the deed's name, which makes it a big one; its use is counted from its entry in the log.
+        int healed = ctx.under(self.id(), FighterUses.SECOND_WIND, true, () -> effects.heal(self, self, rolled));
         self.spendResource(ResourceIds.SECOND_WIND, 1);
         turn.spendBonus();
         ctx.log(CombatEvent.AbilityUse.harmless(self.id(), FighterUses.SECOND_WIND, SaveAction.Cost.BONUS_ACTION.code()));

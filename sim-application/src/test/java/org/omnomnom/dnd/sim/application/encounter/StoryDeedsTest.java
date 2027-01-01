@@ -39,6 +39,7 @@ import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.combat.SpellMark;
 import org.omnomnom.dnd.sim.domain.combat.StrikeBack;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
+import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventSink;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
@@ -472,6 +473,36 @@ class StoryDeedsTest {
         // Asked for in each of three turns, with one use to spend.
         play(book, 3, Map.of(HERO, TurnApi::takeForm), druid, foe(FOE, 100, 0, LAST));
         assertThat(book.story().deeds()).containsExactly(new Story.Deed(HERO, "Wild Shape", 1, 0, true));
+    }
+
+    @Test
+    void aSecondWindIsABigDeedUsedOnceEachTimeAndItsHealingALinkToOneself() {
+        StoryBook book = book(HERO, FOE);
+        Combatant fighter = new Combatant(spec(HERO, Side.PARTY, 40, new Cell(0, 0), SECOND)
+                .resources(List.of(new ResourceSpec(ResourceIds.SECOND_WIND, 2, null, null)))
+                .build());
+        // Struck for 6 before each of three turns, which the least a Second Wind of level 5 gives makes good: two uses.
+        play(book, 3, Map.of(FOE, strike(HERO, 6), HERO, TurnApi::secondWind), fighter, foe(FOE, 100, 0, FIRST));
+        assertThat(book.story().deeds()).filteredOn(d -> d.by().equals(HERO))
+                .containsExactly(new Story.Deed(HERO, "Second Wind", 2, 0, true));
+        assertThat(link(book.story(), HERO, HERO)).isEqualTo(new Story.Link(HERO, HERO, 0, 0, 0, 12, 0, 0));
+    }
+
+    @Test
+    void anActionSurgeIsABigDeedAndItsAttacksCountUnderTheWeapon() {
+        StoryBook book = book(HERO, FOE);
+        Combatant fighter = new Combatant(spec(HERO, Side.PARTY, 40, new Cell(0, 0), FIRST)
+                .resources(List.of(new ResourceSpec(ResourceIds.ACTION_SURGE, 1, null, null)))
+                .build());
+        TurnPolicy surging = api -> {
+            strike(FOE, 7).act(api);
+            if (api.actionSurge()) {
+                strike(FOE, 7).act(api);
+            }
+        };
+        play(book, 2, Map.of(HERO, surging), fighter, foe(FOE, 100, 0, LAST));
+        assertThat(book.story().deeds()).containsExactly(
+                new Story.Deed(HERO, "Action Surge", 1, 0, true), new Story.Deed(HERO, "Blow", 3, 21, false));
     }
 
     @Test
