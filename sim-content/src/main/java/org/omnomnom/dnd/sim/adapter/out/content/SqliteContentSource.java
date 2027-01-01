@@ -14,6 +14,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
+import org.omnomnom.dnd.sim.domain.combat.Mastery;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.BuildProgression;
 import org.omnomnom.dnd.sim.domain.content.ClassInfo;
@@ -198,17 +199,19 @@ public final class SqliteContentSource implements ContentSource, AutoCloseable {
 
     @Override
     public synchronized WeaponInfo weapon(String name) {
-        record Row(String name, String category, String range, int dc, int ds, int dt, Integer vc, Integer vs, Integer rn, Integer rl) {}
+        record Row(String name, String category, String range, int dc, int ds, int dt, Integer vc, Integer vs, Integer rn, Integer rl,
+                String mastery) {}
         Row w = queryOne(
                 """
                 SELECT e.equipmentName n, w.weaponCategory c, w.weaponRange r, w.damageDiceCount dc,
                        w.damageDiceSides ds, w.damageTypeID dt, w.versatileDiceCount vc,
-                       w.versatileDiceSides vs, w.rangeNormalFt rn, w.rangeLongFt rl
-                FROM Weapon w JOIN Equipment e USING (equipmentID) WHERE e.equipmentName = ?""",
+                       w.versatileDiceSides vs, w.rangeNormalFt rn, w.rangeLongFt rl, m.masteryName m
+                FROM Weapon w JOIN Equipment e USING (equipmentID) JOIN WeaponMastery m USING (masteryID)
+                WHERE e.equipmentName = ?""",
                 "weapon not found: " + name,
                 rs -> new Row(rs.getString("n"), rs.getString("c"), rs.getString("r"), rs.getInt("dc"), rs.getInt("ds"),
                         rs.getInt("dt"), nullableInt(rs, "vc"), nullableInt(rs, "vs"), nullableInt(rs, "rn"),
-                        nullableInt(rs, "rl")),
+                        nullableInt(rs, "rl"), rs.getString("m")),
                 name);
         List<String> propNames = query(
                 """
@@ -227,7 +230,8 @@ public final class SqliteContentSource implements ContentSource, AutoCloseable {
                 w.name(),
                 w.category().equals("simple") ? WeaponInfo.Category.SIMPLE : WeaponInfo.Category.MARTIAL,
                 w.range().equals("melee") ? AttackKind.MELEE : AttackKind.RANGED,
-                w.dc(), w.ds(), ContentIds.damageTypeById(w.dt()), props, w.vc(), w.vs(), w.rn(), w.rl());
+                w.dc(), w.ds(), ContentIds.damageTypeById(w.dt()), props, w.vc(), w.vs(), w.rn(), w.rl(),
+                Mastery.valueOf(w.mastery().toUpperCase(Locale.ROOT)));
     }
 
     @Override

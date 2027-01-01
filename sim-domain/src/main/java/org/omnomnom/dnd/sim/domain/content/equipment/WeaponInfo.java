@@ -3,6 +3,7 @@ package org.omnomnom.dnd.sim.domain.content.equipment;
 import java.util.EnumSet;
 import java.util.Set;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
+import org.omnomnom.dnd.sim.domain.combat.Mastery;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 
 /**
@@ -10,6 +11,7 @@ import org.omnomnom.dnd.sim.domain.core.DamageType;
  *
  * @param versatileDiceCount two-handed dice for a versatile weapon; null if none
  * @param rangeNormalFt normal range for a ranged weapon; null otherwise
+ * @param mastery its mastery property; null for what is no weapon of the seed (a monk's blow) or has none
  */
 public record WeaponInfo(
         String name,
@@ -22,7 +24,8 @@ public record WeaponInfo(
         Integer versatileDiceCount,
         Integer versatileDiceSides,
         Integer rangeNormalFt,
-        Integer rangeLongFt) {
+        Integer rangeLongFt,
+        Mastery mastery) {
 
     /** The name of the blow a monk fights with, which some of its features ask for. */
     public static final String UNARMED_STRIKE = "Unarmed Strike";
@@ -34,6 +37,14 @@ public record WeaponInfo(
 
     public WeaponInfo {
         properties = properties.isEmpty() ? Set.of() : Set.copyOf(EnumSet.copyOf(properties));
+    }
+
+    /** A weapon without a mastery property. */
+    public WeaponInfo(String name, Category category, AttackKind range, int diceCount, int diceSides, DamageType damageType,
+            Set<WeaponProperty> properties, Integer versatileDiceCount, Integer versatileDiceSides, Integer rangeNormalFt,
+            Integer rangeLongFt) {
+        this(name, category, range, diceCount, diceSides, damageType, properties, versatileDiceCount, versatileDiceSides,
+                rangeNormalFt, rangeLongFt, null);
     }
 
     public boolean has(WeaponProperty p) {

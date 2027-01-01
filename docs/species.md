@@ -87,7 +87,8 @@ Size is not asked, as nothing that is played depends on it.
 - **Hill's Tumble is used on a hit somebody can follow up**: the goliath has another attack this turn, or a friend
   stands within 5 ft of the target. On an Opportunity Attack only the friend counts. There is no saving throw, and no
   use is spent on a creature that lies Prone already, is immune to it or is larger than Large. Never on a spell attack or
-  an arrow.
+  an arrow. The engine still gives every monster the size Medium, so the limit of size does not bite yet: today a goliath
+  lays the largest of them Prone too. The real sizes come with the rules version that gives heroes the weapon masteries.
 - **Heroic Inspiration waits for a saving throw in the first round.** From the second, the last weapon attack of a turn
   takes it if it misses and was not made with Disadvantage. It rolls one die again: of a roll with Advantage or
   Disadvantage the other die stays, so a saving throw with Disadvantage whose two dice both failed keeps the
