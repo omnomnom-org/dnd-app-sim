@@ -345,7 +345,18 @@ class ScenarioTest {
                                 .toList());
             }
         }
-        assertThat(party(1, 3)).hasSize(4);
+    }
+
+    @Test
+    void aPartyOfOneHasTheScenariosItsBudgetCanMake() {
+        // Typed here and not asked of the rule: nothing else but the recorded libraries would notice if the rule lost one.
+        Map<Integer, List<String>> byLevel = Map.of(
+                3, List.of("party-l3-pack-moderate", "party-l3-swarm-moderate", "party-l3-swarm-high", "party-l3-mixed-high"),
+                5, List.of("party-l5-pack-high", "party-l5-swarm-high"),
+                11, List.of("party-l11-pack-moderate", "party-l11-pack-high", "party-l11-swarm-moderate", "party-l11-swarm-high"),
+                17, List.of("party-l17-pack-moderate", "party-l17-swarm-moderate", "party-l17-mixed-moderate"));
+        byLevel.forEach((level, ids) -> assertThat(party(1, level)).as("party of one, level %d", level)
+                .extracting(PartyScenario::id).containsExactlyInAnyOrderElementsOf(ids));
     }
 
     @Test
