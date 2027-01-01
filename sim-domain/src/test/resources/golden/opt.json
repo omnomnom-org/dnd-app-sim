@@ -10781,7 +10781,7 @@
       "metrics": {"winRate":0.7708333333333334,"avgDamageDealt":324.5625,"avgHpFracRetained":0.5649038461538461,"avgRounds":2.4791666666666665,"runs":48},
       "objectives": {"reliability":0.7708333333333334,"offense":324.5625,"survival":0.5649038461538461,"efficiency":-13.291666666666666,"control":0.0,"support":0.0},
       "weightedScore": 0.75,
-      "campaignDayWinRate": 0.0
+      "campaignDayWinRate": 1.0
      },
      {
       "key": "warlock|231540",
@@ -10791,7 +10791,7 @@
       "metrics": {"winRate":0.4583333333333333,"avgDamageDealt":239.625,"avgHpFracRetained":0.2810693641618497,"avgRounds":3.5208333333333335,"runs":48},
       "objectives": {"reliability":0.4583333333333333,"offense":239.625,"survival":0.2810693641618497,"efficiency":-29.0,"control":0.9375,"support":0.0},
       "weightedScore": 0.6432867765176192,
-      "campaignDayWinRate": 0.0
+      "campaignDayWinRate": 0.6666666666666666
      }
     ],
     "leaderboard": [
@@ -10803,7 +10803,7 @@
       "metrics": {"winRate":0.7708333333333334,"avgDamageDealt":324.5625,"avgHpFracRetained":0.5649038461538461,"avgRounds":2.4791666666666665,"runs":48},
       "objectives": {"reliability":0.7708333333333334,"offense":324.5625,"survival":0.5649038461538461,"efficiency":-13.291666666666666,"control":0.0,"support":0.0},
       "weightedScore": 0.75,
-      "campaignDayWinRate": 0.0
+      "campaignDayWinRate": 1.0
      },
      {
       "key": "warlock|231540",
@@ -10813,7 +10813,7 @@
       "metrics": {"winRate":0.4583333333333333,"avgDamageDealt":239.625,"avgHpFracRetained":0.2810693641618497,"avgRounds":3.5208333333333335,"runs":48},
       "objectives": {"reliability":0.4583333333333333,"offense":239.625,"survival":0.2810693641618497,"efficiency":-29.0,"control":0.9375,"support":0.0},
       "weightedScore": 0.6432867765176192,
-      "campaignDayWinRate": 0.0
+      "campaignDayWinRate": 0.6666666666666666
      },
      {
       "key": "fighter|023451|Shortsword|Plate Armor|-|1H|defense",
@@ -10831,7 +10831,7 @@
       "metrics": {"winRate":0.25,"avgDamageDealt":135.08333333333334,"avgHpFracRetained":0.1947831978319783,"avgRounds":4.5625,"runs":48},
       "objectives": {"reliability":0.25,"offense":135.08333333333334,"survival":0.1947831978319783,"efficiency":-39.145833333333336,"control":0.0,"support":0.0},
       "weightedScore": 0.2975882964668343,
-      "campaignDayWinRate": 0.0
+      "campaignDayWinRate": 1.0
      },
      {
       "key": "druid|051324",
@@ -10869,7 +10869,7 @@
       "metrics": {"winRate":0.1875,"avgDamageDealt":132.5625,"avgHpFracRetained":0.09722222222222221,"avgRounds":4.770833333333333,"runs":48},
       "objectives": {"reliability":0.1875,"offense":132.5625,"survival":0.09722222222222221,"efficiency":-41.979166666666664,"control":0.0,"support":0.0},
       "weightedScore": 0.24092045446831847,
-      "campaignDayWinRate": 0.0
+      "campaignDayWinRate": 0.3333333333333333
      },
      {
       "key": "paladin|405312|Rapier|Studded Leather Armor|-|1H|defense",
@@ -15578,8 +15578,19 @@
    "level": 17,
    "class": "fighter",
    "result": {
+    "dayWinRate": 1.0,
+    "avgEncountersCleared": 4.0,
+    "encountersPerDay": 4,
+    "days": 8,
+    "ci": {"dayWinRate":{"point":1.0,"lo":0.6755924316585924,"hi":1.0,"halfWidth":0.1622037841707038}}
+   }
+  },
+  {
+   "level": 17,
+   "class": "fighter",
+   "result": {
     "dayWinRate": 0.0,
-    "avgEncountersCleared": 2.125,
+    "avgEncountersCleared": 1.0,
     "encountersPerDay": 4,
     "days": 8,
     "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
@@ -15589,41 +15600,74 @@
    "level": 17,
    "class": "fighter",
    "result": {
-    "dayWinRate": 0.0,
-    "avgEncountersCleared": 0.125,
+    "dayWinRate": 1.0,
+    "avgEncountersCleared": 4.0,
     "encountersPerDay": 4,
     "days": 8,
-    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
+    "ci": {"dayWinRate":{"point":1.0,"lo":0.6755924316585924,"hi":1.0,"halfWidth":0.1622037841707038}}
    }
   },
   {
    "level": 17,
    "class": "fighter",
    "result": {
-    "dayWinRate": 0.0,
-    "avgEncountersCleared": 1.625,
+    "dayWinRate": 0.75,
+    "avgEncountersCleared": 3.5,
     "encountersPerDay": 4,
     "days": 8,
-    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
-   }
-  },
-  {
-   "level": 17,
-   "class": "fighter",
-   "result": {
-    "dayWinRate": 0.0,
-    "avgEncountersCleared": 1.75,
-    "encountersPerDay": 4,
-    "days": 8,
-    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
+    "ci": {"dayWinRate":{"point":0.75,"lo":0.40927542792725174,"hi":0.9285207879020445,"halfWidth":0.2596226799873964}}
    }
   },
   {
    "level": 17,
    "class": "barbarian",
    "result": {
+    "dayWinRate": 0.625,
+    "avgEncountersCleared": 3.375,
+    "encountersPerDay": 4,
+    "days": 8,
+    "ci": {"dayWinRate":{"point":0.625,"lo":0.30574239265377096,"hi":0.8631557152608771,"halfWidth":0.27870666130355304}}
+   }
+  },
+  {
+   "level": 17,
+   "class": "barbarian",
+   "result": {
+    "dayWinRate": 1.0,
+    "avgEncountersCleared": 4.0,
+    "encountersPerDay": 4,
+    "days": 8,
+    "ci": {"dayWinRate":{"point":1.0,"lo":0.6755924316585924,"hi":1.0,"halfWidth":0.1622037841707038}}
+   }
+  },
+  {
+   "level": 17,
+   "class": "barbarian",
+   "result": {
+    "dayWinRate": 0.75,
+    "avgEncountersCleared": 3.75,
+    "encountersPerDay": 4,
+    "days": 8,
+    "ci": {"dayWinRate":{"point":0.75,"lo":0.40927542792725174,"hi":0.9285207879020445,"halfWidth":0.2596226799873964}}
+   }
+  },
+  {
+   "level": 17,
+   "class": "barbarian",
+   "result": {
+    "dayWinRate": 0.625,
+    "avgEncountersCleared": 3.625,
+    "encountersPerDay": 4,
+    "days": 8,
+    "ci": {"dayWinRate":{"point":0.625,"lo":0.30574239265377096,"hi":0.8631557152608771,"halfWidth":0.27870666130355304}}
+   }
+  },
+  {
+   "level": 17,
+   "class": "rogue",
+   "result": {
     "dayWinRate": 0.0,
-    "avgEncountersCleared": 0.5,
+    "avgEncountersCleared": 1.125,
     "encountersPerDay": 4,
     "days": 8,
     "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
@@ -15631,7 +15675,18 @@
   },
   {
    "level": 17,
-   "class": "barbarian",
+   "class": "rogue",
+   "result": {
+    "dayWinRate": 0.0,
+    "avgEncountersCleared": 1.0,
+    "encountersPerDay": 4,
+    "days": 8,
+    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
+   }
+  },
+  {
+   "level": 17,
+   "class": "rogue",
    "result": {
     "dayWinRate": 0.0,
     "avgEncountersCleared": 2.0,
@@ -15642,65 +15697,10 @@
   },
   {
    "level": 17,
-   "class": "barbarian",
-   "result": {
-    "dayWinRate": 0.0,
-    "avgEncountersCleared": 1.0,
-    "encountersPerDay": 4,
-    "days": 8,
-    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
-   }
-  },
-  {
-   "level": 17,
-   "class": "barbarian",
-   "result": {
-    "dayWinRate": 0.0,
-    "avgEncountersCleared": 1.0,
-    "encountersPerDay": 4,
-    "days": 8,
-    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
-   }
-  },
-  {
-   "level": 17,
    "class": "rogue",
    "result": {
     "dayWinRate": 0.0,
-    "avgEncountersCleared": 0.0,
-    "encountersPerDay": 4,
-    "days": 8,
-    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
-   }
-  },
-  {
-   "level": 17,
-   "class": "rogue",
-   "result": {
-    "dayWinRate": 0.0,
-    "avgEncountersCleared": 0.0,
-    "encountersPerDay": 4,
-    "days": 8,
-    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
-   }
-  },
-  {
-   "level": 17,
-   "class": "rogue",
-   "result": {
-    "dayWinRate": 0.0,
-    "avgEncountersCleared": 0.625,
-    "encountersPerDay": 4,
-    "days": 8,
-    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
-   }
-  },
-  {
-   "level": 17,
-   "class": "rogue",
-   "result": {
-    "dayWinRate": 0.0,
-    "avgEncountersCleared": 0.0,
+    "avgEncountersCleared": 1.375,
     "encountersPerDay": 4,
     "days": 8,
     "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
@@ -15711,18 +15711,7 @@
    "class": "ranger",
    "result": {
     "dayWinRate": 0.0,
-    "avgEncountersCleared": 0.125,
-    "encountersPerDay": 4,
-    "days": 8,
-    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
-   }
-  },
-  {
-   "level": 17,
-   "class": "ranger",
-   "result": {
-    "dayWinRate": 0.0,
-    "avgEncountersCleared": 0.125,
+    "avgEncountersCleared": 1.25,
     "encountersPerDay": 4,
     "days": 8,
     "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
@@ -15744,7 +15733,18 @@
    "class": "ranger",
    "result": {
     "dayWinRate": 0.0,
-    "avgEncountersCleared": 0.375,
+    "avgEncountersCleared": 1.75,
+    "encountersPerDay": 4,
+    "days": 8,
+    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
+   }
+  },
+  {
+   "level": 17,
+   "class": "ranger",
+   "result": {
+    "dayWinRate": 0.0,
+    "avgEncountersCleared": 1.875,
     "encountersPerDay": 4,
     "days": 8,
     "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
@@ -15756,28 +15756,6 @@
    "result": {
     "dayWinRate": 0.0,
     "avgEncountersCleared": 0.0,
-    "encountersPerDay": 4,
-    "days": 8,
-    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
-   }
-  },
-  {
-   "level": 17,
-   "class": "paladin",
-   "result": {
-    "dayWinRate": 0.0,
-    "avgEncountersCleared": 0.25,
-    "encountersPerDay": 4,
-    "days": 8,
-    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
-   }
-  },
-  {
-   "level": 17,
-   "class": "paladin",
-   "result": {
-    "dayWinRate": 0.0,
-    "avgEncountersCleared": 1.375,
     "encountersPerDay": 4,
     "days": 8,
     "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
@@ -15796,6 +15774,61 @@
   },
   {
    "level": 17,
+   "class": "paladin",
+   "result": {
+    "dayWinRate": 0.0,
+    "avgEncountersCleared": 2.625,
+    "encountersPerDay": 4,
+    "days": 8,
+    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
+   }
+  },
+  {
+   "level": 17,
+   "class": "paladin",
+   "result": {
+    "dayWinRate": 1.0,
+    "avgEncountersCleared": 4.0,
+    "encountersPerDay": 4,
+    "days": 8,
+    "ci": {"dayWinRate":{"point":1.0,"lo":0.6755924316585924,"hi":1.0,"halfWidth":0.1622037841707038}}
+   }
+  },
+  {
+   "level": 17,
+   "class": "monk",
+   "result": {
+    "dayWinRate": 1.0,
+    "avgEncountersCleared": 4.0,
+    "encountersPerDay": 4,
+    "days": 8,
+    "ci": {"dayWinRate":{"point":1.0,"lo":0.6755924316585924,"hi":1.0,"halfWidth":0.1622037841707038}}
+   }
+  },
+  {
+   "level": 17,
+   "class": "monk",
+   "result": {
+    "dayWinRate": 1.0,
+    "avgEncountersCleared": 4.0,
+    "encountersPerDay": 4,
+    "days": 8,
+    "ci": {"dayWinRate":{"point":1.0,"lo":0.6755924316585924,"hi":1.0,"halfWidth":0.1622037841707038}}
+   }
+  },
+  {
+   "level": 17,
+   "class": "monk",
+   "result": {
+    "dayWinRate": 1.0,
+    "avgEncountersCleared": 4.0,
+    "encountersPerDay": 4,
+    "days": 8,
+    "ci": {"dayWinRate":{"point":1.0,"lo":0.6755924316585924,"hi":1.0,"halfWidth":0.1622037841707038}}
+   }
+  },
+  {
+   "level": 17,
    "class": "monk",
    "result": {
     "dayWinRate": 0.0,
@@ -15807,54 +15840,54 @@
   },
   {
    "level": 17,
-   "class": "monk",
+   "class": "wizard",
    "result": {
-    "dayWinRate": 0.0,
-    "avgEncountersCleared": 2.0,
+    "dayWinRate": 0.75,
+    "avgEncountersCleared": 3.75,
     "encountersPerDay": 4,
     "days": 8,
-    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
-   }
-  },
-  {
-   "level": 17,
-   "class": "monk",
-   "result": {
-    "dayWinRate": 0.0,
-    "avgEncountersCleared": 2.0,
-    "encountersPerDay": 4,
-    "days": 8,
-    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
-   }
-  },
-  {
-   "level": 17,
-   "class": "monk",
-   "result": {
-    "dayWinRate": 0.0,
-    "avgEncountersCleared": 0.125,
-    "encountersPerDay": 4,
-    "days": 8,
-    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
+    "ci": {"dayWinRate":{"point":0.75,"lo":0.40927542792725174,"hi":0.9285207879020445,"halfWidth":0.2596226799873964}}
    }
   },
   {
    "level": 17,
    "class": "wizard",
    "result": {
-    "dayWinRate": 0.0,
-    "avgEncountersCleared": 0.625,
+    "dayWinRate": 0.25,
+    "avgEncountersCleared": 3.0,
     "encountersPerDay": 4,
     "days": 8,
-    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
+    "ci": {"dayWinRate":{"point":0.25,"lo":0.07147921209795555,"hi":0.5907245720727483,"halfWidth":0.2596226799873964}}
    }
   },
   {
    "level": 17,
    "class": "wizard",
    "result": {
+    "dayWinRate": 0.5,
+    "avgEncountersCleared": 3.25,
+    "encountersPerDay": 4,
+    "days": 8,
+    "ci": {"dayWinRate":{"point":0.5,"lo":0.21521606069626764,"hi":0.7847839393037324,"halfWidth":0.28478393930373236}}
+   }
+  },
+  {
+   "level": 17,
+   "class": "wizard",
+   "result": {
+    "dayWinRate": 0.125,
+    "avgEncountersCleared": 2.375,
+    "encountersPerDay": 4,
+    "days": 8,
+    "ci": {"dayWinRate":{"point":0.125,"lo":0.022417491199971912,"hi":0.47088818505608376,"halfWidth":0.2242353469280559}}
+   }
+  },
+  {
+   "level": 17,
+   "class": "cleric",
+   "result": {
     "dayWinRate": 0.0,
-    "avgEncountersCleared": 0.25,
+    "avgEncountersCleared": 1.75,
     "encountersPerDay": 4,
     "days": 8,
     "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
@@ -15862,7 +15895,40 @@
   },
   {
    "level": 17,
-   "class": "wizard",
+   "class": "cleric",
+   "result": {
+    "dayWinRate": 0.0,
+    "avgEncountersCleared": 2.25,
+    "encountersPerDay": 4,
+    "days": 8,
+    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
+   }
+  },
+  {
+   "level": 17,
+   "class": "cleric",
+   "result": {
+    "dayWinRate": 0.625,
+    "avgEncountersCleared": 3.5,
+    "encountersPerDay": 4,
+    "days": 8,
+    "ci": {"dayWinRate":{"point":0.625,"lo":0.30574239265377096,"hi":0.8631557152608771,"halfWidth":0.27870666130355304}}
+   }
+  },
+  {
+   "level": 17,
+   "class": "cleric",
+   "result": {
+    "dayWinRate": 0.0,
+    "avgEncountersCleared": 1.75,
+    "encountersPerDay": 4,
+    "days": 8,
+    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
+   }
+  },
+  {
+   "level": 17,
+   "class": "bard",
    "result": {
     "dayWinRate": 0.0,
     "avgEncountersCleared": 0.875,
@@ -15873,10 +15939,10 @@
   },
   {
    "level": 17,
-   "class": "wizard",
+   "class": "bard",
    "result": {
     "dayWinRate": 0.0,
-    "avgEncountersCleared": 0.25,
+    "avgEncountersCleared": 1.125,
     "encountersPerDay": 4,
     "days": 8,
     "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
@@ -15884,29 +15950,7 @@
   },
   {
    "level": 17,
-   "class": "cleric",
-   "result": {
-    "dayWinRate": 0.0,
-    "avgEncountersCleared": 0.0,
-    "encountersPerDay": 4,
-    "days": 8,
-    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
-   }
-  },
-  {
-   "level": 17,
-   "class": "cleric",
-   "result": {
-    "dayWinRate": 0.0,
-    "avgEncountersCleared": 0.375,
-    "encountersPerDay": 4,
-    "days": 8,
-    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
-   }
-  },
-  {
-   "level": 17,
-   "class": "cleric",
+   "class": "bard",
    "result": {
     "dayWinRate": 0.0,
     "avgEncountersCleared": 0.875,
@@ -15917,54 +15961,10 @@
   },
   {
    "level": 17,
-   "class": "cleric",
-   "result": {
-    "dayWinRate": 0.0,
-    "avgEncountersCleared": 0.0,
-    "encountersPerDay": 4,
-    "days": 8,
-    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
-   }
-  },
-  {
-   "level": 17,
    "class": "bard",
    "result": {
     "dayWinRate": 0.0,
-    "avgEncountersCleared": 0.0,
-    "encountersPerDay": 4,
-    "days": 8,
-    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
-   }
-  },
-  {
-   "level": 17,
-   "class": "bard",
-   "result": {
-    "dayWinRate": 0.0,
-    "avgEncountersCleared": 0.25,
-    "encountersPerDay": 4,
-    "days": 8,
-    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
-   }
-  },
-  {
-   "level": 17,
-   "class": "bard",
-   "result": {
-    "dayWinRate": 0.0,
-    "avgEncountersCleared": 0.0,
-    "encountersPerDay": 4,
-    "days": 8,
-    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
-   }
-  },
-  {
-   "level": 17,
-   "class": "bard",
-   "result": {
-    "dayWinRate": 0.0,
-    "avgEncountersCleared": 0.375,
+    "avgEncountersCleared": 1.25,
     "encountersPerDay": 4,
     "days": 8,
     "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
@@ -15973,6 +15973,105 @@
   {
    "level": 17,
    "class": "sorcerer",
+   "result": {
+    "dayWinRate": 1.0,
+    "avgEncountersCleared": 4.0,
+    "encountersPerDay": 4,
+    "days": 8,
+    "ci": {"dayWinRate":{"point":1.0,"lo":0.6755924316585924,"hi":1.0,"halfWidth":0.1622037841707038}}
+   }
+  },
+  {
+   "level": 17,
+   "class": "sorcerer",
+   "result": {
+    "dayWinRate": 1.0,
+    "avgEncountersCleared": 4.0,
+    "encountersPerDay": 4,
+    "days": 8,
+    "ci": {"dayWinRate":{"point":1.0,"lo":0.6755924316585924,"hi":1.0,"halfWidth":0.1622037841707038}}
+   }
+  },
+  {
+   "level": 17,
+   "class": "sorcerer",
+   "result": {
+    "dayWinRate": 0.75,
+    "avgEncountersCleared": 3.75,
+    "encountersPerDay": 4,
+    "days": 8,
+    "ci": {"dayWinRate":{"point":0.75,"lo":0.40927542792725174,"hi":0.9285207879020445,"halfWidth":0.2596226799873964}}
+   }
+  },
+  {
+   "level": 17,
+   "class": "sorcerer",
+   "result": {
+    "dayWinRate": 0.375,
+    "avgEncountersCleared": 3.375,
+    "encountersPerDay": 4,
+    "days": 8,
+    "ci": {"dayWinRate":{"point":0.375,"lo":0.13684428473912286,"hi":0.694257607346229,"halfWidth":0.27870666130355304}}
+   }
+  },
+  {
+   "level": 17,
+   "class": "warlock",
+   "result": {
+    "dayWinRate": 0.0,
+    "avgEncountersCleared": 1.25,
+    "encountersPerDay": 4,
+    "days": 8,
+    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
+   }
+  },
+  {
+   "level": 17,
+   "class": "warlock",
+   "result": {
+    "dayWinRate": 0.0,
+    "avgEncountersCleared": 2.125,
+    "encountersPerDay": 4,
+    "days": 8,
+    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
+   }
+  },
+  {
+   "level": 17,
+   "class": "warlock",
+   "result": {
+    "dayWinRate": 0.125,
+    "avgEncountersCleared": 2.625,
+    "encountersPerDay": 4,
+    "days": 8,
+    "ci": {"dayWinRate":{"point":0.125,"lo":0.022417491199971912,"hi":0.47088818505608376,"halfWidth":0.2242353469280559}}
+   }
+  },
+  {
+   "level": 17,
+   "class": "warlock",
+   "result": {
+    "dayWinRate": 0.0,
+    "avgEncountersCleared": 1.25,
+    "encountersPerDay": 4,
+    "days": 8,
+    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
+   }
+  },
+  {
+   "level": 17,
+   "class": "druid",
+   "result": {
+    "dayWinRate": 0.0,
+    "avgEncountersCleared": 0.875,
+    "encountersPerDay": 4,
+    "days": 8,
+    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
+   }
+  },
+  {
+   "level": 17,
+   "class": "druid",
    "result": {
     "dayWinRate": 0.0,
     "avgEncountersCleared": 1.875,
@@ -15983,76 +16082,10 @@
   },
   {
    "level": 17,
-   "class": "sorcerer",
+   "class": "druid",
    "result": {
     "dayWinRate": 0.0,
-    "avgEncountersCleared": 1.5,
-    "encountersPerDay": 4,
-    "days": 8,
-    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
-   }
-  },
-  {
-   "level": 17,
-   "class": "sorcerer",
-   "result": {
-    "dayWinRate": 0.0,
-    "avgEncountersCleared": 1.625,
-    "encountersPerDay": 4,
-    "days": 8,
-    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
-   }
-  },
-  {
-   "level": 17,
-   "class": "sorcerer",
-   "result": {
-    "dayWinRate": 0.0,
-    "avgEncountersCleared": 0.25,
-    "encountersPerDay": 4,
-    "days": 8,
-    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
-   }
-  },
-  {
-   "level": 17,
-   "class": "warlock",
-   "result": {
-    "dayWinRate": 0.0,
-    "avgEncountersCleared": 0.125,
-    "encountersPerDay": 4,
-    "days": 8,
-    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
-   }
-  },
-  {
-   "level": 17,
-   "class": "warlock",
-   "result": {
-    "dayWinRate": 0.0,
-    "avgEncountersCleared": 0.25,
-    "encountersPerDay": 4,
-    "days": 8,
-    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
-   }
-  },
-  {
-   "level": 17,
-   "class": "warlock",
-   "result": {
-    "dayWinRate": 0.0,
-    "avgEncountersCleared": 0.625,
-    "encountersPerDay": 4,
-    "days": 8,
-    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
-   }
-  },
-  {
-   "level": 17,
-   "class": "warlock",
-   "result": {
-    "dayWinRate": 0.0,
-    "avgEncountersCleared": 0.125,
+    "avgEncountersCleared": 2.625,
     "encountersPerDay": 4,
     "days": 8,
     "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
@@ -16063,40 +16096,7 @@
    "class": "druid",
    "result": {
     "dayWinRate": 0.0,
-    "avgEncountersCleared": 0.0,
-    "encountersPerDay": 4,
-    "days": 8,
-    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
-   }
-  },
-  {
-   "level": 17,
-   "class": "druid",
-   "result": {
-    "dayWinRate": 0.0,
-    "avgEncountersCleared": 0.0,
-    "encountersPerDay": 4,
-    "days": 8,
-    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
-   }
-  },
-  {
-   "level": 17,
-   "class": "druid",
-   "result": {
-    "dayWinRate": 0.0,
-    "avgEncountersCleared": 0.125,
-    "encountersPerDay": 4,
-    "days": 8,
-    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
-   }
-  },
-  {
-   "level": 17,
-   "class": "druid",
-   "result": {
-    "dayWinRate": 0.0,
-    "avgEncountersCleared": 0.0,
+    "avgEncountersCleared": 0.75,
     "encountersPerDay": 4,
     "days": 8,
     "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
