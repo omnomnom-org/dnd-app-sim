@@ -56,7 +56,8 @@ final class SaveActionStrike {
 
     /** One use: the saves, the damage, the effects and the log. */
     Toll carryOut(Combatant self, SaveAction action, Caught caught) {
-        return applier.answers().after(() -> carried(self, action, caught));
+        return applier.answers()
+                .after(() -> ctx.under(self.id(), action.name(), true, () -> carried(self, action, caught)));
     }
 
     private Toll carried(Combatant self, SaveAction action, Caught caught) {

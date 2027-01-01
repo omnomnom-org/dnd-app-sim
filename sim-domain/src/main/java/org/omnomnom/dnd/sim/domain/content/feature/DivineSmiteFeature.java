@@ -2,6 +2,7 @@ package org.omnomnom.dnd.sim.domain.content.feature;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import org.omnomnom.dnd.sim.domain.combat.AddedDamage;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
@@ -38,6 +39,11 @@ public final class DivineSmiteFeature implements Feature {
     @Override
     public String id() {
         return "divine-smite";
+    }
+
+    @Override
+    public Optional<String> spellOnHit() {
+        return Optional.of("Divine Smite");
     }
 
     @Override

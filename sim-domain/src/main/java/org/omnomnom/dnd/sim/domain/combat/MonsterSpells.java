@@ -71,7 +71,8 @@ final class MonsterSpells {
             at = at.filter(Combatant::isInTheFight).or(() -> thenAt.stream().filter(next -> canBeAttacked(self, next, spell)).findFirst());
         }
         if (spell.casting().burst() != null) {
-            SaveActionStrike.Toll burst = saveActions.burst(self, spell.casting().burst(), target.position());
+            SaveActionStrike.Toll burst = ctx.under(self.id(), spell.name(), false,
+                    () -> saveActions.burst(self, spell.casting().burst(), target.position()));
             total = total.plus(burst.dealt());
             hurt.addAll(burst.hurt());
         }

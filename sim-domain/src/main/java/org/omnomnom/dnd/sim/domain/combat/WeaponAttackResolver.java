@@ -89,7 +89,19 @@ final class WeaponAttackResolver {
      * @param turn the attacker's own turn, of which a rider on the hit may spend something; null outside it
      */
     Optional<Blow> blow(Combatant self, Combatant target, AttackProfile profile, Source source, TurnResources turn) {
-        return strike(self, target, masteries.chosen(target, profile), source, turn, "");
+        return counted(self, target, masteries.chosen(target, profile), source, turn, "");
+    }
+
+    /** One attack: what it takes is done by its weapon, and a roll with a weapon is one use of it. */
+    private Optional<Blow> counted(
+            Combatant self, Combatant target, AttackProfile profile, Source source, TurnResources turn, String mark) {
+        Optional<Blow> made =
+                ctx.under(self.id(), profile.name(), false, () -> strike(self, target, profile, source, turn, mark));
+        // The rolls of a spell are one use of it, which the event of the cast tells of.
+        if (made.isPresent() && source != Source.SPELL) {
+            ctx.used(self.id(), profile.name(), false);
+        }
+        return made;
     }
 
     /** @param mark what keeps the dice of a further attack that a hit brings apart from those of the attacks paid for */
@@ -176,7 +188,7 @@ final class WeaponAttackResolver {
      */
     private void cleave(Combatant self, Combatant second, AttackProfile profile, Source source, TurnResources turn) {
         AttackProfile further = masteries.chosen(second, masteries.ofCleave(self, profile));
-        Optional<Blow> made = strike(self, second, further, source, turn, ":cleave");
+        Optional<Blow> made = counted(self, second, further, source, turn, ":cleave");
         if (source == Source.OPPORTUNITY) {
             made.ifPresent(blow -> ctx.log(new CombatEvent.Opportunity(
                     self.id(), second.id(), blow.hit(), blow.dealt().damage(), blow.dealt().taken())));

@@ -2,7 +2,8 @@ package org.omnomnom.dnd.sim.domain.combat.event;
 
 /**
  * What a fight tells somebody who counts more than its events say: the state in which each turn came, what each deed was
- * aimed at, and every Hit Point lost and regained, with who did it and to whom. Creatures are named by their ids.
+ * aimed at, which deed is under way, and every Hit Point lost and regained, with who did it and to whom. Creatures are
+ * named by their ids, deeds by the name a person reads: the attack's, the spell's, the action's.
  *
  * <p>A watch is a sink: a fight whose {@link EventSink} is a watch tells it all of this besides its events. It only listens:
  * nothing it does reaches the fight, and no die is rolled for it. Every method does nothing by default.
@@ -47,6 +48,33 @@ public interface FightWatch extends EventSink {
 
     /** {@code by} casts a spell that is no help to anybody, or uses an ability that forces a save: a deed against the other side. */
     default void aimedAtFoes(String by) {}
+
+    /**
+     * From here to the matching {@link #deedEnds}, what {@code by} does to Hit Points is done by {@code deed}. One deed can be
+     * under way inside another: the burst of a creature that an attack kills, a Reaction, damage that a move brings on.
+     *
+     * @param big the deed is an ability that is no plain attack; what a spell slot makes big is told by the cast's own event
+     */
+    default void deedBegins(String by, String deed, boolean big) {}
+
+    /** The deed that began last is over. */
+    default void deedEnds() {}
+
+    /**
+     * The next damage of the deed under way is partly another deed's, cast with it (Divine Smite): of what the target loses,
+     * {@code part} in {@code whole} is that one's.
+     *
+     * @param part what that other deed's dice come to after the target's defenses
+     * @param whole what all of the damage comes to after them
+     */
+    default void deedShares(String deed, int part, int whole) {}
+
+    /**
+     * {@code by} has used {@code deed} once, and no event of the fight says so under that name: an attack roll with a weapon,
+     * Lay on Hands, a spell cast with a hit, Rage, Wild Shape or a death burst. A spell that is cast, and an ability that
+     * costs its user something, have their events.
+     */
+    default void used(String by, String deed, boolean big) {}
 
     /**
      * Damage of {@code source}, or a death it causes, has come to {@code target}.

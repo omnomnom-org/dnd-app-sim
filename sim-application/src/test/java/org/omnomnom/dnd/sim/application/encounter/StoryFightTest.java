@@ -5,7 +5,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.Predicate;
 import java.util.function.ToIntFunction;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -73,8 +77,12 @@ class StoryFightTest {
     }
 
     private static EncounterResult simulate(Matchup matchup, int runs, boolean story) {
-        return service.simulate(new EncounterCommand(null, matchup.party, matchup.enemies, null, null, runs, 1L, 30, false, 0,
-                null, story));
+        return simulate(matchup, runs, 30, story);
+    }
+
+    private static EncounterResult simulate(Matchup matchup, int runs, int roundCap, boolean story) {
+        return service.simulate(new EncounterCommand(null, matchup.party, matchup.enemies, null, null, runs, 1L, roundCap,
+                false, 0, null, story));
     }
 
     private static int sum(Map<Integer, Integer> byRound) {
@@ -118,6 +126,74 @@ class StoryFightTest {
         assertThat(total(big, Story.Node::helped)).isPositive();
         assertThat(total(big, Story.Node::helpedOnly)).isPositive();
         assertThat(total(big, Story.Node::broughtDown)).isPositive();
+        assertThat(linked(close, link -> true, Story.Link::turnsTaken)).isPositive();
+        assertThat(linked(close, link -> true, Story.Link::kills)).isPositive();
+        assertThat(linked(big, link -> true, Story.Link::healing)).isPositive();
+        assertThat(linked(big, link -> true, Story.Link::raised)).isPositive();
+        assertThat(big.deeds()).extracting(Story.Deed::big).contains(true, false);
+    }
+
+    private static int linked(Story story, Predicate<Story.Link> which, ToIntFunction<Story.Link> number) {
+        return story.links().stream().filter(which).mapToInt(number).sum();
+    }
+
+    @ParameterizedTest
+    @EnumSource(Matchup.class)
+    void theLinksAndDeedsAddUpToWhatTheNodesSay(Matchup matchup) {
+        Story story = simulate(matchup, RUNS, true).story();
+        Set<String> monsters = matchup.enemies.stream().map(EncounterCommand.EnemyGroup::monsterSlug).collect(Collectors.toSet());
+        story.nodes().forEach((id, node) -> {
+            Predicate<Story.Link> from = link -> link.from().equals(id);
+            Predicate<Story.Link> into = link -> link.to().equals(id);
+            Predicate<Story.Link> across = link -> monsters.contains(link.from()) != monsters.contains(link.to());
+            int deeds = story.deeds().stream().filter(deed -> deed.by().equals(id)).mapToInt(Story.Deed::damage).sum();
+            assertThat(linked(story, into, Story.Link::damage)).as("damage into %s", id).isEqualTo(node.hpLost());
+            assertThat(linked(story, from, Story.Link::damage)).as("damage from %s", id).isEqualTo(deeds);
+            assertThat(linked(story, from.and(across), Story.Link::toZero)).as("brought down by %s", id).isEqualTo(node.broughtDown());
+            assertThat(linked(story, into, Story.Link::toZero)).as("falls of %s", id).isEqualTo(node.fallen());
+            assertThat(linked(story, into, Story.Link::turnsTaken)).as("turns taken from %s", id).isBetween(0, node.lost());
+        });
+        assertThat(story.links()).isNotEmpty().allSatisfy(link -> {
+            assertThat(story.nodes()).containsKeys(link.from(), link.to());
+            assertThat(IntStream.of(link.damage(), link.toZero(), link.kills(), link.healing(), link.raised(), link.turnsTaken())
+                            .sum())
+                    .isPositive();
+        });
+        assertThat(story.links()).extracting(link -> link.from() + ">" + link.to()).isNotEmpty().doesNotHaveDuplicates();
+        assertThat(story.deeds()).extracting(deed -> deed.by() + ":" + deed.name()).isNotEmpty().doesNotHaveDuplicates();
+        assertThat(story.deeds()).extracting(Story.Deed::name).isNotEmpty().doesNotContain(StoryWatch.UNNAMED);
+    }
+
+    /** With a cap of 12 rounds, the last entry of each array is the end of every fight in it. */
+    @ParameterizedTest
+    @EnumSource(Matchup.class)
+    void theHitPointsEndAtWhatTheLinksLeave(Matchup matchup) {
+        Story story = simulate(matchup, RUNS, 12, true).story();
+        Set<String> monsters = matchup.enemies.stream().map(EncounterCommand.EnemyGroup::monsterSlug).collect(Collectors.toSet());
+        Story.Hp hp = story.hp();
+        List<Story.Course> courses = List.of(hp.won(), hp.lost(), hp.undecided());
+        List<Integer> ladder = story.ladder();
+        assertThat(courses).extracting(Story.Course::fights)
+                .containsExactly(ladder.get(0) + ladder.get(1) + ladder.get(2), ladder.get(4) + ladder.get(5), ladder.get(3));
+        for (Story.Course course : courses) {
+            assertThat(course.party()).hasSameSizeAs(course.monsters()).hasSizeLessThanOrEqualTo(StoryCourse.LENGTH);
+            if (course.fights() > 0) {
+                assertThat(course.party()).startsWith(course.fights() * hp.hpMax().party());
+                assertThat(course.monsters()).startsWith(course.fights() * hp.hpMax().monsters());
+            }
+        }
+        Predicate<Story.Link> party = link -> !monsters.contains(link.to());
+        Predicate<Story.Link> foes = party.negate();
+        assertThat(courses.stream().mapToInt(course -> last(course.party())).sum())
+                .isEqualTo(RUNS * hp.hpMax().party() - linked(story, party, Story.Link::damage)
+                        + linked(story, party, Story.Link::healing));
+        assertThat(courses.stream().mapToInt(course -> last(course.monsters())).sum())
+                .isEqualTo(RUNS * hp.hpMax().monsters() - linked(story, foes, Story.Link::damage)
+                        + linked(story, foes, Story.Link::healing));
+    }
+
+    private static int last(List<Integer> values) {
+        return values.isEmpty() ? 0 : values.getLast();
     }
 
     private static int total(Story story, ToIntFunction<Story.Node> number) {

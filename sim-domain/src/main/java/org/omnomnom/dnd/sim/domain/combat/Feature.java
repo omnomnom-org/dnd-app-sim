@@ -95,6 +95,14 @@ public interface Feature {
         return outgoingAttack(self, target, weapon);
     }
 
+    /**
+     * The spell that {@link #onHit} casts with a hit, by the name a person reads, if it is one: what it then adds to the hit
+     * is that spell's and not the weapon's.
+     */
+    default Optional<String> spellOnHit() {
+        return Optional.empty();
+    }
+
     /** Extra damage components applied when the owner hits. May consume once-per-turn state. */
     default List<ExtraDamage> onHit(OnHitContext ctx) {
         return List.of();

@@ -2,13 +2,16 @@ package org.omnomnom.dnd.sim.application.encounter;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.function.BinaryOperator;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -44,7 +47,7 @@ class StoryBookTest {
     private static final long SEED = 7;
 
     /** Puts a creature first, second, ... whatever it rolls. */
-    private record Rank(int bonus) implements Feature {
+    record Rank(int bonus) implements Feature {
         @Override
         public String id() {
             return "rank";
@@ -56,31 +59,31 @@ class StoryBookTest {
         }
     }
 
-    private static final int FIRST = 300;
-    private static final int SECOND = 200;
-    private static final int THIRD = 100;
-    private static final int LAST = 0;
+    static final int FIRST = 300;
+    static final int SECOND = 200;
+    static final int THIRD = 100;
+    static final int LAST = 0;
 
-    private static AttackProfile hit(int damage) {
+    static AttackProfile hit(int damage) {
         return AttackProfile.builder("Blow", AttackKind.MELEE, 20, Dice.of(0, 1, damage), DamageType.SLASHING).reachFt(60).build();
     }
 
-    private static CombatantSpec.Builder spec(String id, Side side, int hp, Cell at, int rank) {
+    static CombatantSpec.Builder spec(String id, Side side, int hp, Cell at, int rank) {
         return CombatantSpec.builder(id, id, side, 5, AbilityScores.allTens(), 1, hp)
                 .position(at)
                 .features(List.of(() -> new Rank(rank)));
     }
 
-    private static Combatant hero(String id, int hp, int x, int rank) {
+    static Combatant hero(String id, int hp, int x, int rank) {
         return new Combatant(spec(id, Side.PARTY, hp, new Cell(x, 0), rank).build());
     }
 
-    private static Combatant foe(String id, int hp, int x, int rank) {
+    static Combatant foe(String id, int hp, int x, int rank) {
         return new Combatant(spec(id, Side.ENEMY, hp, new Cell(x, 1), rank).build());
     }
 
     /** Attacks the creature with this id for {@code damage}, if it is up. */
-    private static TurnPolicy strike(String target, int damage) {
+    static TurnPolicy strike(String target, int damage) {
         return api -> api.enemies().stream()
                 .filter(c -> c.id().equals(target))
                 .findFirst()
@@ -89,7 +92,7 @@ class StoryBookTest {
 
     /** What each creature does, turn by turn: its nth turn does the nth deed, and after the last nothing. */
     @SafeVarargs
-    private static TurnPolicy inTurn(Consumer<TurnApi>... deeds) {
+    static TurnPolicy inTurn(Consumer<TurnApi>... deeds) {
         int[] turn = {0};
         return api -> {
             if (turn[0] < deeds.length) {
@@ -99,14 +102,14 @@ class StoryBookTest {
         };
     }
 
-    private static Consumer<TurnApi> attack(String target, int damage) {
+    static Consumer<TurnApi> attack(String target, int damage) {
         return api -> strike(target, damage).act(api);
     }
 
-    private static final Consumer<TurnApi> NOTHING = api -> {};
+    static final Consumer<TurnApi> NOTHING = api -> {};
 
     /** One fight of at most {@code rounds} rounds; a creature whose id has no policy does nothing. */
-    private static void play(StoryBook book, int rounds, Map<String, TurnPolicy> policies, Combatant... fighters) {
+    static void play(StoryBook book, int rounds, Map<String, TurnPolicy> policies, Combatant... fighters) {
         List<Combatant> all = List.of(fighters);
         StoryWatch watch = book.open(all, EventSink.NOOP);
         Encounter.RunResult result = Encounter.builder(OPEN, all, new LabeledRandom(SEED))
@@ -118,7 +121,7 @@ class StoryBookTest {
     }
 
     /** A node per id, but {@code wolf-1} and {@code wolf-2} are both a "wolf". */
-    private static StoryBook book(String... ids) {
+    static StoryBook book(String... ids) {
         Map<String, String> nodes = new LinkedHashMap<>();
         for (String id : ids) {
             nodes.put(id, id.startsWith("wolf") ? "wolf" : id);
@@ -427,7 +430,44 @@ class StoryBookTest {
                         Math.max(a.rounds().max(), b.rounds().max())),
                 new Story.EndedIn(added(a.endedIn().won(), b.endedIn().won()), added(a.endedIn().lost(), b.endedIn().lost()),
                         added(a.endedIn().undecided(), b.endedIn().undecided())),
-                nodes);
+                nodes, links(nodes, a, b), deeds(nodes, a, b),
+                new Story.Hp(a.hp().hpMax(), added(a.hp().won(), b.hp().won()), added(a.hp().lost(), b.hp().lost()),
+                        added(a.hp().undecided(), b.hp().undecided())));
+    }
+
+    private static List<Story.Link> links(Map<String, Story.Node> nodes, Story a, Story b) {
+        List<String> order = List.copyOf(nodes.keySet());
+        return Stream.concat(a.links().stream(), b.links().stream())
+                .collect(Collectors.toMap(link -> List.of(link.from(), link.to()), link -> link, (x, y) -> new Story.Link(x.from(),
+                        x.to(), x.damage() + y.damage(), x.toZero() + y.toZero(), x.kills() + y.kills(), x.healing() + y.healing(),
+                        x.raised() + y.raised(), x.turnsTaken() + y.turnsTaken())))
+                .values().stream()
+                .sorted(Comparator.<Story.Link>comparingInt(link -> order.indexOf(link.from()))
+                        .thenComparingInt(link -> order.indexOf(link.to())))
+                .toList();
+    }
+
+    private static List<Story.Deed> deeds(Map<String, Story.Node> nodes, Story a, Story b) {
+        List<String> order = List.copyOf(nodes.keySet());
+        return Stream.concat(a.deeds().stream(), b.deeds().stream())
+                .collect(Collectors.toMap(deed -> List.of(deed.by(), deed.name()), deed -> deed, (x, y) -> new Story.Deed(x.by(),
+                        x.name(), x.uses() + y.uses(), x.damage() + y.damage(), x.big() || y.big())))
+                .values().stream()
+                .sorted(Comparator.<Story.Deed>comparingInt(deed -> order.indexOf(deed.by())).thenComparing(Story.Deed::name))
+                .toList();
+    }
+
+    /** As the page adds two courses: the shorter is continued with its last value. */
+    private static Story.Course added(Story.Course a, Story.Course b) {
+        return new Story.Course(a.fights() + b.fights(), continued(a.party(), b.party()), continued(a.monsters(), b.monsters()));
+    }
+
+    private static List<Integer> continued(List<Integer> a, List<Integer> b) {
+        return IntStream.range(0, Math.max(a.size(), b.size())).mapToObj(i -> at(a, i) + at(b, i)).toList();
+    }
+
+    private static int at(List<Integer> course, int i) {
+        return course.isEmpty() ? 0 : course.get(Math.min(i, course.size() - 1));
     }
 
     @Test

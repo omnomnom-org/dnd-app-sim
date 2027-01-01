@@ -304,7 +304,7 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
 
     @Override
     public boolean takeForm() {
-        return canAct() && BonusActions.takeForm(self, resources);
+        return canAct() && BonusActions.takeForm(self, resources, resolvers.ctx());
     }
 
     @Override

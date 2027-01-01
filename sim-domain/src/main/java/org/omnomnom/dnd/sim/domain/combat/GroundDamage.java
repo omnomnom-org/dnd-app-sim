@@ -39,6 +39,7 @@ final class GroundDamage {
         for (int roll = 0; roll < Ground.rollsFor(ctx.grid().cellFt()); roll++) {
             amount += harm.dice().roll(dice);
         }
-        ctx.logTurnCost(owner, mover, ground.name(), up, applier.deal(owner, mover, Damage.of(harm.type(), amount)));
+        Damage damage = Damage.of(harm.type(), amount);
+        ctx.logTurnCost(owner, mover, ground.name(), up, () -> applier.deal(owner, mover, damage));
     }
 }
