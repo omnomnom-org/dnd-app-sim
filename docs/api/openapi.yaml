@@ -242,8 +242,9 @@ paths:
       summary: Adventuring-day viability for one build (CLI `campaign`, single build).
       description: |
         Runs the level's day on one persisted hero with short rests only: one fight of each
-        solo shape (one monster, pack, swarm, mixed), each at the lowest difficulty at which
-        the level's solo library has that shape. To annotate a whole saved report instead, use
+        solo shape (one monster, pack, swarm, mixed), each Easy, or at the lowest difficulty
+        above Easy at which that shape can be made at the level. The day does not follow the
+        difficulties of the level's solo library. To annotate a whole saved report instead, use
         `POST /api/v1/reports/{reportId}/campaign`.
       requestBody:
         required: true
