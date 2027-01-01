@@ -1,0 +1,355 @@
+{
+ "about": "Recorded from this engine by ./gradlew recordGoldenFiles. Do not edit. Record it again only when the engine is meant to behave differently: that is a behaviour change that must be explained in the pull request.",
+ "level": 20,
+ "classes": {
+  "fighter": {
+   "referenceRole": "tank",
+   "standard": {
+    "abilityAssignment": [0,2,1,5,3,4],
+    "weaponName": "Greatsword",
+    "secondWeaponName": "Javelin",
+    "twoHanded": true,
+    "shield": false,
+    "armorName": "Plate Armor",
+    "fightingStyle": "great-weapon"
+   },
+   "roles": {
+    "tank": {
+     "abilityAssignment": [0,2,1,5,3,4],
+     "weaponName": "Longsword",
+     "secondWeaponName": "Javelin",
+     "twoHanded": false,
+     "shield": true,
+     "armorName": "Plate Armor",
+     "fightingStyle": "defense"
+    },
+    "sustained-dps": {
+     "abilityAssignment": [0,2,1,5,3,4],
+     "weaponName": "Greatsword",
+     "secondWeaponName": "Javelin",
+     "twoHanded": true,
+     "shield": false,
+     "armorName": "Plate Armor",
+     "fightingStyle": "great-weapon"
+    }
+   }
+  },
+  "barbarian": {
+   "referenceRole": "tank",
+   "standard": {
+    "abilityAssignment": [0,2,1,5,3,4],
+    "weaponName": "Greataxe",
+    "secondWeaponName": "Handaxe",
+    "twoHanded": true,
+    "shield": false,
+    "armorName": null,
+    "fightingStyle": null
+   },
+   "roles": {
+    "tank": {
+     "abilityAssignment": [0,2,1,5,3,4],
+     "weaponName": "Longsword",
+     "secondWeaponName": "Handaxe",
+     "twoHanded": false,
+     "shield": true,
+     "armorName": null,
+     "fightingStyle": null
+    },
+    "sustained-dps": {
+     "abilityAssignment": [0,2,1,5,3,4],
+     "weaponName": "Greataxe",
+     "secondWeaponName": "Handaxe",
+     "twoHanded": true,
+     "shield": false,
+     "armorName": null,
+     "fightingStyle": null
+    }
+   }
+  },
+  "rogue": {
+   "referenceRole": "burst",
+   "standard": {
+    "abilityAssignment": [5,0,1,3,2,4],
+    "weaponName": "Rapier",
+    "secondWeaponName": "Shortbow",
+    "twoHanded": false,
+    "shield": false,
+    "armorName": "Studded Leather Armor",
+    "fightingStyle": null
+   },
+   "roles": {
+    "sustained-dps": {
+     "abilityAssignment": [5,0,1,3,2,4],
+     "weaponName": "Shortbow",
+     "secondWeaponName": "Shortsword",
+     "twoHanded": true,
+     "shield": false,
+     "armorName": "Studded Leather Armor",
+     "fightingStyle": null
+    },
+    "burst": {
+     "abilityAssignment": [5,0,1,3,2,4],
+     "weaponName": "Rapier",
+     "secondWeaponName": "Shortbow",
+     "twoHanded": false,
+     "shield": false,
+     "armorName": "Studded Leather Armor",
+     "fightingStyle": null
+    }
+   }
+  },
+  "ranger": {
+   "referenceRole": "sustained-dps",
+   "standard": {
+    "abilityAssignment": [3,0,1,4,2,5],
+    "weaponName": "Longbow",
+    "secondWeaponName": "Shortsword",
+    "twoHanded": true,
+    "shield": false,
+    "armorName": "Studded Leather Armor",
+    "fightingStyle": "archery"
+   },
+   "roles": {
+    "tank": {
+     "abilityAssignment": [3,0,1,4,2,5],
+     "weaponName": "Rapier",
+     "secondWeaponName": null,
+     "twoHanded": false,
+     "shield": true,
+     "armorName": "Studded Leather Armor",
+     "fightingStyle": "defense"
+    },
+    "sustained-dps": {
+     "abilityAssignment": [3,0,1,4,2,5],
+     "weaponName": "Longbow",
+     "secondWeaponName": "Shortsword",
+     "twoHanded": true,
+     "shield": false,
+     "armorName": "Studded Leather Armor",
+     "fightingStyle": "archery"
+    }
+   },
+   "casts": {"ability":"wis","cantrips":[],"spells":["hunters-mark"]}
+  },
+  "paladin": {
+   "referenceRole": "tank",
+   "standard": {
+    "abilityAssignment": [0,4,2,5,3,1],
+    "weaponName": "Longsword",
+    "secondWeaponName": "Javelin",
+    "twoHanded": false,
+    "shield": true,
+    "armorName": "Plate Armor",
+    "fightingStyle": "defense"
+   },
+   "roles": {
+    "tank": {
+     "abilityAssignment": [0,4,1,5,3,2],
+     "weaponName": "Longsword",
+     "secondWeaponName": "Javelin",
+     "twoHanded": false,
+     "shield": true,
+     "armorName": "Plate Armor",
+     "fightingStyle": "defense"
+    },
+    "burst": {
+     "abilityAssignment": [0,4,1,5,3,2],
+     "weaponName": "Greatsword",
+     "secondWeaponName": "Javelin",
+     "twoHanded": true,
+     "shield": false,
+     "armorName": "Plate Armor",
+     "fightingStyle": "defense"
+    },
+    "buffer": {
+     "abilityAssignment": [0,4,1,5,3,2],
+     "weaponName": "Longsword",
+     "secondWeaponName": "Javelin",
+     "twoHanded": false,
+     "shield": true,
+     "armorName": "Plate Armor",
+     "fightingStyle": "defense"
+    }
+   },
+   "casts": {"ability":"cha","cantrips":[],"spells":["bless","cure-wounds"]}
+  },
+  "monk": {
+   "referenceRole": "burst",
+   "standard": {
+    "abilityAssignment": [3,0,2,4,1,5],
+    "weaponName": "Unarmed Strike",
+    "secondWeaponName": "Dagger",
+    "twoHanded": false,
+    "shield": false,
+    "armorName": null,
+    "fightingStyle": null
+   },
+   "roles": {
+    "burst": {
+     "abilityAssignment": [3,0,2,4,1,5],
+     "weaponName": "Unarmed Strike",
+     "secondWeaponName": "Dagger",
+     "twoHanded": false,
+     "shield": false,
+     "armorName": null,
+     "fightingStyle": null
+    },
+    "controller": {
+     "abilityAssignment": [3,0,2,4,1,5],
+     "weaponName": "Unarmed Strike",
+     "secondWeaponName": "Dagger",
+     "twoHanded": false,
+     "shield": false,
+     "armorName": null,
+     "fightingStyle": null
+    }
+   }
+  },
+  "wizard": {
+   "referenceRole": "controller",
+   "standard": {"abilityAssignment":[5,2,1,0,3,4],"weaponName":"Dagger","secondWeaponName":null,"twoHanded":false,"shield":false,"armorName":null,"fightingStyle":null},
+   "roles": {
+    "burst": {"abilityAssignment":[5,2,1,0,3,4],"weaponName":"Dagger","secondWeaponName":null,"twoHanded":false,"shield":false,"armorName":null,"fightingStyle":null},
+    "controller": {"abilityAssignment":[5,2,1,0,3,4],"weaponName":"Dagger","secondWeaponName":null,"twoHanded":false,"shield":false,"armorName":null,"fightingStyle":null}
+   },
+   "casts": {"ability":"int","cantrips":["fire-bolt","ray-of-frost"],"spells":["burning-hands","scorching-ray","fireball","hold-person","hypnotic-pattern","shield"]}
+  },
+  "cleric": {
+   "referenceRole": "healer",
+   "standard": {
+    "abilityAssignment": [2,3,1,5,0,4],
+    "weaponName": "Mace",
+    "secondWeaponName": null,
+    "twoHanded": false,
+    "shield": true,
+    "armorName": "Half-Plate Armor",
+    "fightingStyle": null
+   },
+   "roles": {
+    "healer": {
+     "abilityAssignment": [2,3,1,5,0,4],
+     "weaponName": "Mace",
+     "secondWeaponName": null,
+     "twoHanded": false,
+     "shield": true,
+     "armorName": "Half-Plate Armor",
+     "fightingStyle": null
+    }
+   },
+   "casts": {"ability":"wis","cantrips":["sacred-flame"],"spells":["cure-wounds","healing-word","guiding-bolt"]}
+  },
+  "bard": {
+   "referenceRole": "buffer",
+   "standard": {
+    "abilityAssignment": [5,1,2,4,3,0],
+    "weaponName": "Light Crossbow",
+    "secondWeaponName": null,
+    "twoHanded": false,
+    "shield": false,
+    "armorName": "Studded Leather Armor",
+    "fightingStyle": null
+   },
+   "roles": {
+    "healer": {
+     "abilityAssignment": [5,1,2,4,3,0],
+     "weaponName": "Light Crossbow",
+     "secondWeaponName": null,
+     "twoHanded": false,
+     "shield": false,
+     "armorName": "Studded Leather Armor",
+     "fightingStyle": null
+    },
+    "controller": {
+     "abilityAssignment": [5,1,2,4,3,0],
+     "weaponName": "Light Crossbow",
+     "secondWeaponName": null,
+     "twoHanded": false,
+     "shield": false,
+     "armorName": "Studded Leather Armor",
+     "fightingStyle": null
+    },
+    "buffer": {
+     "abilityAssignment": [5,1,2,4,3,0],
+     "weaponName": "Light Crossbow",
+     "secondWeaponName": null,
+     "twoHanded": false,
+     "shield": false,
+     "armorName": "Studded Leather Armor",
+     "fightingStyle": null
+    }
+   },
+   "casts": {
+    "ability": "cha",
+    "cantrips": ["starry-wisp","vicious-mockery"],
+    "spells": ["cure-wounds","healing-word","hold-person","hypnotic-pattern"],
+    "discoveries": ["bless","haste"]
+   }
+  },
+  "sorcerer": {
+   "referenceRole": "controller",
+   "standard": {"abilityAssignment":[5,2,1,4,3,0],"weaponName":"Dagger","secondWeaponName":null,"twoHanded":false,"shield":false,"armorName":null,"fightingStyle":null},
+   "roles": {
+    "burst": {"abilityAssignment":[5,1,2,4,3,0],"weaponName":"Dagger","secondWeaponName":null,"twoHanded":false,"shield":false,"armorName":null,"fightingStyle":null},
+    "controller": {"abilityAssignment":[5,1,2,4,3,0],"weaponName":"Dagger","secondWeaponName":null,"twoHanded":false,"shield":false,"armorName":null,"fightingStyle":null}
+   },
+   "casts": {"ability":"cha","cantrips":["fire-bolt"],"spells":["burning-hands","scorching-ray","fireball","hold-person","shield"]}
+  },
+  "warlock": {
+   "referenceRole": "sustained-dps",
+   "standard": {
+    "abilityAssignment": [5,2,1,4,3,0],
+    "weaponName": "Dagger",
+    "secondWeaponName": null,
+    "twoHanded": false,
+    "shield": false,
+    "armorName": "Studded Leather Armor",
+    "fightingStyle": null
+   },
+   "roles": {
+    "sustained-dps": {
+     "abilityAssignment": [5,2,1,4,3,0],
+     "weaponName": "Dagger",
+     "secondWeaponName": null,
+     "twoHanded": false,
+     "shield": false,
+     "armorName": "Studded Leather Armor",
+     "fightingStyle": null
+    },
+    "controller": {
+     "abilityAssignment": [5,2,1,4,3,0],
+     "weaponName": "Dagger",
+     "secondWeaponName": null,
+     "twoHanded": false,
+     "shield": false,
+     "armorName": "Studded Leather Armor",
+     "fightingStyle": null
+    }
+   },
+   "casts": {"ability":"cha","cantrips":["eldritch-blast"],"spells":["hold-person","mind-spike","hypnotic-pattern","hex","burning-hands","scorching-ray","fireball"]}
+  },
+  "druid": {
+   "referenceRole": "healer",
+   "standard": {
+    "abilityAssignment": [5,2,1,3,0,4],
+    "weaponName": "Mace",
+    "secondWeaponName": null,
+    "twoHanded": false,
+    "shield": false,
+    "armorName": "Studded Leather Armor",
+    "fightingStyle": null
+   },
+   "roles": {
+    "healer": {
+     "abilityAssignment": [5,2,1,3,0,4],
+     "weaponName": "Mace",
+     "secondWeaponName": null,
+     "twoHanded": false,
+     "shield": false,
+     "armorName": "Studded Leather Armor",
+     "fightingStyle": null
+    }
+   },
+   "casts": {"ability":"wis","cantrips":["produce-flame"],"spells":["cure-wounds","moonbeam"]}
+  }
+ }
+}
