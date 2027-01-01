@@ -180,6 +180,14 @@ class FighterUsesPolicyTest {
     }
 
     @Test
+    void oneThatCanTakeOnlyAnActionOrABonusActionSurgesAllTheSame() {
+        Combatant hero = new Combatant(fighter(5, List.of(surges(1))).build());
+        hero.applyEffect(EffectSpec.of("dretch", "Fetid Cloud", Ending.OPEN).limiting(Limits.NONE.withActionOrBonus()));
+
+        assertThat(turn(hero, brute(1))).containsExactly(SWORD_NAME, SWORD_NAME, SURGE, SWORD_NAME, SWORD_NAME);
+    }
+
+    @Test
     void aFighterWithTwoUsesHasTwoInAFightAndNeverTwoInATurn() {
         Combatant hero = new Combatant(fighter(17, List.of(surges(2))).build());
         List<String> surged = List.of(SWORD_NAME, SWORD_NAME, SWORD_NAME, SURGE, SWORD_NAME, SWORD_NAME, SWORD_NAME);
