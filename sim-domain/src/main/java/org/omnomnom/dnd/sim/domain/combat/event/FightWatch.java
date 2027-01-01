@@ -57,6 +57,12 @@ public interface FightWatch extends EventSink {
      */
     default void deedBegins(String by, String deed, boolean big) {}
 
+    /**
+     * An effect that {@code by} caused is on {@code on} now: conditions, or a hindrance that gives none. Not told of what
+     * {@code on} is proof against.
+     */
+    default void tookHold(String by, String on) {}
+
     /** The deed that began last is over. */
     default void deedEnds() {}
 
