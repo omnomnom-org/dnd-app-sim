@@ -14,6 +14,7 @@ import java.util.List;
  * @param seed null to have the server draw one
  * @param challenge the size of fight to pick monsters for, or null
  * @param story whether the answer also tells what the fights were like ({@link Story})
+ * @param storyFights fights that the answer tells round by round ({@link ToldFight}); empty for none
  */
 public record EncounterCommand(
         Integer level,
@@ -27,9 +28,20 @@ public record EncounterCommand(
         boolean includeLog,
         int logRun,
         ChallengeSpec challenge,
-        boolean story) {
+        boolean story,
+        List<FightPick> storyFights) {
 
     public static final int DEFAULT_ROUND_CAP = 50;
+
+    public EncounterCommand {
+        storyFights = storyFights == null ? List.of() : List.copyOf(storyFights);
+    }
+
+    /** A request that asks for no fight told round by round. */
+    public EncounterCommand(Integer level, List<PartyMemberSpec> party, List<EnemyGroup> enemies, String scenarioId, String mapId,
+            int runs, Long seed, int roundCap, boolean includeLog, int logRun, ChallengeSpec challenge, boolean story) {
+        this(level, party, enemies, scenarioId, mapId, runs, seed, roundCap, includeLog, logRun, challenge, story, List.of());
+    }
 
     /** A request that asks for no story. */
     public EncounterCommand(Integer level, List<PartyMemberSpec> party, List<EnemyGroup> enemies, String scenarioId, String mapId,
@@ -45,7 +57,8 @@ public record EncounterCommand(
 
     /** This request with these enemies in place of its challenge. */
     EncounterCommand withEnemies(List<EnemyGroup> picked) {
-        return new EncounterCommand(level, party, picked, scenarioId, mapId, runs, seed, roundCap, includeLog, logRun, null, story);
+        return new EncounterCommand(
+                level, party, picked, scenarioId, mapId, runs, seed, roundCap, includeLog, logRun, null, story, storyFights);
     }
 
     public record EnemyGroup(String monsterSlug, int count) {}

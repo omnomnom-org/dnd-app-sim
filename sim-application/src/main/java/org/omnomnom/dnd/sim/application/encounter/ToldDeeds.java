@@ -1,0 +1,226 @@
+package org.omnomnom.dnd.sim.application.encounter;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import org.omnomnom.dnd.sim.domain.core.Condition;
+
+/**
+ * Puts what one fight tells into deeds, one for each use, and lists them in the turn in which they began. A deed can be
+ * under way in several pieces (what a monster's spell bursts into, the swing that goes on by Cleave), and it is told of
+ * after its pieces have begun: it stays open until both have happened. Use one per fight.
+ */
+final class ToldDeeds {
+
+    static final String UNHEALED = "Other healing";
+    static final String UNHELD = "Other effect";
+
+    /** One deed while it is being put together. */
+    static final class Note {
+        private final String by;
+        private final String name;
+        /** It began after the turn it is listed in was over. */
+        private final boolean late;
+        private final boolean unnamed;
+        private final List<ToldFight.Hit> hits = new ArrayList<>(1);
+        private final List<ToldFight.Healed> healed = new ArrayList<>(0);
+        private final List<ToldFight.Hold> conditions = new ArrayList<>(0);
+        /** Where among the hits the save of a creature stands that its damage has yet to be put to. */
+        private final Map<String, Integer> saves = new HashMap<>(0);
+        private boolean reaction;
+        private boolean told;
+        private boolean begun;
+        private int pieces;
+
+        private Note(String by, String name, boolean late, boolean unnamed) {
+            this.by = by;
+            this.name = name;
+            this.late = late;
+            this.unnamed = unnamed;
+        }
+
+        private boolean is(String who, String deed) {
+            return by.equals(who) && name.equals(deed);
+        }
+
+        /** Whether there is anything to say of it: a use that the fight told of, or something that it did. */
+        boolean tells() {
+            return told || !hits.isEmpty() || !healed.isEmpty() || !conditions.isEmpty();
+        }
+
+        /** @param ownTurn whether the turn it is listed in is one that its creature acted in */
+        ToldFight.Deed told(boolean ownTurn) {
+            return new ToldFight.Deed(by, name, !ownTurn || late || reaction,
+                    List.copyOf(hits), List.copyOf(healed), List.copyOf(conditions));
+        }
+
+        String by() {
+            return by;
+        }
+    }
+
+    /** The deeds that are not both over and told of. */
+    private final List<Note> open = new ArrayList<>();
+    /** The pieces under way, the latest first. */
+    private final Deque<Note> underWay = new ArrayDeque<>();
+    /** Where the deeds of the turn under way go; what comes before the first turn waits for it here. */
+    private List<Note> turn = new ArrayList<>();
+    private boolean first = true;
+    private boolean late;
+    /** A deed that was told of before it was over, as the second swing of a Cleave tells of the whole. */
+    private Note toldEarly;
+
+    /** The turn whose deeds go into {@code list} is ahead: what is open is over. */
+    void into(List<Note> list) {
+        if (first) {
+            list.addAll(turn);
+            first = false;
+        }
+        turn = list;
+        late = false;
+        open.clear();
+        toldEarly = null;
+    }
+
+    /** The creature of the turn has done what it does: what begins from here on is no deed of its turn. */
+    void turnOver() {
+        late = true;
+    }
+
+    void begins(String by, String name) {
+        Note note = find(by, name);
+        if (note == null) {
+            note = toldBeforeItBegan(by, name);
+        }
+        if (note == null) {
+            note = start(by, name, false);
+        }
+        note.begun = true;
+        note.pieces++;
+        underWay.push(note);
+    }
+
+    void ends() {
+        Note note = underWay.pop();
+        note.pieces--;
+        if (note.pieces == 0 && note.told) {
+            open.remove(note);
+            toldEarly = note;
+        }
+    }
+
+    /** The fight has told of a use: an attack roll counted, a casting or a use of an ability logged. */
+    void used(String by, String name, boolean reaction) {
+        Note note = find(by, name);
+        if (note == null) {
+            if (toldEarly != null && toldEarly.is(by, name)) {
+                toldEarly = null;
+                return;
+            }
+            Note loose = looseHealOf(by);
+            note = start(by, name, false);
+            if (loose != null) {
+                note.healed.addAll(loose.healed);
+                turn.remove(loose);
+                open.remove(loose);
+            }
+        }
+        note.told = true;
+        note.reaction |= reaction;
+        if (note.pieces == 0) {
+            open.remove(note);
+        }
+    }
+
+    void missed(String by, String on) {
+        of(by, StoryWatch.UNNAMED).hits.add(new ToldFight.Hit(on, 0, false, false, true, false));
+    }
+
+    void saved(String by, String on) {
+        Note note = of(by, StoryWatch.UNNAMED);
+        note.saves.put(on, note.hits.size());
+        note.hits.add(new ToldFight.Hit(on, 0, false, false, false, true));
+    }
+
+    void hurt(String source, String target, int lost, boolean toZero, boolean died) {
+        Note note = of(source, StoryWatch.UNNAMED);
+        Integer saved = note.saves.remove(target);
+        ToldFight.Hit hit = new ToldFight.Hit(target, lost, toZero, died, false, saved != null);
+        if (saved == null) {
+            note.hits.add(hit);
+        } else {
+            note.hits.set(saved, hit);
+        }
+    }
+
+    void healed(String healer, String target, int amount, boolean wasDown) {
+        of(healer, UNHEALED).healed.add(new ToldFight.Healed(target, amount, wasDown));
+    }
+
+    /** A condition that a creature puts on itself outside a deed of its own, as one lying at 0 Hit Points, is nobody's deed. */
+    void held(String by, String on, Condition what) {
+        Note note = underWay.peek();
+        boolean its = note != null && note.by.equals(by);
+        if (its || !by.equals(on)) {
+            of(by, UNHELD).conditions.add(new ToldFight.Hold(on, what));
+        }
+    }
+
+    /** The deed under way if it is {@code by}'s, else the last of the turn if it goes by {@code otherwise}, else a new one. */
+    private Note of(String by, String otherwise) {
+        Note note = underWay.peek();
+        if (note != null && note.by.equals(by)) {
+            return note;
+        }
+        if (!turn.isEmpty()) {
+            Note last = turn.getLast();
+            if (last.unnamed && last.is(by, otherwise)) {
+                return last;
+            }
+        }
+        return start(by, otherwise, true);
+    }
+
+    /** What goes off at a death is told of first and resolved after: that is one use, the last of the turn and still empty. */
+    private Note toldBeforeItBegan(String by, String name) {
+        if (turn.isEmpty()) {
+            return null;
+        }
+        Note last = turn.getLast();
+        boolean waiting = last.is(by, name) && !last.begun && last.hits.isEmpty() && last.healed.isEmpty();
+        if (waiting) {
+            open.add(last);
+        }
+        return waiting ? last : null;
+    }
+
+    private Note looseHealOf(String by) {
+        if (turn.isEmpty()) {
+            return null;
+        }
+        Note last = turn.getLast();
+        return last.unnamed && last.is(by, UNHEALED) ? last : null;
+    }
+
+    private Note start(String by, String name, boolean unnamed) {
+        Note note = new Note(by, name, late, unnamed);
+        note.told = unnamed;
+        turn.add(note);
+        if (!unnamed) {
+            open.add(note);
+        }
+        return note;
+    }
+
+    private Note find(String by, String name) {
+        for (Note note : open) {
+            if (note.is(by, name)) {
+                return note;
+            }
+        }
+        return null;
+    }
+}
