@@ -50,6 +50,7 @@ import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.CoreRules;
+import org.omnomnom.dnd.sim.domain.combat.Mastery;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Tiers;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
@@ -323,12 +324,14 @@ public final class CharacterCompiler {
         boolean empowered = WeaponInfo.UNARMED_STRIKE.equals(weapon.name()) && spec.classLevel().has(EMPOWERED_STRIKES);
         boolean melee = kind == AttackKind.MELEE;
         Integer reach = melee ? meleeReachFt(weapon) : null;
+        Mastery mastery = Masteries.property(spec, weapon);
         return new AttackProfile(
                 weapon.name(), kind, reach,
                 melee ? null : weapon.rangeNormalFt(),
                 melee ? null : weapon.rangeLongFt(),
                 toHit, damage, weapon.damageType(), radiant ? List.of(RADIANT_STRIKE) : List.of(), critRange, weapon.has(WeaponProperty.FINESSE), List.of(),
-                null, List.of(), new AttackProfile.Wielding(ability, hold, empowered ? DamageType.FORCE : null, magic), null);
+                null, List.of(), new AttackProfile.Wielding(ability, hold, empowered ? DamageType.FORCE : null, magic, mastery,
+                        Masteries.instead(spec, mastery)), null);
     }
 
     /**

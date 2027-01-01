@@ -33,6 +33,7 @@ import org.omnomnom.dnd.sim.domain.combat.LegendaryOption;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 import org.omnomnom.dnd.sim.domain.combat.ResourceSpec;
 import org.omnomnom.dnd.sim.domain.combat.Limits;
+import org.omnomnom.dnd.sim.domain.combat.Mastery;
 import org.omnomnom.dnd.sim.domain.combat.Rider;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.combat.SpellMark;
@@ -48,6 +49,7 @@ import org.omnomnom.dnd.sim.domain.content.feature.EnsnaringStrikeFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.RageFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.WildShapeFeature;
 import org.omnomnom.dnd.sim.domain.core.Ability;
+import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageResponse;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
@@ -288,6 +290,43 @@ class StoryDeedsTest {
         Combatant struck = failing(HERO, Side.PARTY, 40, new Cell(0, 0), LAST);
         play(book, 1, Map.of(FOE, inTurn(api -> api.attack(struck, shard))), struck, mage);
         assertThat(book.story().deeds()).containsExactly(new Story.Deed(FOE, "Shard", 1, 11, true));
+    }
+
+    @Test
+    void theFurtherAttackOfACleaveIsAUseOfItsOwnUnderTheWeaponsName() {
+        AttackProfile axe = mastered("Axe", 20, Mastery.CLEAVE);
+        StoryBook book = book(HERO, "wolf-1", "wolf-2");
+        Combatant hero = strong();
+        Combatant first = new Combatant(spec("wolf-1", Side.ENEMY, 100, new Cell(1, 0), LAST).build());
+        Combatant second = new Combatant(spec("wolf-2", Side.ENEMY, 100, new Cell(1, 1), LAST).build());
+        play(book, 1, Map.of(HERO, inTurn(api -> api.attack(first, axe))), hero, first, second);
+        assertThat(book.story().deeds()).containsExactly(new Story.Deed(HERO, "Axe", 2, 10, false));
+        assertThat(link(book.story(), HERO, "wolf").damage()).isEqualTo(10);
+    }
+
+    @Test
+    void whatAGrazeTakesWithAMissIsTheDamageOfOneUseOfTheWeapon() {
+        AttackProfile sword = mastered("Greatsword", -20, Mastery.GRAZE);
+        StoryBook book = book(HERO, FOE);
+        Combatant foe = target(100);
+        play(book, 1, Map.of(HERO, inTurn(api -> api.attack(foe, sword))), strong(), foe);
+        assertThat(book.story().deeds()).containsExactly(new Story.Deed(HERO, "Greatsword", 1, 4, false));
+        assertThat(link(book.story(), HERO, FOE).damage()).isEqualTo(4);
+    }
+
+    /** A hero whose Strength gives +4, which is what Graze deals and what the further attack of a Cleave does without. */
+    private static Combatant strong() {
+        return new Combatant(spec(HERO, Side.PARTY, 40, new Cell(0, 0), FIRST)
+                .abilities(AbilityScores.of(18, 10, 10, 10, 10, 10))
+                .build());
+    }
+
+    /** A melee weapon that does 7, with this mastery property. */
+    private static AttackProfile mastered(String name, int toHit, Mastery mastery) {
+        return AttackProfile.builder(name, AttackKind.MELEE, toHit, Dice.of(0, 1, 7), DamageType.SLASHING)
+                .wielding(new AttackProfile.Wielding(Ability.STR, AttackProfile.Hold.IN_HAND, null, 0, mastery, Set.of()))
+                .reachFt(5)
+                .build();
     }
 
     // ---- outside one's own turn ----------------------------------------------------------------

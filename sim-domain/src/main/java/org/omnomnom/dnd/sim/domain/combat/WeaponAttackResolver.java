@@ -10,7 +10,8 @@ import org.omnomnom.dnd.sim.domain.dice.Circumstances;
 
 /**
  * Resolves one weapon attack: range or reach, condition- and feature-derived advantage, the roll, auto-crit against
- * inert targets, damage (dice doubled on a crit), mitigation, application, and save-or-condition riders on a hit.
+ * inert targets, damage (dice doubled on a crit), mitigation, application, save-or-condition riders on a hit, and what the
+ * mastery property of the weapon adds ({@link WeaponMasteries}).
  */
 final class WeaponAttackResolver {
 
@@ -41,6 +42,7 @@ final class WeaponAttackResolver {
     private final DamageApplier damage;
     private final Riders riders;
     private final HitReactions reactions;
+    private final WeaponMasteries masteries;
 
     WeaponAttackResolver(FightContext ctx, Rolls rolls, DamageApplier damage, Riders riders) {
         this.ctx = ctx;
@@ -48,6 +50,7 @@ final class WeaponAttackResolver {
         this.damage = damage;
         this.riders = riders;
         this.reactions = damage.reactions();
+        this.masteries = new WeaponMasteries(ctx, rolls, damage, riders);
     }
 
     /**
@@ -86,7 +89,14 @@ final class WeaponAttackResolver {
      * @param turn the attacker's own turn, of which a rider on the hit may spend something; null outside it
      */
     Optional<Blow> blow(Combatant self, Combatant target, AttackProfile profile, Source source, TurnResources turn) {
-        Optional<Blow> made = ctx.under(self.id(), profile.name(), false, () -> struck(self, target, profile, source, turn));
+        return counted(self, target, masteries.chosen(target, profile), source, turn, "");
+    }
+
+    /** One attack: what it takes is done by its weapon, and a roll with a weapon is one use of it. */
+    private Optional<Blow> counted(
+            Combatant self, Combatant target, AttackProfile profile, Source source, TurnResources turn, String mark) {
+        Optional<Blow> made =
+                ctx.under(self.id(), profile.name(), false, () -> strike(self, target, profile, source, turn, mark));
         // The rolls of a spell are one use of it, which the event of the cast tells of.
         if (made.isPresent() && source != Source.SPELL) {
             ctx.used(self.id(), profile.name(), false);
@@ -94,7 +104,9 @@ final class WeaponAttackResolver {
         return made;
     }
 
-    private Optional<Blow> struck(Combatant self, Combatant target, AttackProfile profile, Source source, TurnResources turn) {
+    /** @param mark what keeps the dice of a further attack that a hit brings apart from those of the attacks paid for */
+    private Optional<Blow> strike(
+            Combatant self, Combatant target, AttackProfile profile, Source source, TurnResources turn, String mark) {
         int dist = ctx.distanceFt(self, target);
         Optional<Circumstances> range = rangeCircumstances(self, profile, dist);
         if (range.isEmpty() || target.isSparedFrom(self, profile) || self.isCharmedBy(target)) {
@@ -117,10 +129,10 @@ final class WeaponAttackResolver {
         Advantage adv = rolls.attackCircumstances(self, target).and(range.get()).and(mods.circumstances())
                 .and(rolls.hinderedStrength(self, profile)).net();
 
-        String tag = profile.name() + ":" + target.id();
+        String tag = profile.name() + mark + ":" + target.id();
         AttackBoosts boosts = rolls.attackBoosts(self, tag);
         int dice = boosts.total() - rolls.offAttack(self, tag);
-        String label = self.id() + ":" + profile.name() + ":" + target.id();
+        String label = self.id() + ":" + tag;
         AttackParams params = new AttackParams(profile.attackBonus() + mods.toHit() + dice, target.effectiveAc(), adv,
                 profile.critRangeOrDefault(), self.rerollsOnes());
         AttackResult result = rolled(self, params, label, source, turn);
@@ -133,10 +145,7 @@ final class WeaponAttackResolver {
             if (turned) {
                 turnedAside(target, self, profile.kind(), result.total());
             }
-            if (source == Source.ACTION) {
-                ctx.log(new CombatEvent.Attack(self.id(), target.id(), profile.name(), result.d20(), false, false, 0, 0));
-            }
-            return Optional.of(missed(self, target, profile));
+            return Optional.of(rolledAMiss(self, target, profile, source, result.d20()));
         }
 
         // Judged before the damage lands: a target that drops, or uses its Reaction on the damage, can parry nothing.
@@ -144,7 +153,8 @@ final class WeaponAttackResolver {
         target.learnsMagicOf(self, profile);
         boolean crit = result.crit() || Conditions.isAutoCritTarget(target, within5);
         WeaponHit hit = new WeaponHit(self, target, profile, crit, adv, situation, source, turn);
-        DamageApplier.Landed landed = damage.landHit(self, target, hit.rollDamage(ctx).less(offDamage(self, target, profile)));
+        DamageApplier.Landed landed =
+                damage.landHit(self, target, hit.rollDamage(ctx, label).less(rolls.offDamage(self, tag)));
         Dealt dealt = landed.toDealt();
         judged.log(ctx, self, dealt.taken());
         if (source == Source.ACTION) {
@@ -153,8 +163,36 @@ final class WeaponAttackResolver {
         }
         damage.settle(self, target, landed);
 
-        applyOnHitEffects(hit, dealt.damage());
+        hit.takeEffect(ctx, rolls, riders, damage.concentration(), dealt.damage());
+        masteries.afterAHit(hit, dealt);
+        masteries.cleavedInto(self, target, profile).ifPresent(second -> cleave(self, second, profile, source, turn));
         return Optional.of(new Blow(true, dealt));
+    }
+
+    /** An attack that its roll, or what the target did against the roll, has made miss. Graze hurts all the same. */
+    private Blow rolledAMiss(Combatant self, Combatant target, AttackProfile profile, Source source, int d20) {
+        Optional<DamageApplier.Landed> grazed = masteries.graze(self, target, profile);
+        Dealt dealt = grazed.map(DamageApplier.Landed::toDealt).orElse(Dealt.NOTHING);
+        if (source == Source.ACTION) {
+            ctx.log(new CombatEvent.Attack(
+                    self.id(), target.id(), profile.name(), d20, false, false, dealt.damage(), dealt.taken()));
+        }
+        grazed.ifPresent(landed -> damage.followUp(self, target, landed));
+        Blow made = missed(self, target, profile);
+        return grazed.isPresent() ? new Blow(false, dealt) : made;
+    }
+
+    /**
+     * The further attack of a Cleave. It costs nothing. One made outside the attacker's turn is logged here: whoever asked for
+     * the first logs that one alone.
+     */
+    private void cleave(Combatant self, Combatant second, AttackProfile profile, Source source, TurnResources turn) {
+        AttackProfile further = masteries.chosen(second, masteries.ofCleave(self, profile));
+        Optional<Blow> made = counted(self, second, further, source, turn, ":cleave");
+        if (source == Source.OPPORTUNITY) {
+            made.ifPresent(blow -> ctx.log(new CombatEvent.Opportunity(
+                    self.id(), second.id(), blow.hit(), blow.dealt().damage(), blow.dealt().taken())));
+        }
     }
 
     /**
@@ -234,27 +272,5 @@ final class WeaponAttackResolver {
             turn.strikes();
         }
         return new AttackSituation(ctx.roster().hasAdjacentAlly(self, target), target.isHeldBy(self), ctx.round(), chargedFt);
-    }
-
-    /**
-     * What a hit does beyond damage, whatever the attack was made as: the attacker's features that trigger (Stunning
-     * Strike), on a target that is still up, then what its stat block gives the attack.
-     */
-    private void applyOnHitEffects(WeaponHit hit, int dealt) {
-        Combatant self = hit.self();
-        Combatant target = hit.target();
-        if (target.isConscious()) {
-            for (Feature f : self.features()) {
-                f.onHitEffect(hit.context(ctx)).ifPresent(effect -> featureHits().onHit(self, target, f, effect));
-                if (dealt > 0) {
-                    f.onHitThatHurt(hit.context(ctx)).ifPresent(effect -> featureHits().onHit(self, target, f, effect));
-                }
-            }
-        }
-        riders.onHit(self, target, hit.profile(), hit.situation());
-    }
-
-    private FeatureHits featureHits() {
-        return new FeatureHits(ctx, riders, rolls, damage.concentration());
     }
 }

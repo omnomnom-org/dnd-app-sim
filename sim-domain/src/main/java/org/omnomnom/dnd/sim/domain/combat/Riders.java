@@ -38,6 +38,11 @@ final class Riders {
         concentration.afterItCannotAct(bearer);
     }
 
+    /** Push or pull {@code bearer}, as seen from {@code by} ({@link ForcedMovement}). */
+    void push(Combatant bearer, Combatant by, ForcedMove move) {
+        forced.move(bearer, by, move);
+    }
+
     /**
      * What a control spell does to a creature that failed its save, for its rounds and as long as the caster concentrates. One that holds
      * through another condition (Hypnotic Pattern through Charmed) gives both, and all of it hangs on that other one: whoever is rid of

@@ -684,7 +684,7 @@ ends with a fall ends, its Rage included. **The optimizer does not count what it
 
 ## Habits that lie idle
 
-A hero's build carries `HeroHabits`: which of four ways of casting the engine plays for them. Every hero is built with
+A hero's build carries `HeroHabits`: which of four ways of casting, and whether the weapon masteries, the engine plays for them. Every hero is built with
 `HeroHabits.RULES_25`, which has none of them, and only a test or a measurement builds one with `HeroHabits.RULES_26`, which
 has all of them: no request, page or option does. The rest of this document says what heroes do; this section says what they
 would do under `RULES_26`, which rules version 26 is to turn on.
@@ -702,6 +702,31 @@ would do under `RULES_26`, which rules version 26 is to turn on.
   lift all this, is not in the simulator.
 - **Circle Spells.** A druid has the spells of the Arid land that the engine plays: Fire Bolt and Burning Hands from level 3,
   Fireball from 5, Blight from 7. No land can be chosen.
+- **Weapon masteries** (below).
+
+### Weapon masteries
+
+No hero has them yet: they come with the next rules version. Under `RULES_26` a fighter (3 kinds of weapon, then 4, 5 and 6
+from levels 4, 10 and 16), a barbarian (2, 3 from level 4 and 4 from level 10, melee weapons only) and a paladin, ranger or
+rogue (2) can use the mastery property of the weapons they have learned. They learn what they carry first and then a fixed
+row, until the number is full. A build may name the kinds itself, which counts under either set of habits; no request can.
+Monsters and monks have no mastery, and Nick is not played.
+
+- **Sap, Vex, Slow** are put on the target after everything else the hit does. Two Slows take 10 feet off, not 20; a
+  goliath's Frost's Chill goes by a name of its own and takes 10 more.
+- **Topple** is not asked of a creature that lies Prone already, which includes one that Hill's Tumble has just laid down.
+- **Push** moves a Large or smaller creature, and only with the last attack of a turn of the wielder's own: an earlier one
+  might put the target out of reach, and one on an Opportunity Attack would move a creature off its walk. The limit of size
+  is in the rule, but the engine still gives every monster the size Medium, so it does not bite yet. The real sizes come
+  with the rules version that gives heroes the masteries.
+- **Graze** is what a miss does once the roll stands (a human's Heroic Inspiration comes first). The log shows the miss with
+  its damage.
+- **Cleave** goes to the enemy beside the first that is within reach and has the fewest Hit Points, once in a turn,
+  whoever's turn it is. It costs nothing.
+- **Tactical Master** (fighter 9) takes Sap for a target that nothing has sapped yet, and the weapon's own property
+  otherwise, chosen before the roll.
+
+Damage that a creature answers with its Reaction is answered when the whole attack is over, a Cleave included.
 
 ## Rules that are not in the seed
 
@@ -842,7 +867,7 @@ reactions, and die at 0 Hit Points. For heroes that means as well:
   Defense style, which are not in the seed: 0.00 / −0.01 / −0.04 / −0.01 and +0.01 / −0.01 / −0.04 / −0.01. A tank that stays beside the
   wizard and does not go to the enemy: −0.06 / −0.08 / −0.15 / −0.08. What makes a monster stay with the tank is that the tank
   is [worth hitting](#what-a-hit-adds).
-- Weapon Mastery is not built (tried, the rapier's Vex added nothing to a rogue that aims).
+- No hero has Weapon Mastery yet ([it lies idle](#weapon-masteries)). A rogue that aims gets nothing from the rapier's Vex.
 - After falling back on what reaches, a creature still closes in on what it had chosen, by the movement policy's
   rules, and may take an opportunity attack it can afford on the way.
 - A druid takes no form for the Temporary Hit Points alone, for the Armor Class or the Speed, or to get nearer to somebody it cannot

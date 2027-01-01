@@ -1,9 +1,12 @@
 package org.omnomnom.dnd.sim.domain.content.build;
 
+import java.util.List;
+import java.util.Set;
 import org.omnomnom.dnd.sim.domain.combat.HeroHabits;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.BuildProgression;
 import org.omnomnom.dnd.sim.domain.content.ClassInfo;
+import org.omnomnom.dnd.sim.domain.content.ContentSource;
 import org.omnomnom.dnd.sim.domain.content.equipment.ArmorInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
@@ -28,6 +31,9 @@ import org.omnomnom.dnd.sim.domain.grid.Cell;
  * @param featGrants what named feats add; {@link FeatGrants#NONE} without
  * @param items what named magic items add; {@link HeroItems#NONE} without
  * @param habits defaults to {@link HeroHabits#STANDARD}
+ * @param masteries the names of the weapons whose mastery property the hero uses, whatever its habits; null for the standard
+ *     ones where the habits give it Weapon Mastery, and none else ({@link Masteries}). No more than its class has learned at
+ *     its level, which is none without Weapon Mastery
  */
 public record BuildSpec(
         String id,
@@ -49,7 +55,12 @@ public record BuildSpec(
         SpellcastingSpec spellcasting,
         FeatGrants featGrants,
         HeroItems items,
-        HeroHabits habits) {
+        HeroHabits habits,
+        Set<String> masteries) {
+
+    public BuildSpec {
+        masteries = masteries == null ? null : Masteries.within(new ClassLevel(classInfo, subclass, level), masteries);
+    }
 
     /** The hero's levels in its class, which every class feature goes by. */
     public ClassLevel classLevel() {
@@ -81,6 +92,7 @@ public record BuildSpec(
         private FeatGrants featGrants = FeatGrants.NONE;
         private HeroItems items = HeroItems.NONE;
         private HeroHabits habits = HeroHabits.STANDARD;
+        private Set<String> masteries;
 
         private Builder(String name, ClassInfo classInfo, int level, AbilityScores abilities, WeaponInfo weapon) {
             this.name = name;
@@ -106,10 +118,19 @@ public record BuildSpec(
         public Builder items(HeroItems v) { this.items = v; return this; }
         public Builder habits(HeroHabits v) { this.habits = v; return this; }
 
+        /**
+         * The weapons whose mastery property the hero uses, one name for each kind; null for the standard ones. Refuses null, a
+         * name that no weapon has and a name given twice.
+         */
+        public Builder masteries(ContentSource source, List<String> names) {
+            this.masteries = names == null ? null : Masteries.named(source, names);
+            return this;
+        }
+
         public BuildSpec build() {
             return new BuildSpec(id, name, side, classInfo, subclass, level, abilities, weapon, secondWeapon, twoHanded, armor, shield,
                     fightingStyle, unarmoredDefense, position, progression, spellcasting, featGrants,
-                    items, habits);
+                    items, habits, masteries);
         }
     }
 }

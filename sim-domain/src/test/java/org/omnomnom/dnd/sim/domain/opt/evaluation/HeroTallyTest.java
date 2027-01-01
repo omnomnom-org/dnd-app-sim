@@ -66,6 +66,17 @@ class HeroTallyTest {
         return tally;
     }
 
+    /** A miss that does damage all the same (Graze) is logged as a miss, and counts as work done. */
+    @Test
+    void theDamageOfAMissedAttackCounts() {
+        HeroTally tally = new HeroTally(HERO);
+
+        tally.accept(new CombatEvent.Attack(HERO, "foe", "Greatsword", 3, false, false, 4, 4));
+        tally.accept(new CombatEvent.Opportunity(HERO, "foe", false, 4, 4));
+
+        assertThat(tally.taken()).isEqualTo(8);
+    }
+
     @Test
     void theHitPointsTakenCountAndNotTheDamage() {
         assertThat(of(new CombatEvent.Attack(HERO, OTHER, "Maul", 15, true, false, 30, 4)).taken()).isEqualTo(4);

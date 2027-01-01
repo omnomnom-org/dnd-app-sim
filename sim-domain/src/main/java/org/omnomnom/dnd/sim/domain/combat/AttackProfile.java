@@ -2,6 +2,7 @@ package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
@@ -73,12 +74,20 @@ public record AttackProfile(
      *     Force damage or its normal damage type"); null for a weapon that has no choice
      * @param magicBonus what the magic of the weapon adds to the attack roll and to the damage, which both of them already
      *     count; 0 for a weapon that is not magic
+     * @param mastery the mastery property of the weapon that the creature can use; null for none
+     * @param anyOf the properties that the creature may use in the place of that one, for one attack; empty for no choice
      */
-    public record Wielding(Ability ability, Hold hold, DamageType orElse, Integer magicBonus) {
+    public record Wielding(Ability ability, Hold hold, DamageType orElse, Integer magicBonus, Mastery mastery, Set<Mastery> anyOf) {
 
         public Wielding {
             // Kept as nothing where it is nothing, so that the golden sheets of plain weapons do not change.
             magicBonus = magicBonus == null || magicBonus == 0 ? null : magicBonus;
+            anyOf = anyOf == null ? Set.of() : Set.copyOf(anyOf);
+        }
+
+        /** A weapon whose mastery property the creature cannot use. */
+        public Wielding(Ability ability, Hold hold, DamageType orElse, Integer magicBonus) {
+            this(ability, hold, orElse, magicBonus, null, Set.of());
         }
 
         public Wielding(Ability ability, Hold hold) {
@@ -132,6 +141,28 @@ public record AttackProfile(
         public Casting(SpellMark mark, int rolls) {
             this(mark, rolls, false, null);
         }
+    }
+
+    /** The mastery property that the creature can use with this attack; null for none. */
+    Mastery mastery() {
+        return wielding == null ? null : wielding.mastery();
+    }
+
+    /** This attack with {@code property} in the place of the weapon's own mastery property. */
+    AttackProfile withMastery(Mastery property) {
+        Wielding other = new Wielding(wielding.ability(), wielding.hold(), wielding.orElse(), wielding.magicBonus(), property,
+                wielding.anyOf());
+        return with(damage, other);
+    }
+
+    /** This attack with so much less added to its damage. */
+    AttackProfile lessDamage(int less) {
+        return with(Dice.of(damage.count(), damage.sides(), damage.bonus() - less), wielding);
+    }
+
+    private AttackProfile with(Dice otherDamage, Wielding otherWielding) {
+        return new AttackProfile(name, kind, reachFt, rangeFt, rangeLongFt, attackBonus, otherDamage, damageType, extraDamage,
+                critRange, finesse, onHit, advantageWhen, conditionalDamage, otherWielding, casting);
     }
 
     /** Whether the attack is a spell that the creature casts. */
