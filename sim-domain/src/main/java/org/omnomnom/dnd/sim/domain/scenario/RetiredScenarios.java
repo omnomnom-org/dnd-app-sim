@@ -7,7 +7,8 @@ import java.util.Set;
  * libraries were built by rule: a level 3 party was sent to the level 5 {@code horde}, and nothing sized any of them.
  * The others were built by the rule, at a difficulty that their level has no longer. The names are kept so that a client
  * that still sends one is told that it was retired and where the present ids are, instead of being told only that the
- * id is unknown. Their monsters can still be sent as an encounter's enemies.
+ * id is unknown. Their monsters can still be sent as an encounter's enemies. An adventuring day of level 17 still plays
+ * the fights of that level's four Easy ids ({@link ScenarioLibrary#day}); they are in no library, so nobody asks for one.
  */
 public final class RetiredScenarios {
 

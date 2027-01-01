@@ -3,6 +3,7 @@ package org.omnomnom.dnd.sim.domain.scenario;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -22,6 +23,7 @@ import org.omnomnom.dnd.sim.domain.content.monster.MonsterTemplate;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
+import org.omnomnom.dnd.sim.domain.opt.genome.MartialCatalog;
 
 /**
  * The maps, the libraries as they are loaded for a level and a party size, the day's fights and party assembly. What
@@ -203,20 +205,19 @@ class ScenarioTest {
     }
 
     /**
-     * High for a lone hero adds fights and takes none, so the day keeps the fights it had without it. At level 17 there is no
-     * Easy any more, so the day of that level is of the Low fights.
+     * A day goes by Easy, not by the set of the level's library: where that set reaches up to High, or starts above Easy
+     * as at level 17, the day keeps the fights it had with Easy to Moderate.
      */
     @Test
     void theDayKeepsItsFightsAtEveryLevel() {
         MonsterRoster roster = MonsterRoster.load(monsters, source.xpByChallengeRating());
         for (int level = 1; level <= 20; level++) {
-            List<EncounterRule.Plan> before =
-                    EncounterRule.soloLibrary(roster, level, level == 17 ? LOW_TO_HIGH : EASY_TO_MODERATE);
+            List<EncounterRule.Plan> before = EncounterRule.soloLibrary(roster, level, EASY_TO_MODERATE);
             List<String> lowestOfEachShape = EncounterRule.SOLO_SHAPES.stream()
                     .flatMap(shape -> before.stream().filter(p -> p.shape() == shape).limit(1))
                     .map(EncounterRule.Plan::id)
                     .toList();
-            assertThat(ScenarioLibrary.day(ScenarioLibrary.load(monsters, source.xpByChallengeRating(), level)))
+            assertThat(ScenarioLibrary.day(monsters, source.xpByChallengeRating(), level))
                     .as("level %d", level).extracting(Scenario::id).isNotEmpty().containsExactlyElementsOf(lowestOfEachShape);
         }
     }
@@ -252,21 +253,37 @@ class ScenarioTest {
     }
 
     @Test
-    void theDayIsOneFightOfEachShapeAtTheLowestDifficultyTheLevelHasItAt() {
+    void theDayIsOneFightOfEachShapeAtEasyOrTheLowestDifficultyThatMakesTheShape() {
         // 75 XP at level 3 buy no swarm and no leader with followers: those two shapes are met at Low.
-        assertThat(ScenarioLibrary.day(library.get(3))).extracting(Scenario::id)
+        assertThat(day(3)).extracting(Scenario::id)
                 .containsExactly("solo-l3-single-easy", "solo-l3-pack-easy", "solo-l3-swarm-low", "solo-l3-mixed-low");
-        for (int level : new int[] {5, 11}) {
-            assertThat(ScenarioLibrary.day(library.get(level))).extracting(Scenario::id).containsExactly(
+        for (int level : new int[] {5, 11, 17}) {
+            assertThat(day(level)).extracting(Scenario::id).containsExactly(
                     "solo-l" + level + "-single-easy", "solo-l" + level + "-pack-easy", "solo-l" + level + "-swarm-easy",
                     "solo-l" + level + "-mixed-easy");
         }
-        // Level 17 has no Easy, so its day is the Low fights.
-        assertThat(ScenarioLibrary.day(library.get(17))).extracting(Scenario::id)
-                .containsExactly("solo-l17-single-low", "solo-l17-pack-low", "solo-l17-swarm-low", "solo-l17-mixed-low");
         // A library without a shape has a shorter day, and one without scenarios none.
-        assertThat(ScenarioLibrary.day(library.get(5).subList(0, 3))).extracting(Scenario::id).containsExactly("solo-l5-single-easy");
-        assertThat(ScenarioLibrary.day(List.of())).isEmpty();
+        assertThat(ScenarioLibrary.lowestOfEachShape(library.get(5).subList(0, 3))).extracting(Scenario::id)
+                .containsExactly("solo-l5-single-easy");
+        assertThat(ScenarioLibrary.lowestOfEachShape(List.of())).isEmpty();
+    }
+
+    /** Level 17's library has no Easy: the day's four fights are in no library, and the optimizer's catalog plays them. */
+    @Test
+    void theDayOfLevelSeventeenKeepsTheEasyFightsThatItsLibraryHasNot() {
+        assertThat(day(17)).extracting(s -> s.plan().stream().map(MonsterTemplate::slug).toList()).containsExactly(
+                List.of("triceratops"),
+                Collections.nCopies(2, "wereboar-human"),
+                Collections.nCopies(5, "polar-bear"),
+                List.of("red-dragon-wyrmling", "bandit-captain", "bandit-captain"));
+        assertThat(library.get(17)).extracting(Scenario::id).isNotEmpty().doesNotContainAnyElementsOf(
+                day(17).stream().map(Scenario::id).toList());
+        assertThat(MartialCatalog.load(source, monsters, 17).dayScenarios()).extracting(Scenario::id)
+                .containsExactlyElementsOf(day(17).stream().map(Scenario::id).toList());
+    }
+
+    private static List<Scenario> day(int level) {
+        return ScenarioLibrary.day(monsters, source.xpByChallengeRating(), level);
     }
 
     // ---- party harness -------------------------------------------------------------------------

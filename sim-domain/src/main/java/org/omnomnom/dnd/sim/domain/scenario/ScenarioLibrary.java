@@ -47,9 +47,13 @@ public final class ScenarioLibrary {
      * @param xpByCr XP by challenge rating value, from the content source
      */
     public static List<Scenario> load(MonsterCatalog monsters, Map<Double, Integer> xpByCr, int level) {
+        return load(monsters, xpByCr, level, difficulties(level));
+    }
+
+    private static List<Scenario> load(MonsterCatalog monsters, Map<Double, Integer> xpByCr, int level, List<Difficulty> difficulties) {
         MonsterRoster roster = MonsterRoster.load(monsters, xpByCr);
         List<Scenario> out = new ArrayList<>();
-        for (EncounterRule.Plan plan : EncounterRule.soloLibrary(roster, level, difficulties(level))) {
+        for (EncounterRule.Plan plan : EncounterRule.soloLibrary(roster, level, difficulties)) {
             MapLayout layout = Maps.byId(plan.mapId());
             List<MonsterTemplate> enemies = plan.monsters();
             if (enemies.size() > layout.enemyStarts().size()) {
@@ -63,14 +67,20 @@ public final class ScenarioLibrary {
     }
 
     /**
-     * The fights of an adventuring day, taken from a level's library: one of each shape, in the order one monster,
-     * pack, swarm, mixed, each at the lowest difficulty at which the library has that shape. The whole library in a
-     * row is no day: nobody clears twelve to fourteen fights on short rests.
+     * The fights of an adventuring day at a level: one of each shape, in the order one monster, pack, swarm, mixed, each
+     * at Easy, or at the lowest difficulty above it at which the rule can make that shape. A day does not go by the set
+     * of the level's library: where that starts above Easy, the day keeps its Easy fights, which the library has not.
+     * The whole library in a row is no day: nobody clears twelve to fourteen fights on short rests.
      */
-    public static List<Scenario> day(List<Scenario> library) {
+    public static List<Scenario> day(MonsterCatalog monsters, Map<Double, Integer> xpByCr, int level) {
+        return lowestOfEachShape(load(monsters, xpByCr, level, USUAL));
+    }
+
+    /** One scenario of each shape that there is one of, the one of the lowest difficulty. */
+    static List<Scenario> lowestOfEachShape(List<Scenario> scenarios) {
         List<Scenario> out = new ArrayList<>();
         for (Shape shape : EncounterRule.SOLO_SHAPES) {
-            library.stream().filter(s -> s.shape() == shape).min(Comparator.comparing(Scenario::difficulty)).ifPresent(out::add);
+            scenarios.stream().filter(s -> s.shape() == shape).min(Comparator.comparing(Scenario::difficulty)).ifPresent(out::add);
         }
         return List.copyOf(out);
     }
