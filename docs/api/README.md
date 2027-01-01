@@ -732,7 +732,82 @@ that all of them have is exact.
 its distances from the step's medians in rounds (as a share of that median, never of less than 1), in the share of Hit
 Points the party had left and in the share the monsters had left is the smallest; of several, the first. `run` is the
 fight's index among the `runs`, from 0. The same request with `includeLog` true and `logRun` set to `run` returns its
-log.
+log, and `storyFights` tells it round by round.
+
+### Fights round by round
+
+`storyFights` tells up to three single fights turn by turn: those that `story.examples` names, or any other run of a
+request. Each pick is a `seed` and a `run`, and is played again as the request with that `seed` would play it, so it
+is the fight that was counted there, also where parts of the party are drawn from the seed. It does not need `story` or
+`includeLog`, and changes nothing else of the answer. To fetch the example of step 4 above, send the same party and
+enemies again with
+
+```json
+{"party": [{"type": "build", "level": 3, "genome": {"classSlug": "fighter"}},
+           {"type": "build", "level": 3, "genome": {"classSlug": "cleric"}}],
+ "enemies": [{"monsterSlug": "ogre", "count": 2}], "runs": 1, "storyFights": [{"seed": 1, "run": 41}]}
+```
+
+which answers, among the rest (the first round; five more follow),
+
+```json
+"storyFights": [{
+  "seed": 1, "run": 41, "winner": "enemy", "roundCount": 6, "ending": 4,
+  "order": ["hero", "hero-2", "enemy-0", "enemy-1"],
+  "creatures": {
+    "hero": {"name": "fighter hero", "node": "hero", "side": "party"},
+    "hero-2": {"name": "cleric hero", "node": "hero-2", "side": "party"},
+    "enemy-0": {"name": "Ogre", "node": "ogre", "side": "enemy"},
+    "enemy-1": {"name": "Ogre", "node": "ogre", "side": "enemy"}
+  },
+  "maxHp": {"hero": 28, "hero-2": 24, "enemy-0": 68, "enemy-1": 68},
+  "rounds": [
+    {"round": 1,
+     "turns": [
+       {"id": "hero", "kind": "other", "deeds": []},
+       {"id": "hero-2", "kind": "attacked", "deeds": [
+         {"by": "hero-2", "name": "Guiding Bolt", "outOfTurn": false, "hits": [{"on": "enemy-0", "taken": 14, "toZero": false, "kill": false}], "healed": [], "conditions": []}]},
+       {"id": "enemy-0", "kind": "attacked", "deeds": [
+         {"by": "enemy-0", "name": "Javelin", "outOfTurn": false, "hits": [{"on": "hero-2", "taken": 0, "toZero": false, "kill": false, "missed": true}], "healed": [], "conditions": []}]},
+       {"id": "enemy-1", "kind": "attacked", "deeds": [
+         {"by": "enemy-1", "name": "Javelin", "outOfTurn": false, "hits": [{"on": "hero-2", "taken": 15, "toZero": false, "kill": false}], "healed": [], "conditions": []}]}
+     ],
+     "hpAtEnd": {"hero": 28, "hero-2": 9, "enemy-0": 54, "enemy-1": 68},
+     "stateAtEnd": {"hero": "up", "hero-2": "up", "enemy-0": "up", "enemy-1": "up"}},
+    ...
+  ]
+}]
+```
+
+and in round 4 the turn in which the cleric goes down:
+
+```json
+{"id": "enemy-0", "kind": "attacked", "deeds": [
+  {"by": "enemy-0", "name": "Greatclub", "outOfTurn": false, "hits": [{"on": "hero-2", "taken": 12, "toZero": true, "kill": false}], "healed": [], "conditions": []}]}
+```
+
+Creatures are named by their ids throughout, not by their kinds: a party member by its own and the monsters as
+`enemy-0`, `enemy-1` and so on. `creatures` gives each a `name` to show, its `side` and its `node`, the key it has in
+`story.nodes`. The `kind` of a turn says which count of `story.nodes` it is in (`attacked`, `helpedOnly`, `other`,
+`lost`, `down` or `dead`); a turn that the end of the fight forestalled is not listed. `ending` is the step of
+`story.ladder`.
+
+- A **deed** is one use of something: one attack roll with a weapon, one casting, one use of an ability. Two attacks of
+  an Extra Attack are two deeds. `hits` has one entry for each roll and each lot of damage. Moving is no deed.
+- `outOfTurn` marks what is not a deed of the turn it is listed in: a Reaction, a Legendary Action, an aura, anything of
+  somebody else. Lasting damage belongs to its source and is listed in the turn in which it fell.
+- `taken` counts the Hit Points really lost, and `hpAtEnd` is without Temporary Hit Points. A hit that Temporary Hit
+  Points took all of is listed with `taken` 0; one that does nothing to a creature immune to it is not listed.
+- `missed` and `saved` are there only when true. `saved` with a `taken` above 0 is a success for half.
+- A `lost` turn says in `lostTo` by whom and, where there is a name for it, with what. Where nobody's hold took the
+  turn, as at the end of Haste, there is no `lostTo`.
+- `Other damage`, `Other healing` and `Other effect` name what is no use of anything, such as a death saving throw's 20;
+  they are not to be told as something that was used.
+
+A deed here is not always a use as `story.deeds` counts it. The further attack of Cleave is a second hit of its
+attack's deed. The damage of a Divine Smite is in the weapon's deed, beside a deed `Divine Smite` without hits; a
+Riposte likewise is the attack back beside a deed `Riposte`. The sums of damage, healing, lost turns and kinds of turn
+over all fights of a request are those of `story.links` and `story.nodes`.
 
 ## Genome input
 
@@ -781,7 +856,7 @@ XP of Low. It is not a difficulty of the 2024 rules. See [../scenarios.md](../sc
 
 | Limit | Default | Why |
 | --- | --- | --- |
-| `encounter.runs` | 2000 | keeps the synchronous call to a few seconds |
+| `encounter.runs` | 2000 | keeps the synchronous call to a few seconds; each pick of `storyFights` counts as a run |
 | `eval.runsPerScenario` | 200 | |
 | `optimize.populationSize` | 128 | `thorough` preset is 64 |
 | `optimize.generations` | 100 | `thorough` preset is 24 |
