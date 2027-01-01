@@ -708,7 +708,7 @@ those that held in the most fights: one that is missing held in no fight, unless
 | `lostTurn` | `who` lost a turn to a condition, a command or the end of Haste. |
 | `oneBroughtDown` | One of the monsters `who` was brought down. |
 | `lastBroughtDown` | The last one standing of the monsters `who` was brought down. |
-| `bigDeed` | `who` used `deed`, one that is `big`, on its turn or outside it. |
+| `bigDeed` | `who` used `deed`, one that is `big`, on its turn or outside it. What costs nothing, like an aura, is no use. |
 | `hurtAllStanding` | One use of the monsters' `deed` took Hit Points from every hero that was above 0 when it began, two at least. |
 | `ended` | The fight ended. |
 

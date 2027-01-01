@@ -73,10 +73,13 @@ final class StoryMoments implements StoryUses.Listener {
         moments.add(new StoryHappenings.Key(StoryHappenings.What.BIG_DEED, nodeOf.apply(by), deed, round));
     }
 
-    /** A monster's deed that took Hit Points from every hero that stood when it began, two at least. */
+    /**
+     * A deed that took Hit Points from every hero that stood when it began, two at least. Only a monster's use has any in
+     * {@code standing}.
+     */
     @Override
     public void over(StoryUses.Use use) {
-        if (!isHero(use.by) && use.standing.size() > 1 && use.damaged.containsAll(use.standing)) {
+        if (use.standing.size() > 1 && use.damaged.containsAll(use.standing)) {
             moments.add(new StoryHappenings.Key(StoryHappenings.What.HURT_ALL_STANDING, nodeOf.apply(use.by), use.deed, round));
         }
     }

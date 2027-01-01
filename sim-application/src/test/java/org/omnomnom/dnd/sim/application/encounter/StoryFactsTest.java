@@ -33,10 +33,14 @@ import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
+import org.omnomnom.dnd.sim.domain.combat.Encounter;
 import org.omnomnom.dnd.sim.domain.combat.LegendaryOption;
 import org.omnomnom.dnd.sim.domain.combat.Mastery;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
+import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
+import org.omnomnom.dnd.sim.domain.combat.event.EventSink;
+import org.omnomnom.dnd.sim.domain.combat.event.FightWatch;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.core.Ability;
@@ -205,6 +209,39 @@ class StoryFactsTest {
         assertThat(facts(book, "open")).isEmpty();
     }
 
+    /**
+     * No rule of the engine aims a deed at the other side in another's turn; should one come to, it is not taken for the
+     * opening of whoever's turn it is.
+     */
+    @Test
+    void whatAnotherAimsInTheOpenersTurnIsNoOpening() {
+        StoryMemory memory = new StoryMemory(List.of(hero(HERO, 40, 0, FIRST), foe(FOE, 100, 0, LAST)), id -> id);
+        memory.turnCame(HERO, FightWatch.TurnFate.ACTS);
+        for (String by : List.of(FOE, HERO)) {
+            memory.aimedAtFoes(by);
+            memory.deedBegins(by, "Blow", false);
+            memory.deedEnds();
+            memory.used(by, "Blow", false);
+        }
+        assertThat(memory.facts()).containsExactly(new StoryFacts.Key(StoryFacts.Kind.OPEN, HERO, "Blow"));
+    }
+
+    @Test
+    void whatIsAimedAfterTheTurnIsOverIsNoOpening() {
+        StoryBook book = book(HERO, FOE);
+        StoryWatch watch = book.open(List.of(hero(HERO, 40, 0, FIRST), foe(FOE, 100, 0, LAST)), EventSink.NOOP);
+        watch.accept(new CombatEvent.Round(1));
+        watch.turnCame(HERO, FightWatch.TurnFate.ACTS);
+        watch.turnEnded(HERO);
+        watch.aimedAtFoes(HERO);
+        watch.deedBegins(HERO, "Blow", false);
+        watch.deedEnds();
+        watch.used(HERO, "Blow", false);
+        book.close(watch, List.of(), new Encounter.RunResult(1, null));
+        assertThat(book.story().deeds()).extracting(Story.Deed::name).containsExactly("Blow");
+        assertThat(facts(book, "open")).isEmpty();
+    }
+
     @Test
     void aHeroWhoLosesTheirFirstTurnOpensInTheFirstTheyCanAct() {
         StoryBook book = book(HERO, FOE);
@@ -261,6 +298,39 @@ class StoryFactsTest {
         play(book, 1, Map.of(HERO, cast(HOLD, FOE)::accept), mage(HERO, 0, FIRST, HOLD), sturdy(LAST));
         assertThat(facts(book, "open")).containsExactly(tuple(HERO, "Hold"));
         assertThat(facts(book, "landed")).isEmpty();
+    }
+
+    /** The first hero's turn has come and something of theirs is aimed at the other side. */
+    private static StoryMemory aiming() {
+        StoryMemory memory = new StoryMemory(List.of(hero(HERO, 40, 0, FIRST), hero(FRIEND, 40, 1, SECOND),
+                foe("wolf-1", 100, 0, LAST), foe("wolf-2", 100, 1, LAST)), id -> id);
+        memory.turnCame(HERO, FightWatch.TurnFate.ACTS);
+        memory.aimedAtFoes(HERO);
+        return memory;
+    }
+
+    @Test
+    void piecesOfOneUseThatFollowEachOtherReachTogether() {
+        StoryMemory memory = aiming();
+        for (String struck : List.of("wolf-1", "wolf-2")) {
+            memory.deedBegins(HERO, "Bolt", true);
+            memory.hurt(HERO, struck, 5, false, false);
+            memory.deedEnds();
+        }
+        memory.used(HERO, "Bolt", true);
+        assertThat(memory.facts()).extracting(StoryFacts.Key::kind)
+                .containsExactly(StoryFacts.Kind.OPEN, StoryFacts.Kind.LANDED, StoryFacts.Kind.CAUGHT2);
+    }
+
+    @Test
+    void whatAUseDoesToOnesOwnSideReachesNobody() {
+        StoryMemory memory = aiming();
+        memory.deedBegins(HERO, "Blast", true);
+        memory.hurt(HERO, FRIEND, 5, false, false);
+        memory.tookHold(HERO, FRIEND);
+        memory.deedEnds();
+        memory.used(HERO, "Blast", true);
+        assertThat(memory.facts()).extracting(StoryFacts.Key::kind).containsExactly(StoryFacts.Kind.OPEN);
     }
 
     private static StoryBook blasting(int foes) {

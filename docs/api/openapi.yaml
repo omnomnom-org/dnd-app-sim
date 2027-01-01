@@ -1999,7 +1999,7 @@ components:
             `killed`, `broughtBackUp`: a hero `who` was brought to 0 before a turn to act in, was brought to 0 or killed
             outright by damage, died, got up from 0. `lostTurn`: `who` lost a turn. `oneBroughtDown`, `lastBroughtDown`:
             one, or the last standing, of the monsters `who` was brought down. `bigDeed`: `who` used `deed`, one that is
-            `big`. `hurtAllStanding`: one use of the monsters' `deed` took Hit Points from every hero above 0 when it
+            `big`; what costs nothing, like an aura, is no use. `hurtAllStanding`: one use of the monsters' `deed` took Hit Points from every hero above 0 when it
             began, two at least. `ended`: the fight ended.
         who: { type: [string, 'null'], description: A key of `nodes`. Null for `ended`. }
         deed: { type: [string, 'null'], description: Only for `bigDeed` and `hurtAllStanding`. }

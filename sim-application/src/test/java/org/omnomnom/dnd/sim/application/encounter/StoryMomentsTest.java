@@ -341,6 +341,67 @@ class StoryMomentsTest {
 
     // ---- which rows are told -------------------------------------------------------------------
 
+    @Test
+    void aHeroHitAndStillStandingDidNotGoDown() {
+        StoryBook book = book(HERO, FOE);
+        play(book, 1, Map.of(FOE, strike(HERO, 5)), hero(HERO, 40, 0, LAST), foe(FOE, 100, 0, FIRST));
+        assertThat(book.story().nodes().get(HERO).hpLost()).isPositive();
+        assertThat(rows(book, "wentDown")).isEmpty();
+    }
+
+    private static StoryMemory remembering() {
+        return new StoryMemory(List.of(hero(HERO, 40, 0, FIRST), foe(FOE, 100, 0, LAST)), id -> id);
+    }
+
+    @Test
+    void onlyAHeroIsToldToBeBroughtBackUp() {
+        StoryMemory memory = remembering();
+        memory.healed(FOE, FOE, 5, true);
+        memory.healed(HERO, HERO, 5, true);
+        assertThat(memory.moments()).extracting(StoryHappenings.Key::who).containsExactly(HERO);
+    }
+
+    /** An aura or a death burst costs nothing and is no use of anything, though it is a deed and no plain attack. */
+    @Test
+    void whatCostsNothingIsNoBigDeed() {
+        StoryMemory memory = remembering();
+        for (String cost : List.of(CombatEvent.AbilityUse.NO_COST, SaveAction.Cost.ACTION.code())) {
+            memory.deedBegins(FOE, cost, true);
+            memory.deedEnds();
+            memory.accept(CombatEvent.AbilityUse.harmless(FOE, cost, cost));
+        }
+        assertThat(memory.moments()).extracting(StoryHappenings.Key::deed)
+                .containsExactly(SaveAction.Cost.ACTION.code());
+    }
+
+    /** Two stenches that nothing tells of, in two turns, are two deeds: neither of them took from both heroes. */
+    @Test
+    void whatWasNotToldOfWhenATurnComesIsOver() {
+        StoryMemory memory = new StoryMemory(
+                List.of(hero(HERO, 40, 0, FIRST), hero(FRIEND, 40, 1, SECOND), foe(FOE, 100, 0, LAST)), id -> id);
+        memory.turnEnded(HERO);
+        for (String struck : List.of(HERO, FRIEND)) {
+            memory.deedBegins(FOE, "Stench", false);
+            memory.hurt(FOE, struck, 3, false, false);
+            memory.deedEnds();
+            memory.turnCame(struck, StoryWatch.TurnFate.ACTS);
+        }
+        memory.accept(new CombatEvent.Round(2));
+        assertThat(memory.moments()).extracting(StoryHappenings.Key::what)
+                .containsExactly(StoryHappenings.What.FIRST_TURN);
+    }
+
+    @Test
+    void aUseIsBigWhenAnyPieceOfItIs() {
+        StoryMemory memory = remembering();
+        for (boolean big : List.of(true, false)) {
+            memory.deedBegins(FOE, "Ray", big);
+            memory.deedEnds();
+        }
+        memory.accept(CombatEvent.AbilityUse.harmless(FOE, "Ray", SaveAction.Cost.ACTION.code()));
+        assertThat(memory.moments()).extracting(StoryHappenings.Key::deed).containsExactly("Ray");
+    }
+
     private static StoryHappenings.Key key(String who, int round) {
         return new StoryHappenings.Key(StoryHappenings.What.WENT_DOWN, who, null, round);
     }

@@ -54,6 +54,13 @@ class StoryExamplesTest {
                 .containsExactly(run(1, 2, 5));
     }
 
+    /** One round of ten is a tenth: less apart than twenty of the party's hundred Hit Points. */
+    @Test
+    void aRoundWeighsLessTheLongerTheStepsFightsAre() {
+        assertThat(told(fight(0, 9, 50, 0), fight(0, 11, 50, 0), fight(0, 10, 70, 0), fight(0, 10, 30, 0)))
+                .containsExactly(run(0, 0, 9));
+    }
+
     @Test
     void ofTwoAsNearTheFirstRun() {
         assertThat(told(fight(0, 2, 50, 0), fight(0, 4, 50, 0))).containsExactly(run(0, 0, 2));
