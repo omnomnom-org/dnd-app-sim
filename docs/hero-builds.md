@@ -315,6 +315,9 @@ The ranger always has Hunter's Mark and casts it with the free uses of Favored E
 modelled. Armor is not in the package: see [the armor a hero wears](#the-armor-a-hero-wears) (a wizard and a sorcerer
 wear none and have Mage Armor or Draconic Resilience).
 
+Longer lists, up to spells of level 9, and a standard Mystic Arcanum for the warlock are built and not in use: see
+[habits that lie idle](hero-play.md#longer-spell-lists). No request reaches them.
+
 What a package's features bring comes at its level: Wild Shape at 2, Sorcery Points at 2, Draconic Resilience and Dark
 One's Blessing with the subclass at 3. At level 2 the sorcerer has Mage Armor. The seed has no invocations; Agonizing
 Blast comes at warlock level 2, its prerequisite in the SRD 5.2.1.
