@@ -502,7 +502,7 @@ in win rate; it was not measured again on the code as built, and the ranger was 
 | Neither spells nor cantrips | wizard solo from .74 to .00, sorcerer from .89 to .01, both at level 5 |
 | Bard with Fireball and Shield as discoveries | solo .24 to .83 at level 7, .18 to .66 at 11, .10 to .51 at 17; party +.03, -.06, +.02 |
 
-Haste is seldom worth its slot here, and Shield is cast only from a level 1 slot.
+Haste is seldom worth its slot here, and Shield was then cast only from a level 1 slot.
 
 **Not in this step:** spells the engine does not play yet; the ranger's spell slots; higher slots for Healing Word,
 Bless and Hold Person; the Circle Spells of a druid; the extra cantrip of Thaumaturge and Magician;

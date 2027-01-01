@@ -10,6 +10,8 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.ParameterizedTest;
 import org.omnomnom.dnd.sim.domain.content.SpellCounts;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellEntry;
@@ -79,9 +81,16 @@ class SpellContentTest {
 
     @Test
     void aPartialSpellSaysWhatIsMissing() {
-        assertThat(named("shield").grade()).isEqualTo(SpellGrade.PARTIAL);
-        assertThat(named("shield").text()).isEqualTo("Cast only from a level 1 slot.");
+        assertThat(named("haste").grade()).isEqualTo(SpellGrade.PARTIAL);
+        assertThat(named("haste").text()).isEqualTo("Speed is not doubled, no Advantage on Dexterity saves.");
         assertThat(named("fire-bolt").grade()).isEqualTo(SpellGrade.FULL);
+    }
+
+    /** What a higher slot gives these is played since rules version 26, which was all that was missing. */
+    @ParameterizedTest
+    @ValueSource(strings = {"healing-word", "hold-person", "bless", "shield"})
+    void aSpellThatAHigherSlotWasAllThatWasMissingOfIsWhole(String slug) {
+        assertThat(named(slug).grade()).isEqualTo(SpellGrade.FULL);
     }
 
     @Test

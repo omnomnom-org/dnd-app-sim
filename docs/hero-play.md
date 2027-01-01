@@ -588,7 +588,7 @@ and a spell's (`HitReactions`):
   or monk resists anything; it has to be turned before one does: a monk that takes 12 off a hit for 28 and resists it is left with 8 by the book, and with 2 here.
 - **A Shield goes up only when it turns the hit into a miss** (a choice): never against a Critical Hit, and
   never when 5 is too little. By the book a 20 hits whatever the Armor Class; here so does a lower d20 in the attacker's critical range (a 19 of
-  one that scores a Critical Hit on 19), against a Parry too. It costs a level 1 slot and never a higher one, which a caster keeps for a spell that does more with it.
+  one that scores a Critical Hit on 19), against a Parry too. It costs the lowest slot there is, a higher one when those of level 1 are gone (since rules version 26; before, a level 1 slot only).
 - **Each ray of a monster's spell is an attack roll of its own** (Scorching Ray, Guiding Bolt, Acid Arrow and Ice Knife, since rules version 18). A Shield put up against
   the first that it turns stands against the others. One that it turns is a miss for the spell too: the Acid Arrow still splashes for half of its first damage and does nothing
   later, and the Ice Knife bursts all the same. **What the arrow does later is no damage of the hit** (a choice): neither a dodge nor a deflection lessens it.
@@ -901,7 +901,7 @@ reactions, and die at 0 Hit Points. For heroes that means as well:
   ([what that costs](scenarios.md#what-the-true-chance-of-a-save-changed)).
 - Vicious Mockery is not kept for the enemy that is about to strike hardest: it goes at the creature the bard would damage.
 - **A Reaction is not weighed.** Nobody keeps it for a harder blow, for an opportunity attack or for a later round; a wizard casts Shield while it has a
-  level 1 slot, against a scratch as against a blow that would drop it, though the slot might have been a spell. A monk's Reaction does
+  slot, against a scratch as against a blow that would drop it, though the slot might have been a spell. A monk's Reaction does
   not send the attack on to another creature when nothing of it is left (Deflect Attacks, for a Focus Point): that is not built.
 - **Nobody goes to stand in a paladin's aura**, or keeps to it, and no paladin goes to whoever has been frightened. A bard does not keep its Reaction for the save of a friend that has more to lose, and
   strikes at whoever walks away from it with the same Reaction.
