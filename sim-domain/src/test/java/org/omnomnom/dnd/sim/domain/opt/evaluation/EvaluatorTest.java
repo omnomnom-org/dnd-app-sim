@@ -11,11 +11,14 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
+import org.omnomnom.dnd.sim.domain.combat.HeroHabits;
+import org.omnomnom.dnd.sim.domain.content.build.ClassKit;
 import org.omnomnom.dnd.sim.domain.content.build.Fillers;
 import org.omnomnom.dnd.sim.domain.content.build.Role;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCatalog;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
+import org.omnomnom.dnd.sim.domain.opt.genome.BuildClass;
 import org.omnomnom.dnd.sim.domain.opt.genome.Genomes;
 import org.omnomnom.dnd.sim.domain.opt.genome.MartialCatalog;
 import org.omnomnom.dnd.sim.domain.scenario.Difficulty;
@@ -186,7 +189,9 @@ class EvaluatorTest {
     @Test
     void supportIsWhatTheHeroRestoredAndWhatItsBuffsWereWorth() {
         ReferenceBuilds.Build bard = ReferenceBuilds.ALL.stream().filter(b -> b.name().equals("bard")).findFirst().orElseThrow();
-        MartialCatalog catalog = MartialCatalog.load(source, monsters, 11);
+        // The spells of this bard are those of rules version 25: what its buffs are measured on is that list.
+        MartialCatalog catalog = MartialCatalog.load(source, monsters, 11)
+                .with(BuildClass.BARD, ClassKit.load(source, "bard", 11, HeroHabits.RULES_25));
         PartyEvaluator.Harness harness = PartyEvaluator.Harness.load(Fillers.load(source, 11), monsters, source.xpByChallengeRating(), 11);
 
         PartyEvalResult r = PartyEvaluator.evaluate(id -> Genomes.build(bard.genome(), catalog, id), harness, bard.role(), PartyTemplate.ALL, 2);

@@ -9,7 +9,9 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
+import org.omnomnom.dnd.sim.domain.combat.HeroHabits;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
+import org.omnomnom.dnd.sim.domain.content.build.ClassKit;
 import org.omnomnom.dnd.sim.domain.content.build.FightingStyle;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCatalog;
 import org.omnomnom.dnd.sim.domain.opt.campaign.Campaign;
@@ -28,6 +30,9 @@ class OptimizerDetailsTest {
 
     static MartialCatalog catalog3;
     static MartialCatalog catalog5;
+    /** The barbarian of level 5 and the fighter of level 3 as rules version 25 builds them, which have no Weapon Mastery. */
+    static MartialCatalog barbarian5OfRules25;
+    static MartialCatalog fighter3OfRules25;
     static final Genome BARBARIAN = new Genome(BuildClass.BARBARIAN, List.of(0, 2, 1, 3, 4, 5), "Greataxe", null, false, true, null);
 
     @BeforeAll
@@ -36,6 +41,8 @@ class OptimizerDetailsTest {
             MonsterCatalog monsters = MonsterCatalog.load(source);
             catalog3 = MartialCatalog.load(source, monsters, 3);
             catalog5 = MartialCatalog.load(source, monsters, 5);
+            barbarian5OfRules25 = catalog5.with(BuildClass.BARBARIAN, ClassKit.load(source, "barbarian", 5, HeroHabits.RULES_25));
+            fighter3OfRules25 = catalog3.with(BuildClass.FIGHTER, ClassKit.load(source, "fighter", 3, HeroHabits.RULES_25));
         }
     }
 
@@ -102,12 +109,12 @@ class OptimizerDetailsTest {
         // A Dexterity barbarian with a shortsword clears the level-5 day under the fixed day-0 seed (found by search among
         // random builds, of which few do), so one day is a 100% rate.
         Genome shortswordBarbarian = new Genome(BuildClass.BARBARIAN, List.of(1, 0, 3, 2, 5, 4), "Shortsword", null, false, false, null);
-        Campaign.Result one = Campaign.evaluateAdventuringDay(shortswordBarbarian, catalog5, 1);
+        Campaign.Result one = Campaign.evaluateAdventuringDay(shortswordBarbarian, barbarian5OfRules25, 1);
         assertThat(one.days()).isEqualTo(1);
         assertThat(one.dayWinRate()).isEqualTo(1.0);
-        assertThat(one.avgEncountersCleared()).isEqualTo(catalog5.dayScenarios().size()).isEqualTo(4);
+        assertThat(one.avgEncountersCleared()).isEqualTo(barbarian5OfRules25.dayScenarios().size()).isEqualTo(4);
         // The benchmark does not clear the level-3 day-0 seed.
-        assertThat(Campaign.evaluateAdventuringDay(Anchor.BENCHMARK, catalog3, 1).dayWinRate()).isZero();
+        assertThat(Campaign.evaluateAdventuringDay(Anchor.BENCHMARK, fighter3OfRules25, 1).dayWinRate()).isZero();
     }
 
     // ---- the benchmark and the catalog -------------------------------------------------------------------------
