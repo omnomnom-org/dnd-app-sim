@@ -9,8 +9,14 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
+import org.omnomnom.dnd.sim.domain.combat.Combatant;
+import org.omnomnom.dnd.sim.domain.combat.HeroHabits;
+import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellEntry;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellGrade;
+import org.omnomnom.dnd.sim.domain.core.AbilityScores;
+import org.omnomnom.dnd.sim.domain.core.Side;
+import org.omnomnom.dnd.sim.domain.grid.Cell;
 
 /** What a hero of a class and level may choose among its spells, and every way a choice is wrong. */
 class SpellRulesTest {
@@ -182,6 +188,33 @@ class SpellRulesTest {
 
         assertThat(druid.problems(prepared("burning-hands")).getFirst().text()).isEqualTo("Circle Spells cannot be chosen yet");
         assertThat(druid.problems(prepared("magic-missile")).getFirst().text()).isEqualTo("Magic Missile is not on the druid list");
+    }
+
+    @Test
+    void aLandThatGivesItsSpellsByItselfIsWhatARefusedCircleSpellSays() {
+        SpellRules druid = landGiven(3);
+
+        assertThat(druid.problems(cantrips("fire-bolt")).getFirst().text()).isEqualTo(
+                "Circle Spells cannot be chosen: the druid's land is the Arid one, which gives its spells by itself");
+        assertThat(druid.problems(prepared("burning-hands"))).isEmpty();
+    }
+
+    @Test
+    void theCantripOfTheLandIsNoChosenCantripAndIsCastOnceAllTheSame() {
+        ClassKit kit = ClassKit.load(source, "druid", 3, HeroHabits.RULES_26);
+        SpellPicks standard = kit.spellRules().standard();
+
+        assertThat(standard.cantrips()).isNotEmpty().doesNotContain("fire-bolt");
+        assertThat(kit.spellRules().lists(new SpellPicks(null, List.of(), null)).cantrips())
+                .containsExactlyElementsOf(standard.cantrips());
+        Combatant named = kit.with(new HeroChoices(null, standard))
+                .caster("d", "Druid", Side.PARTY, new Cell(0, 0), AbilityScores.allTens());
+        assertThat(named.cantrips()).extracting(Spell::id).containsOnlyOnce("fire-bolt");
+    }
+
+    /** The rules of a druid whose land gives its spells, as the new habits have it. */
+    private static SpellRules landGiven(int level) {
+        return ClassKit.load(source, "druid", level, HeroHabits.RULES_26).spellRules();
     }
 
     // ---- the bard ------------------------------------------------------------------------------

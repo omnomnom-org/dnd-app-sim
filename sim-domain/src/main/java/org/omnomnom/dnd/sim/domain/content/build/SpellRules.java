@@ -75,6 +75,8 @@ public final class SpellRules {
     private final List<String> alwaysPrepared;
     /** The cantrips it has beside those it chooses, which the Circle Spells of a druid's land bring. */
     private final List<String> alwaysCantrips;
+    /** Whether the druid's land gives it its spells by itself, so that none of them is named. */
+    private final boolean landGiven;
 
     private SpellRules(ClassLevel of, CasterPackage standardPackage, SpellcastingSpec standardGish,
             Map<String, SpellEntry> spells, int highestSlot, Allowed allowed, HeroHabits habits) {
@@ -85,6 +87,7 @@ public final class SpellRules {
         this.highestSlot = highestSlot;
         this.allowed = allowed;
         List<String> land = habits.circleSpells() ? AlwaysPrepared.aridLand(classSlug(), of.level()) : List.of();
+        this.landGiven = !land.isEmpty();
         this.alwaysCantrips = land.stream().filter(this::isCantrip).toList();
         this.alwaysPrepared = Stream.concat(AlwaysPrepared.of(classSlug(), of.level()).stream(),
                         land.stream().filter(id -> !isCantrip(id)))
@@ -177,8 +180,7 @@ public final class SpellRules {
         if (standardPackage != null && standardPackage.mageArmor() && standardPackage.unarmoredAcAbility() == null) {
             prepared.add(MageArmor.SPELL_ID);
         }
-        List<String> cantrips = standardPackage == null ? List.of() : ids(standardPackage.cantrips());
-        return new SpellPicks(cantrips, prepared, discoveries, standardArcanum());
+        return new SpellPicks(standardChosenCantrips(), prepared, discoveries, standardArcanum());
     }
 
     private List<String> standardArcanum() {
@@ -211,12 +213,18 @@ public final class SpellRules {
         return standardPackage == null ? List.of() : standardPackage.cantrips();
     }
 
+    /** The standard cantrips a person would name: a cantrip that comes by itself is not one of them. */
+    private List<String> standardChosenCantrips() {
+        return ids(standardCantrips()).stream().filter(id -> !alwaysCantrips.contains(id)).toList();
+    }
+
     /**
      * What a choice leaves the hero with: each list as the person chose it, else the standard one, each in the order the
      * engine gets it. The order in which a list was sent never matters.
      */
     public SpellPicks lists(SpellPicks picks) {
-        List<String> cantrips = picks.cantrips() == null ? ids(standardCantrips()) : ordered(picks.cantrips(), standardCantrips());
+        List<String> cantrips =
+                picks.cantrips() == null ? standardChosenCantrips() : ordered(picks.cantrips(), standardCantrips());
         List<String> prepared = picks.prepared() == null ? standardPrepared() : ordered(picks.prepared(), standardSpells());
         List<String> discoveries = picks.magicalDiscoveries() == null
                 ? standardDiscoveries()
@@ -550,7 +558,9 @@ public final class SpellRules {
 
     private String notOnList(SpellEntry spell, SpellList list) {
         if (AlwaysPrepared.circleSpells(classSlug(), of.level()).contains(spell.slug())) {
-            return "Circle Spells cannot be chosen yet";
+            return landGiven
+                    ? "Circle Spells cannot be chosen: the druid's land is the Arid one, which gives its spells by itself"
+                    : "Circle Spells cannot be chosen yet";
         }
         if (list == SpellList.DISCOVERIES) {
             return spell.name() + " is not on the cleric, druid or wizard list";
