@@ -107,17 +107,22 @@ final class Answers {
         String label = self.id() + ":" + feature.id() + ":back:" + source.id();
         Damage rolled = Damage.of(back.type(), back.dice().roll(ctx.rng().stream(label)))
                 .less(rolls.offDamage(self, back.name()));
+        boolean madeItsSave = false;
         if (back.save() != null) {
             SavingThrow asked = SavingThrow.against(back.save(), back.dc()).ofMagic(true)
                     .withDamageAtStake(DamageApplier.wouldDeal(source, rolled));
             boolean saved = rolls.save(label + Rolls.SAVE_SUFFIX, source, asked, label).success();
+            madeItsSave = saved;
+            rolled = rolled.afterSave(saved, back.halfOnSuccess(), back.halfOnSuccess() && source.evades(back.save()));
+        }
+        boolean saved = madeItsSave;
+        Damage taken = rolled;
+        Dealt dealt = ctx.under(self.id(), back.name(), true, () -> {
             if (saved) {
                 ctx.saved(self.id(), source.id());
             }
-            rolled = rolled.afterSave(saved, back.halfOnSuccess(), back.halfOnSuccess() && source.evades(back.save()));
-        }
-        Damage taken = rolled;
-        Dealt dealt = ctx.under(self.id(), back.name(), true, () -> applier.deal(self, source, taken));
+            return applier.deal(self, source, taken);
+        });
         ctx.log(new CombatEvent.AbilityUse(
                 self.id(), back.name(), CombatEvent.AbilityUse.REACTION, 1, dealt.damage(), dealt.taken()));
     }

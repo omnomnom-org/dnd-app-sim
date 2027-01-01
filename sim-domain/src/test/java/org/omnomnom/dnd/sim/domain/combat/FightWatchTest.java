@@ -228,6 +228,7 @@ class FightWatchTest {
         Recording watch = new Recording();
         Skirmish.heardBy(watch, OPEN, hero, nimble).turnOf(nimble, SPEED).attack(hero, nimble.attacks().getFirst());
         assertThat(watch.outcomes).containsExactly("hurt nimble hero 3", "saved hero nimble", "hurt hero nimble 4");
+        assertThat(watch.deeds).containsSubsequence("begin hero Rebuke true", "hurt 4", "end");
     }
 
     /** What comes to a creature as its turn starts comes after the turn is announced and before it has come. */
