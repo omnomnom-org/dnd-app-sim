@@ -187,11 +187,12 @@ High there), three at level 17, and four, three, four and two for a party of one
 ### The adventuring day
 
 A level's whole solo library in a row is no day, so the day is defined on its own: **one fight of each solo shape, in the
-order single, pack, swarm, mixed, each at the lowest difficulty at which the level's library has that shape**, with a
-short rest before every fight but the first. That is four fights at each of the four levels
-(`MartialCatalog.dayScenarios()`): the four `easy` scenarios at levels 5 and 11, the four `low` ones at level 17, whose
-library has no `easy` fight, and at level 3 `solo-l3-single-easy`, `solo-l3-pack-easy`, `solo-l3-swarm-low` and
-`solo-l3-mixed-low`.
+order single, pack, swarm, mixed, each at Easy, or at the lowest difficulty above Easy at which the rule can make that
+shape**, with a short rest before every fight but the first. The day does not go by the difficulties that the level's
+library lists, so a level whose library starts higher keeps its day. That is four fights at each of the four levels
+(`MartialCatalog.dayScenarios()`): the four `easy` ones at levels 5, 11 and 17, and at level 3 `solo-l3-single-easy`,
+`solo-l3-pack-easy`, `solo-l3-swarm-low` and `solo-l3-mixed-low`. The four of level 17 are in no library since library
+version 4 ([retired](#the-retired-scenarios-for-a-client-that-wants-one-back)); its day alone plays them.
 
 A short rest is what the 2024 rules make of it (since rules version 11; Short Rests and Hit Dice themselves are
 [not in the seed](hero-play.md#rules-that-are-not-in-the-seed)). The hero takes its own form if it is in another, and then:
@@ -528,7 +529,7 @@ difficulties at levels 3, 5 and 17.
 | 3 | solo-l3-single-easy, solo-l3-pack-easy, solo-l3-swarm-low, solo-l3-mixed-low | 7 of 12 | fighter 0.75, barbarian 0.63, rogue 0.06, ranger 0.00, paladin 0.19, monk 0.94, wizard 0.00, cleric 0.00, bard 0.00, sorcerer 0.00, warlock 0.44, druid 0.06 |
 | 5 | solo-l5-single-easy, solo-l5-pack-easy, solo-l5-swarm-easy, solo-l5-mixed-easy | 10 of 12 | fighter 1.00, barbarian 0.81, rogue 0.50, ranger 0.13, paladin 0.63, monk 1.00, wizard 0.25, cleric 0.00, bard 0.00, sorcerer 0.06, warlock 0.81, druid 0.06 |
 | 11 | solo-l11-single-easy, solo-l11-pack-easy, solo-l11-swarm-easy, solo-l11-mixed-easy | 11 of 12 | fighter 1.00, barbarian 1.00, rogue 0.81, ranger 0.81, paladin 1.00, monk 1.00, wizard 0.88, cleric 0.13, bard 0.00, sorcerer 1.00, warlock 0.94, druid 0.94 |
-| 17 | solo-l17-single-low, solo-l17-pack-low, solo-l17-swarm-low, solo-l17-mixed-low | 4 of 12 | fighter 0.56, barbarian 0.44, rogue 0.00, ranger 0.00, paladin 0.00, monk 0.06, wizard 0.00, cleric 0.00, bard 0.00, sorcerer 0.56, warlock 0.00, druid 0.00 |
+| 17 | solo-l17-single-easy, solo-l17-pack-easy, solo-l17-swarm-easy, solo-l17-mixed-easy | 11 of 12 | fighter 1.00, barbarian 1.00, rogue 0.50, ranger 0.25, paladin 0.88, monk 1.00, wizard 1.00, cleric 0.63, bard 0.00, sorcerer 1.00, warlock 0.69, druid 0.25 |
 
 ### What conditions changed
 
@@ -1349,12 +1350,14 @@ roster, map, budget or band was changed. The figures below are means of five set
   0.61, 0.76, 0.73 and 0.57 under version 25 on the sets before, and lone heroes 0.57, 0.65, 0.65 and 0.48 where they won
   0.53, 0.57, 0.66 and 0.52. At level 20, whose sets did not change and which has no band, lone heroes win 0.65 for 0.45 and
   parties 0.62 for 0.15.
-- **The day of level 17 is harder for most who could clear it.** Its fights are the `low` ones now. Over 400 days the
-  barbarian clears it 0.24 of the time where it cleared the `easy` day every time, the monk 0.26 for 0.99, and the rogue, the
-  paladin and the warlock, who cleared it 0.68, 0.54 and 0.57, hardly ever or never; the sorcerer, who never did, 0.70, and
-  the fighter 0.64 for 0.55. At levels 3, 5 and 11, whose days are the same fights as before, no build clears its day less
-  often by more than 0.03: at level 3 the fighter goes from 0.02 to 0.60 and the barbarian from 0.30 to 0.60, at level 5 the
-  fighter from 0.31 to 0.94, at level 11 the ranger from 0.41 to 0.85 and the druid from 0.33 to 0.90.
+- **The day keeps its fights.** It is made at Easy where the rule can make the shape, so level 17 still plays its `easy`
+  fights although its library starts at `low` now. Over 400 days no build clears its day less often than under version 25
+  by more than 0.03. At level 3 the fighter goes from 0.02 to 0.60 and the barbarian from 0.30 to 0.60, at level 5 the
+  fighter from 0.31 to 0.94, at level 11 the ranger from 0.41 to 0.85 and the druid from 0.33 to 0.90, and at level 17 the
+  sorcerer from 0.00 to 0.99, the wizard from 0.20 to 0.97, the fighter from 0.55 to 1.00, the cleric from 0.00 to 0.45,
+  the paladin from 0.54 to 0.77, the warlock from 0.57 to 0.71, the ranger from 0.02 to 0.25 and the druid from 0.00 to
+  0.24. A day of the `low` fights of level 17 would have been far harder: the barbarian 0.24, the monk 0.26, the rogue,
+  the paladin, the ranger, the cleric and the druid never or hardly ever.
 - **Power Word Kill** is kept for a creature it kills while another spell of a level is worth casting. Cast on the first turn
   at a creature above 100 Hit Points it was 12d12 for the turn and the only slot of level 9: a lone bard of level 20 won 0.11
   of its fights against the moderate single monster of that level, and wins 0.26 (400 runs).
@@ -1404,7 +1407,8 @@ that way. Of the hand-written fights the map is `open-field` unless said, and fo
 | `giant-pack` | 1 `fire-giant`, and 1 `troll` a party member |
 
 Thirteen ids were built by the rule at a difficulty that their level no longer has. Four are solo fights of level 17,
-on `open-field` (`pack` and `mixed` on `corridor-chokepoint`):
+on `open-field` (`pack` and `mixed` on `corridor-chokepoint`), which the [adventuring day](#the-adventuring-day) of that
+level still plays, although nobody can ask for one by its id:
 
 | Retired id | Enemies |
 |---|---|
@@ -1499,24 +1503,25 @@ moved the numbers. A library that is tuned to the heroes of the day is what this
 `OptimizerGoldenTest` asks that at each level some build of the golden input clears the adventuring day on some of its
 days and some build never does. The builds are all 192 of the input (48 a level, a fixed seed), so **choosing the inputs
 again changes nothing here**: the generator has no choice to make. A level at which every build clears the day, or none
-does, is a finding about the day at that level, and it is the likeliest of these checks to speak: under rules version 26
-it does. **None of the 48 builds of level 17 clears a day in the 8 days a case plays**, so the test is red there: the
-day of level 17 is made of `low` fights since library version 4, where it had `easy` ones. Played 200 days in place of
-8, 7 of the 48 clear one now and then, the best of them, a monk, a quarter of the time. At levels 3, 5 and 11, 10, 22
-and 32 builds clear a day. Until rules version 26 it was 5 at level 3 and 8 at level 17 (18 and 29 at levels 5 and 11).
-Under rules version 22 it was 3 at level 3 and 9 at level 17 (16 and 29 at levels 5 and 11). Until rules version 21 it
-was 7 at level 3, the four warlocks among them, and 8 at level 17. At level 17 it was 10 of 48 under rules version 17,
-with two warlocks that cleared one day in eight, 7 under rules version 15, 5 under version 14, 3 under versions 11 to
-13, the monks alone, 5 under version 10, before a short rest gave back Hit Dice in place of half the maximum, and 2
-under version 5.
+does, is a finding about the day at that level, and it is the likeliest of these checks to speak. Under rules version 26,
+10, 22, 32 and 21 builds clear a day at levels 3, 5, 11 and 17. Until rules version 26 it was 5 at level 3 and 8 at
+level 17 (18 and 29 at levels 5 and 11). Under rules version 22 it was 3 at level 3 and 9 at level 17 (16 and 29 at levels
+5 and 11). Until rules version 21 it was 7 at level 3, the four warlocks among them, and 8 at level 17. At level 17 it was
+10 of 48 under rules version 17, with two warlocks that cleared one day in eight, 7 under rules version 15, 5 under
+version 14, 3 under versions 11 to 13, the monks alone, 5 under version 10, before a short rest gave back Hit Dice in
+place of half the maximum, and 2 under version 5.
+
+The check spoke once, when library version 4 was made. The day then took each shape at the lowest difficulty of the
+level's library, and that of level 17 starts at `low` since that version: **none of its 48 builds cleared a day of `low`
+fights** in the 8 days a case plays (7 did now and then, played 200 days). The day was kept at Easy instead.
 
 1. If the change was not meant to move a fight, the test has found a bug: fix the code.
 2. If it was, run `./gradlew :sim-domain:scenarioCensus` and read "The adventuring day" (the day's four fights and
    which class builds clear a day) against the solo table of that level: it shows which of the four fights stops
    everybody, or nobody.
 3. Take that to the owner of the project with the change. The day has no knob of its own: it is one fight of each
-   solo shape at the lowest difficulty the level has, with a short rest between fights, and what may change is that
-   rule or what a short rest restores, by the owner's decision. A changed rule of the day changes
+   solo shape at Easy, or at the lowest difficulty above it that makes the shape, with a short rest between fights, and
+   what may change is that rule or what a short rest restores, by the owner's decision. A changed rule of the day changes
    `ScenarioLibrary.day`, raises `LibraryVersion.CURRENT`, and is recorded.
 
 Do not change the builds, the number of days a case plays or the assertion to make it pass.
