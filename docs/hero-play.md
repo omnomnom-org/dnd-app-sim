@@ -729,7 +729,8 @@ is not played.
 - **Graze** is what a miss does once the roll stands (a human's Heroic Inspiration comes first). The log shows the miss with
   its damage.
 - **Cleave** goes to the enemy beside the first that is within reach and has the fewest Hit Points, once in a turn,
-  whoever's turn it is. It costs nothing.
+  whoever's turn it is. It costs nothing. It does not pass over a creature that a Hypnotic Pattern holds, which it then
+  wakes: a barbarian who names the greataxe can cost its party that way.
 - **Tactical Master** (fighter 9) takes Sap for a target that nothing has sapped yet, and the weapon's own property
   otherwise, chosen before the roll. It comes with `RULES_26`: a hero whose masteries are named does not have it, as it has
   no Second Wind and no Action Surge.
