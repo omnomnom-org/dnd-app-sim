@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -91,14 +92,22 @@ class ScenarioTest {
         return plan.stream().map(MonsterTemplate::slug).toList();
     }
 
+    /**
+     * The shapes and difficulties that the rule makes no scenario of for a lone hero: nothing to buy, or nothing that the step
+     * below would not have bought. Whether one is left out does not hang on the other difficulties of the set.
+     */
+    private static final Set<String> SOLO_LEFT_OUT = Set.of("solo-l3-single-high", "solo-l3-swarm-easy", "solo-l3-mixed-easy",
+            "solo-l5-swarm-moderate", "solo-l5-mixed-moderate");
+
     @Test
     void everyLevelHasItsOwnLibraryInAllFourShapes() {
-        assertThat(library.get(3)).hasSize(13);
-        assertThat(library.get(5)).hasSize(14);
-        assertThat(library.get(11)).hasSize(12);
-        assertThat(library.get(17)).hasSize(12);
         for (int level : new int[] {3, 5, 11, 17}) {
             List<Scenario> set = library.get(level);
+            String prefix = "solo-l" + level + "-";
+            assertThat(set).extracting(Scenario::id).containsExactlyInAnyOrderElementsOf(Stream.of(Shape.values())
+                    .flatMap(shape -> ScenarioLibrary.difficulties(level).stream().map(d -> prefix + shape.code() + "-" + d.code()))
+                    .filter(id -> !SOLO_LEFT_OUT.contains(id))
+                    .toList());
             // No level plays another level's encounters: level 5 used to play the level 3 list.
             assertThat(set).isNotEmpty().allSatisfy(s -> {
                 assertThat(s.id()).isEqualTo("solo-l" + level + "-" + s.shape().code() + "-" + s.difficulty().code());

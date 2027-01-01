@@ -139,26 +139,31 @@ class EncounterDifficultyTest {
     void everyScenarioOfTheLibrariesRatesAsItsIdSays() {
         List<String> wrong = new ArrayList<>();
         List<String> seen = new ArrayList<>();
+        MonsterRoster roster = MonsterRoster.load(monsters, xpByCr);
+        int planned = 0;
         for (int level : IntStream.of(3, 5, 11, 17).toArray()) {
+            planned += EncounterRule.soloLibrary(roster, level, ScenarioLibrary.difficulties(level)).size();
             for (Scenario scenario : ScenarioLibrary.load(monsters, xpByCr, level)) {
-                rate(scenario.id(), party(1, level), scenario.plan(), seen, wrong);
+                rate(scenario.id(), scenario.shape(), party(1, level), scenario.plan(), seen, wrong);
             }
             for (int size = 1; size <= 6; size++) {
+                planned += EncounterRule.partyLibrary(roster, level, size, PartyScenarios.difficulties(level)).size();
                 for (PartyScenario scenario : PartyScenarios.load(monsters, xpByCr, size, level)) {
-                    rate(scenario.id() + " for " + size, party(size, level), scenario.plan(), seen, wrong);
+                    rate(scenario.id(), scenario.shape(), party(size, level), scenario.plan(), seen, wrong);
                 }
             }
         }
-        // 51 of a lone hero and 103 of the six party sizes.
-        assertThat(seen).hasSize(154);
+        assertThat(seen).isNotEmpty().hasSize(planned);
         assertThat(wrong).isEmpty();
     }
 
-    private static void rate(String id, List<Integer> levels, List<MonsterTemplate> enemies, List<String> seen, List<String> wrong) {
+    /** The id ends in its shape and its whole difficulty: "-pack-above-high" ends in "-high" as well. */
+    private static void rate(String id, Shape shape, List<Integer> levels, List<MonsterTemplate> enemies, List<String> seen,
+            List<String> wrong) {
         String code = rating(levels, enemies).code();
         seen.add(id);
-        if (!id.split(" ")[0].endsWith("-" + code)) {
-            wrong.add(id + " rates " + code);
+        if (!id.endsWith("-" + shape.code() + "-" + code)) {
+            wrong.add(id + " for " + levels.size() + " rates " + code);
         }
     }
 }
