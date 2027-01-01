@@ -63,6 +63,7 @@ class ActionFirstTest {
                     return api.moveMark(foe);
                 }),
                 deed("Steady Aim", (api, foe) -> api.steadyAim()),
+                deed("Second Wind", (api, foe) -> api.secondWind().isPresent()),
                 deed("a Dash for a Bonus Action", (api, foe) -> api.dashForBonusAction()),
                 deed("a Disengage for a Bonus Action", (api, foe) -> api.disengageForBonusAction()),
                 deed("taking the form of a Beast", (api, foe) -> api.takeForm()),
@@ -113,7 +114,8 @@ class ActionFirstTest {
                     .features(List.of(SteadyAimFeature::new, () -> new CunningActionFeature(true), () -> new WildShapeFeature(beast(), 5)))
                     .spellcasting(new SpellcastingSpec(Ability.CHA, List.of(new SpellcastingSpec.Slot(1, 1)), List.of(SpellCatalog.FIRE_BOLT),
                             List.of(SpellCatalog.HEX, SpellCatalog.HUNTERS_MARK, SpellCatalog.BURNING_HANDS), false))
-                    .resources(List.of(ResourceSpec.longRest(ResourceIds.SORCERY, 2), ResourceSpec.longRest(ResourceIds.WILD_SHAPE, 1))).build());
+                    .resources(List.of(ResourceSpec.longRest(ResourceIds.SORCERY, 2), ResourceSpec.longRest(ResourceIds.WILD_SHAPE, 1),
+                            ResourceSpec.longRest(ResourceIds.SECOND_WIND, 2))).build());
             Combatant foe = new Combatant(spec("foe", Side.ENEMY, new Cell(8, 5)).build());
             if (oneOfTheTwo) {
                 hero.applyEffect(EffectSpec.of("dretch", "Fetid Cloud", Ending.OPEN).limiting(Limits.NONE.withActionOrBonus()));

@@ -1,6 +1,7 @@
 package org.omnomnom.dnd.sim.application.encounter;
 
 import java.util.List;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -56,8 +57,8 @@ final class HeroResolver {
     /** What a hero is played as, and the catalog it is built from. */
     record Played(Genome genome, MartialCatalog catalog) {}
 
-    /** The background, feats and magic items of a hero, as the domain holds them. */
-    record Picked(FeatChoices feats, ItemChoices items) {}
+    /** The background, feats, magic items and weapon masteries of a hero, as the domain holds them. */
+    record Picked(FeatChoices feats, ItemChoices items, Set<String> masteries) {}
 
     /**
      * @param id the id the hero fights under
@@ -66,7 +67,8 @@ final class HeroResolver {
      */
     static Resolved resolve(PartyMemberSpec.Hero spec, String id, String scope, MartialCatalog level) {
         Played hero = played(spec, scope, level, () -> new Picked(
-                HeroFeatCheck.choicesOf(spec), HeroItemCheck.choicesOf(spec, level.items())));
+                HeroFeatCheck.choicesOf(spec), HeroItemCheck.choicesOf(spec, level.items()),
+                HeroMasteryCheck.choicesOf(spec)));
         Genome played = hero.genome();
         MartialCatalog own = hero.catalog();
         HeroView view = view(spec, played, own, Genomes.build(played, own, id));
@@ -78,9 +80,10 @@ final class HeroResolver {
     }
 
     /**
-     * What the hero is played as, or the refusal of what it names beside its background, feats and magic items.
+     * What the hero is played as, or the refusal of what it names beside its background, feats, magic items and weapon
+     * masteries.
      *
-     * @param picked its background, feats and items, asked only for a hero whose class is known
+     * @param picked its background, feats, items and masteries, asked only for a hero whose class is known
      */
     static Played played(PartyMemberSpec.Hero spec, String scope, MartialCatalog level, Supplier<Picked> picked) {
         GenomeInput given = spec.genome();
@@ -111,6 +114,11 @@ final class HeroResolver {
     private static HeroView view(PartyMemberSpec.Hero spec, Genome played, MartialCatalog own, Combatant hero) {
         HeroView view = HeroViews.of(spec, played, own, hero);
         HeroFidelity features = HeroViews.features(spec, played.classSlug(), own);
+        if (spec.namesMasteries()) {
+            MasteryReport.Told told = MasteryReport.of(spec, own, view, hero, features);
+            features = told.features();
+            view = view.withMasteries(told.masteries(), told.notes(), FidelityReport.of(features, FidelityReport.Feats.NONE));
+        }
         FidelityReport.Feats feats = FidelityReport.Feats.NONE;
         if (spec.namesFeats()) {
             FeatReport.Told told = FeatReport.of(spec, played, own, view);
@@ -146,18 +154,18 @@ final class HeroResolver {
     }
 
     /**
-     * The catalog the hero is built from: its level's, with its own scores, spells, background, feats, magic items and
-     * species in the kit of its class if it has any of them.
+     * The catalog the hero is built from: its level's, with its own scores, spells, background, feats, magic items,
+     * species and weapon masteries in the kit of its class if it has any of them.
      */
     private static MartialCatalog catalogOf(PartyMemberSpec.Hero spec, MartialCatalog level, Picked named) {
         SpellPicks picks = picksOf(spec);
         if (spec.abilityScores() == null && spec.baseScores() == null && picks == null && !spec.namesFeats()
-                && !spec.namesItems() && !spec.namesSpecies()) {
+                && !spec.namesItems() && !spec.namesSpecies() && named.masteries().isEmpty()) {
             return level;
         }
         BuildClass c = spec.genome().classSlug();
         HeroChoices choices = new HeroChoices(spec.abilityScores(), picks, named.feats(), spec.baseScores(), named.items(),
-                HeroSpeciesCheck.chosen(spec, level.kitFor(c).spellRules()::spell));
+                HeroSpeciesCheck.chosen(spec, level.kitFor(c).spellRules()::spell), named.masteries());
         return level.with(c, level.kitFor(c).with(choices));
     }
 

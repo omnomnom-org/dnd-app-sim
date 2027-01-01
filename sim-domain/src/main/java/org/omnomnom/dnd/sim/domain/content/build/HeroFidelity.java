@@ -77,6 +77,21 @@ public record HeroFidelity(
         return judged(held.stream().filter(aside.negate()).toList(), stands);
     }
 
+    /**
+     * The same hero with one of its rows graded anew. A row that left what it misses to that one ({@code with}) says it
+     * itself again, as the new text of that one does not say it.
+     */
+    public HeroFidelity regraded(FeatureFidelity anew) {
+        return judged(held.stream().map(row -> regraded(row, anew)).toList());
+    }
+
+    private static FeatureFidelity regraded(FeatureFidelity row, FeatureFidelity anew) {
+        if (row.slug().equals(anew.slug())) {
+            return anew;
+        }
+        return anew.slug().equals(row.with()) ? row.standingAlone() : row;
+    }
+
     private static HeroFidelity judged(List<FeatureFidelity> held, Instead... stands) {
         List<FeatureFidelity> gaps = new ArrayList<>(held.stream().filter(row -> row.gap() != null).toList());
         gaps.sort(Comparator.comparing((FeatureFidelity row) -> row.gap() != FeatureFidelity.Weight.MAIN)

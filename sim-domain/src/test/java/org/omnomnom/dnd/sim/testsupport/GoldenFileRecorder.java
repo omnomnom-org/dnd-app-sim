@@ -9,12 +9,15 @@ import org.omnomnom.dnd.sim.domain.combat.FightGoldens;
 import org.omnomnom.dnd.sim.domain.content.build.SheetGoldens;
 import org.omnomnom.dnd.sim.domain.opt.OptimizerGoldens;
 import org.omnomnom.dnd.sim.domain.opt.evaluation.EvaluatorGoldens;
+import org.omnomnom.dnd.sim.domain.opt.genome.StandardBuildGoldens;
 import org.omnomnom.dnd.sim.domain.scenario.LibraryGoldens;
 
 /**
  * Records this module's golden files: runs the engine on the inputs in {@code src/test/resources/reference} and writes
  * what it produces to {@code src/test/resources/golden}, for the golden tests to compare with from then on. The
- * documents are built by the code the tests use, and the same engine always writes the same bytes.
+ * documents are built by the code the tests use, and the same engine always writes the same bytes. It also writes
+ * {@code docs/api/standard-builds.json}, the standard characters ({@link StandardBuildGoldens}); the web page keeps a
+ * copy of that file and takes it again with its {@code scripts/sync-standard-builds.sh}.
  *
  * <pre>
  * ./gradlew :sim-domain:recordGoldenFiles
@@ -36,14 +39,17 @@ public final class GoldenFileRecorder {
     private GoldenFileRecorder() {}
 
     public static void main(String[] args) throws IOException {
-        if (args.length == 0 || (args[0].equals(FIGHT_OPTION) && args.length == 1)) {
-            throw new IllegalArgumentException("usage: <directory of the golden files> | " + FIGHT_OPTION + " <name>...");
+        if (args.length < 2) {
+            throw new IllegalArgumentException(
+                    "usage: <directory of the golden files> <docs/api> | " + FIGHT_OPTION + " <name>...");
         }
         try (SqliteContentSource source = SqliteContentSource.open()) {
             if (args[0].equals(FIGHT_OPTION)) {
                 writeLogs(Arrays.asList(args).subList(1, args.length), source);
             } else {
                 recordInto(Path.of(args[0]), source);
+                // After the golden files: where one of them is refused, nothing is written.
+                GoldenFile.write(Path.of(args[1]), StandardBuildGoldens.FILE, StandardBuildGoldens.document(source));
             }
         }
     }

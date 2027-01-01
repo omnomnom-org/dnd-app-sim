@@ -201,7 +201,7 @@ final class WeaponAttackResolver {
      */
     private AttackResult rolled(Combatant self, AttackParams params, String label, Source source, TurnResources turn) {
         AttackResult first = AttackResolver.resolveAttack(ctx.rng().stream(label), params);
-        if (first.hit() || source != Source.ACTION || turn == null || turn.hasAnotherAttack(self.extraAttacks())) {
+        if (first.hit() || source != Source.ACTION || turn == null || turn.hasAnotherAttack(self)) {
             return first;
         }
         return rolls.againAfterAMiss(self, params, label).orElse(first);

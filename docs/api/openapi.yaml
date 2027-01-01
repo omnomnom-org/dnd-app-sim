@@ -949,7 +949,7 @@ components:
           maximum: 20
           description: |
             The level of the hero. `name`, `role`, `abilityScores`, `baseScores`, `spells`, `background`, `feats`,
-            `items` and `species` need it (`422 level-required`).
+            `items`, `species` and `masteries` need it (`422 level-required`).
         name:
           type: string
           minLength: 1
@@ -1004,6 +1004,29 @@ components:
           description: |
             The species of the hero. Left out or `null`: none, and no traits. `/api/v1/optimize`, `/api/v1/evaluate` and
             campaigns refuse it.
+        masteries:
+          type: [array, 'null']
+          maxItems: 6
+          description: |
+            The weapons whose mastery property the hero uses, by the names of the SRD's weapons (`Longsword`): the
+            whole list, never topped up. Left out, `null` or empty: none. Every weapon of the SRD may be named. A
+            property is played only for a weapon that the hero carries: the one of `GET /api/v1/content/weapons` that the
+            hero fights with, and the second weapon that the class adds to it (a fighter or paladin with a melee weapon
+            has a Javelin, which that answer does not list). `hero.masteries` says of each name whether it is `played`.
+            A property is played when the hero attacks with that weapon; Nick is not played. Tactical Master, Second
+            Wind and Action Surge stay unplayed.
+
+            A barbarian may name 2 (3 from level 4, 4 from level 10), melee weapons only; a fighter 3 (4 from level 4,
+            5 from 10, 6 from 16); a paladin, ranger or rogue 2; the last three only weapons the class is proficient
+            with, Bracers of Archery counted. Fewer may be named. No feat adds to the number.
+
+            What cannot be had is refused with `422`, every fault of the party at once, at most 10, together with the
+            faults of feats, gear and items: `unknown-weapon`, `mastery-not-allowed` and `duplicate-mastery`
+            (`party[1].masteries[0]`), `too-many-masteries` and `class-has-no-masteries` (`party[1].masteries`). A list
+            longer than 6 or a name longer than 40 characters is `400 invalid-request`, a value of the wrong type
+            `400 malformed-json`. `/api/v1/optimize`, `/api/v1/evaluate` and campaigns refuse the field.
+          items: { type: string, maxLength: 40 }
+          examples: [[Longsword, Javelin, Warhammer]]
     HeroSpeciesChoice:
       type: object
       description: |
@@ -1658,6 +1681,18 @@ components:
         species:
           $ref: '#/components/schemas/HeroSpecies'
           description: Left out if the member named none.
+        masteries:
+          type: array
+          description: The weapons named in the member's `masteries`, in the order sent. Left out if none was.
+          items: { $ref: '#/components/schemas/HeroMastery' }
+    HeroMastery:
+      type: object
+      required: [weapon, property, played]
+      additionalProperties: false
+      properties:
+        weapon: { type: string }
+        property: { type: string, enum: [cleave, graze, nick, push, sap, slow, topple, vex] }
+        played: { type: boolean, description: Whether the hero attacks with the weapon and the property is then played. }
     HeroSpecies:
       type: object
       required: [species, name]
@@ -1761,6 +1796,7 @@ components:
         fightingStyle: { $ref: '#/components/schemas/ValueSource' }
         spells: { $ref: '#/components/schemas/ValueSource' }
         species: { $ref: '#/components/schemas/ValueSource' }
+        masteries: { $ref: '#/components/schemas/ValueSource' }
     HeroNote:
       type: object
       description: |
@@ -1773,7 +1809,8 @@ components:
         have `increase-lost` (a raise fell on a score at its maximum), `feat-unexplained` (a feat from `other`),
         `no-background` and `style-already-held` (the class gives the Fighting Style of a named feat without it). A hero
         with items may also have `item-not-worn-instead` (an armor, shield or weapon that is not played: the text says
-        what they fight with) and `armor-changed` (an item changed the armor worn).
+        what they fight with) and `armor-changed` (an item changed the armor worn). With `masteries`, `unusual` also
+        says that a weapon named is not carried, or that the list leaves out the weapon the hero fights with.
         `field` names the field of `hero` it is about, or `role`.
       required: [field, code, text]
       properties:

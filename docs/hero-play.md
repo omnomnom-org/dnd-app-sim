@@ -684,7 +684,10 @@ ends with a fall ends, its Rage included. **The optimizer does not count what it
 
 ## Habits that lie idle
 
-A hero's build carries `HeroHabits`: which of four ways of casting, and whether the weapon masteries, the engine plays for them. Every hero is built with
+A person can name the weapons a hero has mastered (below). That is all of these habits a request reaches.
+
+A hero's build carries `HeroHabits`: which of four ways of casting, and whether the weapon masteries and a fighter's Second Wind
+and Action Surge, the engine plays for them. Every hero is built with
 `HeroHabits.RULES_25`, which has none of them, and only a test or a measurement builds one with `HeroHabits.RULES_26`, which
 has all of them: no request, page or option does. The rest of this document says what heroes do; this section says what they
 would do under `RULES_26`, which rules version 26 is to turn on.
@@ -703,14 +706,17 @@ would do under `RULES_26`, which rules version 26 is to turn on.
 - **Circle Spells.** A druid has the spells of the Arid land that the engine plays: Fire Bolt and Burning Hands from level 3,
   Fireball from 5, Blight from 7. No land can be chosen.
 - **Weapon masteries** (below).
+- **Second Wind and Action Surge** (below).
 
 ### Weapon masteries
 
-No hero has them yet: they come with the next rules version. Under `RULES_26` a fighter (3 kinds of weapon, then 4, 5 and 6
+Unless its member names them, no hero has them yet: they come with the next rules version. A member with a level may send
+`masteries`, the weapons whose property the hero uses ([the field](api/openapi.yaml)); that list is the whole of it and is
+played now, under either set of habits, when the hero attacks with a weapon of it. Under `RULES_26` a fighter (3 kinds of weapon, then 4, 5 and 6
 from levels 4, 10 and 16), a barbarian (2, 3 from level 4 and 4 from level 10, melee weapons only) and a paladin, ranger or
 rogue (2) can use the mastery property of the weapons they have learned. They learn what they carry first and then a fixed
-row, until the number is full. A build may name the kinds itself, which counts under either set of habits; no request can.
-Monsters and monks have no mastery, and Nick is not played.
+row, until the number is full. A list that a person names is never topped up. Monsters and monks have no mastery, and Nick
+is not played.
 
 - **Sap, Vex, Slow** are put on the target after everything else the hit does. Two Slows take 10 feet off, not 20; a
   goliath's Frost's Chill goes by a name of its own and takes 10 more.
@@ -718,15 +724,36 @@ Monsters and monks have no mastery, and Nick is not played.
 - **Push** moves a Large or smaller creature, and only with the last attack of a turn of the wielder's own: an earlier one
   might put the target out of reach, and one on an Opportunity Attack would move a creature off its walk. The limit of size
   is in the rule, but the engine still gives every monster the size Medium, so it does not bite yet. The real sizes come
-  with the rules version that gives heroes the masteries.
+  with the rules version that gives heroes the masteries. None of the weapons a hero can carry has Push or Topple, so no
+  request reaches either.
 - **Graze** is what a miss does once the roll stands (a human's Heroic Inspiration comes first). The log shows the miss with
   its damage.
 - **Cleave** goes to the enemy beside the first that is within reach and has the fewest Hit Points, once in a turn,
-  whoever's turn it is. It costs nothing.
+  whoever's turn it is. It costs nothing. It passes over a creature that damage would free, such as one under a
+  [Hypnotic Pattern](#creatures-that-cannot-act-and-hypnotic-pattern); with nobody else there is no Cleave, and the one of the
+  turn is still to be had.
 - **Tactical Master** (fighter 9) takes Sap for a target that nothing has sapped yet, and the weapon's own property
-  otherwise, chosen before the roll.
+  otherwise, chosen before the roll. It comes with `RULES_26`: a hero whose masteries are named does not have it, as it has
+  no Second Wind and no Action Surge.
 
 Damage that a creature answers with its Reaction is answered when the whole attack is over, a Cleave included.
+
+### Second Wind and Action Surge
+
+No hero has them yet: they come with the next rules version. Under `RULES_26` a fighter has Second Wind (2 uses, 3 from level
+4 and 4 from level 10; a Short Rest gives one back, a Long Rest all) and from level 2 Action Surge (1 use, 2 from level 17, all
+back on either rest). Tactical Shift and Tactical Mind are not played, and no monster has either feature.
+
+- **Second Wind** is a Bonus Action that heals 1d10 plus the fighter's level. The policy takes it once at least 5 plus the level
+  in Hit Points are missing, right after Lay on Hands and so ahead of everything else the Bonus Action could go to: a hurt orc
+  does not rush, and a hurt goliath does not jump. The optimizer does not count it as healing.
+- **Action Surge** is taken as soon as the attacks of the action are made and an enemy worth attacking is within the range of the
+  main weapon or a walk away, on the first turn that has one: no use is saved. Never twice on a turn, and a turn whose action
+  went to something else (a Dash) gets none.
+- **The further action is an Attack action of its own.** It has its Extra Attacks and one Breath Weapon, so a dragonborn can
+  breathe a second time on that turn. It is not the Magic action: no spell that takes the action is cast with it.
+- **What comes once in a turn stays once**: a Sneak Attack, a Cleave. A Push waits for the last attack of the surge, and so does
+  whatever else asks for the last attack of a turn.
 
 ## Rules that are not in the seed
 
@@ -867,7 +894,8 @@ reactions, and die at 0 Hit Points. For heroes that means as well:
   Defense style, which are not in the seed: 0.00 / −0.01 / −0.04 / −0.01 and +0.01 / −0.01 / −0.04 / −0.01. A tank that stays beside the
   wizard and does not go to the enemy: −0.06 / −0.08 / −0.15 / −0.08. What makes a monster stay with the tank is that the tank
   is [worth hitting](#what-a-hit-adds).
-- No hero has Weapon Mastery yet ([it lies idle](#weapon-masteries)). A rogue that aims gets nothing from the rapier's Vex.
+- A hero whose member names no masteries has none ([it lies idle](#weapon-masteries)). A rogue that names the rapier and
+  aims gets nothing from its Vex.
 - After falling back on what reaches, a creature still closes in on what it had chosen, by the movement policy's
   rules, and may take an opportunity attack it can afford on the way.
 - A druid takes no form for the Temporary Hit Points alone, for the Armor Class or the Speed, or to get nearer to somebody it cannot

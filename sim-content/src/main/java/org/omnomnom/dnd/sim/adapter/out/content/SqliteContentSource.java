@@ -198,6 +198,14 @@ public final class SqliteContentSource implements ContentSource, AutoCloseable {
     // ---- equipment and classes -----------------------------------------------------------------
 
     @Override
+    public synchronized List<WeaponInfo> weapons() {
+        return query("SELECT e.equipmentName n FROM Weapon w JOIN Equipment e USING (equipmentID) ORDER BY e.equipmentName",
+                rs -> rs.getString("n")).stream()
+                .map(this::weapon)
+                .toList();
+    }
+
+    @Override
     public synchronized WeaponInfo weapon(String name) {
         record Row(String name, String category, String range, int dc, int ds, int dt, Integer vc, Integer vs, Integer rn, Integer rl,
                 String mastery) {}

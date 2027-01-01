@@ -417,6 +417,43 @@ class WeaponMasteriesTest {
         assertThat(foe.position()).isEqualTo(at(8, 5));
     }
 
+    private static final ResourceSpec A_SURGE = new ResourceSpec(ResourceIds.ACTION_SURGE, 2, Recharge.FULL, Recharge.FULL);
+
+    /** With an Action Surge to come, the last attack of the Attack action is not the last of the turn. */
+    @Test
+    void aPushWaitsForTheLastAttackOfAnActionSurge() {
+        Combatant hero = wielder(it -> it.extraAttacks(1).resources(List.of(A_SURGE)));
+        Combatant foe = beside();
+        Skirmish fight = fight(hero, foe);
+        TurnApi turn = fight.turnOf(hero, 30);
+
+        assertThat(turn.attack(foe, blade(Mastery.PUSH))).isPresent();
+        assertThat(turn.attack(foe, blade(Mastery.PUSH))).isPresent();
+        assertThat(foe.position()).as("the surge is still to come").isEqualTo(at(6, 5));
+
+        assertThat(turn.actionSurge()).isTrue();
+        assertThat(turn.attack(foe, blade(Mastery.PUSH))).isPresent();
+        assertThat(foe.position()).isEqualTo(at(6, 5));
+
+        assertThat(turn.attack(foe, blade(Mastery.PUSH))).isPresent();
+        assertThat(foe.position()).as("the second use of the day is none of this turn").isEqualTo(at(8, 5));
+    }
+
+    @Test
+    void oneTurnHasOneCleaveWithAnActionSurgeToo() {
+        Combatant hero = wielder(it -> it.resources(List.of(A_SURGE)));
+        Combatant first = beside();
+        Combatant second = foe("second", at(6, 6));
+        Skirmish fight = fight(hero, first, second);
+        TurnApi turn = fight.turnOf(hero, 30);
+        assertThat(turn.attack(first, blade(Mastery.CLEAVE))).isPresent();
+        assertThat(turn.actionSurge()).isTrue();
+
+        assertThat(turn.attack(first, blade(Mastery.CLEAVE))).isPresent();
+
+        assertThat(attacks(fight)).hasSize(3);
+    }
+
     @Test
     void anOpportunityAttackPushesNobodyOffItsWalk() {
         AttackProfile hammer = blade(Mastery.PUSH);
@@ -746,6 +783,62 @@ class WeaponMasteriesTest {
         attack(fight, hero, first, blade(Mastery.CLEAVE));
 
         assertThat(targets(fight)).containsExactly(FOE, "free");
+    }
+
+    private static void holdUntilDamaged(Combatant c) {
+        c.applyEffect(EffectSpec.of("caster", "Hypnotic Pattern", Ending.OPEN, Condition.INCAPACITATED)
+                .limiting(Limits.NONE.endingOnDamage()));
+    }
+
+    /** To hit a creature under a Hypnotic Pattern is to wake it, and nobody has to make the second attack of a Cleave. */
+    @Test
+    void aCleavePassesOverASleeperToOneWithMoreHitPoints() {
+        Combatant hero = wielder();
+        Combatant first = beside();
+        Combatant sleeper = foe("sleeper", at(6, 6));
+        Combatant awake = foe("awake", at(6, 4));
+        sleeper.setHp(10);
+        holdUntilDamaged(sleeper);
+        Skirmish fight = fight(hero, first, sleeper, awake);
+
+        attack(fight, hero, first, blade(Mastery.CLEAVE));
+
+        assertThat(targets(fight)).containsExactly(FOE, "awake");
+        assertThat(sleeper.heldUntilDamaged()).isTrue();
+    }
+
+    @Test
+    void aHitBesideSleepersOnlyLeavesTheCleaveOfTheTurn() {
+        Combatant hero = wielder(it -> it.extraAttacks(1));
+        Combatant byTheSleeper = foe("by-the-sleeper", at(4, 5));
+        Combatant sleeper = foe("sleeper", at(4, 6));
+        Combatant first = beside();
+        Combatant second = foe("second", at(6, 6));
+        holdUntilDamaged(sleeper);
+        Skirmish fight = fight(hero, byTheSleeper, sleeper, first, second);
+        TurnApi turn = fight.turnOf(hero, 30);
+
+        assertThat(turn.attack(byTheSleeper, blade(Mastery.CLEAVE))).isPresent();
+        assertThat(turn.attack(first, blade(Mastery.CLEAVE))).isPresent();
+
+        assertThat(targets(fight)).containsExactly("by-the-sleeper", FOE, "second");
+    }
+
+    /** What damage does not end is no reason to leave a creature alone: it is as good a target as it gets. */
+    @ParameterizedTest
+    @EnumSource(value = Condition.class, names = {"PARALYZED", "STUNNED", "PRONE", "INCAPACITATED"})
+    void aCreatureHeldBySomethingThatDamageDoesNotEndIsStillCleaved(Condition condition) {
+        Combatant hero = wielder();
+        Combatant first = beside();
+        Combatant held = foe("held", at(6, 6));
+        Combatant other = foe("other", at(6, 4));
+        held.setHp(10);
+        held.applyEffect(EffectSpec.of("caster", "Hold Person", Ending.OPEN, condition));
+        Skirmish fight = fight(hero, first, held, other);
+
+        attack(fight, hero, first, blade(Mastery.CLEAVE));
+
+        assertThat(targets(fight)).containsExactly(FOE, "held");
     }
 
     @Test

@@ -29,6 +29,12 @@ public final class ResourceIds {
     /** The fighter's failed saves of a day that it can roll again. */
     public static final String INDOMITABLE = "indomitable";
 
+    /** A fighter's uses of Second Wind. */
+    public static final String SECOND_WIND = "second-wind";
+
+    /** A fighter's uses of Action Surge. */
+    public static final String ACTION_SURGE = "action-surge";
+
     /**
      * How often the barbarian has used Relentless Rage since its last rest, which sets its DC. The seed limits the uses by nothing
      * else: the pool holds more than a save can be made against ({@link #RELENTLESS_RAGE_USES}).
