@@ -224,7 +224,7 @@ class StoryFightTest {
             List<Integer> opened = story.facts().stream()
                     .filter(f -> f.kind().equals("open") && f.a().equals(name))
                     .map(Story.Fact::n)
-                    .reduce(NONE, (a, b) -> added(a, b));
+                    .reduce(NONE, StoryFightTest::added);
             assertWithin(opened, node.firstTurn(), "openings of " + name);
         });
         facts.get("landed").forEach((pair, n) -> assertWithin(n, facts.get("open").get(pair), "landed " + pair));

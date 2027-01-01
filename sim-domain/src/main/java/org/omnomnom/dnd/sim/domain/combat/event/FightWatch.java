@@ -31,6 +31,12 @@ public interface FightWatch extends EventSink {
         DEAD
     }
 
+    /**
+     * The turn of {@code who} begins: told before anything comes to it as it starts, such as the damage of a lasting effect or
+     * what its own features restore. {@link #turnCame} follows.
+     */
+    default void turnAhead(String who) {}
+
     /** The order has reached {@code who} while the fight goes on. Told once for every such turn, before anything is done in it. */
     default void turnCame(String who, TurnFate fate) {}
 
@@ -49,6 +55,15 @@ public interface FightWatch extends EventSink {
     /** {@code by} casts a spell that is no help to anybody, or uses an ability that forces a save: a deed against the other side. */
     default void aimedAtFoes(String by) {}
 
+    /** An attack of {@code by} on {@code on} has missed. What it does all the same is told by {@link #hurt} afterwards. */
+    default void missed(String by, String on) {}
+
+    /**
+     * {@code on} has succeeded on the saving throw against a spell, an ability or a strike back of {@code by}. What it takes
+     * all the same is told by {@link #hurt} afterwards. Not told of a save against what a hit brings besides its damage.
+     */
+    default void saved(String by, String on) {}
+
     /**
      * From here to the matching {@link #deedEnds}, what {@code by} does to Hit Points is done by {@code deed}. One deed can be
      * under way inside another: the burst of a creature that an attack kills, a Reaction, damage that a move brings on.
@@ -62,6 +77,12 @@ public interface FightWatch extends EventSink {
      * {@code on} is proof against, nor of what only gives {@code by} Advantage on its own next attack roll against it.
      */
     default void tookHold(String by, String on) {}
+
+    /**
+     * {@code who} spends its Reaction. Told before what it does with it, which is the next deed of {@code who} that begins or
+     * is used. Not every such deed has an event that says it cost a Reaction: a spell cast as one has none.
+     */
+    default void reacted(String who) {}
 
     /** The deed that began last is over. */
     default void deedEnds() {}
@@ -99,4 +120,14 @@ public interface FightWatch extends EventSink {
      * @param wasDown whether it was at 0 Hit Points before
      */
     default void healed(String healer, String target, int amount, boolean wasDown) {}
+
+    /**
+     * {@code who} has Hit Points back by what is no use of anything, such as Regeneration or a natural 20 on a death saving
+     * throw. A watch that does not ask for the cause is told it as any other healing.
+     *
+     * @param cause the name a person reads for what gave them
+     */
+    default void restored(String who, String cause, int amount, boolean wasDown) {
+        healed(who, who, amount, wasDown);
+    }
 }

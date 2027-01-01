@@ -10,6 +10,7 @@ import java.util.stream.Collectors;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.FightWatch;
+import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.core.Side;
 
@@ -39,7 +40,7 @@ final class StoryOpenings implements StoryUses.Listener {
     private static Set<String> marksOf(Combatant c) {
         return c.spells().stream()
                 .filter(spell -> spell.kind() instanceof SpellKind.Mark)
-                .map(spell -> spell.name())
+                .map(Spell::name)
                 .collect(Collectors.toSet());
     }
 

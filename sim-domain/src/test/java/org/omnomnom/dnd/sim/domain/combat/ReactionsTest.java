@@ -6,6 +6,8 @@ import static org.omnomnom.dnd.sim.domain.combat.Skirmish.at;
 import static org.omnomnom.dnd.sim.domain.combat.Skirmish.foe;
 import static org.omnomnom.dnd.sim.domain.combat.Skirmish.hero;
 
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /** One reaction a round for each creature: spent when used, back at the start of the creature's own turn. */
@@ -41,6 +43,17 @@ class ReactionsTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("spender");
         assertThat(reactions.available(spender)).isFalse();
+    }
+
+    @Test
+    void theListenerHearsEachReactionThatIsSpentAndNoneThatIsRefused() {
+        List<String> heard = new ArrayList<>();
+        Reactions reactions = new Reactions(heard::add);
+        Combatant spender = foe("spender", at(0, 0));
+        reactions.spend(spender);
+
+        assertThatThrownBy(() -> reactions.spend(spender)).isInstanceOf(IllegalStateException.class);
+        assertThat(heard).containsExactly("spender");
     }
 
     @Test

@@ -227,6 +227,10 @@ final class SpellSaves {
 
     private SaveResult savesAgainst(Cast c, Combatant victim, SavingThrow asked) {
         String label = c.self().id() + ":" + c.spell().id() + ":" + victim.id() + Rolls.SAVE_SUFFIX;
-        return rolls.save(label, victim, asked, c.spell().id() + ":" + c.self().id());
+        SaveResult save = rolls.save(label, victim, asked, c.spell().id() + ":" + c.self().id());
+        if (save.success()) {
+            ctx.saved(c.self().id(), victim.id());
+        }
+        return save;
     }
 }

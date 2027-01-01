@@ -11,6 +11,7 @@ import org.omnomnom.dnd.sim.application.content.ContentService;
 import org.omnomnom.dnd.sim.application.encounter.ChallengeView;
 import org.omnomnom.dnd.sim.application.encounter.EncounterResult;
 import org.omnomnom.dnd.sim.application.encounter.Story;
+import org.omnomnom.dnd.sim.application.encounter.ToldFight;
 import org.omnomnom.dnd.sim.application.encounter.HeroView;
 import org.omnomnom.dnd.sim.application.evaluation.EvaluationService;
 import org.omnomnom.dnd.sim.application.job.JobView;
@@ -74,6 +75,10 @@ public final class SimJacksonModule extends SimpleModule {
         setMixInAnnotation(EncounterResult.MemberStats.class, OmitNulls.class);
         setMixInAnnotation(Genome.class, GenomeMixin.class);
         setMixInAnnotation(EncounterResult.class, EncounterResultMixin.class);
+        // Only a lost turn that somebody took says who, and only a hold that the log names a cause of says with what.
+        setMixInAnnotation(ToldFight.Turn.class, ToldTurnMixin.class);
+        setMixInAnnotation(ToldFight.LostTo.class, OmitNulls.class);
+        setMixInAnnotation(ToldFight.Hit.class, ToldHitMixin.class);
         setMixInAnnotation(HeroView.ClassEntry.class, OfClassMixin.class);
         setMixInAnnotation(HeroView.SpellEntry.class, SpellEntryMixin.class);
         // Only a hero with Magical Discoveries has a source for them.
@@ -163,6 +168,29 @@ public final class SimJacksonModule extends SimpleModule {
 
         @JsonInclude(JsonInclude.Include.NON_NULL)
         abstract Story story();
+
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        abstract List<ToldFight> storyFights();
+    }
+
+    /** A turn says that its creature died in it of its own roll only where it did. */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    abstract static class ToldTurnMixin {
+        @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+        abstract boolean died();
+    }
+
+    /** A hit says that it missed, was saved against or cost a death saving throw only where it did or was. */
+    abstract static class ToldHitMixin {
+        @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+        abstract int failedSaves();
+
+
+        @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+        abstract boolean missed();
+
+        @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+        abstract boolean saved();
     }
 
     abstract static class OfClassMixin {

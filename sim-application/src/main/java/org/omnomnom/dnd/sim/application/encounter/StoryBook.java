@@ -134,7 +134,7 @@ final class StoryBook {
     }
 
     /** A fight without a winner in which no hero is left standing, both sides beaten at once, is a lost one. */
-    private static int step(List<Combatant> fighters, Side winner) {
+    static int step(List<Combatant> fighters, Side winner) {
         List<Combatant> heroes = fighters.stream().filter(c -> c.side() == Side.PARTY).toList();
         if (winner == Side.PARTY) {
             if (heroes.stream().anyMatch(Combatant::dead)) {

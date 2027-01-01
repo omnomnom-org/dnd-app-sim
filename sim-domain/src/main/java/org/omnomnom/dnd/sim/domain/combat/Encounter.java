@@ -176,6 +176,7 @@ public final class Encounter {
     }
 
     private void takeTurn(Combatant c) {
+        ctx.turnAhead(c.id());
         if (c.dead()) {
             ctx.turnOfTheDead(c.id());
             turnStarts(c);
@@ -240,7 +241,7 @@ public final class Encounter {
         for (Feature f : c.features()) {
             amount += f.startOfTurnHealing(c);
         }
-        int healed = amount > 0 ? resolvers.effects().heal(c, c, amount) : 0;
+        int healed = amount > 0 ? resolvers.effects().restore(c, amount, "Regeneration") : 0;
         if (healed > 0) {
             ctx.log(new CombatEvent.Heal(c.id(), c.id(), healed));
         }
@@ -253,7 +254,7 @@ public final class Encounter {
         DeathSaveOutcome out = resolvers.deathSave(c);
         ctx.log(CombatEvent.DeathSave.rolled(c.id(), out.d20(), out.bonus(), out.success()));
         if (out.revived()) {
-            ctx.healed(c.id(), c.id(), c.hp(), true);
+            ctx.restored(c.id(), "Death Saving Throw", c.hp(), true);
             resolvers.effects().liesProne(c);
         }
         if (out.died()) {

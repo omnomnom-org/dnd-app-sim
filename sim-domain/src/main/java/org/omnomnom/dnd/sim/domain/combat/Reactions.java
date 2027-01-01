@@ -2,6 +2,7 @@ package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.HashSet;
 import java.util.Set;
+import java.util.function.Consumer;
 
 /**
  * Who still has a reaction this round. Every creature has one, from the start of the fight: it is spent when it is
@@ -16,6 +17,17 @@ final class Reactions {
     /** The ids of the creatures whose reaction is spent. Only ever asked, never walked, so its order cannot matter. */
     private final Set<String> spent = new HashSet<>();
 
+    private final Consumer<String> listener;
+
+    Reactions() {
+        this(id -> {});
+    }
+
+    /** @param listener hears the id of each creature that spends its reaction, before anything is done with it */
+    Reactions(Consumer<String> listener) {
+        this.listener = listener;
+    }
+
     /** Whether {@code c} has not used its reaction since its own turn last started. */
     boolean available(Combatant c) {
         return !spent.contains(c.id());
@@ -26,6 +38,7 @@ final class Reactions {
         if (!spent.add(c.id())) {
             throw new IllegalStateException(c.id() + " has already used its reaction this round");
         }
+        listener.accept(c.id());
     }
 
     /** The start of {@code c}'s own turn: its reaction is back. */
