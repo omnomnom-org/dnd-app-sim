@@ -222,7 +222,10 @@ class ToldFightAgreementTest {
         }
     }
 
-    /** A creature that is dead or down does nothing in its turn; all it may do is get up by its death saving throw. */
+    /**
+     * A creature that is dead or down does nothing in its turn but get up by its death saving throw. Once up, it may still
+     * answer, out of turn, what another then does.
+     */
     @ParameterizedTest
     @EnumSource
     void theFallenDoNothingInTheirTurns(Matchup matchup) {
@@ -232,9 +235,23 @@ class ToldFightAgreementTest {
                 .filter(t -> t.kind() == ToldFight.TurnKind.DOWN || t.kind() == ToldFight.TurnKind.DEAD)
                 .toList();
         assertThat(fallen).isNotEmpty();
-        assertThat(fallen.stream()
-                .flatMap(t -> t.deeds().stream().filter(d -> d.by().equals(t.id()) && !"Death Saving Throw".equals(d.name()))))
-                .isEmpty();
+        assertThat(fallen.stream().flatMap(ToldFightAgreementTest::barredToTheFallen)).isEmpty();
+    }
+
+    private static Stream<ToldFight.Deed> barredToTheFallen(ToldFight.Turn turn) {
+        List<ToldFight.Deed> barred = new ArrayList<>();
+        boolean up = false;
+        boolean mayAnswer = false;
+        for (ToldFight.Deed deed : turn.deeds()) {
+            if (!deed.by().equals(turn.id())) {
+                mayAnswer = up;
+            } else if ("Death Saving Throw".equals(deed.name())) {
+                up = true;
+            } else if (!mayAnswer || !deed.outOfTurn()) {
+                barred.add(deed);
+            }
+        }
+        return barred.stream();
     }
 
     private static Stream<ToldFight.Turn> turnsOf(Matchup matchup) {
