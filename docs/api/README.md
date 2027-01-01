@@ -708,6 +708,7 @@ is full.
 **Course** says what happened in which round, and in how many `fights`; a fight counts once for a row and a round.
 `who` is a node and `deed` a name, each `null` where the row has none. Each row is counted on its own and belongs to no
 single fight: there need be no fight with all of the most frequent ones, and to tell of one fight there are `examples`.
+Rounds are 1 to 12, and 0 is before the first, where False Life is cast.
 
 | `what` | It happened in the round that |
 |---|---|

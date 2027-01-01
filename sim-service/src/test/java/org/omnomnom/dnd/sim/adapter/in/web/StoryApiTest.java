@@ -73,6 +73,22 @@ class StoryApiTest {
         assertThat(told).isEqualTo(answer(",\"story\":false"));
     }
 
+    /** False Life is cast with a slot before the fight, so before the first round. */
+    @Test
+    void whatCameBeforeTheFirstRoundIsInRoundZero() throws Exception {
+        String request = """
+                {"party":[{"type":"build","level":5,"genome":{"classSlug":"wizard"},
+                           "species":{"species":"tiefling","option":"fiendish-legacy-chthonic"}}],
+                 "level":5,"enemies":[{"monsterSlug":"ogre","count":1}],"runs":1,"seed":1,"story":true}""";
+        JsonNode story = mapper.readTree(mvc
+                .perform(MockMvcRequestBuilders.post(PATH).contentType(MediaType.APPLICATION_JSON).content(request))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString()).get("story");
+
+        assertThat(story.get("course").get(0).get("round").asInt()).isZero();
+        OpenApiSchema.assertConforms(story, "Story");
+    }
+
     @Test
     void noStoryIsAskedForByDefault() throws Exception {
         assertThat(answer("").has("story")).isFalse();

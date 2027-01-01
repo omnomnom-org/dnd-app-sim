@@ -2171,7 +2171,7 @@ components:
           type: array
           maxItems: 400
           description: |
-            What happened in which round, 1 to 12. Each row is counted on its own and belongs to no single fight
+            What happened in which round, 1 to 12, and 0 for before the first. Each row is counted on its own and belongs to no single fight
             (`examples` is for one fight). Only rows that were so in at least one fight in twenty of `runs`, rounded down
             and never less than one; at most 400, those of the most fights. Sorted by round and then by `fights`. A row that
             is missing is therefore not 0.
@@ -2230,7 +2230,11 @@ components:
             began, two at least. `ended`: the fight ended.
         who: { type: [string, 'null'], description: A key of `nodes`. Null for `ended`. }
         deed: { type: [string, 'null'], description: Only for `bigDeed` and `hurtAllStanding`. }
-        round: { type: integer, minimum: 1, maximum: 12 }
+        round:
+          type: integer
+          minimum: 0
+          maximum: 12
+          description: '0 for what happened before the first round: False Life, cast before the fight, is a `bigDeed` there.'
         fights: { type: integer, minimum: 1, description: 'Fights in which it happened in this round, each once.' }
     StoryExample:
       type: object
