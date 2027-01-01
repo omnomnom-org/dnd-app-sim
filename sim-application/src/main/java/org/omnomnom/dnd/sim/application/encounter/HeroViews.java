@@ -3,6 +3,7 @@ package org.omnomnom.dnd.sim.application.encounter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.Optional;
 import org.omnomnom.dnd.sim.application.evaluation.GenomeInput;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
@@ -95,9 +96,15 @@ final class HeroViews {
         List<String> cantrips = hero.cantrips().stream().map(Spell::id).filter(ofTheClass::contains).toList();
         List<String> prepared = new ArrayList<>();
         List<String> always = new ArrayList<>();
-        for (Spell spell : hero.spells()) {
-            if (ofTheClass.contains(spell.id())) {
-                (kit.alwaysPrepared().contains(spell.id()) ? always : prepared).add(spell.id());
+        List<String> arcanum = new ArrayList<>();
+        Set<String> withoutSlot = castWithoutSlot(kit);
+        for (String id : hero.spells().stream().map(Spell::id).filter(ofTheClass::contains).toList()) {
+            if (withoutSlot.contains(id)) {
+                arcanum.add(id);
+            } else if (kit.alwaysPrepared().contains(id)) {
+                always.add(id);
+            } else {
+                prepared.add(id);
             }
         }
         if (kit.castMageArmor(hero) && !prepared.contains(MAGE_ARMOR)) {
@@ -106,10 +113,18 @@ final class HeroViews {
         if (hero.features().stream().anyMatch(f -> DIVINE_SMITE.equals(f.id()))) {
             always.add(DIVINE_SMITE);
         }
-        if (cantrips.isEmpty() && prepared.isEmpty() && always.isEmpty()) {
+        if (cantrips.isEmpty() && prepared.isEmpty() && always.isEmpty() && arcanum.isEmpty()) {
             return List.of();
         }
-        return List.of(new HeroView.SpellEntry(c, cantrips, List.copyOf(prepared), List.copyOf(always)));
+        return List.of(new HeroView.SpellEntry(c, cantrips, List.copyOf(prepared), List.copyOf(always), null,
+                arcanum.isEmpty() ? null : List.copyOf(arcanum), null, null));
+    }
+
+    /** The ids of the spells of its class the hero casts without a slot: a warlock's Mystic Arcanum. */
+    private static Set<String> castWithoutSlot(ClassKit kit) {
+        CasterPackage pkg = kit.casterPackage();
+        return pkg == null ? Set.of()
+                : pkg.freeCasts().stream().map(cast -> cast.spell().id()).collect(Collectors.toUnmodifiableSet());
     }
 
     /** An item that is the hero's armor, or a shield, is the person's choice of both. */

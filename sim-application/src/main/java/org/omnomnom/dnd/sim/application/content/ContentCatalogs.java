@@ -4,6 +4,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.omnomnom.dnd.sim.application.error.UnprocessableException;
+import org.omnomnom.dnd.sim.domain.combat.HeroHabits;
 import org.omnomnom.dnd.sim.domain.content.ContentSource;
 import org.omnomnom.dnd.sim.domain.content.build.Fillers;
 import org.omnomnom.dnd.sim.domain.content.build.Role;
@@ -51,12 +52,21 @@ public final class ContentCatalogs {
     }
 
     public static ContentCatalogs load(ContentSource source) {
+        return load(source, HeroHabits.STANDARD);
+    }
+
+    /**
+     * The same with these habits instead of the standard ones: for tests and measurements, as nothing a person asks for
+     * reaches it.
+     */
+    public static ContentCatalogs load(ContentSource source, HeroHabits habits) {
         MonsterCatalog monsters = MonsterCatalog.load(source);
         Map<Double, Integer> xp = source.xpByChallengeRating();
         Map<Integer, LevelContent> levels = new LinkedHashMap<>();
         Map<Integer, HeroContent> heroes = new LinkedHashMap<>();
         for (int level = LOWEST_LEVEL; level <= HIGHEST_LEVEL; level++) {
-            HeroContent of = new HeroContent(MartialCatalog.load(source, monsters, level), Fillers.load(source, level));
+            HeroContent of = new HeroContent(
+                    MartialCatalog.load(source, monsters, level, habits), Fillers.load(source, level, habits));
             heroes.put(level, of);
             if (CHECKPOINT_LEVELS.contains(level)) {
                 levels.put(level, new LevelContent(level, of.martial(), of.fillers(),

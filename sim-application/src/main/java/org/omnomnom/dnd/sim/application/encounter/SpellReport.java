@@ -50,7 +50,8 @@ final class SpellReport {
         this.features = features;
         this.named = named;
         this.held = view.spells().stream()
-                .flatMap(entry -> Stream.of(entry.cantrips(), entry.prepared(), entry.alwaysPrepared()).flatMap(List::stream))
+                .flatMap(entry -> Stream.of(entry.cantrips(), entry.prepared(), entry.alwaysPrepared(),
+                        Objects.requireNonNullElse(entry.mysticArcanum(), List.<String>of())).flatMap(List::stream))
                 .collect(Collectors.toSet());
     }
 

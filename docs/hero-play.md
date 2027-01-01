@@ -686,8 +686,8 @@ ends with a fall ends, its Rage included. **The optimizer does not count what it
 
 A person can name the weapons a hero has mastered (below). That is all of these habits a request reaches.
 
-A hero's build carries `HeroHabits`: which of four ways of casting, and whether the weapon masteries and a fighter's Second Wind
-and Action Surge, the engine plays for them. Every hero is built with
+A hero's build carries `HeroHabits`: which of four ways of casting, and whether the longer standard spell lists, the weapon
+masteries and a fighter's Second Wind and Action Surge, the engine plays for them. Every hero is built with
 `HeroHabits.RULES_25`, which has none of them, and only a test or a measurement builds one with `HeroHabits.RULES_26`, which
 has all of them: no request, page or option does. The rest of this document says what heroes do; this section says what they
 would do under `RULES_26`, which rules version 26 is to turn on.
@@ -705,8 +705,30 @@ would do under `RULES_26`, which rules version 26 is to turn on.
   lift all this, is not in the simulator.
 - **Circle Spells.** A druid has the spells of the Arid land that the engine plays: Fire Bolt and Burning Hands from level 3,
   Fireball from 5, Blight from 7. No land can be chosen.
+- **Longer spell lists** (below).
 - **Weapon masteries** (below).
 - **Second Wind and Action Surge** (below).
+
+### Longer spell lists
+
+Today's standard lists are short ([caster packages](hero-builds.md#caster-packages)). Under `RULES_26` those of the casters, the
+paladin and the ranger hold more, up to spells of level 9, each from the class level that gives a slot for it. The fillers of the
+reference party have them too.
+
+| Class | Beyond today's list, with the class level it stands from |
+| --- | --- |
+| Wizard | Mind Spike (3), Vitriolic Sphere (7), Cone of Cold (9), Disintegrate (11), Sunburst (15), Meteor Swarm (17) |
+| Sorcerer | Vitriolic Sphere (7), Cone of Cold (9), Disintegrate (11), Fire Storm (13), Sunburst (15), Meteor Swarm (17) |
+| Cleric | Mass Healing Word (5), Flame Strike and Mass Cure Wounds (9), Heal (11), Fire Storm (13), Sunburst (15), Mass Heal (17) |
+| Bard | Mass Healing Word (5), Mass Cure Wounds and Hold Monster (9), Befuddlement (15), Power Word Heal (17), Power Word Kill (20) |
+| Druid | Ice Storm (7), Cone of Cold and Mass Cure Wounds (9), Heal (11), Fire Storm (13), Sunburst (15) |
+| Warlock | Hold Monster (9); Mystic Arcanum: Circle of Death (11), Finger of Death (13), Befuddlement (15), Weird (17) |
+| Paladin | Flame Strike (17) |
+| Ranger | Cure Wounds and Ensnaring Strike (1) |
+
+Each Arcanum is cast once without a slot, takes no place among the prepared spells and is listed apart from them. Mass Healing
+Word and Mass Cure Wounds of the Life domain, Flame Strike of the Oath of Devotion and the bard's Power Words are listed as
+always prepared. The cantrip a druid's land gives is not among the chosen cantrips.
 
 ### Weapon masteries
 

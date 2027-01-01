@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import org.omnomnom.dnd.sim.domain.combat.HeroHabits;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.BuildProgression;
 import org.omnomnom.dnd.sim.domain.content.ClassInfo;
@@ -65,11 +66,19 @@ public final class MartialCatalog {
 
     /** Resolve the catalog for a hero level (3, 5, 11 or 17 are the supported checkpoints). */
     public static MartialCatalog load(ContentSource source, MonsterCatalog monsters, int level) {
+        return load(source, monsters, level, HeroHabits.STANDARD);
+    }
+
+    /**
+     * The same with these habits instead of the standard ones: for tests and measurements, as nothing a person asks for
+     * reaches it.
+     */
+    public static MartialCatalog load(ContentSource source, MonsterCatalog monsters, int level, HeroHabits habits) {
         List<WeaponInfo> weapons = WEAPON_NAMES.stream().map(source::weapon).toList();
         List<ArmorInfo> armors = ArmorChoice.CATALOG.stream().map(source::armor).toList();
         Map<BuildClass, ClassKit> kits = new EnumMap<>(BuildClass.class);
         for (BuildClass c : BuildClass.ALL_CLASSES) {
-            ClassKit kit = ClassKit.load(source, c.code(), level);
+            ClassKit kit = ClassKit.load(source, c.code(), level, habits);
             if (kit.isCaster() != c.isCaster()) {
                 throw new IllegalStateException("the kit of " + c.code() + " and the class disagree on whether it is a caster");
             }

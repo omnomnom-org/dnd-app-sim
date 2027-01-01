@@ -17,6 +17,7 @@ import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Feature;
 import org.omnomnom.dnd.sim.domain.combat.FeatureFactory;
+import org.omnomnom.dnd.sim.domain.combat.HeroHabits;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 import org.omnomnom.dnd.sim.domain.combat.ResourceSpec;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
@@ -40,6 +41,8 @@ class HeroDefencesTest {
     private static final Map<String, List<Combatant>> BY_LEVEL_AND_PATH = new HashMap<>();
     /** From this level on a druid has a Beast to become. */
     private static final int LOWEST_OF_A_CASTER = 3;
+    /** The fighter of each level as the old and the new rules compile it. */
+    private static final Map<HeroHabits, List<Combatant>> FIGHTERS = new HashMap<>();
     /** What the package of each caster has beside its spells, by level from the lowest. */
     private static final Map<String, List<List<Feature>>> CASTERS = new HashMap<>();
 
@@ -51,6 +54,11 @@ class HeroDefencesTest {
                 BY_LEVEL.put(slug, IntStream.rangeClosed(1, HIGHEST).mapToObj(level -> CharacterCompiler.compile(
                         BuildSpec.builder("T", source.classInfo(slug), level, AbilityScores.of(10, 14, 12, 10, 10, 10), fist)
                                 .progression(source.progression(slug, level)).build())).toList());
+            }
+            for (HeroHabits habits : List.of(HeroHabits.RULES_25, HeroHabits.RULES_26)) {
+                FIGHTERS.put(habits, IntStream.rangeClosed(1, HIGHEST).mapToObj(level -> CharacterCompiler.compile(
+                        BuildSpec.builder("T", source.classInfo("fighter"), level, AbilityScores.of(10, 14, 12, 10, 10, 10), fist)
+                                .progression(source.progression("fighter", level)).habits(habits).build())).toList());
             }
             for (String ofThePath : List.of("barbarian path-of-the-berserker", "paladin oath-of-devotion", "paladin oath-of-the-ancients",
                     "fighter champion")) {
@@ -157,10 +165,13 @@ class HeroDefencesTest {
     @ParameterizedTest
     @CsvSource({"9, 1", "12, 1", "13, 2", "16, 2", "17, 3", "20, 3"})
     void aFightersIndomitableUses(int level, int uses) {
-        Combatant fighter = hero("fighter", level);
+        Combatant fighter = FIGHTERS.get(HeroHabits.RULES_25).get(level - 1);
         assertThat(fighter.resourceCount("indomitable")).isEqualTo(uses);
         assertThat(fighter.features()).contains(new IndomitableFeature(level));
         assertThat(fighter.spec().resources()).containsExactly(ResourceSpec.longRest("indomitable", uses));
+        // The new rules give it other pools beside this one.
+        assertThat(FIGHTERS.get(HeroHabits.RULES_26).get(level - 1).spec().resources())
+                .contains(ResourceSpec.longRest("indomitable", uses));
     }
 
     /** "When you finish a Short or Long Rest, the DC resets to 10." */

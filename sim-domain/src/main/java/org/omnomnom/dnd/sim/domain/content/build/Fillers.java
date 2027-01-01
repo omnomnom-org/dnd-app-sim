@@ -3,6 +3,7 @@ package org.omnomnom.dnd.sim.domain.content.build;
 import java.util.EnumMap;
 import java.util.Map;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
+import org.omnomnom.dnd.sim.domain.combat.HeroHabits;
 import org.omnomnom.dnd.sim.domain.content.ContentSource;
 import org.omnomnom.dnd.sim.domain.content.equipment.Gear;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
@@ -43,22 +44,30 @@ public final class Fillers {
      * fillers hold no reference to the source and can be used (concurrently) after it is closed.
      */
     public static Map<Role, Filler> load(ContentSource source, int level) {
+        return load(source, level, HeroHabits.STANDARD);
+    }
+
+    /**
+     * The same with these habits instead of the standard ones: for tests and measurements, as nothing a person asks for
+     * reaches it.
+     */
+    public static Map<Role, Filler> load(ContentSource source, int level, HeroHabits habits) {
         Carried swordAndBoard = new Carried(source.weapon(Gear.LONGSWORD), true, FightingStyle.DEFENSE);
         Carried archer = new Carried(source.weapon(Gear.LONGBOW), false, FightingStyle.ARCHERY);
         Carried duelist = new Carried(source.weapon(Gear.RAPIER), false, null);
 
         Map<Role, Filler> out = new EnumMap<>(Role.class);
-        out.put(Role.TANK, martial(Role.TANK, ClassKit.load(source, "fighter", level), "Fighter (Tank)",
+        out.put(Role.TANK, martial(Role.TANK, ClassKit.load(source, "fighter", level, habits), "Fighter (Tank)",
                 AbilityScores.of(15, 13, 14, 10, 12, 8), swordAndBoard));
-        out.put(Role.SUSTAINED_DPS, martial(Role.SUSTAINED_DPS, ClassKit.load(source, "ranger", level), "Ranger (Sustained DPS)",
+        out.put(Role.SUSTAINED_DPS, martial(Role.SUSTAINED_DPS, ClassKit.load(source, "ranger", level, habits), "Ranger (Sustained DPS)",
                 AbilityScores.of(10, 15, 14, 8, 13, 12), archer));
-        out.put(Role.BURST, martial(Role.BURST, ClassKit.load(source, "rogue", level), "Rogue (Burst)",
+        out.put(Role.BURST, martial(Role.BURST, ClassKit.load(source, "rogue", level, habits), "Rogue (Burst)",
                 AbilityScores.of(10, 15, 13, 12, 14, 8), duelist));
-        out.put(Role.HEALER, caster(Role.HEALER, ClassKit.load(source, "cleric", level), "Cleric (Healer)",
+        out.put(Role.HEALER, caster(Role.HEALER, ClassKit.load(source, "cleric", level, habits), "Cleric (Healer)",
                 AbilityScores.of(13, 10, 14, 8, 15, 12)));
-        out.put(Role.CONTROLLER, caster(Role.CONTROLLER, ClassKit.load(source, "wizard", level), "Wizard (Controller)",
+        out.put(Role.CONTROLLER, caster(Role.CONTROLLER, ClassKit.load(source, "wizard", level, habits), "Wizard (Controller)",
                 AbilityScores.of(8, 13, 14, 15, 12, 10)));
-        out.put(Role.BUFFER, caster(Role.BUFFER, ClassKit.load(source, "bard", level), "Bard (Buffer)",
+        out.put(Role.BUFFER, caster(Role.BUFFER, ClassKit.load(source, "bard", level, habits), "Bard (Buffer)",
                 AbilityScores.of(8, 14, 13, 10, 12, 15)));
         return out;
     }

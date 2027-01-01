@@ -28,10 +28,10 @@ import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 
 /**
- * The fixed spell and gear package of each caster class at a level, and the paladin's short spell list. Every spell is
- * on its class's list in the seed or is one the seed's text gives the class's subclass (the Fiend patron's
- * always-prepared spells, the College of Lore's Magical Discoveries); a test holds them to it. A package holds only
- * spells the class has a slot for at the level.
+ * The fixed spell and gear package of each caster class at a level, and the short spell lists of the paladin and the
+ * ranger. Every spell is on its class's list in the seed or is one the seed's text gives the class's subclass (the Fiend
+ * patron's always-prepared spells, the College of Lore's Magical Discoveries, the Circle Spells of a druid's land); a
+ * test holds them to it. A package holds only spells the class has a slot for at the level.
  */
 final class CasterPackages {
 
@@ -65,6 +65,9 @@ final class CasterPackages {
      * invocation's prerequisite as "Level 2+ Warlock, a Warlock Cantrip That Deals Damage".
      */
     private static final int AGONIZING_BLAST_LEVEL = 2;
+    private static final String CLERIC = "cleric";
+    private static final String WARLOCK = "warlock";
+    private static final String DRUID = "druid";
     private static final String EVOKER = "evoker";
     private static final String COLLEGE_OF_LORE = "college-of-lore";
     private static final String DRACONIC_SORCERY = "draconic-sorcery";
@@ -72,6 +75,9 @@ final class CasterPackages {
     private static final String CIRCLE_OF_THE_LAND = "circle-of-the-land";
     static final List<Spell> MAGICAL_DISCOVERIES_TAKEN = List.of(SpellCatalog.BLESS, SpellCatalog.HASTE);
     private static final String SPELL_TABLE_HEADER = "Level | Spells";
+    /** A warlock's standard Mystic Arcanum: one spell of each level of spell the class can have one of. */
+    private static final List<Spell> ARCANA = List.of(
+            SpellCatalog.CIRCLE_OF_DEATH, SpellCatalog.FINGER_OF_DEATH, SpellCatalog.BEFUDDLEMENT, SpellCatalog.WEIRD);
 
     private CasterPackages() {}
 
@@ -80,6 +86,7 @@ final class CasterPackages {
         Ability ability;
         List<Spell> cantrips;
         List<Spell> spells;
+        List<FreeCast> freeCasts = List.of();
         String weaponName;
         boolean shield;
         int extraHp;
@@ -97,11 +104,11 @@ final class CasterPackages {
         Draft d = new Draft();
         switch (classSlug) {
             case "wizard" -> wizard(d, of);
-            case "cleric" -> cleric(d);
+            case CLERIC -> cleric(d);
             case "bard" -> bard(d, of);
             case "sorcerer" -> sorcerer(d, of);
-            case "warlock" -> warlock(d, of, alwaysPrepared(source.featureText(FIEND_SPELLS)));
-            case "druid" -> {
+            case WARLOCK -> warlock(d, of, alwaysPrepared(source.featureText(FIEND_SPELLS)));
+            case DRUID -> {
                 druid(d);
                 // Wild Shape comes before the circle's features: the order of a hero's features affects roll order.
                 if (of.has(WILD_SHAPE)) {
@@ -117,28 +124,81 @@ final class CasterPackages {
                 return null;
             }
         }
+        if (habits.higherSpells()) {
+            d.spells = Stream.concat(d.spells.stream(), higherSpells(of).stream()).toList();
+            d.freeCasts = arcana(of);
+        }
         boolean mageArmor = !d.withoutMageArmor && source.spellList(classSlug).contains(MageArmor.SPELL_ID);
         List<SpellcastingSpec.Slot> slots = source.spellSlots(classSlug, of.level());
         return new CasterPackage(
                 d.ability, d.cantrips, castableWith(slots, d.spells), source.weapon(d.weaponName), d.shield, slots, d.resources,
-                List.of(), d.features, d.extraHp, d.unarmoredAc, d.shortRestSlots, mageArmor);
+                d.freeCasts, d.features, d.extraHp, d.unarmoredAc, d.shortRestSlots, mageArmor);
+    }
+
+    /**
+     * What the higher spells add to the standard list of a class, for the class to hold once it has a slot for it. A warlock's
+     * Mystic Arcanum stands apart ({@link #arcana}).
+     */
+    private static List<Spell> higherSpells(ClassLevel of) {
+        return switch (of.classInfo().slug()) {
+            case "wizard" -> List.of(SpellCatalog.VITRIOLIC_SPHERE, SpellCatalog.CONE_OF_COLD, SpellCatalog.DISINTEGRATE,
+                    SpellCatalog.SUNBURST, SpellCatalog.METEOR_SWARM, SpellCatalog.MIND_SPIKE);
+            case "sorcerer" -> List.of(SpellCatalog.VITRIOLIC_SPHERE, SpellCatalog.CONE_OF_COLD, SpellCatalog.DISINTEGRATE,
+                    SpellCatalog.FIRE_STORM, SpellCatalog.SUNBURST, SpellCatalog.METEOR_SWARM);
+            case CLERIC -> List.of(SpellCatalog.MASS_HEALING_WORD, SpellCatalog.FLAME_STRIKE, SpellCatalog.MASS_CURE_WOUNDS,
+                    SpellCatalog.HEAL, SpellCatalog.FIRE_STORM, SpellCatalog.SUNBURST, SpellCatalog.MASS_HEAL);
+            case "bard" -> bardsHigherSpells(of);
+            case DRUID -> List.of(SpellCatalog.ICE_STORM, SpellCatalog.CONE_OF_COLD, SpellCatalog.MASS_CURE_WOUNDS,
+                    SpellCatalog.HEAL, SpellCatalog.FIRE_STORM, SpellCatalog.SUNBURST);
+            case WARLOCK -> List.of(SpellCatalog.HOLD_MONSTER);
+            case "paladin" -> List.of(SpellCatalog.FLAME_STRIKE);
+            case "ranger" -> List.of(SpellCatalog.CURE_WOUNDS, SpellCatalog.ENSNARING_STRIKE);
+            default -> List.of();
+        };
+    }
+
+    /** Power Word Kill is the bard's only once Words of Creation has it always prepared. */
+    private static List<Spell> bardsHigherSpells(ClassLevel of) {
+        List<Spell> spells = new ArrayList<>(List.of(SpellCatalog.MASS_HEALING_WORD, SpellCatalog.MASS_CURE_WOUNDS,
+                SpellCatalog.HOLD_MONSTER, SpellCatalog.BEFUDDLEMENT, SpellCatalog.POWER_WORD_HEAL));
+        if (of.has(SpellRules.WORDS_OF_CREATION)) {
+            spells.add(SpellCatalog.POWER_WORD_KILL);
+        }
+        return spells;
+    }
+
+    /** The standard Mystic Arcana a warlock of the level has; none for anybody else. */
+    private static List<FreeCast> arcana(ClassLevel of) {
+        if (!of.has(SpellRules.MYSTIC_ARCANUM)) {
+            return List.of();
+        }
+        List<Integer> levels = SpellRules.arcanumLevels(of.level());
+        return ARCANA.stream()
+                .filter(spell -> levels.contains(spell.level()))
+                .map(spell -> new FreeCast(spell, SpellRules.MYSTIC_ARCANUM))
+                .toList();
     }
 
     /**
      * The ids of the spells, among those the simulator knows, that a class or its fixed subclass has always prepared at
-     * its level: Life Domain Spells, Fiend Spells, the two Magical Discoveries and Favored Enemy.
+     * its level: Life Domain Spells, Fiend Spells, the two Magical Discoveries, Favored Enemy and Circle Spells. With the
+     * higher spells, also those of that list that a feature has always prepared.
      */
     static Set<String> alwaysPreparedSpells(ContentSource source, ClassLevel of, HeroHabits habits) {
         List<Spell> always = switch (of.classInfo().slug()) {
-            case "cleric" -> of.has(LIFE_DOMAIN, LIFE_DOMAIN_SPELLS)
+            case CLERIC -> of.has(LIFE_DOMAIN, LIFE_DOMAIN_SPELLS)
                     ? List.of(SpellCatalog.BLESS, SpellCatalog.CURE_WOUNDS) : List.of();
-            case "warlock" -> fiendSpellsAt(alwaysPrepared(source.featureText(FIEND_SPELLS)), of.level());
+            case WARLOCK -> fiendSpellsAt(alwaysPrepared(source.featureText(FIEND_SPELLS)), of.level());
             case "bard" -> of.has(COLLEGE_OF_LORE, MAGICAL_DISCOVERIES) ? MAGICAL_DISCOVERIES_TAKEN : List.of();
             case "ranger" -> List.of(SpellCatalog.HUNTERS_MARK);
-            case "druid" -> habits.circleSpells() ? aridLand(of) : List.of();
+            case DRUID -> habits.circleSpells() ? aridLand(of) : List.of();
             default -> List.of();
         };
-        return always.stream().map(Spell::id).collect(Collectors.toUnmodifiableSet());
+        List<String> prepared = AlwaysPrepared.of(of.classInfo().slug(), of.level());
+        Stream<Spell> higher = habits.higherSpells()
+                ? higherSpells(of).stream().filter(spell -> prepared.contains(spell.id()))
+                : Stream.empty();
+        return Stream.concat(always.stream(), higher).map(Spell::id).collect(Collectors.toUnmodifiableSet());
     }
 
     /** The spells of the Fiend Spells table the simulator plays that a warlock of the level has. */
@@ -173,10 +233,11 @@ final class CasterPackages {
     }
 
     /** The paladin is a gish: slots plus a buff and a heal. Divine Smite is a feature, not a spell here. */
-    static SpellcastingSpec paladinSpellcasting(ContentSource source, String classSlug, int level) {
-        List<SpellcastingSpec.Slot> slots = source.spellSlots(classSlug, level);
-        return new SpellcastingSpec(Ability.CHA, slots, List.of(),
-                castableWith(slots, List.of(SpellCatalog.BLESS, SpellCatalog.CURE_WOUNDS)), false);
+    static SpellcastingSpec paladinSpellcasting(ContentSource source, ClassLevel of, HeroHabits habits) {
+        List<SpellcastingSpec.Slot> slots = source.spellSlots(of.classInfo().slug(), of.level());
+        Stream<Spell> higher = habits.higherSpells() ? higherSpells(of).stream() : Stream.empty();
+        List<Spell> spells = Stream.concat(Stream.of(SpellCatalog.BLESS, SpellCatalog.CURE_WOUNDS), higher).toList();
+        return new SpellcastingSpec(Ability.CHA, slots, List.of(), castableWith(slots, spells), false);
     }
 
     /**
@@ -184,9 +245,13 @@ final class CasterPackages {
      * prepared."). It casts the spell with the free uses of that feature, and with its own slots where its habits give it
      * them; else its slots are not modelled.
      */
-    static SpellcastingSpec rangerSpellcasting(ContentSource source, String classSlug, int level, HeroHabits habits) {
-        List<SpellcastingSpec.Slot> slots = habits.rangerSlots() ? source.spellSlots(classSlug, level) : List.of();
-        return new SpellcastingSpec(Ability.WIS, slots, List.of(), List.of(SpellCatalog.HUNTERS_MARK), false);
+    static SpellcastingSpec rangerSpellcasting(ContentSource source, ClassLevel of, HeroHabits habits) {
+        List<SpellcastingSpec.Slot> slots =
+                habits.rangerSlots() ? source.spellSlots(of.classInfo().slug(), of.level()) : List.of();
+        // Without slots nothing beside Hunter's Mark, which the free uses pay for, is left of the higher spells.
+        List<Spell> higher = habits.higherSpells() ? castableWith(slots, higherSpells(of)) : List.of();
+        List<Spell> spells = Stream.concat(Stream.of(SpellCatalog.HUNTERS_MARK), higher.stream()).toList();
+        return new SpellcastingSpec(Ability.WIS, slots, List.of(), spells, false);
     }
 
     /** The spells of a list a caster has a slot for at its level: a spell above its highest slot is not prepared. */

@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.tuple;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -22,6 +23,7 @@ import org.omnomnom.dnd.sim.application.error.UnprocessableException;
 import org.omnomnom.dnd.sim.application.evaluation.GenomeInput;
 import org.omnomnom.dnd.sim.application.execution.SimulationExecutor;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
+import org.omnomnom.dnd.sim.domain.combat.HeroHabits;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.content.build.SpellList;
 import org.omnomnom.dnd.sim.domain.content.build.SpellPicks;
@@ -41,14 +43,19 @@ class HeroSpellsTest {
     private static final String MAGE_ARMOR = "mage-armor";
     private static final String NOT_PLAYED = "not-played";
 
+    /** Of the standard lists as they are today. */
     static ContentCatalogs catalogs;
+    /** Of the longer standard lists, which nobody plays yet. */
+    static ContentCatalogs longer;
+
     static SimulationExecutor executor;
     static EncounterService service;
 
     @BeforeAll
     static void load() {
         try (SqliteContentSource source = SqliteContentSource.open()) {
-            catalogs = ContentCatalogs.load(source);
+            catalogs = ContentCatalogs.load(source, HeroHabits.RULES_25);
+            longer = ContentCatalogs.load(source, HeroHabits.RULES_26);
         }
         executor = new SimulationExecutor(1, 4);
         service = new EncounterService(catalogs, executor);
@@ -71,16 +78,28 @@ class HeroSpellsTest {
     }
 
     private static HeroResolver.Resolved resolved(PartyMemberSpec.Hero spec) {
-        return HeroResolver.resolve(spec, "hero", "party[0]", catalogs.heroes(spec.level()).martial());
+        return resolved(catalogs, spec);
+    }
+
+    private static HeroResolver.Resolved resolved(ContentCatalogs own, PartyMemberSpec.Hero spec) {
+        return HeroResolver.resolve(spec, "hero", "party[0]", own.heroes(spec.level()).martial());
     }
 
     private static Combatant built(PartyMemberSpec.Hero spec) {
-        return resolved(spec).make().apply(new Cell(1, 1));
+        return built(catalogs, spec);
+    }
+
+    private static Combatant built(ContentCatalogs own, PartyMemberSpec.Hero spec) {
+        return resolved(own, spec).make().apply(new Cell(1, 1));
+    }
+
+    private static List<String> held(PartyMemberSpec.Hero spec) {
+        return held(catalogs, spec);
     }
 
     /** The ids of everything the built hero casts. */
-    private static List<String> held(PartyMemberSpec.Hero spec) {
-        Combatant hero = built(spec);
+    private static List<String> held(ContentCatalogs own, PartyMemberSpec.Hero spec) {
+        Combatant hero = built(own, spec);
         return Stream.concat(hero.cantrips().stream(), hero.spells().stream()).map(Spell::id).toList();
     }
 
@@ -91,11 +110,19 @@ class HeroSpellsTest {
     }
 
     private static SpellPicks standard(int level, BuildClass c) {
-        return catalogs.heroes(level).martial().kitFor(c).spellRules().standard();
+        return standard(catalogs, level, c);
+    }
+
+    private static SpellPicks standard(ContentCatalogs own, int level, BuildClass c) {
+        return own.heroes(level).martial().kitFor(c).spellRules().standard();
     }
 
     private static EncounterResult fight(List<? extends PartyMemberSpec> party) {
-        return service.simulate(new EncounterCommand(null, List.copyOf(party),
+        return fight(service, party);
+    }
+
+    private static EncounterResult fight(EncounterService fights, List<? extends PartyMemberSpec> party) {
+        return fights.simulate(new EncounterCommand(null, List.copyOf(party),
                 List.of(new EncounterCommand.EnemyGroup("troll", 1)), null, null, 4, 11L, 30, true, 0));
     }
 
@@ -115,7 +142,9 @@ class HeroSpellsTest {
     static Stream<Arguments> casters() {
         return Stream.of(BuildClass.values())
                 .filter(c -> catalogs().heroes(1).martial().kitFor(c).spellRules().casts())
-                .flatMap(c -> Stream.of(1, 5, 11, 17).map(level -> Arguments.of(c, level)));
+                .flatMap(c -> IntStream.rangeClosed(1, 20)
+                        .boxed()
+                        .flatMap(level -> Stream.of(false, true).map(longLists -> Arguments.of(c, level, longLists))));
     }
 
     private static ContentCatalogs catalogs() {
@@ -125,10 +154,19 @@ class HeroSpellsTest {
         return catalogs;
     }
 
-    /** The differences: what the Life domain and the Oath of Devotion always prepare and the standard lists do not hold. */
-    private static List<String> alwaysPreparedBesideTheStandardList(BuildClass c, int level) {
+    /**
+     * The differences: what a feature always prepares and the standard lists do not hold, of the Life domain, of the
+     * Oath of Devotion and of Words of Creation. The longer lists hold all of it but Bless.
+     */
+    private static List<String> alwaysPreparedBesideTheStandardList(BuildClass c, int level, boolean longLists) {
         if (c == BuildClass.CLERIC && level >= 3) {
-            return lifeDomainSpells(level);
+            return longLists ? List.of(BLESS) : lifeDomainSpells(level);
+        }
+        if (longLists) {
+            return List.of();
+        }
+        if (c == BuildClass.BARD && level == 20) {
+            return List.of("power-word-heal", "power-word-kill");
         }
         return c == BuildClass.PALADIN && level >= 17 ? List.of("flame-strike") : List.of();
     }
@@ -146,20 +184,21 @@ class HeroSpellsTest {
 
     @ParameterizedTest
     @MethodSource("casters")
-    void namingTheStandardListsGivesTheStandardHerosFight(BuildClass c, int level) {
-        SpellPicks lists = standard(level, c);
-        PartyMemberSpec.Hero named = hero(level, c, lists);
+    void namingTheStandardListsGivesTheStandardHerosFight(BuildClass c, int level, boolean longLists) {
+        ContentCatalogs own = longLists ? longer : catalogs;
+        PartyMemberSpec.Hero named = hero(level, c, standard(own, level, c));
         PartyMemberSpec.Hero silent = hero(level, c, null);
 
-        List<String> always = alwaysPreparedBesideTheStandardList(c, level);
+        List<String> always = alwaysPreparedBesideTheStandardList(c, level, longLists);
         if (!always.isEmpty()) {
-            List<String> both = new ArrayList<>(held(silent));
+            List<String> both = new ArrayList<>(held(own, silent));
             both.addAll(always);
-            assertThat(held(named)).containsExactlyInAnyOrderElementsOf(both);
+            assertThat(held(own, named)).containsExactlyInAnyOrderElementsOf(both);
             return;
         }
-        EncounterResult chosen = fight(List.of(named));
-        EncounterResult plain = fight(List.of(silent));
+        EncounterService fights = new EncounterService(own, executor);
+        EncounterResult chosen = fight(fights, List.of(named));
+        EncounterResult plain = fight(fights, List.of(silent));
 
         assertThat(chosen.log().events()).isNotEmpty().isEqualTo(plain.log().events());
         assertThat(chosen.members().get(0).avgDamageDealt()).isEqualTo(plain.members().get(0).avgDamageDealt());

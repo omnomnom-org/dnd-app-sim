@@ -19,6 +19,7 @@ import org.omnomnom.dnd.sim.adapter.out.content.SeedTables;
 import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Feature;
+import org.omnomnom.dnd.sim.domain.combat.HeroHabits;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 import org.omnomnom.dnd.sim.domain.combat.ResourceSpec;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
@@ -39,7 +40,8 @@ import org.omnomnom.dnd.sim.testsupport.ReferenceBuilds;
 
 /**
  * The twelve class builds and the six fillers at every level from 1 to 20, held against the seed's tables: what a
- * hero has at a level is what the seed gives its class by then, and every one of them can fight there.
+ * hero has at a level is what the seed gives its class by then, and every one of them can fight there. Both as they are
+ * built by the rules in force and by those that will replace them.
  */
 class HeroesAtEveryLevelTest {
 
@@ -84,11 +86,27 @@ class HeroesAtEveryLevelTest {
             "bard", Map.of("bless", 6, "haste", 6),
             "ranger", Map.of("hunters-mark", 1));
 
+    /**
+     * The same of the heroes of the new rules, who hold more of them: also Mass Healing Word and Mass Cure Wounds of the
+     * Life Domain, the Arid land's spells and cantrip, Flame Strike of the Oath of Devotion and Words of Creation.
+     */
+    private static final Map<String, Map<String, Integer>> ALWAYS_PREPARED_NEW = Map.of(
+            "cleric", Map.of("bless", 3, "cure-wounds", 3, "mass-healing-word", 5, "mass-cure-wounds", 9),
+            "warlock", Map.of("burning-hands", 3, "scorching-ray", 3, "fireball", 5),
+            "bard", Map.of("bless", 6, "haste", 6, "power-word-heal", 20, "power-word-kill", 20),
+            "ranger", Map.of("hunters-mark", 1),
+            "druid", Map.of("burning-hands", 3, "fire-bolt", 3, "fireball", 5, "blight", 7),
+            "paladin", Map.of("flame-strike", 17));
+
+    /** The warlock's Mystic Arcana of the new rules, each from its level: cast once without a slot, and none of the prepared. */
+    private static final Map<String, Integer> ARCANA = Map.of("circle-of-death", 11, "finger-of-death", 13, "befuddlement", 15,
+            "weird", 17);
+
     private static SqliteContentSource source;
     private static SeedTables seed;
     private static MonsterCatalog monsters;
-    private static final Map<Integer, MartialCatalog> CATALOGS = new ConcurrentHashMap<>();
-    private static final Map<Integer, Map<Role, Fillers.Filler>> FILLERS = new ConcurrentHashMap<>();
+    private static final Map<Built, MartialCatalog> CATALOGS = new ConcurrentHashMap<>();
+    private static final Map<Built, Map<Role, Fillers.Filler>> FILLERS = new ConcurrentHashMap<>();
 
     @BeforeAll
     static void open() {
@@ -105,34 +123,63 @@ class HeroesAtEveryLevelTest {
         source.close();
     }
 
-    /** A hero to look at: a reference build or a filler, of a class, at a level. */
-    private record Hero(String name, String classSlug, int level, boolean greatWeapon, Function<Integer, Combatant> make) {
+    /** A level and the habits of the heroes built there. */
+    private record Built(int level, HeroHabits habits) {}
+
+    /** A hero to look at: a reference build or a filler, of a class, at a level, with the habits of some rules. */
+    private record Hero(String name, String classSlug, Built built, boolean greatWeapon, Function<Built, Combatant> make) {
 
         Combatant compile() {
-            return make.apply(level);
+            return make.apply(built);
+        }
+
+        int level() {
+            return built.level();
+        }
+
+        boolean newRules() {
+            return HeroHabits.RULES_26.equals(built.habits());
+        }
+
+        /** The spells the class has always prepared under the hero's rules, by the level they come at. */
+        Map<String, Integer> alwaysPrepared() {
+            return (newRules() ? ALWAYS_PREPARED_NEW : ALWAYS_PREPARED).getOrDefault(classSlug, Map.of());
+        }
+
+        /** The Mystic Arcana the hero has. */
+        List<String> arcana() {
+            if (!newRules() || !"warlock".equals(classSlug)) {
+                return List.of();
+            }
+            return ARCANA.entrySet().stream().filter(spell -> level() >= spell.getValue()).map(Map.Entry::getKey).toList();
         }
 
         @Override
         public String toString() {
-            return name + " at level " + level;
+            return name + " at level " + level() + (newRules() ? " of the new rules" : "");
         }
     }
 
-    private static MartialCatalog catalog(int level) {
-        return CATALOGS.computeIfAbsent(level, l -> MartialCatalog.load(source, monsters, l));
+    private static MartialCatalog catalog(Built built) {
+        return CATALOGS.computeIfAbsent(built, b -> MartialCatalog.load(source, monsters, b.level(), b.habits()));
     }
 
-    private static Map<Role, Fillers.Filler> fillers(int level) {
-        return FILLERS.computeIfAbsent(level, l -> Fillers.load(source, l));
+    private static Map<Role, Fillers.Filler> fillers(Built built) {
+        return FILLERS.computeIfAbsent(built, b -> Fillers.load(source, b.level(), b.habits()));
     }
 
     static Stream<Hero> heroes() {
+        return Stream.of(HeroHabits.RULES_25, HeroHabits.RULES_26).flatMap(habits -> heroes(habits));
+    }
+
+    private static Stream<Hero> heroes(HeroHabits habits) {
         return IntStream.rangeClosed(1, 20).boxed().flatMap(level -> {
+            Built built = new Built(level, habits);
             Stream<Hero> builds = ReferenceBuilds.ALL.stream().map(build -> new Hero(
-                    build.name(), build.genome().classSlug().code(), level, "fighter".equals(build.name()),
+                    build.name(), build.genome().classSlug().code(), built, "fighter".equals(build.name()),
                     at -> Genomes.build(build.genome(), catalog(at), "hero")));
             Stream<Hero> fillers = Stream.of(Role.values()).map(role -> new Hero(
-                    "filler " + role, fillerClass(role), level, false,
+                    "filler " + role, fillerClass(role), built, false,
                     at -> fillers(at).get(role).make("hero", Side.PARTY, new Cell(0, 0))));
             return Stream.concat(builds, fillers);
         });
@@ -169,7 +216,7 @@ class HeroesAtEveryLevelTest {
     }
 
     /**
-     * The ranger's slots are not modelled. A wizard, and a sorcerer of level 2, has cast Mage Armor before the fight and
+     * The ranger's slots are not modelled under the old rules. A wizard, and a sorcerer of level 2, has cast Mage Armor before the fight and
      * so has one level 1 slot fewer: a level 1 sorcerer prepares Shield instead, and from level 3 has Draconic
      * Resilience.
      */
@@ -178,7 +225,7 @@ class HeroesAtEveryLevelTest {
     void spellSlotsAreThoseOfTheClassTable(Hero hero) {
         SpellcastingSpec casting = hero.compile().spec().spellcasting();
         List<SeedTables.Slots> expected = new ArrayList<>(
-                "ranger".equals(hero.classSlug()) ? List.of() : seed.spellSlots(hero.classSlug(), hero.level()));
+                "ranger".equals(hero.classSlug()) && !hero.newRules() ? List.of() : seed.spellSlots(hero.classSlug(), hero.level()));
         boolean mageArmor = "wizard".equals(hero.classSlug())
                 || "sorcerer".equals(hero.classSlug()) && hero.level() > 1 && !has(hero, DRACONIC_RESILIENCE);
         if (mageArmor) {
@@ -192,16 +239,17 @@ class HeroesAtEveryLevelTest {
 
     /**
      * No hero holds more prepared spells or cantrips than its class table gives. What is always prepared does not count,
-     * Divine Smite from Paladin's Smite among it; a Mage Armor that was cast before the fight does. The table is the
-     * seed's.
+     * Divine Smite from Paladin's Smite among it, and neither does a Mystic Arcanum; a Mage Armor that was cast before
+     * the fight does. The table is the seed's.
      */
     @ParameterizedTest
     @MethodSource("heroes")
     void noHeroHoldsMoreSpellsThanItsClassTableGives(Hero hero) {
         Combatant c = hero.compile();
-        Map<String, Integer> always = ALWAYS_PREPARED.getOrDefault(hero.classSlug(), Map.of());
+        Map<String, Integer> always = hero.alwaysPrepared();
         long prepared = c.spells().stream()
                 .filter(spell -> hero.level() < always.getOrDefault(spell.id(), Integer.MAX_VALUE))
+                .filter(spell -> !hero.arcana().contains(spell.id()))
                 .count();
         if (hasCastMageArmor(hero, c)) {
             prepared++;
@@ -211,15 +259,16 @@ class HeroesAtEveryLevelTest {
             prepared++;
         }
         assertThat(prepared).isLessThanOrEqualTo(seed.column(hero.classSlug(), hero.level(), "preparedSpells"));
-        assertThat(c.cantrips()).hasSizeLessThanOrEqualTo(seed.column(hero.classSlug(), hero.level(), "cantripsKnown"));
+        assertThat(c.cantrips().stream().filter(spell -> hero.level() < always.getOrDefault(spell.id(), Integer.MAX_VALUE)))
+                .hasSizeLessThanOrEqualTo(seed.column(hero.classSlug(), hero.level(), "cantripsKnown"));
     }
 
     /** What a request's answer says of a hero's spells comes from its kit: held against the same tables as above. */
     @ParameterizedTest
     @MethodSource("heroes")
     void theKitKnowsWhatIsAlwaysPreparedAndWhetherMageArmorWasCast(Hero hero) {
-        ClassKit kit = catalog(hero.level()).kitFor(BuildClass.fromCode(hero.classSlug()));
-        List<String> expected = ALWAYS_PREPARED.getOrDefault(hero.classSlug(), Map.of()).entrySet().stream()
+        ClassKit kit = catalog(hero.built()).kitFor(BuildClass.fromCode(hero.classSlug()));
+        List<String> expected = hero.alwaysPrepared().entrySet().stream()
                 .filter(spell -> hero.level() >= spell.getValue())
                 .map(Map.Entry::getKey)
                 .toList();
@@ -274,7 +323,15 @@ class HeroesAtEveryLevelTest {
                 put(out, hero, "barbarian-relentless-rage", ResourceIds.RELENTLESS_RAGE, ResourceIds.RELENTLESS_RAGE_USES);
             }
             // The seed gives the second and third use in the text of the feature alone: at levels 13 and 17.
-            case "fighter" -> put(out, hero, "fighter-indomitable", ResourceIds.INDOMITABLE, indomitableUses(level));
+            case "fighter" -> {
+                put(out, hero, "fighter-indomitable", ResourceIds.INDOMITABLE, indomitableUses(level));
+                if (hero.newRules()) {
+                    out.put(ResourceIds.SECOND_WIND, seed.column(c, level, "secondWindUses"));
+                    // One Action Surge from level 2, two from level 17: the text of the feature.
+                    put(out, hero, "fighter-action-surge", ResourceIds.ACTION_SURGE, level >= 17 ? 2 : 1);
+                }
+            }
+            case "warlock" -> hero.arcana().forEach(spell -> out.put(spell, 1));
             case "ranger" -> out.put(ResourceIds.HUNTERS_MARK, seed.column(c, level, "favoredEnemies"));
             case "paladin" -> {
                 out.put(ResourceIds.LAY_ON_HANDS, 5 * level); // the seed, in its text: "five times your Paladin level"
@@ -320,6 +377,9 @@ class HeroesAtEveryLevelTest {
                 .toList());
         if (hero.greatWeapon() && has(hero, "fighter-fighting-style")) {
             expected.add("great-weapon-fighting");
+        }
+        if (hero.newRules() && "ranger".equals(hero.classSlug())) {
+            expected.add("ensnaring-strike"); // the ranger of the new rules has slots for it
         }
         assertThat(hero.compile().features().stream().map(Feature::id)).containsExactlyInAnyOrderElementsOf(expected);
     }
@@ -418,7 +478,7 @@ class HeroesAtEveryLevelTest {
     private static Combatant reference(String name, int level) {
         return ReferenceBuilds.ALL.stream()
                 .filter(build -> build.name().equals(name))
-                .map(build -> Genomes.build(build.genome(), catalog(level), "hero"))
+                .map(build -> Genomes.build(build.genome(), catalog(new Built(level, HeroHabits.STANDARD)), "hero"))
                 .findFirst()
                 .orElseThrow();
     }
@@ -431,7 +491,7 @@ class HeroesAtEveryLevelTest {
     /** Agonizing Blast is an invocation of a warlock of level 2 and higher (SRD 5.2.1); the seed has no invocations. */
     @Test
     void theWarlocksBlastAddsCharismaFromLevelTwoOn() {
-        List<Boolean> adds = heroes()
+        List<Boolean> adds = heroes(HeroHabits.STANDARD)
                 .filter(hero -> "warlock".equals(hero.classSlug()))
                 .map(hero -> ((SpellKind.AttackDamage) hero.compile().cantrips().get(0).kind()).addSpellMod())
                 .toList();
@@ -446,7 +506,7 @@ class HeroesAtEveryLevelTest {
     @ParameterizedTest
     @MethodSource("heroes")
     void everyHeroFightsItsLevelsLibrary(Hero hero) {
-        List<Scenario> scenarios = catalog(hero.level()).scenarios();
+        List<Scenario> scenarios = catalog(hero.built()).scenarios();
         EvalResult result = SoloEvaluator.evaluate(id -> hero.compile(), scenarios, 1);
         assertThat(scenarios).isNotEmpty();
         assertThat(result.runs()).isEqualTo(scenarios.size());

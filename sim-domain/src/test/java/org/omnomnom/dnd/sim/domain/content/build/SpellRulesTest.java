@@ -9,8 +9,14 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
+import org.omnomnom.dnd.sim.domain.combat.Combatant;
+import org.omnomnom.dnd.sim.domain.combat.HeroHabits;
+import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellEntry;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellGrade;
+import org.omnomnom.dnd.sim.domain.core.AbilityScores;
+import org.omnomnom.dnd.sim.domain.core.Side;
+import org.omnomnom.dnd.sim.domain.grid.Cell;
 
 /** What a hero of a class and level may choose among its spells, and every way a choice is wrong. */
 class SpellRulesTest {
@@ -30,8 +36,13 @@ class SpellRulesTest {
         source.close();
     }
 
+    /** Of the standard lists as they are today. */
     private static SpellRules rules(String classSlug, int level) {
-        return ClassKit.load(source, classSlug, level).spellRules();
+        return rules(classSlug, level, HeroHabits.RULES_25);
+    }
+
+    private static SpellRules rules(String classSlug, int level, HeroHabits habits) {
+        return ClassKit.load(source, classSlug, level, habits).spellRules();
     }
 
     private static SpellPicks cantrips(String... ids) {
@@ -66,11 +77,13 @@ class SpellRulesTest {
 
     @Test
     void asManySpellsAsTheCountAreAcceptedAndOneMoreIsRefusedAtEveryLevel() {
-        for (String classSlug : CLASSES) {
-            for (int level = 1; level <= 20; level++) {
-                SpellRules rules = rules(classSlug, level);
-                assertAtTheEdge(rules, SpellList.CANTRIPS, rules.allowed().cantrips());
-                assertAtTheEdge(rules, SpellList.PREPARED, rules.allowed().prepared());
+        for (HeroHabits habits : List.of(HeroHabits.RULES_25, HeroHabits.RULES_26)) {
+            for (String classSlug : CLASSES) {
+                for (int level = 1; level <= 20; level++) {
+                    SpellRules rules = rules(classSlug, level, habits);
+                    assertAtTheEdge(rules, SpellList.CANTRIPS, rules.allowed().cantrips());
+                    assertAtTheEdge(rules, SpellList.PREPARED, rules.allowed().prepared());
+                }
             }
         }
     }
@@ -184,6 +197,33 @@ class SpellRulesTest {
         assertThat(druid.problems(prepared("magic-missile")).getFirst().text()).isEqualTo("Magic Missile is not on the druid list");
     }
 
+    @Test
+    void aLandThatGivesItsSpellsByItselfIsWhatARefusedCircleSpellSays() {
+        SpellRules druid = landGiven(3);
+
+        assertThat(druid.problems(cantrips("fire-bolt")).getFirst().text()).isEqualTo(
+                "Circle Spells cannot be chosen: the druid's land is the Arid one, which gives its spells by itself");
+        assertThat(druid.problems(prepared("burning-hands"))).isEmpty();
+    }
+
+    @Test
+    void theCantripOfTheLandIsNoChosenCantripAndIsCastOnceAllTheSame() {
+        ClassKit kit = ClassKit.load(source, "druid", 3, HeroHabits.RULES_26);
+        SpellPicks standard = kit.spellRules().standard();
+
+        assertThat(standard.cantrips()).isNotEmpty().doesNotContain("fire-bolt");
+        assertThat(kit.spellRules().lists(new SpellPicks(null, List.of(), null)).cantrips())
+                .containsExactlyElementsOf(standard.cantrips());
+        Combatant named = kit.with(new HeroChoices(null, standard))
+                .caster("d", "Druid", Side.PARTY, new Cell(0, 0), AbilityScores.allTens());
+        assertThat(named.cantrips()).extracting(Spell::id).containsOnlyOnce("fire-bolt");
+    }
+
+    /** The rules of a druid whose land gives its spells, as the new habits have it. */
+    private static SpellRules landGiven(int level) {
+        return ClassKit.load(source, "druid", level, HeroHabits.RULES_26).spellRules();
+    }
+
     // ---- the bard ------------------------------------------------------------------------------
 
     @Test
@@ -288,6 +328,15 @@ class SpellRulesTest {
         assertThat(warlock.lists(prepared("hex")).mysticArcanum()).isEmpty();
         assertThat(rules("warlock", 10).standard().mysticArcanum()).isNull();
         assertThat(rules("wizard", 17).standard().mysticArcanum()).isNull();
+    }
+
+    @Test
+    void theStandardArcanaOfTheLongerListsStayWhereNoneIsNamed() {
+        SpellRules warlock = rules("warlock", 17, HeroHabits.RULES_26);
+        List<String> arcana = List.of("circle-of-death", "finger-of-death", "befuddlement", "weird");
+
+        assertThat(warlock.standard().mysticArcanum()).containsExactlyElementsOf(arcana);
+        assertThat(warlock.lists(prepared("hex")).mysticArcanum()).containsExactlyElementsOf(arcana);
     }
 
     @Test

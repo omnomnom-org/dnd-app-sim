@@ -23,8 +23,8 @@ import org.omnomnom.dnd.sim.testsupport.ReferenceBuilds;
 /** Which heroes have uses of Second Wind and of Action Surge, how many, and what a rest gives back of them. */
 class FighterUsesTest {
 
-    private static final HeroHabits SECOND_WIND_ALONE = new HeroHabits(false, false, false, false, false, true, false);
-    private static final HeroHabits ACTION_SURGE_ALONE = new HeroHabits(false, false, false, false, false, false, true);
+    private static final HeroHabits SECOND_WIND_ALONE = new HeroHabits(false, false, false, false, false, true, false, false);
+    private static final HeroHabits ACTION_SURGE_ALONE = new HeroHabits(false, false, false, false, false, false, true, false);
 
     private static SqliteContentSource source;
 
@@ -105,8 +105,8 @@ class FighterUsesTest {
 
     @ParameterizedTest
     @ValueSource(ints = {1, 5, 11, 17})
-    void underTheRulesInForceNoReferenceBuildHasEitherPool(int level) {
-        MartialCatalog catalog = catalog(HeroHabits.STANDARD, level);
+    void underTheOldRulesNoReferenceBuildHasEitherPool(int level) {
+        MartialCatalog catalog = catalog(HeroHabits.RULES_25, level);
 
         for (ReferenceBuilds.Build build : ReferenceBuilds.ALL) {
             Combatant hero = Genomes.build(build.genome(), catalog, "hero");

@@ -15,6 +15,7 @@ import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Feature;
+import org.omnomnom.dnd.sim.domain.combat.HeroHabits;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.build.ClassKit;
@@ -40,6 +41,8 @@ class FillersTest {
 
     static final Map<Integer, MartialCatalog> CATALOGS = new LinkedHashMap<>();
     static final Map<Integer, Map<Role, Fillers.Filler>> FILLERS = new LinkedHashMap<>();
+    /** The fillers of the longer standard lists, which nobody plays yet. */
+    static final Map<Integer, Map<Role, Fillers.Filler>> LONGER = new LinkedHashMap<>();
     static final Map<String, Set<String>> SPELL_LISTS = new HashMap<>();
     static String MAGICAL_DISCOVERIES_TEXT;
     static final Map<String, ClassKit> KITS = new HashMap<>();
@@ -51,8 +54,9 @@ class FillersTest {
         try (SqliteContentSource source = SqliteContentSource.open()) {
             MonsterCatalog monsters = MonsterCatalog.load(source);
             for (int level : LEVELS) {
-                CATALOGS.put(level, MartialCatalog.load(source, monsters, level));
-                FILLERS.put(level, Fillers.load(source, level));
+                CATALOGS.put(level, MartialCatalog.load(source, monsters, level, HeroHabits.RULES_25));
+                FILLERS.put(level, Fillers.load(source, level, HeroHabits.RULES_25));
+                LONGER.put(level, Fillers.load(source, level, HeroHabits.RULES_26));
             }
             MAGICAL_DISCOVERIES_TEXT = source.featureText("lore-magical-discoveries");
             for (String slug : List.of("fighter", "ranger", "rogue", "cleric", "wizard", "bard", "monk", "barbarian")) {
@@ -70,6 +74,10 @@ class FillersTest {
 
     private static Combatant filler(Role role, int level) {
         return FILLERS.get(level).get(role).make("f", Side.PARTY, new Cell(0, 0));
+    }
+
+    private static Combatant longer(Role role, int level) {
+        return LONGER.get(level).get(role).make("f", Side.PARTY, new Cell(0, 0));
     }
 
     private static List<String> ids(List<Spell> spells) {
@@ -108,11 +116,23 @@ class FillersTest {
         assertThat(ids(filler(Role.HEALER, 3).spells())).containsExactly("cure-wounds", "healing-word", "guiding-bolt");
         for (int level : LEVELS) {
             for (Role role : List.of(Role.HEALER, Role.CONTROLLER, Role.BUFFER)) {
-                Combatant caster = filler(role, level);
-                int highest = caster.spec().spellcasting().slots().stream().mapToInt(SpellcastingSpec.Slot::level).max().orElseThrow();
-                assertThat(caster.spells()).as("%s at level %d", role.code(), level).isNotEmpty().allMatch(spell -> spell.level() <= highest);
+                for (Combatant caster : List.of(filler(role, level), longer(role, level))) {
+                    int highest = caster.spec().spellcasting().slots().stream().mapToInt(SpellcastingSpec.Slot::level).max()
+                            .orElseThrow();
+                    assertThat(caster.spells()).as("%s at level %d", role.code(), level).isNotEmpty()
+                            .allMatch(spell -> spell.level() <= highest);
+                }
             }
         }
+    }
+
+    @Test
+    void theCastersOfTheLongerListsHoldTheirNewSpellsAfterTheOldOnes() {
+        assertThat(ids(longer(Role.CONTROLLER, 5).spells())).containsExactly(
+                "burning-hands", "scorching-ray", "fireball", "hold-person", "hypnotic-pattern", "shield", "mind-spike");
+        assertThat(ids(longer(Role.BUFFER, 5).spells()))
+                .containsExactly("cure-wounds", "healing-word", "hold-person", "hypnotic-pattern", "mass-healing-word");
+        assertThat(ids(longer(Role.HEALER, 5).spells())).endsWith("mass-healing-word");
     }
 
     // ---- legality ---------------------------------------------------------------------------------------------
@@ -127,23 +147,24 @@ class FillersTest {
         int checked = 0;
         for (int level : LEVELS) {
             for (Role role : Role.values()) {
-                Fillers.Filler f = FILLERS.get(level).get(role);
-                Combatant c = f.make("f", Side.PARTY, new Cell(0, 0));
-                Set<String> classList = SPELL_LISTS.get(f.classSlug());
-                List<String> held = new ArrayList<>(ids(c.cantrips()));
-                held.addAll(ids(c.spells()));
-                List<String> offList = held.stream().filter(id -> !classList.contains(id)).toList();
-                if (role == Role.BUFFER && level >= 6) {
-                    assertThat(offList).as("the bard at level %d", level).containsExactly("bless", "haste");
-                    assertThat(SPELL_LISTS.get("cleric")).contains("bless");
-                    assertThat(SPELL_LISTS.get("wizard")).contains("haste");
-                } else {
-                    assertThat(offList).as("%s at level %d", role.code(), level).isEmpty();
+                for (Fillers.Filler f : List.of(FILLERS.get(level).get(role), LONGER.get(level).get(role))) {
+                    Combatant c = f.make("f", Side.PARTY, new Cell(0, 0));
+                    Set<String> classList = SPELL_LISTS.get(f.classSlug());
+                    List<String> held = new ArrayList<>(ids(c.cantrips()));
+                    held.addAll(ids(c.spells()));
+                    List<String> offList = held.stream().filter(id -> !classList.contains(id)).toList();
+                    if (role == Role.BUFFER && level >= 6) {
+                        assertThat(offList).as("the bard at level %d", level).containsExactly("bless", "haste");
+                        assertThat(SPELL_LISTS.get("cleric")).contains("bless");
+                        assertThat(SPELL_LISTS.get("wizard")).contains("haste");
+                    } else {
+                        assertThat(offList).as("%s at level %d", role.code(), level).isEmpty();
+                    }
+                    checked += held.size();
                 }
-                checked += held.size();
             }
         }
-        assertThat(checked).isGreaterThan(40);
+        assertThat(checked).isGreaterThan(80);
         assertThat(MAGICAL_DISCOVERIES_TEXT)
                 .contains("You learn two spells of your choice. These spells can come from the Cleric, Druid, or Wizard spell list");
         assertThat(SPELL_LISTS.get("bard")).contains("cure-wounds", "healing-word", "starry-wisp").doesNotContain("bless", "haste");

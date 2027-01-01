@@ -30,8 +30,6 @@ class HeroMasteriesTest {
     private static final String JAVELIN = "Javelin";
     private static final String DAGGER = "Dagger";
     private static final String WARHAMMER = "Warhammer";
-    private static final String MASTERY_ROW = "fighter-weapon-mastery";
-    private static final String TACTICAL_ROW = "fighter-tactical-master";
 
     private static ContentCatalogs catalogs;
     private static SimulationExecutor executor;
